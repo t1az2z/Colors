@@ -226,6 +226,7 @@ namespace ColorsAction.Unity
         private const float ButtonHeight = 92f;
         private const float RowWidth = 900f;
         private const float RowHeight = 64f;
+        private const float ArrowLift = 5f;
 
         /// <summary>
         /// Меню целиком: Canvas (Screen Space Overlay, порядок 30) + CanvasScaler 1920×1080 + GraphicRaycaster + CanvasGroup.
@@ -338,14 +339,16 @@ namespace ColorsAction.Unity
             fill.fillAmount = 1f;
             fill.raycastTarget = false;
 
-            var plate = Sliced(bg.transform, "ValuePlate", sprite, "CaptionPlate", new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-22, 0),
-                new Vector2(300, 52), 1.25f, new Color(0.2f, 0.16f, 0.24f, 1f));
+            var plate = Sliced(bg.transform, "ValuePlate", sprite, "CaptionPlate", new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-50, 0),
+                new Vector2(260, 52), 1.25f, new Color(0.2f, 0.16f, 0.24f, 1f));
             var value = UiFactory.Text(plate.transform, "Value", "", 26, TextAnchor.MiddleCenter, UiFactory.TextColor);
             UiFactory.Stretch(value.rectTransform);
-            value.rectTransform.offsetMin = new Vector2(50, 2);
-            value.rectTransform.offsetMax = new Vector2(-50, 0);
-            var left = Arrow(plate.transform, "Left", "‹", new Vector2(0, 0.5f), new Vector2(26, 0));
-            var right = Arrow(plate.transform, "Right", "›", new Vector2(1, 0.5f), new Vector2(-26, 0));
+            value.rectTransform.offsetMin = new Vector2(34, 2);
+            value.rectTransform.offsetMax = new Vector2(-34, 0);
+            // Стрелки — снаружи плашки (на её концах свои ромбы). Глиф «‹ ›» в шрифте сидит ниже середины строки —
+            // поднимаем на ArrowLift, чтобы он стоял по центру плашки.
+            var left = Arrow(plate.transform, "Left", "‹", new Vector2(0, 0.5f), new Vector2(-22, ArrowLift));
+            var right = Arrow(plate.transform, "Right", "›", new Vector2(1, 0.5f), new Vector2(22, ArrowLift));
 
             var marks = UiFactory.Rect(bg.transform, "SelectionMarks", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             Picture(marks, "Left", sprite, "DiamondTiny", new Vector2(0.5f, 0.5f), new Vector2(-RowWidth * 0.5f, 0), 0.5f);
