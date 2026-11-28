@@ -18,8 +18,8 @@
   "startBlend": 1.4,
   "fadeIn": 0.6,
   "pauseTimeScale": 0.001,
-  "bonfireFacing": 60,
-  "bonfireScreenShift": 0.8,
+  "bonfireFacing": 100,
+  "bonfireScreenShift": 0.85,
   "nightFrom": 20,
   "nightTo": 6,
   "lean": {

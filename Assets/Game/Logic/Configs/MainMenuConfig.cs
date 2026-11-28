@@ -30,13 +30,13 @@ namespace ColorsAction.Configs
         /// У костра персонаж повёрнут от огня на столько градусов: камера смотрит ему в лицо, и костёр виден в кадре сбоку
         /// за ним (0 — спиной к огню, костёр закрыт персонажем; 180 — лицом к огню).
         /// </summary>
-        public float BonfireFacing { get; set; } = 60f;
+        public float BonfireFacing { get; set; } = 100f;
 
         /// <summary>
         /// Сдвиг точки взгляда у костра вместо <see cref="MainMenuCameraConfig.ScreenShift"/>: персонаж ближе к центру, справа
         /// от него место для оружия, слева — костёр.
         /// </summary>
-        public float BonfireScreenShift { get; set; } = 0.8f;
+        public float BonfireScreenShift { get; set; } = 0.85f;
 
         /// <summary>Ночь в меню (поза «спит»): с этого часа…</summary>
         public float NightFrom { get; set; } = 20f;
