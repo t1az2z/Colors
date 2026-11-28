@@ -87,13 +87,16 @@ namespace ColorsAction.Unity
 
         /// <summary>
         /// Блок поставлен: враги в окне парирования (с учётом апгрейда щита) перед блоком — парированы.
-        /// Блок стрелковым оружием в момент столкновения сразу стреляет (<see cref="GunParryShot"/>, один выстрел на блок).
+        /// Блок стрелковым оружием с апгрейдом <see cref="GunBlockConfig.ParryShotUpgrade"/> в момент столкновения
+        /// сразу стреляет (<see cref="GunParryShot"/>, один выстрел на блок).
         /// Удачное парирование выносливость не тратит: цена подъёма блока <paramref name="spent"/> возвращается.
         /// </summary>
         private void TryParry(float spent)
         {
             var shieldHand = ShieldHand;
             var gunHand = shieldHand == null ? GunBlockHand : null;
+            // Контрвыстрел после парирования открывается прокачкой (GunBlockConfig.ParryShotUpgrade); до неё блок только парирует.
+            var gunShoots = gunHand != null && HasUpgrade(gunHand.Item, gunHand.Item.Ranged.Block.ParryShotUpgrade);
             var angle = BlockAngle;
             if (angle == null)
                 return;
@@ -111,7 +114,7 @@ namespace ColorsAction.Unity
                     continue;
                 var parried = enemy;
                 System.Action<Vector3> contact = OnParryContact;
-                if (gunHand != null)
+                if (gunShoots)
                     contact = point =>
                     {
                         OnParryContact(point);

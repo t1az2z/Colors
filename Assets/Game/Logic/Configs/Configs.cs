@@ -890,7 +890,8 @@ namespace ColorsAction.Configs
     /// <summary>
     /// Апгрейды стрелкового оружия (id предмета в WeaponUpgrades). 1 — дешевле выстрел и блок
     /// (<see cref="StaminaCostMultiplier"/>); 2 — заряженный выстрел (<see cref="RangedConfig.Charge"/>);
-    /// 3 — после удачного парирования блоком выстрел полностью заряжен (<see cref="GunBlockConfig.ChargedParryUpgrade"/>).
+    /// 3 — после удачного парирования блоком дробовик сразу стреляет полностью заряженным залпом
+    /// (<see cref="GunBlockConfig.ParryShotUpgrade"/>, <see cref="GunBlockConfig.ChargedParryUpgrade"/>).
     /// </summary>
     [Preserve]
     public sealed class RangedUpgradesConfig
@@ -901,8 +902,9 @@ namespace ColorsAction.Configs
 
     /// <summary>
     /// Блок стрелковым оружием (кнопка доп. атаки — ПКМ / LT): оружие поднимается перед собой и гасит часть урона
-    /// удара спереди за выносливость. Блок, поставленный в окно парирования (тайминг как у щита), парирует атаку,
-    /// и оружие сразу стреляет; с апгрейдом <see cref="ChargedParryUpgrade"/> — полностью заряженным залпом.
+    /// удара спереди за выносливость. Блок, поставленный в окно парирования (тайминг как у щита), парирует атаку;
+    /// с апгрейдом <see cref="ParryShotUpgrade"/> оружие после парирования сразу стреляет, с апгрейдом
+    /// <see cref="ChargedParryUpgrade"/> — полностью заряженным залпом.
     /// </summary>
     [Preserve]
     public sealed class GunBlockConfig
@@ -915,6 +917,9 @@ namespace ColorsAction.Configs
 
         /// <summary>Выносливость за выстрел после парирования (0 — бесплатно).</summary>
         public float ParryShotStaminaCost { get; set; }
+
+        /// <summary>Ступень прокачки, с которой после парирования оружие стреляет (контрвыстрел; 0 — всегда).</summary>
+        public int ParryShotUpgrade { get; set; } = 3;
 
         /// <summary>Ступень прокачки, с которой выстрел после парирования — полностью заряженный (0 — всегда).</summary>
         public int ChargedParryUpgrade { get; set; } = 3;
@@ -935,9 +940,9 @@ namespace ColorsAction.Configs
         public void Validate(string id)
         {
             Hold ??= new GunHoldConfig();
-            if (Angle <= 0f || Angle > 360f || Absorb < 0f || Absorb > 1f || ParryShotStaminaCost < 0f || ChargedParryUpgrade < 0 || ParryShotDelay < 0f)
+            if (Angle <= 0f || Angle > 360f || Absorb < 0f || Absorb > 1f || ParryShotStaminaCost < 0f || ParryShotUpgrade < 0 || ChargedParryUpgrade < 0 || ParryShotDelay < 0f)
                 throw new InvalidOperationException(
-                    $"ranged weapon '{id}': block angle in 0..360, absorb in 0..1, parryShotStaminaCost >= 0, chargedParryUpgrade >= 0");
+                    $"ranged weapon '{id}': block angle in 0..360, absorb in 0..1, parryShotStaminaCost >= 0, parryShotUpgrade and chargedParryUpgrade >= 0");
         }
     }
 

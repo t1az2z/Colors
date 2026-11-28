@@ -12,12 +12,13 @@ namespace ColorsAction.Unity
     /// обычный выстрел — <see cref="ShotParams.From"/>, заряженный — <see cref="ShotParamsExtensions.Charged"/>.
     /// Основная атака (ЛКМ / RT) — выстрел. Доп. атака (ПКМ / LT) — блок (<see cref="RangedConfig.Block"/>): дробовик
     /// поднят перед собой и гасит часть урона за выносливость; блок, поставленный в окно парирования (как у щита),
-    /// парирует атаку, и дробовик сразу стреляет (<see cref="GunParryShot"/>).
+    /// парирует атаку.
     /// <list type="bullet">
     /// <item>апгрейд 1 — дешевле выстрел и блок (<see cref="RangedUpgradesConfig.StaminaCostMultiplier"/>);</item>
     /// <item>апгрейд 2 — заряд удержанием (<see cref="RangedConfig.Charge"/>, общий <see cref="AttackCharge"/>):
     /// выстрел уходит при отпускании, полный заряд — залп <see cref="RangedConfig.ChargedShot"/>;</item>
-    /// <item>апгрейд 3 — выстрел после парирования полностью заряжен (<see cref="GunBlockConfig.ChargedParryUpgrade"/>).</item>
+    /// <item>апгрейд 3 — после парирования дробовик сразу стреляет полностью заряженным залпом
+    /// (<see cref="GunParryShot"/>, <see cref="GunBlockConfig.ParryShotUpgrade"/>, <see cref="GunBlockConfig.ChargedParryUpgrade"/>).</item>
     /// </list>
     /// </summary>
     public sealed partial class PlayerCombat

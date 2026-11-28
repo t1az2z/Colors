@@ -78,6 +78,7 @@ namespace ColorsAction.Tests
             Assert.That(ranged.Block, Is.Not.Null, "the shotgun blocks on the secondary attack");
             Assert.That(ranged.Block.Absorb, Is.GreaterThan(0f).And.LessThan(1f), "blocks only part of the damage");
             Assert.That(ranged.Block.Angle, Is.GreaterThan(0f));
+            Assert.That(ranged.Block.ParryShotUpgrade, Is.EqualTo(3), "upgrade 3 unlocks the shot after a parry; before it the block only parries");
             Assert.That(ranged.Block.ChargedParryUpgrade, Is.EqualTo(3), "upgrade 3: fully charged shot after a parry");
             Assert.That(ranged.Block.Hold.Height, Is.GreaterThan(ranged.IdleHold.Height), "raised in front");
         }
