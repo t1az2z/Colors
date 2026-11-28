@@ -26,7 +26,7 @@
   "ambience": {
     "wind": {
       "clip": "Ambience/wind_loop",
-      "volume": 0.3
+      "volume": 0.15
     },
     "swamp": {
       "clip": "Ambience/swamp_loop",
@@ -34,7 +34,7 @@
     },
     "water": {
       "clip": "World/water_loop",
-      "volume": 0.45,
+      "volume": 0.15,
       "driven": true
     }
   },
