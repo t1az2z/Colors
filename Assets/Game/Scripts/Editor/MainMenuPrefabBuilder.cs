@@ -26,7 +26,9 @@ namespace ColorsAction.Unity.Editor
 
         private static Sprite Load(string name)
         {
-            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/{name}.png");
+            // Просто имя — атлас; с папкой (Icons/Sword) — путь от Art/UI.
+            var path = name.Contains("/") ? $"Assets/Game/Art/UI/{name}.png" : $"{Folder}/{name}.png";
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             if (sprite == null)
                 Debug.LogError($"Main menu sprite {name} not found (Tools/UI/make_ui_sprites.py)");
             return sprite;

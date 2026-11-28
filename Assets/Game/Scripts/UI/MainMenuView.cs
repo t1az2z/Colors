@@ -24,6 +24,9 @@ namespace ColorsAction.Unity
         public static readonly Color SoftText = new Color(0.9f, 0.84f, 0.88f, 1f);
 
         [SerializeField] private CanvasGroup group;
+        [Tooltip("Затемнение мира — только в меню паузы.")]
+        [SerializeField] private GameObject dim;
+        [SerializeField] private RectTransform helpPlate;
         [SerializeField] private GameObject mainPage;
         [SerializeField] private GameObject settingsPage;
         [SerializeField] private Text title;
@@ -46,6 +49,7 @@ namespace ColorsAction.Unity
         private Vector2 navHeld;
         private float navRepeat;
         private float shown;
+        private int openedFrame;
 
         public MainMenuScreenViewModel Model => vm;
 
@@ -74,7 +78,22 @@ namespace ColorsAction.Unity
             vm = model;
             input = resolver.Resolve<GameInput>();
             glyphs = resolver.Resolve<InputGlyphs>();
-            title.text = vm.Text("menu.title");
+            title.text = vm.Title;
+            openedFrame = Time.frameCount;
+            if (dim != null)
+                dim.SetActive(vm.IsPause);
+            if (vm.IsPause)
+            {
+                // Пауза: персонаж не сидит справа — окно по центру экрана поверх затемнения.
+                Center((RectTransform)mainPage.transform);
+                Center((RectTransform)settingsPage.transform);
+                if (helpPlate != null)
+                {
+                    helpPlate.anchorMin = helpPlate.anchorMax = helpPlate.pivot = new Vector2(0.5f, 0f);
+                    helpPlate.anchoredPosition = new Vector2(0f, helpPlate.anchoredPosition.y);
+                }
+            }
+
             settingsTitle.text = vm.Text("menu.settings");
 
             buttonTemplate.gameObject.SetActive(false);
@@ -91,6 +110,12 @@ namespace ColorsAction.Unity
             vm.VibrationEnabled += Buzz;
             if (group != null)
                 group.alpha = fadeIn > 0f ? 0f : 1f;
+        }
+
+        private static void Center(RectTransform rect)
+        {
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(0f, rect.anchoredPosition.y);
         }
 
         private MenuButton Spawn(MenuButton template, RectTransform root, int index, float step)
@@ -139,8 +164,19 @@ namespace ColorsAction.Unity
 
             if (helpLine == null && help != null && glyphs != null)
                 helpLine = PromptLine.Replace(help, glyphs);
-            var page = vm.Page.Value == MainMenuPage.Settings ? "menu.settings.help." : "menu.help.";
-            helpLine?.SetText(vm.Text(page + (input.UsingGamepad ? "gamepad" : "keyboard")));
+            var settingsPage = vm.Page.Value == MainMenuPage.Settings;
+            string helpKey;
+            if (settingsPage)
+                helpKey = input.UsingGamepad ? "menu.settings.help.gamepad" : "menu.settings.help.keyboard";
+            else if (vm.IsPause)
+                helpKey = input.UsingGamepad ? "menu.pause.help.gamepad" : "menu.pause.help.keyboard";
+            else
+                helpKey = input.UsingGamepad ? "menu.help.gamepad" : "menu.help.keyboard";
+            helpLine?.SetText(vm.Text(helpKey));
+
+            // Кадр открытия: та же кнопка (Esc / Start), что открыла паузу, её не закрывает.
+            if (Time.frameCount == openedFrame)
+                return;
 
             var nav = input.NavigateVector;
             var dir = new Vector2(Mathf.Abs(nav.x) > 0.5f ? Mathf.Sign(nav.x) : 0f, Mathf.Abs(nav.y) > 0.5f ? Mathf.Sign(nav.y) : 0f);
@@ -168,7 +204,7 @@ namespace ColorsAction.Unity
 
             if (input.Pressed(GameAction.Submit))
                 vm.Confirm();
-            else if (input.Pressed(GameAction.Cancel))
+            else if (input.Pressed(GameAction.Cancel) || (vm.IsPause && input.Pressed(GameAction.Pause)))
                 vm.Cancel();
         }
 
@@ -193,7 +229,8 @@ namespace ColorsAction.Unity
 
         /// <summary>
         /// Меню целиком: Canvas (Screen Space Overlay, порядок 30) + CanvasScaler 1920×1080 + GraphicRaycaster + CanvasGroup.
-        /// <paramref name="sprite"/> — спрайт атласа по имени (Art/UI/Atlas), null — плашки просто красятся цветом.
+        /// <paramref name="sprite"/> — спрайт по имени: просто имя — атлас Art/UI/Atlas, с папкой (Icons/Sword) — от Art/UI;
+        /// null — плашки просто красятся цветом.
         /// Сборщик префаба передаёт спрайты из AssetDatabase.
         /// </summary>
         public static MainMenuView Build(Func<string, Sprite> sprite)
@@ -209,13 +246,19 @@ namespace ColorsAction.Unity
             go.AddComponent<GraphicRaycaster>();
             var view = go.AddComponent<MainMenuView>();
             view.group = go.AddComponent<CanvasGroup>();
+            var dim = UiFactory.Image(go.transform, "Dim", new Color(0.05f, 0.03f, 0.06f, 0.55f), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            UiFactory.Stretch(dim.rectTransform);
+            dim.raycastTarget = true; // мышь не кликает сквозь меню паузы
+            dim.gameObject.SetActive(false);
+            view.dim = dim.gameObject;
 
             // ---------------- главная страница: окно слева с кубиками, названием и кнопками
             var main = Sliced(go.transform, "MainPage", sprite, "Panel", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(110, 50), new Vector2(640, 720), 1.05f, UiFactory.PanelColor);
             view.mainPage = main.gameObject;
             Picture(main.transform, "DiamondTop", sprite, "DiamondLarge", new Vector2(0.5f, 1), new Vector2(0, -6), 0.62f);
             Picture(main.transform, "DiamondBottom", sprite, "DiamondLarge", new Vector2(0.5f, 0), new Vector2(0, 6), 0.62f);
-            Picture(main.transform, "Cubes", sprite, "Cubes", new Vector2(0.5f, 1), new Vector2(0, -120), 0.62f);
+            // Иконка игры — меч и щит из иконок предметов (Art/UI/Icons/Sword).
+            Picture(main.transform, "Emblem", sprite, "Icons/Sword", new Vector2(0.5f, 1), new Vector2(0, -122), 0.56f);
             view.title = UiFactory.Text(main.transform, "Title", "Colors Action", 66, TextAnchor.MiddleCenter, TitleColor);
             view.title.fontStyle = FontStyle.Bold;
             Place(view.title.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -228), new Vector2(600, 84));
@@ -243,6 +286,7 @@ namespace ColorsAction.Unity
 
             // ---------------- подсказка управления внизу
             var helpPlate = Sliced(go.transform, "HelpPlate", sprite, "LongPlate", new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 34), new Vector2(1180, 70), 1f, UiFactory.PanelColor);
+            view.helpPlate = helpPlate.rectTransform;
             view.help = UiFactory.Text(helpPlate.transform, "Help", "", 24, TextAnchor.MiddleCenter, UiFactory.TextColor);
             UiFactory.Stretch(view.help.rectTransform);
             view.help.rectTransform.offsetMin = new Vector2(60, 2);

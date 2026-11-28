@@ -14,6 +14,9 @@ namespace ColorsAction.UI
 
         /// <summary>Сохранения нет — новая игра.</summary>
         NewGame,
+
+        /// <summary>Меню паузы: вернуться в игру.</summary>
+        Resume,
         Settings,
         Quit
     }
@@ -26,7 +29,7 @@ namespace ColorsAction.UI
         EffectsVolume,
         Vibration,
         Resolution,
-        Fullscreen,
+        DisplayMode,
         FrameRate,
         Back
     }
@@ -39,10 +42,11 @@ namespace ColorsAction.UI
 
     /// <summary>
     /// Главное меню: «Продолжить» (есть сохранение) или «Начать игру», «Настройки», «Выход»; страница настроек — звук,
-    /// вибрация, разрешение, полный экран, ограничение FPS. Клавиатура и геймпад: <see cref="Navigate"/> (вверх-вниз —
+    /// вибрация, разрешение, режим экрана, ограничение FPS. Клавиатура и геймпад: <see cref="Navigate"/> (вверх-вниз —
     /// пункт, влево-вправо — значение), <see cref="Confirm"/>, <see cref="Cancel"/>; мышь — <see cref="Hover"/> и
     /// <see cref="Click"/>/<see cref="Change"/>. Громкость, вибрация и FPS применяются сразу, экран — при выходе из
     /// настроек или по <see cref="Confirm"/> на строке экрана; при выходе из настроек они сохраняются.
+    /// <para>Та же модель — меню паузы (<see cref="IsPause"/>): «Продолжить» и Esc/B возвращают в игру.</para>
     /// </summary>
     public sealed class MainMenuScreenViewModel : ViewModel, IExclusiveScreen
     {
@@ -80,14 +84,20 @@ namespace ColorsAction.UI
         /// <summary>Вибрацию только что включили — вью коротко вибрирует геймпадом.</summary>
         public event Action VibrationEnabled;
 
-        public MainMenuScreenViewModel(IGamePlatform platform, Strings strings, Action startGame)
+        /// <summary>Меню паузы, а не главное.</summary>
+        public bool IsPause { get; }
+
+        /// <param name="startGame">«Начать игру»/«Продолжить»; в паузе — вернуться в игру.</param>
+        /// <param name="pause">Меню паузы: первый пункт — «Продолжить» (в игру), Esc/B на главной странице — тоже.</param>
+        public MainMenuScreenViewModel(IGamePlatform platform, Strings strings, Action startGame, bool pause = false)
         {
             this.platform = platform ?? throw new ArgumentNullException(nameof(platform));
             this.strings = strings;
             this.startGame = startGame ?? (() => { });
+            IsPause = pause;
             settings = (platform.LoadSettings() ?? new GameSettings()).Clone().Normalize();
 
-            items.Add(platform.HasSave ? MainMenuItem.Continue : MainMenuItem.NewGame);
+            items.Add(pause ? MainMenuItem.Resume : platform.HasSave ? MainMenuItem.Continue : MainMenuItem.NewGame);
             items.Add(MainMenuItem.Settings);
             items.Add(MainMenuItem.Quit);
 
@@ -103,11 +113,15 @@ namespace ColorsAction.UI
 
         public string Text(string key) => strings != null ? strings.Get(key) : key;
 
+        /// <summary>Заголовок главной страницы: название игры или «Пауза».</summary>
+        public string Title => Text(IsPause ? "menu.pause" : "menu.title");
+
         public string Label(MainMenuItem item)
         {
             switch (item)
             {
-                case MainMenuItem.Continue: return Text("menu.continue");
+                case MainMenuItem.Continue:
+                case MainMenuItem.Resume: return Text("menu.continue");
                 case MainMenuItem.NewGame: return Text("menu.newGame");
                 case MainMenuItem.Settings: return Text("menu.settings");
                 default: return Text("menu.quit");
@@ -123,7 +137,7 @@ namespace ColorsAction.UI
                 case SettingsRow.EffectsVolume: return Text("menu.volume.effects");
                 case SettingsRow.Vibration: return Text("menu.vibration");
                 case SettingsRow.Resolution: return Text("menu.resolution");
-                case SettingsRow.Fullscreen: return Text("menu.fullscreen");
+                case SettingsRow.DisplayMode: return Text("menu.displayMode");
                 case SettingsRow.FrameRate: return Text("menu.frameRate");
                 default: return Text("menu.back");
             }
@@ -139,7 +153,7 @@ namespace ColorsAction.UI
                 case SettingsRow.EffectsVolume:
                     return $"{Math.Round(Volume(row) * 100f)}%";
                 case SettingsRow.Vibration: return Text(settings.Vibration ? "menu.on" : "menu.off");
-                case SettingsRow.Fullscreen: return Text(settings.Fullscreen ? "menu.on" : "menu.off");
+                case SettingsRow.DisplayMode: return Text(DisplayModeKey(settings.DisplayMode));
                 case SettingsRow.Resolution: return CurrentResolution().ToString();
                 case SettingsRow.FrameRate:
                     return settings.FrameRateLimit > 0 ? settings.FrameRateLimit.ToString() : Text("menu.frameRate.unlimited");
@@ -207,10 +221,10 @@ namespace ColorsAction.UI
                 return;
             }
 
-            if (row == SettingsRow.Resolution || row == SettingsRow.Fullscreen)
+            if (row == SettingsRow.Resolution || row == SettingsRow.DisplayMode)
             {
-                // Тумблер полного экрана переключается; на разрешении Enter применяет выбранное.
-                if (row == SettingsRow.Fullscreen)
+                // Режим экрана листается дальше по кругу; на разрешении Enter применяет выбранное.
+                if (row == SettingsRow.DisplayMode)
                     Change(row, 1);
                 ApplyDisplay();
                 return;
@@ -219,11 +233,15 @@ namespace ColorsAction.UI
             Change(row, 1);
         }
 
-        /// <summary>Esc / B: из настроек — назад (с сохранением).</summary>
+        /// <summary>Esc / B: из настроек — назад (с сохранением); в паузе на главной странице — вернуться в игру.</summary>
         public void Cancel()
         {
-            if (!started && Page.Value == MainMenuPage.Settings)
+            if (started)
+                return;
+            if (Page.Value == MainMenuPage.Settings)
                 Back();
+            else if (IsPause)
+                Activate(MainMenuItem.Resume);
         }
 
         /// <summary>Мышь над пунктом (индекс в <see cref="Items"/> или <see cref="SettingsRows"/> — по текущей странице).</summary>
@@ -265,8 +283,8 @@ namespace ColorsAction.UI
                     if (settings.Vibration)
                         VibrationEnabled?.Invoke();
                     break;
-                case SettingsRow.Fullscreen:
-                    settings.Fullscreen = !settings.Fullscreen;
+                case SettingsRow.DisplayMode:
+                    settings.DisplayMode = GameSettings.StepDisplayMode(settings.DisplayMode, dir);
                     displayDirty = true;
                     break;
                 case SettingsRow.Resolution:
@@ -278,7 +296,7 @@ namespace ColorsAction.UI
             }
 
             settingsDirty = true;
-            if (row != SettingsRow.Resolution && row != SettingsRow.Fullscreen)
+            if (row != SettingsRow.Resolution && row != SettingsRow.DisplayMode)
                 platform.ApplySettings(settings, false);
             Revision.Value++;
         }
@@ -313,6 +331,7 @@ namespace ColorsAction.UI
             {
                 case MainMenuItem.Continue:
                 case MainMenuItem.NewGame:
+                case MainMenuItem.Resume:
                     started = true;
                     startGame();
                     break;
@@ -352,6 +371,16 @@ namespace ColorsAction.UI
             // Меню закрыли, не выходя из настроек (например, сменили состояние): изменения не теряются.
             if (Page.Value == MainMenuPage.Settings)
                 Back();
+        }
+
+        private static string DisplayModeKey(DisplayMode mode)
+        {
+            switch (mode)
+            {
+                case DisplayMode.Windowed: return "menu.displayMode.windowed";
+                case DisplayMode.Fullscreen: return "menu.displayMode.fullscreen";
+                default: return "menu.displayMode.borderless";
+            }
         }
 
         private static int Wrap(int value, int count) => count <= 0 ? 0 : ((value % count) + count) % count;

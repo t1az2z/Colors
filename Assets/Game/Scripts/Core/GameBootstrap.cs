@@ -124,6 +124,10 @@ namespace ColorsAction.Unity
             // Во время сцены подбора предмета инвентарь не открывается.
             if (Host != null && input != null && input.Pressed(GameAction.Inventory) && !PickupSequence.Playing)
                 Host.Events.Publish(new InventoryToggleRequested());
+            // Esc / Start — пауза, только из игры (в меню, инвентаре и у костра Esc закрывает их), не в сцене подбора и не с колесом.
+            if (Host != null && input != null && input.Pressed(GameAction.Pause) && Host.States.Current is PlayState
+                && !PickupSequence.Playing && !WeaponWheel.IsOpen)
+                Host.Events.Publish(new PauseRequested());
         }
 
         protected override void OnDestroy()

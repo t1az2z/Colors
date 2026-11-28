@@ -50,6 +50,7 @@ namespace ColorsAction
                     r.TryResolve<IGamePlatform>(out _)))
                 .Register(r => new MainMenuState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(), r.Resolve<ScreenStack>(),
                     r.Resolve<IGamePlatform>(), r.Resolve<Strings>()))
+                .Register(r => new PauseState(r.Resolve<StateMachine>(), r.Resolve<ScreenStack>(), r.Resolve<IGamePlatform>(), r.Resolve<Strings>()))
                 .Register(r => new PlayState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(), r.Resolve<IEventBus>()))
                 .Register(r => new InventoryState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(),
                     r.Resolve<IEventBus>(), r.Resolve<ScreenStack>()))

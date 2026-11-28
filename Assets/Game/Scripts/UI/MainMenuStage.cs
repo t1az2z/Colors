@@ -11,7 +11,8 @@ namespace ColorsAction.Unity
     /// Мир под главным меню: пока игра в <see cref="MainMenuState"/>, персонаж сидит (<see cref="PlayerController.SetSit"/>),
     /// камера стоит близко к нему чуть сбоку от лица и медленно покачивается (<see cref="CameraRig.SetShot"/>), персонаж —
     /// справа, меню — слева, HUD скрыт. После «Начать игру» за <see cref="MainMenuConfig.StartBlend"/> секунд персонаж
-    /// встаёт (с подскоком), камера возвращается к обычному виду, HUD проявляется. Числа — Configs/MainMenu.json.
+    /// встаёт (с подскоком), камера возвращается к обычному виду, HUD проявляется. В <see cref="PauseState"/> время почти
+    /// стоит (<see cref="GameTimeScale.SetPaused"/>). Числа — Configs/MainMenu.json.
     /// Создаётся бутстрапом.
     /// </summary>
     public sealed class MainMenuStage : GameBehaviour
@@ -47,6 +48,10 @@ namespace ColorsAction.Unity
                 return;
             var inMenu = fsm.Current is MainMenuState;
             InMenu = inMenu;
+            // Пауза: время почти стоит (Configs/MainMenu.json pauseTimeScale).
+            var pause = fsm.Current is PauseState;
+            if (pause != GameTimeScale.Paused)
+                GameTimeScale.SetPaused(pause ? config.PauseTimeScale : -1f);
             if (player == null)
                 player = FindAnyObjectByType<PlayerController>();
             if (rig == null)
@@ -156,6 +161,8 @@ namespace ColorsAction.Unity
         private void OnDisable()
         {
             InMenu = false;
+            if (GameTimeScale.Paused)
+                GameTimeScale.SetPaused(-1f);
             if (shot && rig != null)
                 rig.ClearShot();
             shot = false;

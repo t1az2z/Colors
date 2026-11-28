@@ -19,6 +19,9 @@ namespace ColorsAction.Configs
 
         /// <summary>Сколько секунд проявляется меню при запуске (мир виден сразу).</summary>
         public float FadeIn { get; set; } = 0.6f;
+
+        /// <summary>Скорость времени в паузе (около нуля: мир почти стоит).</summary>
+        public float PauseTimeScale { get; set; } = 0.001f;
     }
 
     [Preserve]

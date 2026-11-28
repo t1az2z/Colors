@@ -16,5 +16,6 @@
     "standImpulse": 2.2
   },
   "startBlend": 1.4,
-  "fadeIn": 0.6
+  "fadeIn": 0.6,
+  "pauseTimeScale": 0.001
 }

@@ -148,16 +148,20 @@ namespace ColorsAction.Tests
             vm.Confirm();
             Assert.That(platform.DisplayApplies, Is.EqualTo(1));
 
-            vm.Hover((int)SettingsRow.Fullscreen);
+            vm.Hover((int)SettingsRow.DisplayMode);
+            Assert.That(vm.Value(SettingsRow.DisplayMode), Is.EqualTo("menu.displayMode.borderless"), "borderless by default");
             vm.Confirm();
-            Assert.That(vm.Settings.Fullscreen, Is.False);
+            Assert.That(vm.Settings.DisplayMode, Is.EqualTo(DisplayMode.Fullscreen));
             Assert.That(platform.DisplayApplies, Is.EqualTo(2));
 
             vm.Navigate(1, 0);
+            Assert.That(vm.Settings.DisplayMode, Is.EqualTo(DisplayMode.Windowed), "three modes in a circle");
             vm.Hover((int)SettingsRow.Back);
             vm.Confirm();
             Assert.That(platform.DisplayApplies, Is.EqualTo(3), "leaving settings applies pending screen changes");
-            Assert.That(platform.Stored.Fullscreen, Is.True);
+            Assert.That(platform.Stored.DisplayMode, Is.EqualTo(DisplayMode.Windowed));
+            Assert.That(GameSettings.StepDisplayMode(DisplayMode.Windowed, -1), Is.EqualTo(DisplayMode.Fullscreen));
+            Assert.That(new GameSettings { DisplayMode = (DisplayMode)7 }.Normalize().DisplayMode, Is.EqualTo(DisplayMode.Borderless));
         }
 
         [Test]
@@ -219,6 +223,41 @@ namespace ColorsAction.Tests
             Assert.That(host.States.Current, Is.InstanceOf<PlayState>());
             Assert.That(session.PlayerControl.Value, Is.True);
             Assert.That(menu.IsDisposed, Is.True, "screen closed");
+        }
+
+        [Test]
+        public void PauseMenu_ResumeItemAndCancel()
+        {
+            var resumed = 0;
+            var vm = new MainMenuScreenViewModel(new FakePlatform { HasSave = true }, null, () => resumed++, pause: true);
+            Assert.That(vm.Items, Is.EqualTo(new[] { MainMenuItem.Resume, MainMenuItem.Settings, MainMenuItem.Quit }));
+            Assert.That(vm.Title, Is.EqualTo("menu.pause"));
+            vm.Click(1);
+            vm.Cancel();
+            Assert.That(resumed, Is.Zero, "Esc in settings goes back to the pause page");
+            vm.Cancel();
+            Assert.That(resumed, Is.EqualTo(1), "Esc on the pause page resumes");
+
+            var main = Menu(new FakePlatform());
+            main.Cancel();
+            Assert.That(main.Started, Is.False, "Esc does nothing on the main menu page");
+        }
+
+        [Test]
+        public void Play_PauseRequest_OpensPause_ResumeReturns()
+        {
+            using var host = CreateHost(new FakePlatform(), new LaunchOptions { SkipMainMenu = true });
+            host.Start<BootState>();
+            var session = host.Container.Resolve<GameSession>();
+            host.Events.Publish(new PauseRequested());
+            Assert.That(host.States.Current, Is.InstanceOf<PauseState>());
+            Assert.That(session.PlayerControl.Value, Is.False);
+            var pause = ((PauseState)host.States.Current).Screen;
+            Assert.That(pause.Label(MainMenuItem.Resume), Is.EqualTo("Продолжить"));
+            pause.Confirm();
+            Assert.That(host.States.Current, Is.InstanceOf<PlayState>());
+            Assert.That(session.PlayerControl.Value, Is.True);
+            Assert.That(pause.IsDisposed, Is.True);
         }
 
         [Test]

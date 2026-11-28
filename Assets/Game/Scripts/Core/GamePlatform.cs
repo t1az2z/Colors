@@ -10,7 +10,7 @@ namespace ColorsAction.Unity
     /// <summary>
     /// Платформа для главного меню (<see cref="IGamePlatform"/>): настройки в файле
     /// <c>Application.persistentDataPath/settings.json</c>, применение (громкость — <see cref="AudioListener.volume"/>,
-    /// FPS — <see cref="Application.targetFrameRate"/> без VSync, экран — <see cref="Screen.SetResolution(int,int,FullScreenMode)"/>,
+    /// FPS — <see cref="Application.targetFrameRate"/> без VSync, экран — <see cref="Screen.SetResolution(int,int,FullScreenMode)"/> (в окне / без рамки / эксклюзивный полный экран),
     /// вибрация — <see cref="Rumble"/>), список разрешений монитора, выход.
     /// <para>Сохранений пока нет: <see cref="HasSave"/> — заглушка, проверяет файл <see cref="SaveFilePath"/>, который
     /// никто ещё не пишет, поэтому в меню всегда «Начать игру».</para>
@@ -87,7 +87,17 @@ namespace ColorsAction.Unity
             return;
 #else
             var size = settings.ResolutionWidth > 0 ? new ScreenResolution(settings.ResolutionWidth, settings.ResolutionHeight) : NativeResolution;
-            var mode = settings.Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+            FullScreenMode mode;
+            switch (settings.DisplayMode)
+            {
+                case DisplayMode.Windowed: mode = FullScreenMode.Windowed; break;
+                case DisplayMode.Fullscreen:
+                    // Эксклюзивный полный экран есть только на Windows; на других платформах — без рамки.
+                    mode = Application.platform == RuntimePlatform.WindowsPlayer ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.FullScreenWindow;
+                    break;
+                default: mode = FullScreenMode.FullScreenWindow; break;
+            }
+
             if (Screen.width != size.Width || Screen.height != size.Height || Screen.fullScreenMode != mode)
                 Screen.SetResolution(size.Width, size.Height, mode);
 #endif

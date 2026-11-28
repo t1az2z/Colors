@@ -12,6 +12,7 @@ namespace ColorsAction.Unity
         private static float slowMotion = 1f;
         private static bool frozen;
         private static bool cinematic;
+        private static float paused = -1f;
 
         /// <summary>Замедление времени (1 — нормальная скорость).</summary>
         public static void SetSlowMotion(float scale)
@@ -39,14 +40,24 @@ namespace ColorsAction.Unity
 
         public static bool Cinematic => cinematic;
 
+        /// <summary>Пауза: время идёт со скоростью <paramref name="scale"/> (около нуля). Меньше нуля — снять паузу.</summary>
+        public static void SetPaused(float scale)
+        {
+            paused = scale < 0f ? -1f : Mathf.Clamp(scale, 0f, 1f);
+            Apply();
+        }
+
+        public static bool Paused => paused >= 0f;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetState()
         {
             slowMotion = 1f;
             frozen = false;
             cinematic = false;
+            paused = -1f;
         }
 
-        private static void Apply() => Time.timeScale = frozen || cinematic ? 0f : slowMotion;
+        private static void Apply() => Time.timeScale = paused >= 0f ? paused : frozen || cinematic ? 0f : slowMotion;
     }
 }

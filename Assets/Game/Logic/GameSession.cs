@@ -48,6 +48,11 @@ namespace ColorsAction
         }
     }
 
+    /// <summary>Запрос паузы (Esc / Start в игре).</summary>
+    public sealed class PauseRequested
+    {
+    }
+
     /// <summary>Запрос открыть/закрыть инвентарь (I / Select).</summary>
     public sealed class InventoryToggleRequested
     {

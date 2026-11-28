@@ -34,7 +34,8 @@ namespace ColorsAction.Settings
 
         public int ResolutionHeight { get; set; }
 
-        public bool Fullscreen { get; set; } = true;
+        /// <summary>Режим экрана: в окне, окно без рамки на весь экран, полный экран.</summary>
+        public DisplayMode DisplayMode { get; set; } = DisplayMode.Borderless;
 
         /// <summary>Ограничение FPS; 0 — без ограничения.</summary>
         public int FrameRateLimit { get; set; } = 60;
@@ -49,6 +50,8 @@ namespace ColorsAction.Settings
             EffectsVolume = Volume(EffectsVolume);
             if (ResolutionWidth <= 0 || ResolutionHeight <= 0)
                 ResolutionWidth = ResolutionHeight = 0;
+            if (!Enum.IsDefined(typeof(DisplayMode), DisplayMode))
+                DisplayMode = DisplayMode.Borderless;
             if (Array.IndexOf(FrameRateOptions, FrameRateLimit) < 0)
                 FrameRateLimit = NearestFrameRate(FrameRateLimit);
             return this;
@@ -59,6 +62,13 @@ namespace ColorsAction.Settings
         {
             var steps = (int)Math.Round(Volume(value) / VolumeStep) + Math.Sign(direction);
             return Volume(steps * VolumeStep);
+        }
+
+        /// <summary>Следующий режим экрана по кругу: в окне → без рамки → полный экран.</summary>
+        public static DisplayMode StepDisplayMode(DisplayMode current, int direction)
+        {
+            const int n = 3;
+            return (DisplayMode)((((int)current + Math.Sign(direction)) % n + n) % n);
         }
 
         /// <summary>Следующий вариант ограничения FPS по кругу.</summary>
@@ -83,6 +93,18 @@ namespace ColorsAction.Settings
                     best = option;
             return best;
         }
+    }
+
+    /// <summary>Режим экрана.</summary>
+    public enum DisplayMode
+    {
+        Windowed = 0,
+
+        /// <summary>Окно без рамки на весь экран.</summary>
+        Borderless = 1,
+
+        /// <summary>Эксклюзивный полный экран.</summary>
+        Fullscreen = 2
     }
 
     /// <summary>Разрешение экрана.</summary>
@@ -116,7 +138,7 @@ namespace ColorsAction.Settings
 
         void SaveSettings(GameSettings settings);
 
-        /// <summary>Применить настройки. <paramref name="display"/> — ещё и разрешение/полный экран (меняются не на каждый шаг).</summary>
+        /// <summary>Применить настройки. <paramref name="display"/> — ещё и разрешение/режим экрана (меняются не на каждый шаг).</summary>
         void ApplySettings(GameSettings settings, bool display);
 
         /// <summary>Разрешения, которые поддерживает монитор, от меньшего к большему.</summary>

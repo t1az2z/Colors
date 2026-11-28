@@ -21,7 +21,10 @@ namespace ColorsAction.Unity
         LockOn,
 
         /// <summary>Колесо оружия: TAB / Y (удержание открывает колесо и замедляет время).</summary>
-        Wheel
+        Wheel,
+
+        /// <summary>Пауза: Esc / Start.</summary>
+        Pause
     }
 
     /// <summary>
@@ -31,7 +34,7 @@ namespace ColorsAction.Unity
     /// F/X — взаимодействие, I/Select — инвентарь, 1–4/D-pad ↑ → ↓ ← — предметы крестовины, СКМ/R3 — фиксация на цели,
     /// мышь/правый стик — вращение камеры (схема А), Q/E и LB/RB — поворот камеры на 90° (схема Б), колесо мыши — зум,
     /// F1 — переключить схему камеры А/Б (только для прототипа).</para>
-    /// <para>Интерфейс: стрелки/D-pad/левый стик — навигация, Enter/A — выбрать, Esc/B — назад, правый стик — вращать
+    /// <para>Интерфейс: стрелки/D-pad/левый стик — навигация, Enter/A — выбрать, Esc/B — назад, Esc/Start — пауза в игре, правый стик — вращать
     /// персонажа в превью инвентаря (<see cref="PreviewStick"/>).</para>
     /// </summary>
     [DefaultExecutionOrder(-1100)]
@@ -72,6 +75,7 @@ namespace ColorsAction.Unity
         public InputAction Navigate { get; private set; }
         public InputAction Submit { get; private set; }
         public InputAction Cancel { get; private set; }
+        public InputAction Pause { get; private set; }
 
         /// <summary>Последнее устройство — геймпад: подсказки показывают кнопки геймпада.</summary>
         public bool UsingGamepad { get; private set; }
@@ -129,6 +133,7 @@ namespace ColorsAction.Unity
                 case GameAction.CameraRight: return CameraRight;
                 case GameAction.LockOn: return LockOn;
                 case GameAction.Wheel: return Wheel;
+                case GameAction.Pause: return Pause;
                 default: return Cancel;
             }
         }
@@ -274,6 +279,10 @@ namespace ColorsAction.Unity
             Cancel = ui.AddAction("Cancel", InputActionType.Button);
             Cancel.AddBinding("<Keyboard>/escape");
             Cancel.AddBinding("<Gamepad>/buttonEast");
+
+            Pause = ui.AddAction("Pause", InputActionType.Button);
+            Pause.AddBinding("<Keyboard>/escape");
+            Pause.AddBinding("<Gamepad>/start");
 
             player.Enable();
             ui.Enable();
