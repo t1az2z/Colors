@@ -27,7 +27,8 @@ import numpy as np
 SR = 48000
 PEAK_DB = -3.0
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SOUNDS = os.path.join(ROOT, "Assets", "Game", "Sounds", "P0")
+# Куда писать: по умолчанию прямо в пак; COMBAT_SFX_OUT=<папка> — в другую (например Temp/AudioGen, пока редактор занят).
+SOUNDS = os.environ.get("COMBAT_SFX_OUT") or os.path.join(ROOT, "Assets", "Game", "Sounds", "P0")
 
 
 def t_of(dur):
@@ -66,6 +67,7 @@ def finish(x, name, fade_in=0.0005, fade_out=0.01):
     x *= 10 ** (PEAK_DB / 20) / np.abs(x).max()
     pcm = np.round(x * 32767).astype(np.int16)
     path = os.path.join(SOUNDS, name + "_v2.wav")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
@@ -117,18 +119,32 @@ def metal_ring(rng, dur, base, decay, ratios=(1.0, 2.76, 5.40, 8.93, 13.34), spr
 
 # ------------------------------------------------------------------ попадания
 
+def crack(rng, dur, ms=7.0, lo=2000, hi=6000):
+    """«Хлёст»: очень короткий яркий всплеск шума с резкой атакой (щелчок кнута/рассечённого воздуха)."""
+    t = t_of(dur)
+    n = bandpass(rng.standard_normal(len(t)), lo, hi)
+    return n * np.exp(-t / (ms / 1000)) * np.clip(t / 0.0004, 0, 1)
+
+
 def hit(seed, kind="normal", weapon="sword"):
     rng = np.random.default_rng(seed)
-    dur = {"weak": 0.16, "normal": 0.2, "strong": 0.25}[kind]
+    dur = {"weak": 0.16, "normal": 0.14, "strong": 0.22}[kind]
     # резонанс твёрдого материала — свой у каждого зерна (варианты различаются тембром, не высотой)
     res = [(rng.uniform(900, 1400), 9, 0.35), (rng.uniform(2100, 2900), 12, 0.25)]
     grit = 1.2 if weapon == "shotgun" else 0.0
     lo, hi = (350, 2600) if weapon == "shotgun" else (450, 3400)
     s = 0.9 * click(rng, dur, 1.5 if weapon == "sword" else 2.5)
-    s += body(rng, dur, 0.035 if weapon == "sword" else 0.045, lo, hi, res, grit)
-    s += {"weak": 0.5, "normal": 0.8, "strong": 1.25}[kind] * thump(dur, 72 if weapon == "sword" else 62, 0.05 if kind != "strong" else 0.07)
+    # Хлёсткость обычного и сильного удара: короткий яркий всплеск сверху, тело короче и плотнее, низ суше.
+    snappy = kind != "weak"
+    if snappy:
+        s += (1.1 if weapon == "sword" else 0.8) * crack(rng, dur)
+    body_decay = (0.022 if snappy else 0.035) if weapon == "sword" else (0.03 if snappy else 0.045)
+    s += body(rng, dur, body_decay, lo, hi, res, grit)
+    s += {"weak": 0.5, "normal": 0.6, "strong": 1.1}[kind] * thump(dur, 72 if weapon == "sword" else 62, 0.04 if kind != "strong" else 0.06)
     if kind == "strong":
-        s += 0.22 * metal_ring(rng, dur, rng.uniform(1700, 1900), 0.09)
+        # приглушённый короткий звон: ниже по частоте, тише, быстро гаснет и срезан сверху
+        # звон на ~9 дБ тише прежнего (0.22 → 0.08), спад ~0.12 с, срезан сверху; лишний низ остаётся — сильный тяжелее
+        s += 0.08 * lowpass(metal_ring(rng, dur, rng.uniform(1300, 1500), 0.12), 3500)
     if kind == "weak":
         s = lowpass(s, 1400) * 0.7
     return s
@@ -145,10 +161,12 @@ finish(hit(302, "weak", "shotgun"), "ColorHits/shotgun_weak")
 
 
 def strong_layer():
-    """Слой поверх сильного попадания (антипод): низ и короткий металлический звон."""
+    """Слой поверх сильного попадания (антипод): низ, плотный короткий шум и едва заметный приглушённый звон."""
     rng = np.random.default_rng(400)
     dur = 0.3
-    return 1.2 * thump(dur, 55, 0.09, 0.1) + 0.5 * metal_ring(rng, dur, 1450, 0.14) + 0.3 * click(rng, dur, 2.0)
+    # меньше звона: металл тихий, короткий, срезан сверху; основу даёт низ и плотный короткий шум
+    ring = 0.18 * lowpass(metal_ring(rng, dur, 1150, 0.12), 3000)  # было 0.5 и спад 0.14 — на ~9 дБ тише
+    return 1.2 * thump(dur, 55, 0.09, 0.1) + ring + 0.35 * body(rng, dur, 0.03, 300, 2000) + 0.25 * click(rng, dur, 2.0)
 
 
 finish(strong_layer(), "ColorHits/strong_layer")
