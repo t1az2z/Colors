@@ -36,7 +36,7 @@ namespace ColorsAction.Unity.Editor
 
         private void OnEnable()
         {
-            options = LaunchOptionsStore.Load();
+            options = LaunchOptionsStore.LoadFile();
             options.Weapons ??= new List<StartWeapon>();
             Refresh();
         }

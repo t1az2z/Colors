@@ -15,7 +15,26 @@ namespace ColorsAction.Unity
 
         public static string FilePath => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "UserSettings", FileName));
 
+        /// <summary>
+        /// Разовая подмена параметров на следующий запуск игры (автопрогоны со своей картой, редактор):
+        /// <see cref="Load"/> отдаёт её один раз и сбрасывает, файл пользователя не трогается.
+        /// </summary>
+        public static LaunchOptions NextRunOverride { get; set; }
+
         public static LaunchOptions Load()
+        {
+            if (NextRunOverride != null)
+            {
+                var once = NextRunOverride;
+                NextRunOverride = null;
+                return once;
+            }
+
+            return LoadFile();
+        }
+
+        /// <summary>Параметры из файла пользователя, без разовой подмены (окно «Параметры запуска»).</summary>
+        public static LaunchOptions LoadFile()
         {
 #if UNITY_EDITOR
             try

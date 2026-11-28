@@ -25,6 +25,43 @@ namespace ColorsAction.Unity.Editor
         public static string LastReport { get; private set; } = "not run";
         public static bool Running => routine != null;
 
+        /// <summary>
+        /// Прогон с нуля на своей арене: запускает Play Mode с картой из Game.json (Levels/Test) без главного меню —
+        /// разовой подменой параметров запуска (<see cref="LaunchOptionsStore.NextRunOverride"/>), файл «Параметров
+        /// запуска» пользователя не трогается, — и сам начинает прогон. Если Play Mode уже идёт — ничего не делает.
+        /// </summary>
+        [MenuItem("ColorsAction/Debug/Run Prototype Playtest (fresh, own arena)")]
+        public static void RunFresh()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("Playtest: Play Mode is already running — stop it first");
+                return;
+            }
+
+            LaunchOptionsStore.NextRunOverride = new LaunchOptions { SkipMainMenu = true };
+            LastReport = "starting";
+            EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void OnPlayModeChanged(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.EnteredPlayMode)
+            {
+                EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                Run();
+                // Сцена только загрузилась: даём объектам пройти Start.
+                waitUntil = Time.frameCount + 10;
+            }
+            else if (change == PlayModeStateChange.EnteredEditMode)
+            {
+                EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                LaunchOptionsStore.NextRunOverride = null;
+            }
+        }
+
         [MenuItem("ColorsAction/Debug/Run Prototype Playtest")]
         public static void Run()
         {
@@ -516,10 +553,15 @@ namespace ColorsAction.Unity.Editor
                         if (e != null && e.Brain.State == ColorsAction.Combat.EnemyState.Strike)
                             striking++;
                     maxStriking = Mathf.Max(maxStriking, striking);
+                    // Первый удар засчитан — дальше держим игрока живым: три врага с уроном из Enemies.json и короткой
+                    // неуязвимостью убили бы его, мир бы возродился, и следующие шаги остались бы без врагов.
+                    if (hitFrame >= 0)
+                        session.Vitals.Health.Restore();
                     if (hitFrame < 0 && session.Vitals.Health.Current.Value < hpBefore)
                     {
                         hitFrame = f;
-                        invulnerableAfterHit = session.Vitals.InvulnerableTime > 1.5f;
+                        // Длительность — из Player.json (health.hitInvulnerability), её подбирают вручную.
+                        invulnerableAfterHit = session.Vitals.InvulnerableTime > pc.Health.HitInvulnerability * 0.5f;
                     }
                     yield return 1;
                 }
@@ -532,7 +574,7 @@ namespace ColorsAction.Unity.Editor
                 Check(maxStriking <= 1, $"two enemies never strike at the same time: {maxStriking}", "<= 1");
                 Check(hitFrame >= 0, $"enemy hits the player: hp {hpBefore:F0} -> {session.Vitals.Health.Current.Value:F0}", "player hp drops");
                 if (hitFrame >= 0)
-                    Check(invulnerableAfterHit, "player gets ~2 s of i-frames after a hit", "player invulnerable after the hit");
+                    Check(invulnerableAfterHit, $"player gets ~{pc.Health.HitInvulnerability} s of i-frames after a hit (Player.json)", "player invulnerable after the hit");
 
                 // 15. Бьём врага мечом до смерти: цифры урона, осколки летят к игроку как опыт.
                 // Игрок не должен умереть: иначе враги возрождаются, цель исчезает и проверка проходила бы ложно.
@@ -554,7 +596,9 @@ namespace ColorsAction.Unity.Editor
 
                 Check(!playerDied && (target == null || target.Dead),
                     $"enemy dies from sword hits ({inv.Active?.Config.Color} sword vs {first.ColorId} enemy){(playerDied ? ": player died first" : "")}", "enemy dead, player alive");
-                yield return 150;
+                // Ждём осколки; другие враги в это время бьют — игрок не должен погибнуть (иначе мир возрождается).
+                for (var w = Alive(session, 150); w.MoveNext();)
+                    yield return w.Current;
                 Check(session.Experience.Value > xpBefore, $"shards fly to the player as experience: {xpBefore} -> {session.Experience.Value}", $"experience > {xpBefore}");
 
                 // 16. Парирование: блок щитом в окно парирования — вспышка, оружие отскакивает, враг стоит ~1 с.
@@ -569,15 +613,25 @@ namespace ColorsAction.Unity.Editor
                 if (foe != null)
                 {
                     var fp = foe.transform.position;
-                    var toFoe = new Vector3(0f, 0f, 1f);
-                    player.Teleport(fp - toFoe * 1.6f, 0f);
+                    // Встаём перед врагом со стороны, где игрок уже стоит: за врагом может быть яма или вода
+                    // (враги догоняют игрока к краю арены, и прыжок «за спину» ронял его вниз — мир возрождался).
+                    var toFoe = fp - player.transform.position;
+                    toFoe.y = 0f;
+                    toFoe = toFoe.sqrMagnitude > 0.01f ? toFoe.normalized : new Vector3(0f, 0f, 1f);
+                    player.Teleport(fp - toFoe * 1.6f, Mathf.Atan2(toFoe.x, toFoe.z) * Mathf.Rad2Deg);
                     input.ClearScripted();
                     var parriesBefore = combat.ParryCount;
                     var parried = false;
                     var flashSeen = false;
                     var staminaFull = false;
+                    var deathInfo = "";
+                    var lastPos = player.transform.position;
                     for (int f = 0; f < 60 * 8 && !parried; f++)
                     {
+                        if (deathInfo.Length == 0 && playerDamage != null && playerDamage.Dead)
+                            deathInfo = $", player died at frame {f} near {lastPos} (now {player.transform.position}, hp {session.Vitals.Health.Current.Value:F0})";
+                        lastPos = player.transform.position;
+                        session.Vitals.Health.Restore();
                         // Бьёт тот, у кого право атаки; блок ставим лицом к нему ровно в окно парирования.
                         EnemyController striker = null;
                         foreach (var e in EnemyController.All)
@@ -609,16 +663,18 @@ namespace ColorsAction.Unity.Editor
                     }
 
                     input.ScriptHold(GameAction.Secondary, false);
-                    Check(parried && combat.ParryCount > parriesBefore, $"block in the parry window parries the attack: {foe.Brain.State}", "enemy state Parried, ParryCount grows");
+                    Check(parried && combat.ParryCount > parriesBefore, $"block in the parry window parries the attack: {(foe != null ? foe.Brain.State + " at " + foe.transform.position : "foe destroyed")}, player at {player.transform.position}, alive enemies {AliveEnemies()}{deathInfo}", "enemy state Parried, ParryCount grows");
                     Check(flashSeen, "parry shows a flash", "flash seen");
                     if (parried)
                     {
                         Check(staminaFull, $"a successful parry costs no stamina: {session.Stamina.Current.Value:F1}/{session.Stamina.Max:F0}", "stamina stays full");
                         Check(foe.Brain.ParryStunned && foe.Brain.Poise.Broken,
                             $"regular enemy: one parry fills the poise bar and stuns: {foe.Brain.Poise.Current:F0}/{foe.Brain.Poise.Max:F0}", "bar full, stunned");
-                        yield return 35;
+                        for (var w = Alive(session, 35); w.MoveNext();)
+                            yield return w.Current;
                         Check(foe.Brain.State == ColorsAction.Combat.EnemyState.Parried, $"parried enemy stands with the weapon lowered: {foe.Brain.State}", "Parried");
-                        yield return Mathf.CeilToInt(foe.Brain.Config.ParriedDuration * 60f);
+                        for (var w = Alive(session, Mathf.CeilToInt(foe.Brain.Config.ParriedDuration * 60f)); w.MoveNext();)
+                            yield return w.Current;
                         Check(foe.Brain.State != ColorsAction.Combat.EnemyState.Parried, $"after the stun the enemy fights again: {foe.Brain.State}", "state != Parried");
                     }
                 }
@@ -632,6 +688,30 @@ namespace ColorsAction.Unity.Editor
         }
 
         /// <summary>
+        /// Ждать <paramref name="frames"/> кадров, восстанавливая здоровье игрока каждый кадр: урон врагов (Enemies.json)
+        /// и короткая неуязвимость (Player.json) подбираются вручную, а гибель игрока возрождает мир и ломает проверки.
+        /// </summary>
+        private static string AliveEnemies()
+        {
+            var list = new List<string>();
+            foreach (var e in EnemyController.All)
+                if (e != null && !e.Dead)
+                    list.Add($"{e.name} {e.Brain.State} {e.transform.position}");
+            return string.Join("; ", list);
+        }
+
+        private static IEnumerator Alive(GameSession session, int frames)
+        {
+            for (var i = 0; i < frames; i++)
+            {
+                session.Vitals.Health.Restore();
+                yield return 1;
+            }
+
+            session.Vitals.Health.Restore();
+        }
+
+        /// <summary>
         /// 17. Элитный мечник (тир, z ≥ 64): оранжевый куб 1.3; удар сверху бьёт по области и не блокируется (знак «!»
         /// над головой в замахе), серия из двух ударов накрест блокируется;
         /// парирование без полной шкалы только поглощает удар (серия продолжается), третье парирование ошеломляет.
@@ -642,6 +722,8 @@ namespace ColorsAction.Unity.Editor
             foreach (var e in EnemyController.All)
                 if (e != null && !e.Dead && e.Brain.Config.Elite)
                     elite = e;
+            var damage = player.GetComponent<PlayerDamageReceiver>();
+            Check(damage == null || !damage.Dead, "player is alive before the elite fight", "not dead");
             Check(elite != null, "elite swordsman is on the test map", "elite_sword spawned");
             if (elite == null)
                 yield break;
