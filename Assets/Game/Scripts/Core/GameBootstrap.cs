@@ -1,4 +1,5 @@
 using ColorsAction.Configs;
+using ColorsAction.Save;
 using ColorsAction.Settings;
 using ColorsAction.States;
 using ColorsAction.UI;
@@ -43,6 +44,9 @@ namespace ColorsAction.Unity
             platform.ApplySettings(platform.LoadSettings(), true);
             // Звук: пул голосов, музыка, лупы (Configs/Audio.json); игровой код зовёт GameAudio.
             audioService = AudioService.Create(transform);
+            var launch = LaunchOptionsStore.Load();
+            // «Новая игра» перезапускает сцену с теми же параметрами (автопрогон — со своей картой и папкой сохранения).
+            platform.Launch = launch;
             return new GameHost(new UnityLogger(),
                 new ConfigInstaller(UnityConfigSources.StreamingAssets(), new NewtonsoftConfigSerializer()),
                 new ColorsActionInstaller(),
@@ -50,9 +54,12 @@ namespace ColorsAction.Unity
                     .RegisterInstance(input)
                     .RegisterInstance(this)
                     .RegisterInstance(audioService)
-                    .RegisterInstance(LaunchOptionsStore.Load())
+                    .RegisterInstance(launch)
                     // Платформа главного меню: с ней BootState открывает меню (сохранения пока заглушка — «Начать игру»).
                     .RegisterInstance<IGamePlatform>(platform)
+                    // Сохранение в persistentDataPath (веб — IndexedDB); сервис сам выключается в автопрогонах (SkipMainMenu).
+                    .RegisterInstance<ISaveFileSystem>(new SaveFiles(launch.SaveFolder))
+                    .RegisterInstance<ISaveSerializer>(new SaveJson())
                     .Register(r => new Palette(r.Resolve<GameCore.Config.ConfigService>()))
                     .Register(r => new InputGlyphs(input, r.Resolve<ColorsAction.Localization.Strings>()))));
         }
@@ -91,11 +98,45 @@ namespace ColorsAction.Unity
                 .Register<InventoryScreenViewModel>(vm => InventoryView.Create(inventoryPrefab, parent, vm, host.Container))
                 .Register<BonfireScreenViewModel>(vm => BonfireView.Create(bonfirePrefab, parent, vm, host.Container));
 
-            // BootState читает все конфиги и переводит игру в PlayState.
+            // BootState читает все конфиги и сохранение и переводит игру в меню или PlayState.
             host.Start<BootState>();
+            saves = host.Container.Resolve<SaveService>();
 
             foreach (var behaviour in FindObjectsByType<GameBehaviour>(FindObjectsInactive.Include))
                 behaviour.Construct(host.Container);
+
+            // «Новая игра» поверх сохранения перезапустила сцену: сразу в игру (персонаж встаёт, камера отъезжает), шторка уходит.
+            if (GamePlatform.ConsumeNewGameStart())
+            {
+                if (host.States.Current is MainMenuState)
+                    GetComponent<MainMenuStage>().StartOnFirstFrame = true;
+                ScreenFade.FromBlack(GamePlatform.RestartFade);
+            }
+        }
+
+        private SaveService saves;
+
+        /// <summary>Записать сохранение сейчас, если идёт игра (не главное меню): выход, вкладка или приложение ушли в фон.</summary>
+        private void SaveIfPlaying()
+        {
+            if (saves == null || Host == null || Host.States.Current is MainMenuState || Host.States.Current is BootState)
+                return;
+            saves.SaveNow();
+        }
+
+        private void OnApplicationQuit() => SaveIfPlaying();
+
+        // Телефон и веб: вкладку свернули или переключили — может больше не вернуться.
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused)
+                SaveIfPlaying();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused)
+                SaveIfPlaying();
         }
 
         private static void EnsureEventSystem(Transform parent)

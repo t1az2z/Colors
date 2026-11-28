@@ -665,6 +665,53 @@ namespace ColorsAction.Unity
         /// </summary>
         public float Cheer { get; set; }
 
+        private readonly Pose?[] groundPoses = new Pose?[2];
+
+        /// <summary>
+        /// Оружие не в руках, а в мире (главное меню: меч воткнут в землю, щит прислонён, ночью лежат рядом) — 1;
+        /// 0 — в руках. Между ними предмет летит дугой (<see cref="GroundArc"/>): персонаж подбирает его.
+        /// </summary>
+        public float GroundWeight { get; set; }
+
+        /// <summary>Высота дуги подбора с земли, м.</summary>
+        public float GroundArc { get; set; } = 0.4f;
+
+        /// <summary>
+        /// Где лежит предмет руки <paramref name="hand"/> при <see cref="GroundWeight"/> = 1: мировая поза сокета (ось +Y — вдоль
+        /// клинка от рукояти). null — предмет остаётся в руке.
+        /// </summary>
+        public void SetGroundPose(Hand hand, Pose? pose) => groundPoses[(int)hand] = pose;
+
+        /// <summary>Что сейчас в руке: id предмета (оружие справа, вторая рука — слева), null — пусто.</summary>
+        public string HeldId(Hand hand)
+        {
+            var h = hands[(int)hand];
+            return h?.Visual != null ? (hand == Hand.Right ? session.Inventory.Active?.Id : h.Item?.Id) : null;
+        }
+
+        /// <summary>Тип предмета в руке (меню выбирает позу: щит прислоняется, оружие втыкается).</summary>
+        public ItemConfig HeldConfig(Hand hand)
+        {
+            var h = hands[(int)hand];
+            return h?.Visual != null ? (hand == Hand.Right ? session.Inventory.Active?.Config : h.Item) : null;
+        }
+
+        /// <summary>Положить предмет на землю / поднять (<see cref="GroundWeight"/>): поверх позы руки, в мировых координатах.</summary>
+        private void ApplyGroundPose(HandState hand)
+        {
+            var ground = groundPoses[(int)hand.Hand];
+            var w = Mathf.Clamp01(GroundWeight);
+            if (w <= 0f || !ground.HasValue || hand.Visual == null)
+                return;
+            var g = ground.Value;
+            var inHand = hand.Socket.position;
+            var arc = 4f * w * (1f - w) * GroundArc;
+            hand.Socket.position = Vector3.Lerp(inHand, g.position, w) + Vector3.up * arc;
+            hand.Socket.rotation = Quaternion.Slerp(hand.Socket.rotation, g.rotation, w);
+            if (hand.Trail != null)
+                hand.Trail.Emitting = false;
+        }
+
         private void LateUpdate()
         {
             if (playerConfig == null || controller == null)
@@ -709,6 +756,8 @@ namespace ColorsAction.Unity
                     if (step != null && hand.Item != null)
                         hand.Trail.MaxRadius = hand.Item.TrailRange > 0f ? hand.Item.TrailRange : step.Range;
                 }
+
+                ApplyGroundPose(hand);
             }
         }
 

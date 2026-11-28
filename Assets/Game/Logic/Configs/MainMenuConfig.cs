@@ -3,8 +3,11 @@ using GameCore;
 namespace ColorsAction.Configs
 {
     /// <summary>
-    /// Configs/MainMenu.json — главное меню: кадр камеры у сидящего персонажа (на точке спавна, позже — у костра),
-    /// поза «сидит» и переход в игру. Углы — градусы, расстояния — метры.
+    /// Configs/MainMenu.json — главное меню: кадр камеры у персонажа, его поза и переход в игру. Без сохранения персонаж
+    /// сидит на точке старта (<see cref="Sit"/>); с сохранением — у последнего костра: днём стоит, опираясь на воткнутое
+    /// в землю оружие, щит прислонён к нему (<see cref="Lean"/>), ночью (<see cref="NightFrom"/>..<see cref="NightTo"/>)
+    /// спит на боку, оружие лежит рядом (<see cref="Sleep"/>). При «Продолжить» персонаж подбирает оружие, пока камера
+    /// отъезжает (<see cref="Pickup"/>). Углы — градусы, расстояния — метры.
     /// </summary>
     [Preserve]
     public sealed class MainMenuConfig
@@ -22,6 +25,104 @@ namespace ColorsAction.Configs
 
         /// <summary>Скорость времени в паузе (около нуля: мир почти стоит).</summary>
         public float PauseTimeScale { get; set; } = 0.001f;
+
+        /// <summary>Ночь в меню (поза «спит»): с этого часа…</summary>
+        public float NightFrom { get; set; } = 20f;
+
+        /// <summary>…до этого часа (через полночь).</summary>
+        public float NightTo { get; set; } = 6f;
+
+        public MainMenuLeanConfig Lean { get; set; } = new MainMenuLeanConfig();
+        public MainMenuSleepConfig Sleep { get; set; } = new MainMenuSleepConfig();
+        public MainMenuPickupConfig Pickup { get; set; } = new MainMenuPickupConfig();
+
+        /// <summary>Час <paramref name="hour"/> — ночь (с <see cref="NightFrom"/> до <see cref="NightTo"/>, через полночь).</summary>
+        public bool IsNight(float hour)
+        {
+            hour = ((hour % 24f) + 24f) % 24f;
+            return NightFrom <= NightTo ? hour >= NightFrom && hour < NightTo : hour >= NightFrom || hour < NightTo;
+        }
+    }
+
+    /// <summary>
+    /// День у костра: персонаж стоит и опирается на воткнутое в землю оружие перед собой, щит прислонён к оружию сбоку
+    /// и наклонён. Смещения — от ног персонажа: вперёд по взгляду и вправо.
+    /// </summary>
+    [Preserve]
+    public sealed class MainMenuLeanConfig
+    {
+        /// <summary>Поклон к оружию, градусы.</summary>
+        public float Pitch { get; set; } = 6f;
+
+        /// <summary>Крен вбок к оружию, градусы (минус — на правый бок, оружие справа).</summary>
+        public float Roll { get; set; } = -8f;
+
+        public float Squash { get; set; } = -0.04f;
+        public float EyesClosed { get; set; } = 0.3f;
+        public float LookDown { get; set; } = -0.1f;
+
+        /// <summary>Оружие: на сколько перед персонажем и вправо, высота рукояти над землёй.</summary>
+        public float WeaponForward { get; set; } = 0.45f;
+        public float WeaponSide { get; set; } = 0.45f;
+        public float GripHeight { get; set; } = 0.72f;
+
+        /// <summary>Наклон оружия рукоятью к персонажу, градусы.</summary>
+        public float WeaponTilt { get; set; } = 10f;
+
+        /// <summary>Поворот плоскости клинка вокруг его оси, градусы.</summary>
+        public float WeaponTwist { get; set; } = 0f;
+
+        /// <summary>
+        /// Щит: насколько правее оружия (минус — левее; щит смотрит лицом наружу, в ту же сторону), вперёд, высота сокета
+        /// над землёй.
+        /// </summary>
+        public float ShieldSide { get; set; } = 0.3f;
+        public float ShieldForward { get; set; } = 0.05f;
+        public float ShieldHeight { get; set; } = 0.32f;
+
+        /// <summary>Наклон щита верхом к оружию и поворот его лица вокруг вертикали (к камере), градусы.</summary>
+        public float ShieldTilt { get; set; } = 18f;
+        public float ShieldYaw { get; set; } = -35f;
+    }
+
+    /// <summary>Ночь у костра: персонаж спит на боку, глаза закрыты, оружие и щит лежат на земле рядом.</summary>
+    [Preserve]
+    public sealed class MainMenuSleepConfig
+    {
+        /// <summary>Поворот на бок, градусы (плюс — ложится на левый бок).</summary>
+        public float Roll { get; set; } = 90f;
+
+        public float Squash { get; set; } = -0.06f;
+        public float EyesClosed { get; set; } = 1f;
+
+        /// <summary>Высота точки взгляда камеры над землёй (лежит — ниже, чем сидит).</summary>
+        public float LookHeight { get; set; } = 0.4f;
+
+        /// <summary>Оружие на земле: вперёд, вправо, высота над землёй (толщина), поворот вокруг вертикали.</summary>
+        public float WeaponForward { get; set; } = 0.7f;
+        public float WeaponSide { get; set; } = 0.55f;
+        public float WeaponHeight { get; set; } = 0.05f;
+        public float WeaponYaw { get; set; } = 70f;
+
+        /// <summary>Щит на земле: вперёд, вправо, высота, поворот.</summary>
+        public float ShieldForward { get; set; } = 0.75f;
+        public float ShieldSide { get; set; } = -0.55f;
+        public float ShieldHeight { get; set; } = 0.06f;
+        public float ShieldYaw { get; set; } = 20f;
+    }
+
+    /// <summary>
+    /// Подбор оружия при «Продолжить»: пока камера отъезжает (вес меню идёт от 1 к 0), предметы летят дугой с земли в руки
+    /// — между весами <see cref="From"/> и <see cref="To"/>.
+    /// </summary>
+    [Preserve]
+    public sealed class MainMenuPickupConfig
+    {
+        public float From { get; set; } = 0.9f;
+        public float To { get; set; } = 0.35f;
+
+        /// <summary>Высота дуги, м.</summary>
+        public float Arc { get; set; } = 0.45f;
     }
 
     [Preserve]

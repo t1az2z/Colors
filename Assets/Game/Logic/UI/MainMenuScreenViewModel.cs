@@ -12,13 +12,19 @@ namespace ColorsAction.UI
         /// <summary>Есть сохранение — продолжить с него.</summary>
         Continue,
 
-        /// <summary>Сохранения нет — новая игра.</summary>
+        /// <summary>Новая игра (с сохранением — вторым пунктом, после подтверждения).</summary>
         NewGame,
 
         /// <summary>Меню паузы: вернуться в игру.</summary>
         Resume,
         Settings,
-        Quit
+        Quit,
+
+        /// <summary>Страница подтверждения новой игры: «Да, начать заново».</summary>
+        ConfirmYes,
+
+        /// <summary>Страница подтверждения новой игры: «Нет» — назад.</summary>
+        ConfirmNo
     }
 
     /// <summary>Строка экрана настроек.</summary>
@@ -37,7 +43,10 @@ namespace ColorsAction.UI
     public enum MainMenuPage
     {
         Main,
-        Settings
+        Settings,
+
+        /// <summary>«Новая игра» поверх сохранения: прогресс сотрётся — да / нет. Пункты — в <see cref="MainMenuScreenViewModel.Items"/>.</summary>
+        ConfirmNewGame
     }
 
     /// <summary>
@@ -55,13 +64,23 @@ namespace ColorsAction.UI
         private readonly IGamePlatform platform;
         private readonly Strings strings;
         private readonly Action startGame;
-        private readonly List<MainMenuItem> items = new List<MainMenuItem>();
+        private readonly Action newGame;
+        private readonly bool confirmNewGame;
+        private readonly List<MainMenuItem> mainItems = new List<MainMenuItem>();
+        private readonly List<MainMenuItem> confirmItems = new List<MainMenuItem> { MainMenuItem.ConfirmNo, MainMenuItem.ConfirmYes };
+        private int mainCursor;
         private GameSettings settings;
         private bool displayDirty;
         private bool settingsDirty;
         private bool started;
 
+        /// <summary>Пункты текущей страницы: главной или подтверждения новой игры.</summary>
         public IReadOnlyList<MainMenuItem> Items => items;
+
+        private List<MainMenuItem> items => Page != null && Page.Value == MainMenuPage.ConfirmNewGame ? confirmItems : mainItems;
+
+        /// <summary>Есть сохранение: первый пункт «Продолжить», вторым — «Новая игра».</summary>
+        public bool HasSave { get; }
         public IReadOnlyList<SettingsRow> SettingsRows => Rows;
 
         public ReactiveProperty<MainMenuPage> Page { get; }
@@ -87,19 +106,36 @@ namespace ColorsAction.UI
         /// <summary>Меню паузы, а не главное.</summary>
         public bool IsPause { get; }
 
-        /// <param name="startGame">«Начать игру»/«Продолжить»; в паузе — вернуться в игру.</param>
+        /// <param name="startGame">«Продолжить»; без <paramref name="newGame"/> — и «Новая игра»; в паузе — вернуться в игру.</param>
         /// <param name="pause">Меню паузы: первый пункт — «Продолжить» (в игру), Esc/B на главной странице — тоже.</param>
-        public MainMenuScreenViewModel(IGamePlatform platform, Strings strings, Action startGame, bool pause = false)
+        /// <param name="hasSave">Есть ли сохранение («Продолжить» первым пунктом); null — спросить платформу.</param>
+        /// <param name="newGame">«Новая игра»; null — то же, что <paramref name="startGame"/>.</param>
+        /// <param name="confirmNewGame">Перед новой игрой спросить «прогресс сотрётся?»; null — когда есть сохранение.</param>
+        public MainMenuScreenViewModel(IGamePlatform platform, Strings strings, Action startGame, bool pause = false,
+            bool? hasSave = null, Action newGame = null, bool? confirmNewGame = null)
         {
             this.platform = platform ?? throw new ArgumentNullException(nameof(platform));
             this.strings = strings;
             this.startGame = startGame ?? (() => { });
+            this.newGame = newGame ?? this.startGame;
             IsPause = pause;
+            HasSave = !pause && (hasSave ?? platform.HasSave);
+            this.confirmNewGame = !pause && (confirmNewGame ?? HasSave);
             settings = (platform.LoadSettings() ?? new GameSettings()).Clone().Normalize();
 
-            items.Add(pause ? MainMenuItem.Resume : platform.HasSave ? MainMenuItem.Continue : MainMenuItem.NewGame);
-            items.Add(MainMenuItem.Settings);
-            items.Add(MainMenuItem.Quit);
+            if (pause)
+            {
+                mainItems.Add(MainMenuItem.Resume);
+            }
+            else
+            {
+                if (HasSave)
+                    mainItems.Add(MainMenuItem.Continue);
+                mainItems.Add(MainMenuItem.NewGame);
+            }
+
+            mainItems.Add(MainMenuItem.Settings);
+            mainItems.Add(MainMenuItem.Quit);
 
             Page = Own(new ReactiveProperty<MainMenuPage>(MainMenuPage.Main));
             Cursor = Own(new ReactiveProperty<int>(0));
@@ -113,8 +149,8 @@ namespace ColorsAction.UI
 
         public string Text(string key) => strings != null ? strings.Get(key) : key;
 
-        /// <summary>Заголовок главной страницы: название игры или «Пауза».</summary>
-        public string Title => Text(IsPause ? "menu.pause" : "menu.title");
+        /// <summary>Заголовок главной страницы: название игры или «Пауза»; на подтверждении — вопрос.</summary>
+        public string Title => Page.Value == MainMenuPage.ConfirmNewGame ? Text("menu.newGame.confirm") : Text(IsPause ? "menu.pause" : "menu.title");
 
         public string Label(MainMenuItem item)
         {
@@ -124,6 +160,8 @@ namespace ColorsAction.UI
                 case MainMenuItem.Resume: return Text("menu.continue");
                 case MainMenuItem.NewGame: return Text("menu.newGame");
                 case MainMenuItem.Settings: return Text("menu.settings");
+                case MainMenuItem.ConfirmYes: return Text("menu.newGame.yes");
+                case MainMenuItem.ConfirmNo: return Text("menu.newGame.no");
                 default: return Text("menu.quit");
             }
         }
@@ -190,7 +228,7 @@ namespace ColorsAction.UI
         {
             if (started)
                 return;
-            if (Page.Value == MainMenuPage.Main)
+            if (Page.Value != MainMenuPage.Settings)
             {
                 if (dy != 0)
                     Cursor.Value = Wrap(Cursor.Value + Math.Sign(dy), items.Count);
@@ -208,7 +246,7 @@ namespace ColorsAction.UI
         {
             if (started)
                 return;
-            if (Page.Value == MainMenuPage.Main)
+            if (Page.Value != MainMenuPage.Settings)
             {
                 Activate(Selected);
                 return;
@@ -240,6 +278,8 @@ namespace ColorsAction.UI
                 return;
             if (Page.Value == MainMenuPage.Settings)
                 Back();
+            else if (Page.Value == MainMenuPage.ConfirmNewGame)
+                Activate(MainMenuItem.ConfirmNo);
             else if (IsPause)
                 Activate(MainMenuItem.Resume);
         }
@@ -249,7 +289,7 @@ namespace ColorsAction.UI
         {
             if (started)
                 return;
-            if (Page.Value == MainMenuPage.Main)
+            if (Page.Value != MainMenuPage.Settings)
             {
                 if (index >= 0 && index < items.Count)
                     Cursor.Value = index;
@@ -330,12 +370,33 @@ namespace ColorsAction.UI
             switch (item)
             {
                 case MainMenuItem.Continue:
-                case MainMenuItem.NewGame:
                 case MainMenuItem.Resume:
                     started = true;
                     startGame();
                     break;
+                case MainMenuItem.NewGame:
+                    if (confirmNewGame)
+                    {
+                        // Сначала «Нет»: случайное нажатие не сотрёт прогресс.
+                        mainCursor = Cursor.Value;
+                        Page.Value = MainMenuPage.ConfirmNewGame;
+                        Cursor.Value = 0;
+                        break;
+                    }
+
+                    started = true;
+                    newGame();
+                    break;
+                case MainMenuItem.ConfirmYes:
+                    started = true;
+                    newGame();
+                    break;
+                case MainMenuItem.ConfirmNo:
+                    Page.Value = MainMenuPage.Main;
+                    Cursor.Value = mainCursor;
+                    break;
                 case MainMenuItem.Settings:
+                    mainCursor = Cursor.Value;
                     SettingsCursor.Value = 0;
                     Page.Value = MainMenuPage.Settings;
                     break;

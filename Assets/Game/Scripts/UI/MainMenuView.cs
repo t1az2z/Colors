@@ -146,6 +146,8 @@ namespace ColorsAction.Unity
             }
         }
 
+        private int titleSize;
+
         private void Refresh()
         {
             if (vm == null || vm.IsDisposed)
@@ -153,6 +155,22 @@ namespace ColorsAction.Unity
             var settings = vm.Page.Value == MainMenuPage.Settings;
             mainPage.SetActive(!settings);
             settingsPage.SetActive(settings);
+            // Подтверждение новой игры — та же страница с другими пунктами и вопросом вместо названия.
+            if (buttons.Count != vm.Items.Count)
+            {
+                foreach (var b in buttons)
+                    if (b != null)
+                        Destroy(b.gameObject);
+                buttons.Clear();
+                for (int i = 0; i < vm.Items.Count; i++)
+                    buttons.Add(Spawn(buttonTemplate, buttonsRoot, i, buttonStep));
+            }
+
+            if (titleSize == 0)
+                titleSize = title.fontSize;
+            var confirm = vm.Page.Value == MainMenuPage.ConfirmNewGame;
+            title.text = vm.Title;
+            title.fontSize = confirm ? Mathf.RoundToInt(titleSize * 0.55f) : titleSize;
             for (int i = 0; i < buttons.Count; i++)
                 buttons[i].Show(vm.Label(vm.Items[i]), null, -1f, i == vm.Cursor.Value);
             for (int i = 0; i < rows.Count; i++)

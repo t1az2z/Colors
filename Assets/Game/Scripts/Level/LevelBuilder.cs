@@ -344,13 +344,18 @@ namespace ColorsAction.Unity
             for (int i = 0; i < config.Items.Count; i++)
             {
                 var item = config.Items[i];
+                // Уже подобран (сохранение): на месте пусто.
+                if (session != null && session.PickedItems.Contains(item.SaveId))
+                    continue;
                 var go = new GameObject($"Pickup_{item.Item}");
                 go.transform.SetParent(root, false);
                 go.transform.SetPositionAndRotation(PointPosition(item), Quaternion.Euler(0, item.Yaw, 0));
                 pickups[i] = go.AddComponent<Pickup>();
-                pickups[i].Init(item.Item);
+                pickups[i].Init(item.Item, item.SaveId);
                 bootstrap.Inject(go);
             }
+
+            SpawnGroundKeys();
 
             if (dummyPrefab != null)
             {
@@ -442,9 +447,42 @@ namespace ColorsAction.Unity
                 go.transform.SetPositionAndRotation(PointPosition(b), Quaternion.Euler(0, b.Yaw, 0));
                 go.AddComponent<Bonfire>().Init(b.Id, RestPoint(config, b), b.Yaw, worldMaterial);
                 bootstrap.Inject(go);
+                // Сохранение: игрок просыпается у последнего костра, после смерти появляется там же.
+                if (player != null && session != null && b.Id == session.LastBonfire)
+                {
+                    var rest = RestPoint(config, b);
+                    player.Teleport(rest, b.Yaw);
+                    player.SetSpawn(rest, b.Yaw);
+                    LastBonfirePosition = PointPosition(b);
+                }
             }
 
             BuildEdgeWalls(config);
+        }
+
+        /// <summary>Костёр, у которого игрок проснулся (из сохранения), null — сохранения нет или костра нет на карте.</summary>
+        public Vector3? LastBonfirePosition { get; private set; }
+
+        /// <summary>
+        /// Ключи, которые лежали на земле при сохранении (<see cref="GameSession.GroundKeys"/>): кладутся на те же места.
+        /// Уже подобранные и потраченные не создаются.
+        /// </summary>
+        private void SpawnGroundKeys()
+        {
+            if (session == null)
+                return;
+            foreach (var pair in session.GroundKeys)
+            {
+                var door = pair.Key;
+                if (!session.DroppedKeys.Contains(door) || session.OpenedKeyDoors.Contains(door) || session.HasKey(door))
+                    continue;
+                var spot = pair.Value;
+                var go = new GameObject($"Key_{door}");
+                go.transform.SetParent(root, false);
+                go.transform.SetPositionAndRotation(new Vector3(spot.X, spot.Y, spot.Z), Quaternion.Euler(0f, spot.Yaw, 0f));
+                go.AddComponent<Pickup>().InitKey(door);
+                bootstrap.Inject(go);
+            }
         }
 
         /// <summary>Враги: тело — тот же скруглённый куб, что у игрока (исходный меш и материалы берём у него).</summary>
@@ -496,6 +534,8 @@ namespace ColorsAction.Unity
             }
 
             position = hit.point;
+            // Сохранение: ключ снова ляжет сюда, если его не подобрать до выхода.
+            session.GroundKeys[door] = new GroundSpot(position.x, position.y, position.z, enemy.transform.eulerAngles.y);
             var go = new GameObject($"Key_{door}");
             go.transform.SetParent(root, false);
             go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, enemy.transform.eulerAngles.y, 0f));

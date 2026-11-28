@@ -1,5 +1,8 @@
 using ColorsAction.Configs;
+using ColorsAction.Inventory;
+using ColorsAction.Save;
 using ColorsAction.States;
+using ColorsAction.WorldTime;
 using GameCore.Config;
 using GameCore.DI;
 using GameCore.Fsm;
@@ -8,17 +11,37 @@ using UnityEngine;
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Мир под главным меню: пока игра в <see cref="MainMenuState"/>, персонаж сидит (<see cref="PlayerController.SetSit"/>),
-    /// камера стоит близко к нему чуть сбоку от лица и медленно покачивается (<see cref="CameraRig.SetShot"/>), персонаж —
-    /// справа, меню — слева, HUD скрыт. После «Начать игру» за <see cref="MainMenuConfig.StartBlend"/> секунд персонаж
-    /// встаёт (с подскоком), камера возвращается к обычному виду, HUD проявляется. В <see cref="PauseState"/> время почти
-    /// стоит (<see cref="GameTimeScale.SetPaused"/>). Числа — Configs/MainMenu.json.
+    /// Мир под главным меню: пока игра в <see cref="MainMenuState"/>, камера стоит близко к персонажу чуть сбоку от лица и
+    /// медленно покачивается (<see cref="CameraRig.SetShot"/>), персонаж — справа, меню — слева, HUD скрыт. Поза
+    /// (<see cref="Posture"/>): без сохранения — сидит на точке старта; с сохранением — у последнего костра, днём стоит,
+    /// опираясь на воткнутое в землю оружие, щит прислонён к нему, ночью спит на боку, оружие лежит рядом (час —
+    /// <see cref="WorldClock"/>, граница ночи — <see cref="MainMenuConfig.IsNight"/>). После «Продолжить»/«Новая игра» за
+    /// <see cref="MainMenuConfig.StartBlend"/> секунд персонаж встаёт (с подскоком) и подбирает оружие дугой в руки
+    /// (<see cref="PlayerCombat.GroundWeight"/>), камера возвращается к обычному виду, HUD проявляется. В
+    /// <see cref="PauseState"/> время почти стоит (<see cref="GameTimeScale.SetPaused"/>). Числа — Configs/MainMenu.json.
     /// Создаётся бутстрапом.
     /// </summary>
     public sealed class MainMenuStage : GameBehaviour
     {
+        /// <summary>Поза персонажа под меню.</summary>
+        public enum MenuPose
+        {
+            /// <summary>Сидит (новая игра, точка старта).</summary>
+            Sit,
+
+            /// <summary>День у костра: опирается на воткнутое оружие.</summary>
+            Lean,
+
+            /// <summary>Ночь у костра: спит на боку, оружие рядом.</summary>
+            Sleep
+        }
+
         private MainMenuConfig config;
         private StateMachine fsm;
+        private WorldClock clock;
+        private SaveService saves;
+        private PlayerCombat combat;
+        private bool poseChosen;
 
         private PlayerController player;
         private CameraRig rig;
@@ -43,11 +66,35 @@ namespace ColorsAction.Unity
 
         public static bool InMenu { get; private set; }
 
+        /// <summary>Поза под меню (выбирается в первом кадре меню).</summary>
+        public MenuPose Posture { get; private set; }
+
+        /// <summary>
+        /// Начать игру сразу после первого кадра меню (перезапуск «Новой игры»): персонаж встаёт и камера отъезжает так же,
+        /// как после нажатия в меню.
+        /// </summary>
+        public bool StartOnFirstFrame { get; set; }
+
         protected override void OnConstruct(IResolver resolver)
         {
             var configs = resolver.Resolve<ConfigService>();
             config = configs.Exists(MainMenuConfig.Key) ? configs.Load<MainMenuConfig>(MainMenuConfig.Key) : new MainMenuConfig();
             fsm = resolver.Resolve<StateMachine>();
+            clock = resolver.TryResolve<WorldClock>(out var c) ? c : null;
+            saves = resolver.TryResolve<SaveService>(out var s) ? s : null;
+        }
+
+        /// <summary>
+        /// Поза по сохранению и времени суток: без сохранения — сидит; ночью — спит; днём — опирается на оружие (если оно
+        /// в руках, иначе сидит).
+        /// </summary>
+        private MenuPose ChoosePose()
+        {
+            if (saves == null || !saves.Loaded)
+                return MenuPose.Sit;
+            if (clock != null && config.IsNight(clock.Hour))
+                return MenuPose.Sleep;
+            return combat != null && combat.HeldId(Hand.Right) != null ? MenuPose.Lean : MenuPose.Sit;
         }
 
         private void Update()
@@ -66,10 +113,23 @@ namespace ColorsAction.Unity
                 rig = FindAnyObjectByType<CameraRig>();
             if (player == null || rig == null)
                 return;
+            if (combat == null)
+                combat = player.GetComponent<PlayerCombat>();
 
             if (inMenu)
             {
                 weight = 1f;
+                if (!poseChosen)
+                {
+                    poseChosen = true;
+                    Posture = ChoosePose();
+                }
+
+                if (StartOnFirstFrame)
+                {
+                    StartOnFirstFrame = false;
+                    ((MainMenuState)fsm.Current).StartGame();
+                }
             }
             else
             {
@@ -87,22 +147,125 @@ namespace ColorsAction.Unity
                     shot = false;
                     player.SetSit(default);
                     rig.ClearShot();
+                    ReleaseWeapons();
                 }
 
                 return;
             }
 
             var e = weight * weight * (3f - 2f * weight);
-            var sit = config.Sit;
-            player.SetSit(new PlayerController.SitPose
-            {
-                Weight = e,
-                Squash = sit.Squash,
-                Pitch = sit.Pitch,
-                EyesClosed = sit.EyesClosed,
-                LookDown = sit.LookDown
-            });
+            player.SetSit(SitPoseFor(Posture, e));
             UpdateCamera(e, inMenu);
+            UpdateWeapons(e, inMenu);
+        }
+
+        private PlayerController.SitPose SitPoseFor(MenuPose pose, float weight)
+        {
+            switch (pose)
+            {
+                case MenuPose.Lean:
+                    var lean = config.Lean;
+                    return new PlayerController.SitPose
+                    {
+                        Weight = weight, Squash = lean.Squash, Pitch = lean.Pitch, EyesClosed = lean.EyesClosed, LookDown = lean.LookDown,
+                        Roll = lean.Roll
+                    };
+                case MenuPose.Sleep:
+                    var sleep = config.Sleep;
+                    return new PlayerController.SitPose
+                    {
+                        Weight = weight, Squash = sleep.Squash, EyesClosed = sleep.EyesClosed, Roll = sleep.Roll
+                    };
+                default:
+                    var sit = config.Sit;
+                    return new PlayerController.SitPose
+                    {
+                        Weight = weight, Squash = sit.Squash, Pitch = sit.Pitch, EyesClosed = sit.EyesClosed, LookDown = sit.LookDown
+                    };
+            }
+        }
+
+        /// <summary>
+        /// Оружие на земле: днём воткнуто перед персонажем, щит прислонён сбоку; ночью оба лежат рядом. Места считаются от
+        /// ног персонажа и застывшего угла лица; после старта игры <see cref="PlayerCombat.GroundWeight"/> уходит к нулю между
+        /// <see cref="MainMenuPickupConfig.From"/> и <see cref="MainMenuPickupConfig.To"/> — персонаж подбирает оружие.
+        /// </summary>
+        private void UpdateWeapons(float e, bool inMenu)
+        {
+            if (combat == null || Posture == MenuPose.Sit)
+                return;
+            if (inMenu)
+            {
+                var feet = player.transform.position;
+                var facing = Quaternion.Euler(0f, faceYaw, 0f);
+                var forward = facing * Vector3.forward;
+                var right = facing * Vector3.right;
+                if (Posture == MenuPose.Lean)
+                    PlaceLean(feet, forward, right);
+                else
+                    PlaceSleep(feet, facing, forward, right);
+            }
+
+            var p = config.Pickup;
+            var k = Mathf.Clamp01((e - p.To) / Mathf.Max(0.01f, p.From - p.To));
+            combat.GroundArc = p.Arc;
+            combat.GroundWeight = k * k * (3f - 2f * k);
+        }
+
+        private void PlaceLean(Vector3 feet, Vector3 forward, Vector3 right)
+        {
+            var c = config.Lean;
+            var baseOnGround = feet + forward * c.WeaponForward + right * c.WeaponSide;
+            // Клинок (+Y сокета) смотрит вниз, рукоять чуть наклонена к персонажу.
+            var tilt = c.WeaponTilt * Mathf.Deg2Rad;
+            var blade = (-Vector3.up * Mathf.Cos(tilt) + forward * Mathf.Sin(tilt)).normalized;
+            // Рукоять на высоте GripHeight; клинок уходит в землю настолько, насколько длиннее.
+            var grip = baseOnGround - forward * (Mathf.Sin(tilt) * c.GripHeight) + Vector3.up * c.GripHeight;
+            var face = Quaternion.AngleAxis(c.WeaponTwist, blade) * -forward;
+            combat.SetGroundPose(Hand.Right, new UnityEngine.Pose(grip, Quaternion.LookRotation(Vector3.ProjectOnPlane(face, blade), blade)));
+
+            if (combat.HeldId(Hand.Left) == null)
+            {
+                combat.SetGroundPose(Hand.Left, null);
+                return;
+            }
+
+            // Щит стоит на нижнем крае сбоку от оружия (знак ShieldSide — с какой стороны), лицом наружу, верхом
+            // прислонён к оружию.
+            var shieldTilt = c.ShieldTilt * Mathf.Deg2Rad;
+            var outward = right * (c.ShieldSide < 0f ? -1f : 1f);
+            var up = (Vector3.up * Mathf.Cos(shieldTilt) - outward * Mathf.Sin(shieldTilt)).normalized;
+            var shieldFace = Quaternion.AngleAxis(c.ShieldYaw, Vector3.up) * outward;
+            var shieldPos = baseOnGround + right * c.ShieldSide + forward * c.ShieldForward + Vector3.up * c.ShieldHeight;
+            combat.SetGroundPose(Hand.Left, new UnityEngine.Pose(shieldPos, Quaternion.LookRotation(Vector3.ProjectOnPlane(shieldFace, up), up)));
+        }
+
+        private void PlaceSleep(Vector3 feet, Quaternion facing, Vector3 forward, Vector3 right)
+        {
+            var c = config.Sleep;
+            // Лежат плашмя: клинок (+Y сокета) по земле, щит лицом (+Z сокета) к небу.
+            var weaponDir = Quaternion.AngleAxis(c.WeaponYaw, Vector3.up) * forward;
+            var weaponPos = feet + forward * c.WeaponForward + right * c.WeaponSide + Vector3.up * c.WeaponHeight;
+            // Плоскость клинка — ось Y и Z сокета, так что Z кладём по земле поперёк клинка: клинок лежит плашмя.
+            combat.SetGroundPose(Hand.Right, new UnityEngine.Pose(weaponPos, Quaternion.LookRotation(Vector3.Cross(weaponDir, Vector3.up), weaponDir)));
+            if (combat.HeldId(Hand.Left) == null)
+            {
+                combat.SetGroundPose(Hand.Left, null);
+                return;
+            }
+
+            var shieldDir = Quaternion.AngleAxis(c.ShieldYaw, Vector3.up) * forward;
+            var shieldPos = feet + forward * c.ShieldForward + right * c.ShieldSide + Vector3.up * c.ShieldHeight;
+            combat.SetGroundPose(Hand.Left, new UnityEngine.Pose(shieldPos, Quaternion.LookRotation(Vector3.up, shieldDir)));
+        }
+
+        private void ReleaseWeapons()
+        {
+            if (combat == null)
+                return;
+            combat.GroundWeight = 0f;
+            combat.SetGroundPose(Hand.Left, null);
+            combat.SetGroundPose(Hand.Right, null);
         }
 
         /// <summary>Сразу обычный вид, без перехода (автопрогоны пропускают меню).</summary>
@@ -115,6 +278,7 @@ namespace ColorsAction.Unity
             shot = false;
             if (player != null)
                 player.SetSit(default);
+            ReleaseWeapons();
             if (hudGroup != null)
             {
                 hudGroup.alpha = 1f;
@@ -137,7 +301,8 @@ namespace ColorsAction.Unity
             var menuYaw = faceYaw + 180f + c.Yaw + sway;
             var right = Quaternion.Euler(0f, menuYaw, 0f) * Vector3.right;
             // Точка взгляда левее персонажа — сам он на экране справа, слева место для меню.
-            var look = player.transform.position + Vector3.up * c.LookHeight - right * c.ScreenShift;
+            var lookHeight = Posture == MenuPose.Sleep ? config.Sleep.LookHeight : c.LookHeight;
+            var look = player.transform.position + Vector3.up * lookHeight - right * c.ScreenShift;
 
             var yaw = Mathf.LerpAngle(rig.Yaw, menuYaw, e);
             var pitch = Mathf.Lerp(rig.Pitch, c.Pitch, e);
@@ -181,6 +346,7 @@ namespace ColorsAction.Unity
             shot = false;
             if (player != null)
                 player.SetSit(default);
+            ReleaseWeapons();
             if (hudGroup != null)
                 hudGroup.alpha = 1f;
         }

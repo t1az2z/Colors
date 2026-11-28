@@ -95,7 +95,33 @@ namespace ColorsAction.Unity.Editor
 
             if (EditorApplication.isPlaying)
                 EditorGUILayout.HelpBox("Изменения применятся при следующем запуске.", MessageType.Info);
+
+            DrawSave();
             EditorGUILayout.EndScrollView();
+        }
+
+        /// <summary>Сохранение игрока: где лежит, сбросить. С «Без главного меню» оно не читается и не пишется.</summary>
+        private void DrawSave()
+        {
+            EditorGUILayout.Space(12);
+            EditorGUILayout.LabelField("Сохранение", EditorStyles.boldLabel);
+            var exists = SaveFiles.AnyExists();
+            EditorGUILayout.HelpBox(
+                (exists ? "Есть сохранение: в меню «Продолжить»." : "Сохранения нет: в меню только «Новая игра».") +
+                (options.SkipMainMenu ? "\nС «Без главного меню» сохранение не читается и не пишется." : "") +
+                "\n" + SaveFiles.Folder, MessageType.None);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(!exists || EditorApplication.isPlaying))
+                {
+                    if (GUILayout.Button("Сбросить сохранение") &&
+                        EditorUtility.DisplayDialog("Сбросить сохранение", "Стереть сохранение игры? Это не отменить.", "Стереть", "Отмена"))
+                        SaveFiles.DeleteAll();
+                }
+
+                if (GUILayout.Button("Открыть папку", GUILayout.Width(110)))
+                    EditorUtility.RevealInFinder(SaveFiles.PathOf(exists ? ColorsAction.Save.SaveFile.FileName : ""));
+            }
         }
 
         private void DrawLevel()

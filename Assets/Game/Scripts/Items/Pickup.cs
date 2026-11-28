@@ -40,7 +40,16 @@ namespace ColorsAction.Unity
         public bool CanInteract(Vector3 from) => !taken;
         public void Interact(Vector3 from) => TryTake();
 
-        public void Init(string id) => itemId = id;
+        /// <summary>Id предмета на карте (<see cref="LevelItem.SaveId"/>): подобранный запоминается в сохранении и больше не появляется.</summary>
+        private string saveId;
+
+        public string SaveId => saveId;
+
+        public void Init(string id, string levelId = null)
+        {
+            itemId = id;
+            saveId = levelId;
+        }
 
         /// <summary>Ключ от двери на ключ <paramref name="doorId"/> (выпал из врага): подбирается в сетку инвентаря.</summary>
         public void InitKey(string doorId)
@@ -207,6 +216,7 @@ namespace ColorsAction.Unity
                 return null;
             taken = true;
             all.Remove(this);
+            MarkPicked();
             takeTime = Mathf.Max(0.05f, baseFadeTime);
             return visual != null ? visual.ReleaseModel() : null;
         }
@@ -218,7 +228,14 @@ namespace ColorsAction.Unity
                 return false;
             taken = true;
             all.Remove(this);
+            MarkPicked();
             return true;
+        }
+
+        private void MarkPicked()
+        {
+            if (!string.IsNullOrEmpty(saveId))
+                session?.PickedItems.Add(saveId);
         }
     }
 }

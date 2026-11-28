@@ -3,9 +3,11 @@ using ColorsAction.Configs;
 using ColorsAction.Inventory;
 using ColorsAction.Localization;
 using ColorsAction.Progression;
+using ColorsAction.Save;
 using ColorsAction.Settings;
 using ColorsAction.States;
 using ColorsAction.WorldTime;
+using GameCore;
 using GameCore.Config;
 using GameCore.DI;
 using GameCore.Events;
@@ -48,10 +50,11 @@ namespace ColorsAction
                 // Главное меню — если платформа зарегистрировала IGamePlatform (Unity); без неё (тесты) — сразу в игру.
                 .Register(r => new BootState(r.Resolve<ConfigService>(), r.Resolve<StateMachine>(),
                     r.TryResolve<LaunchOptions>(out var launch) ? launch : LaunchOptions.None,
-                    r.TryResolve<IGamePlatform>(out _)))
+                    r.TryResolve<IGamePlatform>(out _), r.Resolve<SaveService>()))
                 .Register(r => new MainMenuState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(), r.Resolve<ScreenStack>(),
-                    r.Resolve<IGamePlatform>(), r.Resolve<Strings>()))
-                .Register(r => new PauseState(r.Resolve<StateMachine>(), r.Resolve<ScreenStack>(), r.Resolve<IGamePlatform>(), r.Resolve<Strings>()))
+                    r.Resolve<IGamePlatform>(), r.Resolve<Strings>(), r.Resolve<SaveService>()))
+                .Register(r => new PauseState(r.Resolve<StateMachine>(), r.Resolve<ScreenStack>(), r.Resolve<IGamePlatform>(), r.Resolve<Strings>(),
+                    r.Resolve<SaveService>()))
                 .Register(r => new PlayState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(), r.Resolve<IEventBus>()))
                 .Register(r => new InventoryState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(),
                     r.Resolve<IEventBus>(), r.Resolve<ScreenStack>()))
@@ -73,8 +76,25 @@ namespace ColorsAction
                     r.Resolve<TickScheduler>().Add(clock);
                     return clock;
                 })
+                // Сохранение: файлы даёт платформа (ISaveFileSystem + ISaveSerializer). Без них или с «Без главного меню»
+                // (автопрогоны, быстрые запуски) сервис выключен — сохранение игрока не читается и не пишется.
+                .Register(r =>
+                {
+                    var launch = r.TryResolve<LaunchOptions>(out var l) ? l : LaunchOptions.None;
+                    var level = launch.LevelKey(r.Resolve<ConfigService>().Load<GameConfig>(ConfigKeys.Game));
+                    SaveFile file = null;
+                    if (!launch.SkipMainMenu && r.TryResolve<ISaveFileSystem>(out var files) && r.TryResolve<ISaveSerializer>(out var serializer))
+                        file = new SaveFile(files, serializer);
+                    var fsm = r.Resolve<StateMachine>();
+                    var saves = new SaveService(file, r.Resolve<GameSession>(), r.Resolve<WorldClock>(), r.Resolve<ItemDatabase>(), level,
+                        () => fsm.Current is PlayState || fsm.Current is InventoryState || fsm.Current is BonfireState,
+                        r.TryResolve<ILogger>(out var logger) ? logger : null);
+                    r.Resolve<TickScheduler>().Add(saves);
+                    return saves;
+                })
                 .Register(r => new BonfireState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(),
-                    r.Resolve<IEventBus>(), r.Resolve<ScreenStack>(), r.Resolve<WeaponUpgradeShop>(), r.Resolve<WorldClock>()));
+                    r.Resolve<IEventBus>(), r.Resolve<ScreenStack>(), r.Resolve<WeaponUpgradeShop>(), r.Resolve<WorldClock>(),
+                    r.Resolve<SaveService>()));
         }
     }
 }

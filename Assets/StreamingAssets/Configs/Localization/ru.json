@@ -41,7 +41,10 @@
 
     "menu.title": "Colors Action",
     "menu.continue": "Продолжить",
-    "menu.newGame": "Начать игру",
+    "menu.newGame": "Новая игра",
+    "menu.newGame.confirm": "Начать заново?\nПрогресс будет стёрт",
+    "menu.newGame.yes": "Да, начать заново",
+    "menu.newGame.no": "Нет",
     "menu.pause": "Пауза",
     "menu.settings": "Настройки",
     "menu.quit": "Выход",

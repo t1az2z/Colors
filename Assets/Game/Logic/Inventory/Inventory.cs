@@ -450,6 +450,29 @@ namespace ColorsAction.Inventory
             return true;
         }
 
+        /// <summary>Пустой инвентарь: ни оружия, ни предметов (загрузка сохранения).</summary>
+        public void Clear()
+        {
+            weapons.Clear();
+            Active = null;
+            Array.Clear(grid, 0, grid.Length);
+            Array.Clear(quick, 0, quick.Length);
+            Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// Положить предмет ровно в этот слот (загрузка сохранения). false — слот занят или не существует, предмет уже
+        /// у игрока, оружие (оно не лежит в слотах) или слот его не принимает (<see cref="Accepts"/>).
+        /// </summary>
+        public bool Place(SlotRef slot, Item item)
+        {
+            if (item == null || !IsValid(slot) || Get(slot) != null || Contains(item) || item.Config.IsWeapon || !Accepts(slot, item))
+                return false;
+            Set(slot, item);
+            Changed?.Invoke();
+            return true;
+        }
+
         // ------------------------------------------------------------------ internals
 
         private void Set(SlotRef slot, Item item)

@@ -224,7 +224,13 @@ namespace ColorsAction.Configs
     [Preserve]
     public sealed class LevelItem : LevelPoint
     {
+        /// <summary>Id объекта карты (воксельный уровень). В картах высот пусто — тогда <see cref="SaveId"/> из клетки.</summary>
+        public string Id { get; set; }
+
         public string Item { get; set; }
+
+        /// <summary>Под каким id подбор запоминается в сохранении (<see cref="GameSession.PickedItems"/>).</summary>
+        public string SaveId => !string.IsNullOrEmpty(Id) ? Id : $"{Item}@{X},{Z}";
     }
 
     /// <summary>Враг на карте: тип из Enemies.json и радиус агро этого врага.</summary>

@@ -200,6 +200,7 @@ namespace ColorsAction.Unity
             airTime = motor.Grounded ? 0f : airTime + dt;
             UpdateGroundAlign(dt);
             body.rotation = groundTilt * Quaternion.Euler(0, yaw, 0);
+            ApplySitRoll();
             UpdateDeformation(dt);
         }
 
@@ -645,6 +646,27 @@ namespace ColorsAction.Unity
             public float Pitch;
             public float EyesClosed;
             public float LookDown;
+
+            /// <summary>Лечь на бок: поворот вокруг оси взгляда, градусы (плюс — на правый бок). Куб опускается на грань.</summary>
+            public float Roll;
+        }
+
+        /// <summary>
+        /// Поза «лежит на боку» (<see cref="SitPose.Roll"/>): куб поворачивается вокруг оси взгляда и ложится на боковую
+        /// грань — центр опускается до половины ширины, а не уходит вбок.
+        /// </summary>
+        private void ApplySitRoll()
+        {
+            var roll = sitPose.Roll * sitPose.Weight;
+            if (Mathf.Abs(roll) < 0.01f)
+                return;
+            var a = roll * Mathf.Deg2Rad;
+            var half = 0.5f * (deformer != null ? deformer.Width : 1f);
+            var s = Mathf.Abs(Mathf.Sin(a));
+            // Центр куба (0, 0.5) после поворота вокруг точки у ног — вернуть на место и опустить на боковую грань.
+            var offset = new Vector3(0.5f * Mathf.Sin(a), Mathf.Lerp(0.5f, half, s) - 0.5f * Mathf.Cos(a), 0f);
+            body.rotation = body.rotation * Quaternion.Euler(0f, 0f, roll);
+            body.localPosition = new Vector3(0f, groundOffset, 0f) + Quaternion.Euler(0f, yaw, 0f) * offset;
         }
 
         private SitPose sitPose;

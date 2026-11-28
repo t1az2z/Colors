@@ -40,6 +40,12 @@ namespace ColorsAction
         /// </summary>
         public bool SkipMainMenu { get; set; }
 
+        /// <summary>
+        /// Своя папка сохранения вместо обычной (автопрогон сохранений пишет во временную, чтобы не тронуть сохранение
+        /// игрока). Пусто — обычная. Действует и при выключенном <see cref="Enabled"/>.
+        /// </summary>
+        public string SaveFolder { get; set; }
+
         /// <summary>Опыт на старте. Меньше нуля — не трогать.</summary>
         public int Experience { get; set; } = -1;
 

@@ -12,15 +12,19 @@ namespace ColorsAction.Unity
     /// <c>Application.persistentDataPath/settings.json</c>, применение (громкость — общая <see cref="AudioListener.volume"/>, музыка и эффекты — <see cref="AudioService.ApplyVolumes"/>,
     /// FPS — <see cref="Application.targetFrameRate"/> без VSync, экран — <see cref="Screen.SetResolution(int,int,FullScreenMode)"/> (в окне / без рамки / эксклюзивный полный экран),
     /// вибрация — <see cref="Rumble"/>), список разрешений монитора, выход.
-    /// <para>Сохранений пока нет: <see cref="HasSave"/> — заглушка, проверяет файл <see cref="SaveFilePath"/>, который
-    /// никто ещё не пишет, поэтому в меню всегда «Начать игру».</para>
+    /// <para>Сохранение — <see cref="ColorsAction.Save.SaveService"/> (файлы — <see cref="SaveFiles"/>); <see cref="HasSave"/> —
+    /// запасной ответ, есть ли файл. «Новая игра» поверх сохранения — <see cref="RestartNewGame"/>: шторка, перезапуск
+    /// сцены, игра начинается сразу (<see cref="ConsumeNewGameStart"/>).</para>
     /// </summary>
     public sealed class GamePlatform : IGamePlatform
     {
         public const string SettingsFileName = "settings.json";
 
-        /// <summary>Файл сохранения (заглушка до системы сохранений).</summary>
-        public const string SaveFileName = "save.json";
+        /// <summary>Сколько секунд экран темнеет перед перезапуском мира и проявляется после.</summary>
+        public const float RestartFade = 0.45f;
+
+        /// <summary>Сцена перезапущена «Новой игрой»: меню не ждёт, игра начинается сразу.</summary>
+        private static bool newGameStart;
 
         private readonly NewtonsoftConfigSerializer serializer = new NewtonsoftConfigSerializer();
         private List<ScreenResolution> resolutions;
@@ -29,9 +33,30 @@ namespace ColorsAction.Unity
         public static GameSettings Current { get; private set; } = new GameSettings();
 
         public static string SettingsFilePath => Path.Combine(Application.persistentDataPath, SettingsFileName);
-        public static string SaveFilePath => Path.Combine(Application.persistentDataPath, SaveFileName);
+        public bool HasSave => SaveFiles.AnyExists();
 
-        public bool HasSave => File.Exists(SaveFilePath);
+        /// <summary>Параметры этого запуска: перезапуск «Новой игры» берёт их же.</summary>
+        public LaunchOptions Launch { get; set; }
+
+        public void RestartNewGame()
+        {
+            ScreenFade.ToBlack(RestartFade, () =>
+            {
+                newGameStart = true;
+                if (Launch != null)
+                    LaunchOptionsStore.NextRunOverride = Launch;
+                var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex >= 0 ? scene.buildIndex : 0);
+            });
+        }
+
+        /// <summary>Один раз после <see cref="RestartNewGame"/>: true — сразу начать игру и проявить экран.</summary>
+        public static bool ConsumeNewGameStart()
+        {
+            var start = newGameStart;
+            newGameStart = false;
+            return start;
+        }
 
         public GameSettings LoadSettings()
         {

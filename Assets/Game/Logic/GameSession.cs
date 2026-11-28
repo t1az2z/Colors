@@ -48,6 +48,23 @@ namespace ColorsAction
         }
     }
 
+    /// <summary>Место в мире: точка и поворот вокруг вертикали (ключ на земле в сохранении).</summary>
+    public struct GroundSpot
+    {
+        public float X { get; set; }
+        public float Y { get; set; }
+        public float Z { get; set; }
+        public float Yaw { get; set; }
+
+        public GroundSpot(float x, float y, float z, float yaw)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+            Yaw = yaw;
+        }
+    }
+
     /// <summary>Запрос паузы (Esc / Start в игре).</summary>
     public sealed class PauseRequested
     {
@@ -130,6 +147,15 @@ namespace ColorsAction
         /// больше не носит. Позже уйдёт в сохранение вместе с лежащими ключами.
         /// </summary>
         public HashSet<string> DroppedKeys { get; } = new HashSet<string>();
+
+        /// <summary>Предметы с земли, которые игрок уже подобрал (<see cref="Configs.LevelItem.SaveId"/>): больше не появляются.</summary>
+        public HashSet<string> PickedItems { get; } = new HashSet<string>();
+
+        /// <summary>
+        /// Где лежит выпавший из врага ключ (id двери → место): после загрузки сохранения ключ снова лежит там же.
+        /// Ключ, который уже у игрока или потрачен, тут может остаться — его просто не создают.
+        /// </summary>
+        public Dictionary<string, GroundSpot> GroundKeys { get; } = new Dictionary<string, GroundSpot>();
 
         /// <summary>Id костра, у которого игрок отдыхал последним (точка возрождения), null — ещё нигде.</summary>
         public string LastBonfire { get; set; }

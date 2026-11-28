@@ -3,6 +3,7 @@ using ColorsAction.Configs;
 using ColorsAction.WorldTime;
 using ColorsAction.Localization;
 using ColorsAction.Progression;
+using ColorsAction.Save;
 using ColorsAction.Settings;
 using ColorsAction.UI;
 using GameCore.Config;
@@ -22,10 +23,13 @@ namespace ColorsAction.States
         private readonly StateMachine fsm;
         private readonly LaunchOptions launch;
         private readonly bool mainMenu;
+        private readonly SaveService saves;
 
-        public BootState(ConfigService configs, StateMachine fsm, LaunchOptions launch = null, bool mainMenu = false)
+        public BootState(ConfigService configs, StateMachine fsm, LaunchOptions launch = null, bool mainMenu = false,
+            SaveService saves = null)
         {
             this.configs = configs;
+            this.saves = saves;
             this.fsm = fsm;
             this.launch = launch ?? LaunchOptions.None;
             this.mainMenu = mainMenu && !this.launch.SkipMainMenu;
@@ -51,6 +55,8 @@ namespace ColorsAction.States
                 configs.Load<Level.VoxelLevelData>(level);
             else
                 configs.Load<LevelConfig>(level);
+            // Сохранение — в сессию до того, как уровень построится: меню уже показывает мир из него.
+            saves?.Load();
             if (mainMenu)
                 fsm.SetState<MainMenuState>();
             else
@@ -59,8 +65,10 @@ namespace ColorsAction.States
     }
 
     /// <summary>
-    /// Главное меню поверх мира: персонаж сидит на точке спавна (позже — у костра из сохранения), камера рядом с ним
-    /// (это делает платформа, глядя на текущее состояние). Управления нет. «Начать игру»/«Продолжить» — <see cref="PlayState"/>.
+    /// Главное меню поверх мира: персонаж у последнего костра из сохранения (без него — на точке старта карты), камера
+    /// рядом с ним (это делает платформа, глядя на текущее состояние). Управления нет. «Продолжить» — <see cref="PlayState"/>
+    /// с загруженным сохранением; «Новая игра» без сохранения — сразу в игру, с сохранением — стереть его и перезапустить
+    /// мир (<see cref="IGamePlatform.RestartNewGame"/>).
     /// </summary>
     public sealed class MainMenuState : State
     {
@@ -69,31 +77,61 @@ namespace ColorsAction.States
         private readonly ScreenStack screens;
         private readonly IGamePlatform platform;
         private readonly Strings strings;
+        private readonly SaveService saves;
         private MainMenuScreenViewModel screen;
 
-        public MainMenuState(GameSession session, StateMachine fsm, ScreenStack screens, IGamePlatform platform, Strings strings)
+        public MainMenuState(GameSession session, StateMachine fsm, ScreenStack screens, IGamePlatform platform, Strings strings,
+            SaveService saves = null)
         {
             this.session = session;
             this.fsm = fsm;
             this.screens = screens;
             this.platform = platform;
             this.strings = strings;
+            this.saves = saves;
             AllowTransitionsTo(typeof(PlayState));
         }
+
+        /// <summary>Есть сохранение, с которого можно продолжить.</summary>
+        public bool CanContinue => saves != null && saves.Enabled ? saves.Loaded : platform.HasSave;
 
         public MainMenuScreenViewModel Screen => screen;
 
         public override void Enter()
         {
             session.PlayerControl.Value = false;
-            screen = screens.Open(new MainMenuScreenViewModel(platform, strings, StartGame));
+            var confirm = saves != null && saves.Enabled ? saves.FileExists : platform.HasSave;
+            screen = screens.Open(new MainMenuScreenViewModel(platform, strings, StartGame, hasSave: CanContinue, newGame: NewGame,
+                confirmNewGame: confirm));
         }
 
-        /// <summary>Начать игру (кнопка меню; автотесты зовут напрямую, чтобы пропустить меню).</summary>
+        /// <summary>
+        /// «Продолжить» или «Новая игра» без сохранения (автотесты зовут напрямую, чтобы пропустить меню). У новой игры
+        /// сохранение заводится сразу: выйти и продолжить можно, даже ничего не сделав.
+        /// </summary>
         public void StartGame()
         {
-            if (fsm.Current == this)
-                fsm.SetState<PlayState>();
+            if (fsm.Current != this)
+                return;
+            fsm.SetState<PlayState>();
+            if (saves != null && !saves.Loaded)
+                saves.SaveNow();
+        }
+
+        /// <summary>«Новая игра»: есть сохранение — стереть и перезапустить мир с нуля, нет — просто начать.</summary>
+        public void NewGame()
+        {
+            if (fsm.Current != this)
+                return;
+            var hadSave = saves != null && saves.Enabled ? saves.FileExists : platform.HasSave;
+            if (!hadSave)
+            {
+                StartGame();
+                return;
+            }
+
+            saves?.Delete();
+            platform.RestartNewGame();
         }
 
         public override void Exit()
@@ -156,14 +194,16 @@ namespace ColorsAction.States
         private readonly ScreenStack screens;
         private readonly IGamePlatform platform;
         private readonly Strings strings;
+        private readonly SaveService saves;
         private MainMenuScreenViewModel screen;
 
-        public PauseState(StateMachine fsm, ScreenStack screens, IGamePlatform platform, Strings strings)
+        public PauseState(StateMachine fsm, ScreenStack screens, IGamePlatform platform, Strings strings, SaveService saves = null)
         {
             this.fsm = fsm;
             this.screens = screens;
             this.platform = platform;
             this.strings = strings;
+            this.saves = saves;
             AllowTransitionsTo(typeof(PlayState));
         }
 
@@ -171,6 +211,8 @@ namespace ColorsAction.States
 
         public override void Enter()
         {
+            // Из паузы игру часто закрывают («Выход», вкладка): всё сделанное — на диск сразу.
+            saves?.SaveNow();
             screen = screens.Open(new MainMenuScreenViewModel(platform, strings, Resume, pause: true));
         }
 
@@ -200,11 +242,13 @@ namespace ColorsAction.States
         private readonly ScreenStack screens;
         private readonly WeaponUpgradeShop shop;
         private readonly WorldClock clock;
+        private readonly SaveService saves;
         private BonfireScreenViewModel screen;
 
         public BonfireState(GameSession session, StateMachine fsm, IEventBus events, ScreenStack screens, WeaponUpgradeShop shop,
-            WorldClock clock = null)
+            WorldClock clock = null, SaveService saves = null)
         {
+            this.saves = saves;
             this.session = session;
             this.fsm = fsm;
             this.events = events;
@@ -238,10 +282,14 @@ namespace ColorsAction.States
             if (screen != null || (clock != null && clock.IsSkipping))
                 return;
             screen = screens.Open(new BonfireScreenViewModel(shop, session.Inventory, () => fsm.SetState<PlayState>()));
+            // Отдых закончен (время промотано): костёр — точка возрождения, сохраняем.
+            saves?.SaveNow();
         }
 
         public override void Exit()
         {
+            // Покупки апгрейдов у костра.
+            saves?.SaveNow();
             if (screen != null)
                 screens.Close(screen);
             screen = null;

@@ -87,6 +87,13 @@ namespace ColorsAction.WorldTime
             skipLeft = 0f;
         }
 
+        /// <summary>Восстановить час и номер дня (загрузка сохранения), промотка сбрасывается.</summary>
+        public void Restore(float hour, int day)
+        {
+            SetHour(hour);
+            Day = Math.Max(0, day);
+        }
+
         private void Advance(float hours)
         {
             var next = Hour + hours;

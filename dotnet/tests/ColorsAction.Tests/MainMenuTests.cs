@@ -46,6 +46,10 @@ namespace ColorsAction.Tests
             public ScreenResolution NativeResolution => new ScreenResolution(1920, 1080);
 
             public void Quit() => Quits++;
+
+            public int Restarts;
+
+            public void RestartNewGame() => Restarts++;
         }
 
         private static MainMenuScreenViewModel Menu(FakePlatform platform, System.Action start = null) =>
@@ -57,6 +61,47 @@ namespace ColorsAction.Tests
             Assert.That(Menu(new FakePlatform()).Items[0], Is.EqualTo(MainMenuItem.NewGame));
             Assert.That(Menu(new FakePlatform { HasSave = true }).Items[0], Is.EqualTo(MainMenuItem.Continue));
             Assert.That(Menu(new FakePlatform()).Items, Is.EqualTo(new[] { MainMenuItem.NewGame, MainMenuItem.Settings, MainMenuItem.Quit }));
+            Assert.That(Menu(new FakePlatform { HasSave = true }).Items,
+                Is.EqualTo(new[] { MainMenuItem.Continue, MainMenuItem.NewGame, MainMenuItem.Settings, MainMenuItem.Quit }),
+                "with a save: continue first, new game second");
+        }
+
+        [Test]
+        public void NewGame_OverSave_AsksFirst_NoByDefault()
+        {
+            var started = 0;
+            var fresh = 0;
+            var vm = new MainMenuScreenViewModel(new FakePlatform { HasSave = true }, null, () => started++, newGame: () => fresh++);
+            vm.Navigate(0, 1);
+            Assert.That(vm.Selected, Is.EqualTo(MainMenuItem.NewGame));
+            vm.Confirm();
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.ConfirmNewGame));
+            Assert.That(vm.Selected, Is.EqualTo(MainMenuItem.ConfirmNo), "the safe answer is selected first");
+            vm.Confirm();
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Main));
+            Assert.That(vm.Selected, Is.EqualTo(MainMenuItem.NewGame), "back on the same item");
+            Assert.That(fresh, Is.Zero);
+
+            vm.Confirm();
+            vm.Cancel();
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Main), "Esc / B answers no");
+            vm.Confirm();
+            vm.Navigate(0, 1);
+            Assert.That(vm.Selected, Is.EqualTo(MainMenuItem.ConfirmYes));
+            vm.Confirm();
+            Assert.That(fresh, Is.EqualTo(1));
+            Assert.That(started, Is.Zero);
+            Assert.That(vm.Started, Is.True);
+        }
+
+        [Test]
+        public void NewGame_WithoutSave_StartsAtOnce()
+        {
+            var fresh = 0;
+            var vm = new MainMenuScreenViewModel(new FakePlatform(), null, () => { }, newGame: () => fresh++);
+            vm.Confirm();
+            Assert.That(fresh, Is.EqualTo(1));
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Main));
         }
 
         [Test]
@@ -218,7 +263,7 @@ namespace ColorsAction.Tests
             Assert.That(session.PlayerControl.Value, Is.False);
             var menu = ((MainMenuState)host.States.Current).Screen;
             Assert.That(menu, Is.Not.Null);
-            Assert.That(menu.Label(MainMenuItem.NewGame), Is.EqualTo("Начать игру"));
+            Assert.That(menu.Label(MainMenuItem.NewGame), Is.EqualTo("Новая игра"));
             menu.Confirm();
             Assert.That(host.States.Current, Is.InstanceOf<PlayState>());
             Assert.That(session.PlayerControl.Value, Is.True);

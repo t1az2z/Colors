@@ -44,6 +44,18 @@ namespace ColorsAction.Progression
             return true;
         }
 
+        /// <summary>Все купленные уровни: id предмета → уровень (сохранение).</summary>
+        public IReadOnlyDictionary<string, int> Levels => levels;
+
+        /// <summary>Сбросить всё до базы (загрузка сохранения). Changed — для каждого оружия, у которого уровень был.</summary>
+        public void Clear()
+        {
+            var ids = new List<string>(levels.Keys);
+            foreach (var id in ids)
+                Set(id, 0);
+            levels.Clear();
+        }
+
         /// <summary>Задать уровень напрямую (отладка: Game.json debugWeaponUpgrades, будущие сохранения).</summary>
         public void Set(string itemId, int level)
         {

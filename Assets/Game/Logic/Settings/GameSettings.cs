@@ -131,7 +131,7 @@ namespace ColorsAction.Settings
     /// </summary>
     public interface IGamePlatform
     {
-        /// <summary>Есть ли сохранённая игра («Продолжить» вместо «Начать игру»).</summary>
+        /// <summary>Есть ли файл сохранения (запасной ответ, когда сервиса сохранений нет).</summary>
         bool HasSave { get; }
 
         GameSettings LoadSettings();
@@ -148,5 +148,11 @@ namespace ColorsAction.Settings
         ScreenResolution NativeResolution { get; }
 
         void Quit();
+
+        /// <summary>
+        /// «Новая игра» поверх сохранения (оно уже стёрто): перезапустить мир с нуля и сразу начать игру — без меню, с тем
+        /// же переходом от сидящего персонажа к игре.
+        /// </summary>
+        void RestartNewGame();
     }
 }

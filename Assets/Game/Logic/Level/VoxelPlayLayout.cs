@@ -33,7 +33,7 @@ namespace ColorsAction.Level
                         if (string.IsNullOrEmpty(o.Item))
                             skipped?.Add(o.Kind == LevelObjectKind.Item ? $"{o.Id}: предмет не выбран" : $"{o.Id}: оружие не выбрано");
                         else
-                            config.Items.Add(Point(new LevelItem { Item = o.Item }, o, y));
+                            config.Items.Add(Point(new LevelItem { Id = o.Id, Item = o.Item }, o, y));
                         break;
                     case LevelObjectKind.EnemySpawn:
                         if (string.IsNullOrEmpty(o.Item) || o.Item == DummyType)

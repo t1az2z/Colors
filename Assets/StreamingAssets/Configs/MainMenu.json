@@ -17,5 +17,43 @@
   },
   "startBlend": 1.4,
   "fadeIn": 0.6,
-  "pauseTimeScale": 0.001
+  "pauseTimeScale": 0.001,
+  "nightFrom": 20,
+  "nightTo": 6,
+  "lean": {
+    "pitch": 6,
+    "roll": -8,
+    "squash": -0.04,
+    "eyesClosed": 0.3,
+    "lookDown": -0.1,
+    "weaponForward": 0.45,
+    "weaponSide": 0.45,
+    "gripHeight": 0.72,
+    "weaponTilt": 10,
+    "weaponTwist": 0,
+    "shieldSide": 0.3,
+    "shieldForward": 0.05,
+    "shieldHeight": 0.32,
+    "shieldTilt": 18,
+    "shieldYaw": -35
+  },
+  "sleep": {
+    "roll": 90,
+    "squash": -0.06,
+    "eyesClosed": 1,
+    "lookHeight": 0.4,
+    "weaponForward": 0.7,
+    "weaponSide": 0.55,
+    "weaponHeight": 0.05,
+    "weaponYaw": 70,
+    "shieldForward": 0.75,
+    "shieldSide": -0.55,
+    "shieldHeight": 0.06,
+    "shieldYaw": 20
+  },
+  "pickup": {
+    "from": 0.9,
+    "to": 0.35,
+    "arc": 0.45
+  }
 }
