@@ -174,7 +174,7 @@
     },
     "shield.parry": {
       "clips": [
-        "SwordShield/parry"
+        "SwordShield/parry_v2"
       ],
       "volume": 1.0,
       "pitch": 0.02,
@@ -274,10 +274,10 @@
     },
     "hit.sword.normal": {
       "clips": [
-        "SwordShield/sword_hit_01",
-        "SwordShield/sword_hit_02",
-        "SwordShield/sword_hit_03",
-        "ColorHits/sword_normal"
+        "SwordShield/sword_hit_01_v2",
+        "SwordShield/sword_hit_02_v2",
+        "SwordShield/sword_hit_03_v2",
+        "ColorHits/sword_normal_v2"
       ],
       "volume": 0.85,
       "pitch": 0.05,
@@ -287,7 +287,7 @@
     },
     "hit.sword.strong": {
       "clips": [
-        "ColorHits/sword_strong"
+        "ColorHits/sword_strong_v2"
       ],
       "volume": 0.95,
       "pitch": 0.04,
@@ -297,9 +297,9 @@
     },
     "hit.sword.weak": {
       "clips": [
-        "ColorHits/sword_weak"
+        "ColorHits/sword_weak_v2"
       ],
-      "volume": 0.8,
+      "volume": 0.6,
       "pitch": 0.05,
       "priority": 72,
       "category": "World",
@@ -307,7 +307,7 @@
     },
     "hit.shotgun.normal": {
       "clips": [
-        "ColorHits/shotgun_normal"
+        "ColorHits/shotgun_normal_v2"
       ],
       "volume": 0.85,
       "pitch": 0.05,
@@ -317,7 +317,7 @@
     },
     "hit.shotgun.strong": {
       "clips": [
-        "ColorHits/shotgun_strong"
+        "ColorHits/shotgun_strong_v2"
       ],
       "volume": 0.95,
       "pitch": 0.04,
@@ -327,9 +327,9 @@
     },
     "hit.shotgun.weak": {
       "clips": [
-        "ColorHits/shotgun_weak"
+        "ColorHits/shotgun_weak_v2"
       ],
-      "volume": 0.8,
+      "volume": 0.6,
       "pitch": 0.05,
       "priority": 72,
       "category": "World",
@@ -337,7 +337,7 @@
     },
     "hit.strong_layer": {
       "clips": [
-        "ColorHits/strong_layer"
+        "ColorHits/strong_layer_v2"
       ],
       "volume": 0.7,
       "pitch": 0.02,
@@ -362,7 +362,7 @@
     },
     "enemy.aggro": {
       "clips": [
-        "Enemies/aggro"
+        "Enemies/aggro_v2"
       ],
       "volume": 0.75,
       "pitch": 0.05,
@@ -538,14 +538,14 @@
     },
     "item.coin": {
       "clips": [
-        "Items/coin_pickup_01",
-        "Items/coin_pickup_02",
-        "Items/coin_pickup_03",
-        "Items/coin_pickup_04",
-        "Items/coin_pickup_05",
-        "Items/coin_pickup_06"
+        "Items/coin_pickup_01_v2",
+        "Items/coin_pickup_02_v2",
+        "Items/coin_pickup_03_v2",
+        "Items/coin_pickup_04_v2",
+        "Items/coin_pickup_05_v2",
+        "Items/coin_pickup_06_v2"
       ],
-      "volume": 0.5,
+      "volume": 0.35,
       "pitch": 0.0,
       "priority": 40,
       "category": "Ui",

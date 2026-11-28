@@ -19,24 +19,40 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 405119c65ecb2b346bc72ceaf5c2d1da, type: 3}
   - Key: ColorHits/shotgun_normal
     Clip: {fileID: 8300000, guid: 838a4cfab2b0f164d9b55ad6b65dbd48, type: 3}
+  - Key: ColorHits/shotgun_normal_v2
+    Clip: {fileID: 8300000, guid: 4d335d4c5cedd68488e1071c4b04146c, type: 3}
   - Key: ColorHits/shotgun_strong
     Clip: {fileID: 8300000, guid: f861f683d684192428a81b6cfa8cd4d5, type: 3}
+  - Key: ColorHits/shotgun_strong_v2
+    Clip: {fileID: 8300000, guid: 8ae67cde432d7b148b6e7e69ed80fd0c, type: 3}
   - Key: ColorHits/shotgun_weak
     Clip: {fileID: 8300000, guid: 075af8eea7c57a444a6dd649b848d7e5, type: 3}
+  - Key: ColorHits/shotgun_weak_v2
+    Clip: {fileID: 8300000, guid: 4178df659e1141b42af9e947fed17eac, type: 3}
   - Key: ColorHits/strong_layer
     Clip: {fileID: 8300000, guid: 5289a93ce74a30e47bf829d137444944, type: 3}
+  - Key: ColorHits/strong_layer_v2
+    Clip: {fileID: 8300000, guid: d5e47132f9fcbd1409579431218e64ab, type: 3}
   - Key: ColorHits/sword_normal
     Clip: {fileID: 8300000, guid: 37a81a5967b6c8a43a52173b7e666182, type: 3}
+  - Key: ColorHits/sword_normal_v2
+    Clip: {fileID: 8300000, guid: 24e0b58d96793fa44ac4ae41e28bfe48, type: 3}
   - Key: ColorHits/sword_strong
     Clip: {fileID: 8300000, guid: 98fffb4b1db35cd42b24bf7e6d8e5fe4, type: 3}
+  - Key: ColorHits/sword_strong_v2
+    Clip: {fileID: 8300000, guid: 6b9585abec0b87f458c66aac119c46f6, type: 3}
   - Key: ColorHits/sword_weak
     Clip: {fileID: 8300000, guid: b95f4ac9c27250d47b567abae8ba5d56, type: 3}
+  - Key: ColorHits/sword_weak_v2
+    Clip: {fileID: 8300000, guid: 38040edcc2581ff4baa9d564e9570ef1, type: 3}
   - Key: Elite/aoe_impact
     Clip: {fileID: 8300000, guid: eb0a58fe250701740a4916072c0d23b1, type: 3}
   - Key: Elite/unblockable_warning
     Clip: {fileID: 8300000, guid: ed146d45e4f7dd3409915f97d7d47254, type: 3}
   - Key: Enemies/aggro
     Clip: {fileID: 8300000, guid: 9afdb1a1b44a8364a924d19f1dca5b52, type: 3}
+  - Key: Enemies/aggro_v2
+    Clip: {fileID: 8300000, guid: 5123a77fac86b4b4ebffe09753523a28, type: 3}
   - Key: Enemies/club_impact
     Clip: {fileID: 8300000, guid: 8891a9c2c459f724fb0c6ea1e9bea552, type: 3}
   - Key: Enemies/death_shatter
@@ -55,16 +71,28 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 6be201fc6f4acf543afa5cac4ee4d95f, type: 3}
   - Key: Items/coin_pickup_01
     Clip: {fileID: 8300000, guid: 40bb9a42aaf861b438da456bea42b782, type: 3}
+  - Key: Items/coin_pickup_01_v2
+    Clip: {fileID: 8300000, guid: 5a7c0d4a4c6bd544087de65963918325, type: 3}
   - Key: Items/coin_pickup_02
     Clip: {fileID: 8300000, guid: 5bf1926205bee2e4685188dde561101c, type: 3}
+  - Key: Items/coin_pickup_02_v2
+    Clip: {fileID: 8300000, guid: 2ff8292177b5b58459bc3cf2744f9ec5, type: 3}
   - Key: Items/coin_pickup_03
     Clip: {fileID: 8300000, guid: a0b6463ef0efaf247ad7e983fbed292c, type: 3}
+  - Key: Items/coin_pickup_03_v2
+    Clip: {fileID: 8300000, guid: 852eac0c61ff76f41bdbae6144a1fdbf, type: 3}
   - Key: Items/coin_pickup_04
     Clip: {fileID: 8300000, guid: 466561ba9bbc9704891f5a5a3480d4c9, type: 3}
+  - Key: Items/coin_pickup_04_v2
+    Clip: {fileID: 8300000, guid: e2ce65c3c6aab6d4699a7131ea740c12, type: 3}
   - Key: Items/coin_pickup_05
     Clip: {fileID: 8300000, guid: b55fe1aac689dba46ac8f1e53ffd63b2, type: 3}
+  - Key: Items/coin_pickup_05_v2
+    Clip: {fileID: 8300000, guid: 4c076618c9f823e4c8f7228d4e4bb6f2, type: 3}
   - Key: Items/coin_pickup_06
     Clip: {fileID: 8300000, guid: ded2a3c0e791f704fbaae18c8eab42b5, type: 3}
+  - Key: Items/coin_pickup_06_v2
+    Clip: {fileID: 8300000, guid: 3c27c6d48995ca7449508ccf37c7611b, type: 3}
   - Key: Items/heal
     Clip: {fileID: 8300000, guid: af54efb58964cf847aa9ed6c8a4ccf30, type: 3}
   - Key: Items/key_pickup
@@ -137,6 +165,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: e5ca0d40bd4d0f944b897a5a29d555f5, type: 3}
   - Key: SwordShield/parry
     Clip: {fileID: 8300000, guid: c7cc0624fc170124583ccb7801132dac, type: 3}
+  - Key: SwordShield/parry_v2
+    Clip: {fileID: 8300000, guid: 900fc565ed0125b49ba57f9abe19ad91, type: 3}
   - Key: SwordShield/shield_block
     Clip: {fileID: 8300000, guid: 8760c787c37ddf44e942e459f89b3c2c, type: 3}
   - Key: SwordShield/swing_combo_01
@@ -153,10 +183,16 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: dff58576e096b38429deb0319794e842, type: 3}
   - Key: SwordShield/sword_hit_01
     Clip: {fileID: 8300000, guid: 37fc7d29bcc049f4fb95da130506cbbc, type: 3}
+  - Key: SwordShield/sword_hit_01_v2
+    Clip: {fileID: 8300000, guid: b9f9bb305778f0847880277244d98f0d, type: 3}
   - Key: SwordShield/sword_hit_02
     Clip: {fileID: 8300000, guid: 79a31bcb4861b35489b43e0a7181a5b1, type: 3}
+  - Key: SwordShield/sword_hit_02_v2
+    Clip: {fileID: 8300000, guid: dbddf23a956d3c54cb45578e4721a046, type: 3}
   - Key: SwordShield/sword_hit_03
     Clip: {fileID: 8300000, guid: 3fa0aa91aea1ff745b5a9334ba43066c, type: 3}
+  - Key: SwordShield/sword_hit_03_v2
+    Clip: {fileID: 8300000, guid: 428093adea0c44942b22ec2087fa8b08, type: 3}
   - Key: UI/campfire_buy
     Clip: {fileID: 8300000, guid: 29ea0302e9cc9de4db933c2676a87ce4, type: 3}
   - Key: UI/campfire_upgrade

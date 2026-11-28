@@ -1,0 +1,206 @@
+"""
+Боевые звуки v2 — процедурный синтез (numpy), без сэмплов. Направление: вес и тактильность, без «мультяшности»
+(без пружинок, свипов высоты и тональных пиков).
+
+Попадания = три слоя:
+  щелчок      — острый транзиент 1–3 мс (шум через ВЧ-фильтр);
+  тело        — плотный шум средних частот с быстрым экспоненциальным спадом + немного резонанса твёрдого пластика/керамики
+                (пара узких резонансов);
+  удар        — короткий низкий «тук» (синус ~60–75 Гц, почти без смены высоты).
+  Сильный — больше низа, сверху короткий яркий металлический звон (негармоничные частичные), чуть длиннее.
+  Слабый  — глухой (НЧ-фильтр), тише, без звона.
+  Дробовик — тело плотнее и «зернистее» (короткие всплески дроби).
+  Варианты отличаются зерном шума и резонансами, не высотой.
+Агро — низкий нарастающий «вдох» фильтрованного шума + приглушённый диссонанс (тритон), тёмный, ~0.5 с.
+Парирование — жёсткий металлический транзиент + звенящий тон удара по металлу (частичные пластины/клинка),
+  спад ~0.8 с, лёгкий низкий удар и короткое высокое мерцание.
+Опыт 01–06 — мягкие стеклянные «тики» 60–120 мс, тихо, пентатоника вверх маленькими шагами.
+
+Файлы пишутся рядом со старыми с суффиксом _v2 (старые остаются для сравнения): 48 кГц, 16 бит, моно, пик −3 dBFS.
+Запуск:  python Tools/Audio/make_combat_sfx.py
+"""
+import os
+import wave
+
+import numpy as np
+
+SR = 48000
+PEAK_DB = -3.0
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SOUNDS = os.path.join(ROOT, "Assets", "Game", "Sounds", "P0")
+
+
+def t_of(dur):
+    return np.arange(int(dur * SR)) / SR
+
+
+def spectral(x, gain_of_f):
+    """Фильтр в частотной области: gain_of_f(f) → множитель."""
+    spec = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    return np.fft.irfft(spec * gain_of_f(f), len(x))
+
+
+def lowpass(x, fc, order=2):
+    return spectral(x, lambda f: 1 / np.sqrt(1 + (f / fc) ** (2 * order)))
+
+
+def highpass(x, fc, order=2):
+    return spectral(x, lambda f: 1 / np.sqrt(1 + (fc / np.maximum(f, 1e-3)) ** (2 * order)))
+
+
+def bandpass(x, lo, hi):
+    return highpass(lowpass(x, hi), lo)
+
+
+def resonator(x, freq, q):
+    """Узкий резонанс (гауссов пик в спектре) — «звон» материала."""
+    bw = freq / q
+    return spectral(x, lambda f: np.exp(-0.5 * ((f - freq) / bw) ** 2))
+
+
+def finish(x, name, fade_in=0.0005, fade_out=0.01):
+    x = highpass(x - x.mean(), 30, 2)
+    t = t_of(len(x) / SR)
+    x = x * np.clip(t / fade_in, 0, 1) * np.clip((t[-1] - t) / fade_out, 0, 1)
+    x *= 10 ** (PEAK_DB / 20) / np.abs(x).max()
+    pcm = np.round(x * 32767).astype(np.int16)
+    path = os.path.join(SOUNDS, name + "_v2.wav")
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+    print(f"{os.path.relpath(path, ROOT)}  {len(x) / SR:.3f} s")
+
+
+# ------------------------------------------------------------------ слои
+
+def click(rng, dur, ms=2.0, bright=6000):
+    t = t_of(dur)
+    n = highpass(rng.standard_normal(len(t)), bright)
+    return n * np.exp(-t / (ms / 1000))
+
+
+def body(rng, dur, decay, lo=500, hi=3500, res=(), grit=0.0):
+    """Плотное тело: полосовой шум с быстрым спадом + резонансы материала; grit — зерно дроби."""
+    t = t_of(dur)
+    n = rng.standard_normal(len(t))
+    if grit > 0:
+        bursts = np.zeros(len(t))
+        for at in rng.uniform(0, 0.03, 9):
+            i = int(at * SR)
+            bursts[i:i + 90] += rng.uniform(0.6, 1.4)
+        n *= 1 + grit * lowpass(bursts, 3000)
+    b = bandpass(n, lo, hi)
+    for freq, q, g in res:
+        b += g * resonator(n, freq, q) * 4
+    return b * np.exp(-t / decay)
+
+
+def thump(dur, freq, decay, drop=0.15):
+    """Низкий удар: синус, высота почти постоянна (drop — лёгкий сход в начале, без «пружинки»)."""
+    t = t_of(dur)
+    f = freq * (1 + drop * np.exp(-t / 0.008))
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / decay) * np.clip(t / 0.0015, 0, 1)
+
+
+def metal_ring(rng, dur, base, decay, ratios=(1.0, 2.76, 5.40, 8.93, 13.34), spread=0.004):
+    """Звон металла: негармоничные частичные (свободная пластина/брусок), верхние гаснут быстрее."""
+    t = t_of(dur)
+    s = np.zeros(len(t))
+    for k, r in enumerate(ratios):
+        f = base * r * (1 + rng.uniform(-spread, spread))
+        s += np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) * np.exp(-t / (decay / (1 + 0.8 * k))) / (1 + 0.6 * k)
+    return s
+
+
+# ------------------------------------------------------------------ попадания
+
+def hit(seed, kind="normal", weapon="sword"):
+    rng = np.random.default_rng(seed)
+    dur = {"weak": 0.16, "normal": 0.2, "strong": 0.25}[kind]
+    # резонанс твёрдого материала — свой у каждого зерна (варианты различаются тембром, не высотой)
+    res = [(rng.uniform(900, 1400), 9, 0.35), (rng.uniform(2100, 2900), 12, 0.25)]
+    grit = 1.2 if weapon == "shotgun" else 0.0
+    lo, hi = (350, 2600) if weapon == "shotgun" else (450, 3400)
+    s = 0.9 * click(rng, dur, 1.5 if weapon == "sword" else 2.5)
+    s += body(rng, dur, 0.035 if weapon == "sword" else 0.045, lo, hi, res, grit)
+    s += {"weak": 0.5, "normal": 0.8, "strong": 1.25}[kind] * thump(dur, 72 if weapon == "sword" else 62, 0.05 if kind != "strong" else 0.07)
+    if kind == "strong":
+        s += 0.22 * metal_ring(rng, dur, rng.uniform(1700, 1900), 0.09)
+    if kind == "weak":
+        s = lowpass(s, 1400) * 0.7
+    return s
+
+
+for i in range(3):
+    finish(hit(100 + i, "normal"), f"SwordShield/sword_hit_{i + 1:02d}")
+finish(hit(200, "normal"), "ColorHits/sword_normal")
+finish(hit(201, "strong"), "ColorHits/sword_strong")
+finish(hit(202, "weak"), "ColorHits/sword_weak")
+finish(hit(300, "normal", "shotgun"), "ColorHits/shotgun_normal")
+finish(hit(301, "strong", "shotgun"), "ColorHits/shotgun_strong")
+finish(hit(302, "weak", "shotgun"), "ColorHits/shotgun_weak")
+
+
+def strong_layer():
+    """Слой поверх сильного попадания (антипод): низ и короткий металлический звон."""
+    rng = np.random.default_rng(400)
+    dur = 0.3
+    return 1.2 * thump(dur, 55, 0.09, 0.1) + 0.5 * metal_ring(rng, dur, 1450, 0.14) + 0.3 * click(rng, dur, 2.0)
+
+
+finish(strong_layer(), "ColorHits/strong_layer")
+
+
+# ------------------------------------------------------------------ агро
+
+def aggro():
+    rng = np.random.default_rng(500)
+    dur = 0.55
+    t = t_of(dur)
+    swell = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 1.5           # вдох: нарастает и уходит
+    breath = lowpass(rng.standard_normal(len(t)), 700) * swell
+    tone = np.zeros(len(t))
+    for f in (98.0, 138.6):                                         # соль2 и до#3 — тритон
+        tone += np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * 2 * f * t + 1.0)
+    tone = lowpass(tone, 600) * np.clip(t / 0.06, 0, 1) * np.exp(-np.maximum(0, t - 0.15) / 0.18)
+    return 0.8 * breath + 0.6 * tone + 0.25 * thump(dur, 50, 0.08, 0.05)
+
+
+finish(aggro(), "Enemies/aggro", fade_out=0.05)
+
+
+# ------------------------------------------------------------------ парирование
+
+def parry():
+    rng = np.random.default_rng(600)
+    dur = 0.9
+    t = t_of(dur)
+    strike = 1.2 * click(rng, dur, 1.2, 4000) + 0.6 * body(rng, dur, 0.012, 2000, 9000)
+    ring = metal_ring(rng, dur, 1260, 0.8, (1.0, 2.32, 4.25, 6.63, 9.38), 0.002)  # частичные удара по клинку
+    shimmer = highpass(rng.standard_normal(len(t)), 7000) * np.exp(-t / 0.05) * 0.25
+    return strike + 0.8 * ring + 0.5 * thump(dur, 80, 0.06) + shimmer
+
+
+finish(parry(), "SwordShield/parry", fade_out=0.08)
+
+
+# ------------------------------------------------------------------ опыт 01–06
+
+def xp_tick(f, seed):
+    rng = np.random.default_rng(seed)
+    dur = 0.11
+    t = t_of(dur)
+    # стекло: чистый тон + негармоничный обертон, мягкая атака (без квадратных волн)
+    s = np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.91 * t) * np.exp(-t / 0.02)
+    s *= np.clip(t / 0.004, 0, 1) * np.exp(-t / 0.035)
+    s += 0.15 * highpass(rng.standard_normal(len(t)), 6000) * np.exp(-t / 0.004)
+    return s
+
+
+PENTATONIC = [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0]   # до6 ре6 ми6 соль6 ля6 до7
+for i, f in enumerate(PENTATONIC):
+    x = xp_tick(f, 700 + i)
+    finish(x, f"Items/coin_pickup_{i + 1:02d}", fade_in=0.002, fade_out=0.01)
