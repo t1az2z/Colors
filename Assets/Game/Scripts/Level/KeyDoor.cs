@@ -140,6 +140,7 @@ namespace ColorsAction.Unity
         {
             if (!CanInteract(from) || !session.TryOpenKeyDoor(ids))
                 return;
+            GameAudio.Play("world.key_door");
             // Ключ входит в замок со стороны игрока.
             var local = transform.InverseTransformPoint(from);
             var side = local.z >= 0f ? 1f : -1f;

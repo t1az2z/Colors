@@ -115,6 +115,50 @@ namespace ColorsAction.Unity
             vm.Held.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
             vm.Description.Subscribe(t => description.text = t).DisposeWith(gameObject);
             vm.WeaponCaption.Subscribe(t => weaponCaption.text = t).DisposeWith(gameObject);
+
+            // Звуки: открытие, курсор, взятие предмета, перенос (в слот 1–4 — «надеть»).
+            GameAudio.Play("ui.inventory_open");
+            vm.Cursor.Subscribe(_ => GameAudio.Play("ui.inventory_cursor"), false).DisposeWith(gameObject);
+            vm.Held.Subscribe(h =>
+            {
+                if (h.HasValue)
+                    GameAudio.Play("ui.inventory_move");
+            }, false).DisposeWith(gameObject);
+            QuickSlotsChanged();
+            vm.Revision.Subscribe(_ =>
+                GameAudio.Play(QuickSlotsChanged() ? "ui.inventory_equip" : "ui.inventory_move"), false).DisposeWith(gameObject);
+        }
+
+        private readonly List<object> quickSnapshot = new List<object>();
+
+        /// <summary>Содержимое слотов 1–4 изменилось с прошлого раза (перенос в слот или из слота — «надеть»).</summary>
+        private bool QuickSlotsChanged()
+        {
+            var changed = false;
+            var i = 0;
+            foreach (var slot in vm.Slots)
+            {
+                if (slot.Kind != SlotKind.Quick)
+                    continue;
+                var item = vm.ItemAt(slot);
+                if (i >= quickSnapshot.Count)
+                    quickSnapshot.Add(item);
+                else if (!ReferenceEquals(quickSnapshot[i], item))
+                {
+                    quickSnapshot[i] = item;
+                    changed = true;
+                }
+
+                i++;
+            }
+
+            return changed;
+        }
+
+        private void OnDestroy()
+        {
+            if (vm != null)
+                GameAudio.Play("ui.inventory_close");
         }
 
         /// <summary>Превью и подпись оружия; от старого префаба прячутся портрет, слоты рук и строка статов.</summary>

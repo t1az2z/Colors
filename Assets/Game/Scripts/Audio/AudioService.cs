@@ -1,0 +1,632 @@
+using System;
+using System.Collections.Generic;
+using ColorsAction.Audio;
+using ColorsAction.Combat;
+using ColorsAction.Configs;
+using ColorsAction.States;
+using GameCore.Config;
+using GameCore.DI;
+using GameCore.Events;
+using UnityEngine;
+
+namespace ColorsAction.Unity
+{
+    /// <summary>
+    /// Звук игры: пул 2D-голосов для разовых звуков (лимит <see cref="AudioConfig.Voices"/> с приоритетами), две дорожки
+    /// музыки с переходом (тема меню ↔ тема исследования), фоновые лупы (ветер, болото, вода), лупы-источники в мире
+    /// (костёр — громче вблизи). Банк событий — Configs/Audio.json, клипы — <see cref="SoundLibrary"/>.
+    /// <para>Всё 2D: затухание с расстоянием и панорама считаются кодом, без 3D-звука, AudioMixer и фильтров (веб-билд).
+    /// «Глухой» мир (колесо оружия, пауза, утопление) — тише и чуть ниже по высоте (<see cref="MuffleConfig"/>).</para>
+    /// <para>Громкость: общая — <see cref="AudioListener.volume"/>, музыка и эффекты — <see cref="ApplyVolumes"/> (из настроек).
+    /// Время — реальное: звук не зависит от замедления, фриз-кадров и паузы.</para>
+    /// Создаёт и регистрирует в DI <see cref="GameBootstrap"/>; игровой код зовёт <see cref="GameAudio"/>.
+    /// </summary>
+    public sealed class AudioService : MonoBehaviour
+    {
+        /// <summary>Единственный сервис сцены (для <see cref="GameAudio"/>).</summary>
+        public static AudioService Instance { get; private set; }
+
+        /// <summary>Громкость музыки и эффектов 0..1 из настроек (до создания сервиса тоже запоминается).</summary>
+        public static float MusicVolume { get; private set; } = 0.8f;
+
+        public static float EffectsVolume { get; private set; } = 1f;
+
+        public static void ApplyVolumes(float music, float effects)
+        {
+            MusicVolume = AudioMix.Clamp01(music);
+            EffectsVolume = AudioMix.Clamp01(effects);
+        }
+
+        private sealed class Voice
+        {
+            public AudioSource Source;
+            public bool Busy;
+            public string Event;
+            public int Priority;
+            public double Started;
+            public int Serial;
+            public float Volume;
+            public float Pitch;
+            public SoundCategory Category;
+            public bool IgnoreMuffle;
+            public bool HasPoint;
+            public Vector3 Point;
+            public float MinDistance;
+            public float MaxDistance;
+        }
+
+        private sealed class Pending
+        {
+            public double At;
+            public string Event;
+            public bool HasPoint;
+            public Vector3 Point;
+            public int Index;
+        }
+
+        private sealed class Ambience
+        {
+            public AudioSource Source;
+            public AmbienceLoopConfig Config;
+            public float Level = 1f;
+        }
+
+        private sealed class Emitter
+        {
+            public Transform Target;
+            public string Event;
+            public SoundEventConfig Config;
+            public AudioSource Source;
+        }
+
+        private AudioConfig config = new AudioConfig();
+        private SoundLibrary library;
+        private Func<object> currentState;
+        private readonly List<Voice> voices = new List<Voice>();
+        private readonly List<VoiceSlot> slots = new List<VoiceSlot>();
+        private readonly List<Pending> pending = new List<Pending>();
+        private readonly Dictionary<string, Ambience> ambience = new Dictionary<string, Ambience>();
+        private readonly List<Emitter> emitters = new List<Emitter>();
+        private readonly Dictionary<string, int> lastVariant = new Dictionary<string, int>();
+        private readonly Dictionary<string, double> lastPlayed = new Dictionary<string, double>();
+        private readonly HashSet<string> warned = new HashSet<string>();
+        private readonly AudioSource[] music = new AudioSource[2];
+        private readonly MusicCrossfade crossfade = new MusicCrossfade();
+        private readonly List<IDisposable> subscriptions = new List<IDisposable>();
+        private CoinSeries coins;
+        private GameSession session;
+        private Transform listener;
+        private float listenerSearch;
+        private float muffle;
+        private int serial;
+
+        /// <summary>Игрок тонет (звуки глохнут до возрождения).</summary>
+        public bool Drowning { get; set; }
+
+        /// <summary>Сейчас глухой мир (0..1): колесо, пауза, утопление.</summary>
+        public float Muffle => muffle;
+
+        /// <summary>Сколько разовых звуков сыграно за игру (для автотестов).</summary>
+        public int PlayedCount { get; private set; }
+
+        /// <summary>id последнего сыгранного события (для автотестов).</summary>
+        public string LastEvent { get; private set; }
+
+        public static AudioService Create(Transform parent)
+        {
+            var go = new GameObject("Audio");
+            go.transform.SetParent(parent, false);
+            return go.AddComponent<AudioService>();
+        }
+
+        private void Awake()
+        {
+            Instance = this;
+            library = Resources.Load<SoundLibrary>(SoundLibrary.Resource);
+            if (library == null)
+                Debug.LogWarning($"Звук: нет Resources/{SoundLibrary.Resource} (меню ColorsAction/Audio/Rebuild Sound Library).");
+            for (int i = 0; i < 2; i++)
+                music[i] = NewSource("Music" + i, true);
+            combatLayer = NewSource("MusicCombatLayer", true);
+        }
+
+        /// <summary>Конфиг, события игры и чтение текущего состояния (меню/игра/пауза) для музыки и приглушения.</summary>
+        public void Init(IResolver resolver, Func<object> state)
+        {
+            currentState = state;
+            var configs = resolver.Resolve<ConfigService>();
+            if (configs.Exists(AudioConfig.Key))
+                config = configs.Load<AudioConfig>(AudioConfig.Key) ?? new AudioConfig();
+            coins = new CoinSeries(6, config.CoinSeriesReset);
+
+            var voiceCount = Mathf.Clamp(config.Voices, 4, 64);
+            while (voices.Count < voiceCount)
+                voices.Add(new Voice { Source = NewSource("Voice" + voices.Count, false) });
+            for (int i = 0; i < voices.Count; i++)
+                slots.Add(default);
+
+            foreach (var pair in config.Ambience)
+            {
+                if (pair.Value == null)
+                    continue;
+                var a = new Ambience { Source = NewSource("Ambience_" + pair.Key, true), Config = pair.Value, Level = pair.Value.Driven ? 0f : 1f };
+                a.Source.clip = Clip(pair.Value.Clip);
+                ambience[pair.Key] = a;
+            }
+
+            if (resolver.TryResolve<IEventBus>(out var events))
+            {
+                subscriptions.Add(events.Subscribe<ItemPickedUp>(e =>
+                {
+                    if (e.Item?.KeyFor != null)
+                        Play("item.key_pickup");
+                }));
+                subscriptions.Add(events.Subscribe<BonfireRested>(_ => Play("world.campfire_rest")));
+                subscriptions.Add(events.Subscribe<PlayerRespawned>(_ => Drowning = false));
+            }
+
+            if (resolver.TryResolve<GameSession>(out session))
+                session.Stamina.SpendFailed += OnStaminaEmpty;
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var s in subscriptions)
+                s.Dispose();
+            subscriptions.Clear();
+            if (session != null)
+                session.Stamina.SpendFailed -= OnStaminaEmpty;
+            if (Instance == this)
+                Instance = null;
+        }
+
+        private void OnStaminaEmpty() => Play("player.stamina_empty");
+
+        private AudioSource NewSource(string name, bool loop)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var s = go.AddComponent<AudioSource>();
+            s.playOnAwake = false;
+            s.loop = loop;
+            s.spatialBlend = 0f;
+            s.dopplerLevel = 0f;
+            return s;
+        }
+
+        private AudioClip Clip(string key)
+        {
+            var clip = library != null ? library.Get(key) : null;
+            if (clip == null && !string.IsNullOrEmpty(key) && warned.Add(key))
+                Debug.LogWarning($"Звук: нет клипа «{key}» в SoundLibrary.");
+            return clip;
+        }
+
+        // ------------------------------------------------------------------ разовые звуки
+
+        /// <summary>
+        /// Сыграть событие банка. <paramref name="at"/> — точка в мире (затухание и панорама), null — без затухания.
+        /// <paramref name="index"/> — вариант для <see cref="SoundPick.Index"/>. Возвращает ручку голоса (остановить — <see cref="Stop"/>).
+        /// </summary>
+        public SoundHandle Play(string eventId, Vector3? at = null, int index = 0)
+        {
+            if (string.IsNullOrEmpty(eventId) || !config.Events.TryGetValue(eventId, out var e) || e == null)
+            {
+                if (!string.IsNullOrEmpty(eventId) && warned.Add("event:" + eventId))
+                    Debug.LogWarning($"Звук: нет события «{eventId}» в Audio.json.");
+                return default;
+            }
+
+            var now = Time.unscaledTimeAsDouble;
+            if (e.Cooldown > 0f && lastPlayed.TryGetValue(eventId, out var last) && now - last < e.Cooldown)
+                return default;
+            lastPlayed[eventId] = now;
+            if (e.Delay > 0f)
+            {
+                pending.Add(new Pending { At = now + e.Delay, Event = eventId, HasPoint = at.HasValue, Point = at ?? default, Index = index });
+                return default;
+            }
+
+            return Start(eventId, e, at, index, now);
+        }
+
+        private SoundHandle Start(string eventId, SoundEventConfig e, Vector3? at, int index, double now)
+        {
+            if (e.Clips == null || e.Clips.Length == 0)
+                return default;
+            int variant;
+            switch (e.Pick)
+            {
+                case SoundPick.Index:
+                    variant = SoundPicker.Index(e.Clips.Length, index);
+                    break;
+                case SoundPick.Series:
+                    variant = SoundPicker.Index(e.Clips.Length, coins.Next(now));
+                    break;
+                default:
+                    lastVariant.TryGetValue(eventId, out var previous);
+                    variant = SoundPicker.Random(e.Clips.Length, lastVariant.ContainsKey(eventId) ? previous : -1, UnityEngine.Random.value);
+                    break;
+            }
+
+            lastVariant[eventId] = variant;
+            var clip = Clip(e.Clips[variant]);
+            if (clip == null)
+                return default;
+            // Далеко — не тратим голос.
+            if (at.HasValue && e.MaxDistance > 0f && DistanceGain(at.Value, e) <= 0f)
+                return default;
+
+            for (int i = 0; i < voices.Count; i++)
+            {
+                var v = voices[i];
+                slots[i] = new VoiceSlot { Busy = v.Busy, Priority = v.Priority, Started = v.Started, Event = v.Event };
+            }
+
+            var slot = VoiceAllocator.Choose(slots, eventId, e.Priority, e.MaxInstances);
+            if (slot < 0)
+                return default;
+            var voice = voices[slot];
+            voice.Source.Stop();
+            voice.Busy = true;
+            voice.Event = eventId;
+            voice.Priority = e.Priority;
+            voice.Started = now;
+            voice.Serial = ++serial;
+            voice.Volume = e.Volume;
+            voice.Pitch = AudioMix.Pitch(e.Pitch, UnityEngine.Random.value);
+            voice.Category = e.Category;
+            voice.IgnoreMuffle = e.IgnoreMuffle || e.Category == SoundCategory.Ui;
+            voice.HasPoint = at.HasValue && e.MaxDistance > 0f;
+            voice.Point = at ?? default;
+            voice.MinDistance = e.MinDistance;
+            voice.MaxDistance = e.MaxDistance;
+            voice.Source.clip = clip;
+            ApplyVoice(voice);
+            voice.Source.Play();
+            PlayedCount++;
+            LastEvent = eventId;
+            return new SoundHandle(slot, voice.Serial);
+        }
+
+        /// <summary>Остановить звук по ручке (заряд дробовика сорвался).</summary>
+        public void Stop(SoundHandle handle)
+        {
+            if (!handle.Valid || handle.Voice >= voices.Count)
+                return;
+            var v = voices[handle.Voice];
+            if (v.Serial != handle.Serial || !v.Busy)
+                return;
+            v.Source.Stop();
+            v.Busy = false;
+        }
+
+        public bool IsPlaying(SoundHandle handle) =>
+            handle.Valid && handle.Voice < voices.Count && voices[handle.Voice].Serial == handle.Serial && voices[handle.Voice].Busy;
+
+        // ------------------------------------------------------------------ лупы
+
+        /// <summary>Громкость фонового лупа, который ведёт игра (<see cref="AmbienceLoopConfig.Driven"/>), 0..1.</summary>
+        public void SetAmbienceLevel(string id, float level)
+        {
+            if (ambience.TryGetValue(id, out var a))
+                a.Level = AudioMix.Clamp01(level);
+        }
+
+        /// <summary>Луп-источник в мире (костёр): звучит, пока игрок ближе <see cref="SoundEventConfig.MaxDistance"/>.</summary>
+        public void AddEmitter(string eventId, Transform target)
+        {
+            if (target == null || !config.Events.TryGetValue(eventId, out var e) || e?.Clips == null || e.Clips.Length == 0)
+                return;
+            var source = NewSource("Loop_" + eventId, true);
+            source.clip = Clip(e.Clips[0]);
+            emitters.Add(new Emitter { Target = target, Event = eventId, Config = e, Source = source });
+        }
+
+        public void RemoveEmitter(Transform target)
+        {
+            for (int i = emitters.Count - 1; i >= 0; i--)
+            {
+                if (emitters[i].Target != target)
+                    continue;
+                if (emitters[i].Source != null)
+                    Destroy(emitters[i].Source.gameObject);
+                emitters.RemoveAt(i);
+            }
+        }
+
+        // ------------------------------------------------------------------ кадр
+
+        private void Update()
+        {
+            var dt = Time.unscaledDeltaTime;
+            var now = Time.unscaledTimeAsDouble;
+            FindListener(dt);
+
+            var state = currentState?.Invoke();
+            var muffled = WeaponWheel.IsOpen || state is PauseState || Drowning;
+            muffle = AudioMix.Approach(muffle, muffled ? 1f : 0f, dt, config.Muffle.Fade);
+
+            for (int i = pending.Count - 1; i >= 0; i--)
+            {
+                var p = pending[i];
+                if (p.At > now)
+                    continue;
+                pending.RemoveAt(i);
+                if (config.Events.TryGetValue(p.Event, out var e) && e != null)
+                    Start(p.Event, e, p.HasPoint ? p.Point : (Vector3?)null, p.Index, now);
+            }
+
+            foreach (var v in voices)
+            {
+                if (!v.Busy)
+                    continue;
+                if (!v.Source.isPlaying)
+                {
+                    v.Busy = false;
+                    continue;
+                }
+
+                ApplyVoice(v);
+            }
+
+            UpdateMusic(state, dt);
+            UpdateLoops();
+        }
+
+        private void ApplyVoice(Voice v)
+        {
+            var gain = v.HasPoint ? AudioMix.DistanceGain(DistanceTo(v.Point), v.MinDistance, v.MaxDistance) : 1f;
+            var m = v.IgnoreMuffle ? 1f : AudioMix.Muffled(muffle, config.Muffle.WorldVolume);
+            v.Source.volume = AudioMix.Volume(v.Volume, AudioMix.CategoryVolume(v.Category, MusicVolume, EffectsVolume), m, gain);
+            v.Source.pitch = v.Pitch * (v.IgnoreMuffle ? 1f : AudioMix.Muffled(muffle, config.Muffle.WorldPitch));
+            v.Source.panStereo = v.HasPoint ? PanOf(v.Point) : 0f;
+        }
+
+        private void UpdateMusic(object state, float dt)
+        {
+            var cfg = config.Music;
+            // До конца загрузки (BootState) тема не выбирается: иначе первые кадры начали бы тему исследования под меню.
+            var started = -1;
+            if (state != null && !(state is BootState))
+            {
+                crossfade.Play(state is MainMenuState ? cfg.Menu : cfg.Exploration);
+                started = crossfade.Started;
+            }
+
+            if (started >= 0)
+            {
+                var s = music[started];
+                s.clip = Clip(crossfade.Track(started));
+                var layer = crossfade.Track(started) == cfg.Exploration && !string.IsNullOrEmpty(cfg.CombatLayer) ? Clip(cfg.CombatLayer) : null;
+                if (s.clip != null && layer != null)
+                {
+                    // Тема исследования и боевой слой — с одного dspTime: одинаковой длины, зациклены, идут в такт.
+                    var at = AudioSettings.dspTime + ScheduleLead;
+                    s.PlayScheduled(at);
+                    combatLayer.Stop();
+                    combatLayer.clip = layer;
+                    combatLayer.volume = 0f;
+                    combatLayer.PlayScheduled(at);
+                    combatSlot = started;
+                }
+                else if (s.clip != null)
+                {
+                    s.Play();
+                }
+            }
+
+            crossfade.Tick(dt, cfg.Crossfade);
+            // Бой — хоть один враг заметил игрока: слой быстро проявляется, после боя долго гаснет.
+            combatGain = AudioMix.CombatGain(combatGain, InCombat(), dt, cfg.CombatFadeIn, cfg.CombatFadeOut);
+            var m = AudioMix.Muffled(muffle, config.Muffle.MusicVolume);
+            for (int i = 0; i < 2; i++)
+            {
+                var s = music[i];
+                var gain = crossfade.Gain(i);
+                if (gain <= 0f || crossfade.Track(i) == null)
+                {
+                    if (s.isPlaying)
+                        s.Stop();
+                    if (i == combatSlot)
+                    {
+                        combatLayer.Stop();
+                        combatSlot = -1;
+                    }
+
+                    continue;
+                }
+
+                s.volume = AudioMix.Volume(cfg.Volume, MusicVolume, m, gain);
+                // Слой звучит всегда, пока звучит тема (вне боя — на нуле), и уходит вместе с ней при переходе.
+                if (i == combatSlot)
+                    combatLayer.volume = AudioMix.Volume(cfg.Volume * cfg.CombatVolume, MusicVolume, m, gain * combatGain);
+            }
+        }
+
+        /// <summary>Запас перед общим стартом темы и боевого слоя, секунды dsp (оба клипа успевают подготовиться).</summary>
+        private const double ScheduleLead = 0.1;
+
+        private AudioSource combatLayer;
+        private int combatSlot = -1;
+        private float combatGain;
+
+        /// <summary>Громкость боевого слоя 0..1 (для автотестов).</summary>
+        public float CombatGain => combatGain;
+
+        /// <summary>Какой-нибудь живой враг заметил игрока (не спокоен).</summary>
+        private static bool InCombat()
+        {
+            foreach (var enemy in EnemyController.All)
+            {
+                var brain = enemy != null ? enemy.Brain : null;
+                if (brain != null && brain.State != EnemyState.Idle && brain.State != EnemyState.Dead)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private void UpdateLoops()
+        {
+            var m = AudioMix.Muffled(muffle, config.Muffle.WorldVolume);
+            var pitch = AudioMix.Muffled(muffle, config.Muffle.WorldPitch);
+            foreach (var a in ambience.Values)
+            {
+                if (a.Source.clip == null)
+                    continue;
+                var volume = AudioMix.Volume(a.Config.Volume, EffectsVolume, m, a.Level);
+                Loop(a.Source, volume, pitch, 0f);
+            }
+
+            for (int i = emitters.Count - 1; i >= 0; i--)
+            {
+                var e = emitters[i];
+                if (e.Target == null || e.Source == null)
+                {
+                    if (e.Source != null)
+                        Destroy(e.Source.gameObject);
+                    emitters.RemoveAt(i);
+                    continue;
+                }
+
+                if (e.Source.clip == null)
+                    continue;
+                var point = e.Target.position;
+                var gain = DistanceGain(point, e.Config);
+                var volume = AudioMix.Volume(e.Config.Volume, EffectsVolume, m, gain);
+                Loop(e.Source, volume, pitch, PanOf(point));
+            }
+        }
+
+        /// <summary>Луп звучит, пока громкость больше нуля; новый старт — со случайного места, чтобы не звучать одинаково.</summary>
+        private static void Loop(AudioSource s, float volume, float pitch, float pan)
+        {
+            if (volume <= 0.001f)
+            {
+                if (s.isPlaying)
+                    s.Stop();
+                return;
+            }
+
+            s.volume = volume;
+            s.pitch = pitch;
+            s.panStereo = pan;
+            if (!s.isPlaying)
+            {
+                s.time = UnityEngine.Random.value * Mathf.Max(0f, s.clip.length - 0.1f);
+                s.Play();
+            }
+        }
+
+        // ------------------------------------------------------------------ слушатель
+
+        private void FindListener(float dt)
+        {
+            if (listener != null)
+                return;
+            listenerSearch -= dt;
+            if (listenerSearch > 0f)
+                return;
+            listenerSearch = 0.5f;
+            var player = FindAnyObjectByType<PlayerController>();
+            listener = player != null ? player.transform : null;
+        }
+
+        private Vector3 ListenerPoint
+        {
+            get
+            {
+                if (listener != null)
+                    return listener.position;
+                var cam = Camera.main;
+                return cam != null ? cam.transform.position : Vector3.zero;
+            }
+        }
+
+        private float DistanceTo(Vector3 point) => Vector3.Distance(ListenerPoint, point);
+
+        private float DistanceGain(Vector3 point, SoundEventConfig e) => AudioMix.DistanceGain(DistanceTo(point), e.MinDistance, e.MaxDistance);
+
+        private float PanOf(Vector3 point)
+        {
+            var cam = Camera.main;
+            if (cam == null || config.Pan <= 0f)
+                return 0f;
+            var right = cam.transform.right;
+            right.y = 0f;
+            var side = Vector3.Dot(point - ListenerPoint, right.normalized);
+            return Mathf.Clamp(side / Mathf.Max(0.1f, config.PanDistance), -1f, 1f) * config.Pan;
+        }
+    }
+
+    /// <summary>Ручка звучащего голоса (остановить звук, проверить, звучит ли он).</summary>
+    public readonly struct SoundHandle
+    {
+        public readonly int Voice;
+        public readonly int Serial;
+
+        public SoundHandle(int voice, int serial)
+        {
+            Voice = voice;
+            Serial = serial;
+        }
+
+        public bool Valid => Serial > 0;
+    }
+
+    /// <summary>
+    /// Короткие вызовы звука для игрового кода: без сервиса (тесты, сцена без бутстрапа) — молча ничего.
+    /// id событий — ключи <c>events</c> в Configs/Audio.json.
+    /// </summary>
+    public static class GameAudio
+    {
+        public static SoundHandle Play(string eventId) => AudioService.Instance != null ? AudioService.Instance.Play(eventId) : default;
+
+        public static SoundHandle Play(string eventId, Vector3 at) => AudioService.Instance != null ? AudioService.Instance.Play(eventId, at) : default;
+
+        /// <summary>Вариант по номеру (<see cref="SoundPick.Index"/>): удар серии, сила трещины.</summary>
+        public static SoundHandle PlayIndex(string eventId, int index, Vector3? at = null) =>
+            AudioService.Instance != null ? AudioService.Instance.Play(eventId, at, index) : default;
+
+        public static void Stop(SoundHandle handle) => AudioService.Instance?.Stop(handle);
+
+        /// <summary>Звук попадания оружием по цели с учётом цвета: обычный, сильный, слабый; антипод — сильный со слоем.</summary>
+        public static void Hit(ItemConfig weapon, ColorEffect effect, Vector3 at)
+        {
+            var family = weapon != null && weapon.IsRanged ? "shotgun" : "sword";
+            switch (effect)
+            {
+                case ColorEffect.Weak:
+                    Play($"hit.{family}.weak", at);
+                    break;
+                case ColorEffect.Strong:
+                    Play($"hit.{family}.strong", at);
+                    break;
+                case ColorEffect.Antipode:
+                    Play($"hit.{family}.strong", at);
+                    Play("hit.strong_layer", at);
+                    break;
+                default:
+                    Play($"hit.{family}.normal", at);
+                    break;
+            }
+        }
+
+        public static void SetAmbienceLevel(string id, float level) => AudioService.Instance?.SetAmbienceLevel(id, level);
+
+        public static void AddEmitter(string eventId, Transform target) => AudioService.Instance?.AddEmitter(eventId, target);
+
+        public static void RemoveEmitter(Transform target) => AudioService.Instance?.RemoveEmitter(target);
+
+        public static bool Drowning
+        {
+            get => AudioService.Instance != null && AudioService.Instance.Drowning;
+            set
+            {
+                if (AudioService.Instance != null)
+                    AudioService.Instance.Drowning = value;
+            }
+        }
+    }
+}

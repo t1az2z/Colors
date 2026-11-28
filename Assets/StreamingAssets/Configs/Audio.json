@@ -1,0 +1,732 @@
+{
+  "voices": 24,
+  "coinSeriesReset": 1.2,
+  "pan": 0.35,
+  "panDistance": 8,
+  "music": {
+    "menu": "Music/menu_theme_loop",
+    "exploration": "Music/exploration_theme_loop",
+    "volume": 0.7,
+    "crossfade": 2.0,
+    "combatLayer": "combat_layer_loop_v2",
+    "combatVolume": 1.0,
+    "combatFadeIn": 0.75,
+    "combatFadeOut": 4.0
+  },
+  "muffle": {
+    "worldVolume": 0.4,
+    "worldPitch": 0.93,
+    "musicVolume": 0.6,
+    "fade": 0.15
+  },
+  "ambience": {
+    "wind": {
+      "clip": "Ambience/wind_loop",
+      "volume": 0.3
+    },
+    "swamp": {
+      "clip": "Ambience/swamp_loop",
+      "volume": 0.15
+    },
+    "water": {
+      "clip": "World/water_loop",
+      "volume": 0.45,
+      "driven": true
+    }
+  },
+  "events": {
+    "player.step": {
+      "clips": [
+        "Player/footstep_01",
+        "Player/footstep_02",
+        "Player/footstep_03",
+        "Player/footstep_04"
+      ],
+      "volume": 0.45,
+      "pitch": 0.05,
+      "priority": 20,
+      "category": "World",
+      "maxInstances": 2
+    },
+    "player.run_step": {
+      "clips": [
+        "Player/run_01",
+        "Player/run_02",
+        "Player/run_03",
+        "Player/run_04"
+      ],
+      "volume": 0.5,
+      "pitch": 0.05,
+      "priority": 22,
+      "category": "World",
+      "maxInstances": 2
+    },
+    "player.jump": {
+      "clips": [
+        "Player/jump"
+      ],
+      "volume": 0.7,
+      "pitch": 0.04,
+      "priority": 40,
+      "category": "World"
+    },
+    "player.land": {
+      "clips": [
+        "Player/land"
+      ],
+      "volume": 0.6,
+      "pitch": 0.05,
+      "priority": 40,
+      "category": "World",
+      "maxInstances": 1
+    },
+    "player.land_heavy": {
+      "clips": [
+        "Player/land_heavy"
+      ],
+      "volume": 0.85,
+      "pitch": 0.04,
+      "priority": 55,
+      "category": "World",
+      "maxInstances": 1
+    },
+    "player.roll": {
+      "clips": [
+        "Player/roll"
+      ],
+      "volume": 0.75,
+      "pitch": 0.05,
+      "priority": 45,
+      "category": "World",
+      "maxInstances": 1
+    },
+    "player.damage": {
+      "clips": [
+        "Player/damage_crack_01",
+        "Player/damage_crack_02",
+        "Player/damage_crack_03"
+      ],
+      "volume": 0.9,
+      "pitch": 0.03,
+      "priority": 90,
+      "category": "World",
+      "pick": "Index"
+    },
+    "player.death": {
+      "clips": [
+        "Player/death_shatter"
+      ],
+      "volume": 1.0,
+      "pitch": 0.0,
+      "priority": 95,
+      "category": "World",
+      "ignoreMuffle": true
+    },
+    "player.drown": {
+      "clips": [
+        "Player/drown"
+      ],
+      "volume": 0.9,
+      "pitch": 0.0,
+      "priority": 95,
+      "category": "World",
+      "ignoreMuffle": true
+    },
+    "player.stamina_empty": {
+      "clips": [
+        "Player/stamina_empty"
+      ],
+      "volume": 0.6,
+      "pitch": 0.02,
+      "priority": 60,
+      "category": "World",
+      "cooldown": 0.8
+    },
+    "sword.swing": {
+      "clips": [
+        "SwordShield/swing_combo_01",
+        "SwordShield/swing_combo_02",
+        "SwordShield/swing_combo_03"
+      ],
+      "volume": 0.65,
+      "pitch": 0.04,
+      "priority": 45,
+      "category": "World",
+      "pick": "Index",
+      "maxInstances": 2
+    },
+    "shield.block": {
+      "clips": [
+        "SwordShield/shield_block"
+      ],
+      "volume": 0.85,
+      "pitch": 0.04,
+      "priority": 80,
+      "category": "World"
+    },
+    "shield.parry": {
+      "clips": [
+        "SwordShield/parry"
+      ],
+      "volume": 1.0,
+      "pitch": 0.02,
+      "priority": 100,
+      "category": "World",
+      "ignoreMuffle": true
+    },
+    "shield.guard_break": {
+      "clips": [
+        "SwordShield/guard_break"
+      ],
+      "volume": 0.95,
+      "pitch": 0.03,
+      "priority": 95,
+      "category": "World"
+    },
+    "shotgun.charge": {
+      "clips": [
+        "Shotgun/charge"
+      ],
+      "volume": 0.7,
+      "pitch": 0.0,
+      "priority": 55,
+      "category": "World",
+      "maxInstances": 1
+    },
+    "shotgun.charge_ready": {
+      "clips": [
+        "Shotgun/charge_ready"
+      ],
+      "volume": 0.8,
+      "pitch": 0.01,
+      "priority": 70,
+      "category": "World"
+    },
+    "shotgun.fire": {
+      "clips": [
+        "Shotgun/fire_01",
+        "Shotgun/fire_02",
+        "Shotgun/fire_03"
+      ],
+      "volume": 0.9,
+      "pitch": 0.04,
+      "priority": 70,
+      "category": "World",
+      "maxInstances": 2
+    },
+    "shotgun.counter_fire": {
+      "clips": [
+        "Shotgun/counter_fire"
+      ],
+      "volume": 1.0,
+      "pitch": 0.02,
+      "priority": 95,
+      "category": "World"
+    },
+    "shotgun.reload": {
+      "clips": [
+        "Shotgun/reload"
+      ],
+      "volume": 0.6,
+      "pitch": 0.03,
+      "priority": 35,
+      "category": "World",
+      "delay": 0.32,
+      "maxInstances": 1
+    },
+    "hit.sword.normal": {
+      "clips": [
+        "SwordShield/sword_hit_01",
+        "SwordShield/sword_hit_02",
+        "SwordShield/sword_hit_03",
+        "ColorHits/sword_normal"
+      ],
+      "volume": 0.85,
+      "pitch": 0.05,
+      "priority": 75,
+      "category": "World",
+      "maxInstances": 3
+    },
+    "hit.sword.strong": {
+      "clips": [
+        "ColorHits/sword_strong"
+      ],
+      "volume": 0.95,
+      "pitch": 0.04,
+      "priority": 78,
+      "category": "World",
+      "maxInstances": 2
+    },
+    "hit.sword.weak": {
+      "clips": [
+        "ColorHits/sword_weak"
+      ],
+      "volume": 0.8,
+      "pitch": 0.05,
+      "priority": 72,
+      "category": "World",
+      "maxInstances": 2
+    },
+    "hit.shotgun.normal": {
+      "clips": [
+        "ColorHits/shotgun_normal"
+      ],
+      "volume": 0.85,
+      "pitch": 0.05,
+      "priority": 75,
+      "category": "World",
+      "maxInstances": 2
+    },
+    "hit.shotgun.strong": {
+      "clips": [
+        "ColorHits/shotgun_strong"
+      ],
+      "volume": 0.95,
+      "pitch": 0.04,
+      "priority": 78,
+      "category": "World",
+      "maxInstances": 2
+    },
+    "hit.shotgun.weak": {
+      "clips": [
+        "ColorHits/shotgun_weak"
+      ],
+      "volume": 0.8,
+      "pitch": 0.05,
+      "priority": 72,
+      "category": "World",
+      "maxInstances": 2
+    },
+    "hit.strong_layer": {
+      "clips": [
+        "ColorHits/strong_layer"
+      ],
+      "volume": 0.7,
+      "pitch": 0.02,
+      "priority": 76,
+      "category": "World",
+      "maxInstances": 1
+    },
+    "enemy.step": {
+      "clips": [
+        "Enemies/footstep_01",
+        "Enemies/footstep_02",
+        "Enemies/footstep_03",
+        "Enemies/footstep_04"
+      ],
+      "volume": 0.4,
+      "pitch": 0.06,
+      "priority": 10,
+      "category": "World",
+      "maxInstances": 3,
+      "maxDistance": 14,
+      "minDistance": 3
+    },
+    "enemy.aggro": {
+      "clips": [
+        "Enemies/aggro"
+      ],
+      "volume": 0.75,
+      "pitch": 0.05,
+      "priority": 60,
+      "category": "World",
+      "maxDistance": 22,
+      "minDistance": 5
+    },
+    "enemy.windup": {
+      "clips": [
+        "Enemies/windup"
+      ],
+      "volume": 0.8,
+      "pitch": 0.03,
+      "priority": 85,
+      "category": "World",
+      "maxDistance": 18,
+      "minDistance": 4
+    },
+    "enemy.club_impact": {
+      "clips": [
+        "Enemies/club_impact"
+      ],
+      "volume": 0.9,
+      "pitch": 0.04,
+      "priority": 80,
+      "category": "World"
+    },
+    "enemy.stagger": {
+      "clips": [
+        "Enemies/stagger"
+      ],
+      "volume": 0.85,
+      "pitch": 0.03,
+      "priority": 75,
+      "category": "World",
+      "maxDistance": 20,
+      "minDistance": 5
+    },
+    "enemy.death": {
+      "clips": [
+        "Enemies/death_shatter"
+      ],
+      "volume": 0.9,
+      "pitch": 0.04,
+      "priority": 70,
+      "category": "World",
+      "maxDistance": 25,
+      "minDistance": 6
+    },
+    "elite.unblockable": {
+      "clips": [
+        "Elite/unblockable_warning"
+      ],
+      "volume": 1.0,
+      "pitch": 0.0,
+      "priority": 100,
+      "category": "World",
+      "maxDistance": 22,
+      "minDistance": 6,
+      "ignoreMuffle": true
+    },
+    "elite.aoe_impact": {
+      "clips": [
+        "Elite/aoe_impact"
+      ],
+      "volume": 0.95,
+      "pitch": 0.03,
+      "priority": 85,
+      "category": "World",
+      "maxDistance": 24,
+      "minDistance": 5
+    },
+    "world.crate_hit": {
+      "clips": [
+        "World/crate_hit_01",
+        "World/crate_hit_02",
+        "World/crate_hit_03"
+      ],
+      "volume": 0.8,
+      "pitch": 0.06,
+      "priority": 60,
+      "category": "World",
+      "maxInstances": 2
+    },
+    "world.crate_break": {
+      "clips": [
+        "World/crate_break"
+      ],
+      "volume": 0.9,
+      "pitch": 0.04,
+      "priority": 70,
+      "category": "World"
+    },
+    "world.bridge_lower": {
+      "clips": [
+        "World/bridge_lower"
+      ],
+      "volume": 0.9,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "World",
+      "maxDistance": 40,
+      "minDistance": 10
+    },
+    "world.key_door": {
+      "clips": [
+        "World/key_door"
+      ],
+      "volume": 0.85,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "World"
+    },
+    "world.shortcut_door": {
+      "clips": [
+        "World/shortcut_door"
+      ],
+      "volume": 0.85,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "World"
+    },
+    "world.campfire_loop": {
+      "clips": [
+        "World/campfire_loop"
+      ],
+      "volume": 0.6,
+      "pitch": 0.0,
+      "priority": 30,
+      "category": "World",
+      "maxDistance": 11,
+      "minDistance": 2
+    },
+    "world.campfire_rest": {
+      "clips": [
+        "World/campfire_rest"
+      ],
+      "volume": 0.85,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "World"
+    },
+    "world.water_splash": {
+      "clips": [
+        "World/water_splash"
+      ],
+      "volume": 0.9,
+      "pitch": 0.04,
+      "priority": 80,
+      "category": "World",
+      "ignoreMuffle": true
+    },
+    "item.key_pickup": {
+      "clips": [
+        "Items/key_pickup"
+      ],
+      "volume": 0.9,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "Ui"
+    },
+    "item.coin": {
+      "clips": [
+        "Items/coin_pickup_01",
+        "Items/coin_pickup_02",
+        "Items/coin_pickup_03",
+        "Items/coin_pickup_04",
+        "Items/coin_pickup_05",
+        "Items/coin_pickup_06"
+      ],
+      "volume": 0.5,
+      "pitch": 0.0,
+      "priority": 40,
+      "category": "Ui",
+      "pick": "Series",
+      "maxInstances": 3
+    },
+    "item.heal": {
+      "clips": [
+        "Items/heal"
+      ],
+      "volume": 0.85,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "World"
+    },
+    "item.pickup_rise": {
+      "clips": [
+        "Items/pickup_cinematic_rise"
+      ],
+      "volume": 0.85,
+      "pitch": 0.0,
+      "priority": 80,
+      "category": "Ui"
+    },
+    "item.pickup_punch": {
+      "clips": [
+        "Items/pickup_cinematic_punch"
+      ],
+      "volume": 0.95,
+      "pitch": 0.0,
+      "priority": 85,
+      "category": "Ui"
+    },
+    "item.pickup_joy": {
+      "clips": [
+        "Items/pickup_cinematic_joy"
+      ],
+      "volume": 0.85,
+      "pitch": 0.0,
+      "priority": 80,
+      "category": "Ui"
+    },
+    "ui.wheel_open": {
+      "clips": [
+        "UI/wheel_open"
+      ],
+      "volume": 0.7,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "Ui"
+    },
+    "ui.wheel_close": {
+      "clips": [
+        "UI/wheel_close"
+      ],
+      "volume": 0.7,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "Ui"
+    },
+    "ui.wheel.yellow": {
+      "clips": [
+        "UI/wheel_sector_yellow"
+      ],
+      "volume": 0.6,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "Ui",
+      "maxInstances": 1
+    },
+    "ui.wheel.orange": {
+      "clips": [
+        "UI/wheel_sector_orange"
+      ],
+      "volume": 0.6,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "Ui",
+      "maxInstances": 1
+    },
+    "ui.wheel.red": {
+      "clips": [
+        "UI/wheel_sector_red"
+      ],
+      "volume": 0.6,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "Ui",
+      "maxInstances": 1
+    },
+    "ui.wheel.lilac": {
+      "clips": [
+        "UI/wheel_sector_violet"
+      ],
+      "volume": 0.6,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "Ui",
+      "maxInstances": 1
+    },
+    "ui.wheel.blue": {
+      "clips": [
+        "UI/wheel_sector_blue"
+      ],
+      "volume": 0.6,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "Ui",
+      "maxInstances": 1
+    },
+    "ui.wheel.green": {
+      "clips": [
+        "UI/wheel_sector_green"
+      ],
+      "volume": 0.6,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "Ui",
+      "maxInstances": 1
+    },
+    "ui.inventory_open": {
+      "clips": [
+        "UI/inventory_open"
+      ],
+      "volume": 0.7,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "Ui"
+    },
+    "ui.inventory_close": {
+      "clips": [
+        "UI/inventory_close"
+      ],
+      "volume": 0.7,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "Ui"
+    },
+    "ui.inventory_cursor": {
+      "clips": [
+        "UI/menu_hover"
+      ],
+      "volume": 0.45,
+      "pitch": 0.02,
+      "priority": 60,
+      "category": "Ui",
+      "maxInstances": 1
+    },
+    "ui.inventory_move": {
+      "clips": [
+        "UI/inventory_move"
+      ],
+      "volume": 0.7,
+      "pitch": 0.02,
+      "priority": 65,
+      "category": "Ui"
+    },
+    "ui.inventory_equip": {
+      "clips": [
+        "UI/inventory_equip"
+      ],
+      "volume": 0.75,
+      "pitch": 0.0,
+      "priority": 66,
+      "category": "Ui"
+    },
+    "ui.bonfire_buy": {
+      "clips": [
+        "UI/campfire_buy"
+      ],
+      "volume": 0.8,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "Ui"
+    },
+    "ui.bonfire_upgrade": {
+      "clips": [
+        "UI/campfire_upgrade"
+      ],
+      "volume": 0.8,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "Ui",
+      "delay": 0.12
+    },
+    "ui.menu_hover": {
+      "clips": [
+        "UI/menu_hover"
+      ],
+      "volume": 0.55,
+      "pitch": 0.02,
+      "priority": 60,
+      "category": "Ui",
+      "maxInstances": 1
+    },
+    "ui.menu_select": {
+      "clips": [
+        "UI/menu_select"
+      ],
+      "volume": 0.7,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "Ui"
+    },
+    "ui.menu_back": {
+      "clips": [
+        "UI/menu_back"
+      ],
+      "volume": 0.7,
+      "pitch": 0.0,
+      "priority": 65,
+      "category": "Ui"
+    },
+    "ui.pause_open": {
+      "clips": [
+        "UI/pause_open"
+      ],
+      "volume": 0.7,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "Ui"
+    },
+    "ui.pause_close": {
+      "clips": [
+        "UI/pause_close"
+      ],
+      "volume": 0.7,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "Ui"
+    }
+  }
+}

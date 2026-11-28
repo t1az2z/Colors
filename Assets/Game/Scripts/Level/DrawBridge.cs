@@ -356,6 +356,8 @@ namespace ColorsAction.Unity
         public void ChainSnapped()
         {
             session?.OpenedBridges.Add(id);
+            // Звук целиком: дрожь створки, падение и удар о берег.
+            GameAudio.Play("world.bridge_lower", transform.position);
             chain = null;
             if (leafTarget != null)
                 Destroy(leafTarget);

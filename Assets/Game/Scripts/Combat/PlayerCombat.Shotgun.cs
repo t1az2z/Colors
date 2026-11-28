@@ -49,6 +49,9 @@ namespace ColorsAction.Unity
         /// <summary>Выстрел после парирования ждёт паузу (для автотестов).</summary>
         public bool GunParryShotPending => parryShotHand != null;
 
+        /// <summary>Звук набора заряда (обрывается при готовности, выстреле и срыве).</summary>
+        private SoundHandle chargeSound;
+
         /// <summary>Заряженных выстрелов и парирований блоком дробовика за игру (для автотестов).</summary>
         public int ChargedShotCount { get; private set; }
         public int GunParryCount { get; private set; }
@@ -127,6 +130,8 @@ namespace ColorsAction.Unity
                     hand.Gun.Failed();
                     gunCharge.Begin(config.Charge);
                     gunChargeHand = hand;
+                    GameAudio.Stop(chargeSound);
+                    chargeSound = GameAudio.Play("shotgun.charge");
                     continue;
                 }
 
@@ -156,6 +161,9 @@ namespace ColorsAction.Unity
             switch (result)
             {
                 case ChargeEvent.Charged:
+                    // Заряд готов: нарастание обрывается щелчком готовности.
+                    GameAudio.Stop(chargeSound);
+                    GameAudio.Play("shotgun.charge_ready");
                     glow?.Flash();
                     if (flash > 0f)
                         ChargeFlashFx(MuzzleWorld(hand, controller.Forward), 0.5f * flash);
@@ -173,6 +181,7 @@ namespace ColorsAction.Unity
                     }
                     gunCharge.Reset();
                     gunChargeHand = null;
+                    GameAudio.Stop(chargeSound);
                     TryFire(hand, shot, full);
                     return;
                 }
@@ -186,6 +195,7 @@ namespace ColorsAction.Unity
 
         private void CancelGunCharge()
         {
+            GameAudio.Stop(chargeSound);
             gunCharge.Reset();
             gunChargeHand = null;
         }
@@ -259,6 +269,9 @@ namespace ColorsAction.Unity
             recoilElapsed = 0f;
             recoilDone = 0f;
             var power = charged ? 1.6f : 1f;
+            // Выстрел после парирования — свой звук; перезарядка (Audio.json: delay) — после любого.
+            GameAudio.Play(target.HasValue ? "shotgun.counter_fire" : "shotgun.fire");
+            GameAudio.Play("shotgun.reload");
             ParticleFx.Flash(muzzle, 0.3f * power);
             controller.Deformer.Impulse(-0.9f * power, new Vector2(0f, -2.2f * power));
             if (impulse != null && combatConfig.HitShake > 0f)
@@ -475,6 +488,7 @@ namespace ColorsAction.Unity
             private readonly PelletVolley<IHittable> hits;
             private readonly Dictionary<IHittable, Tally> tally = new Dictionary<IHittable, Tally>();
             private bool hitStopDone;
+            private bool hitSounded;
 
             private struct Tally
             {
@@ -542,6 +556,12 @@ namespace ColorsAction.Unity
                 t.Damage += damage;
                 t.Effect = result.Effect;
                 tally[target] = t;
+                // Один звук попадания на залп — в момент первого контакта, по цвету первой задетой цели.
+                if (!hitSounded && HitGate.ShowsDamage(target))
+                {
+                    hitSounded = true;
+                    GameAudio.Hit(weapon, result.Effect, target.HitPoint);
+                }
                 if (!hitStopDone && owner.combatConfig.HitStop > 0f)
                 {
                     hitStopDone = true;

@@ -214,14 +214,28 @@ namespace ColorsAction.Unity
 
         private void Update()
         {
-            if (player == null || config == null || !config.Splash)
+            if (player == null || config == null)
                 return;
             var p = player.position;
+            // Луп воды: громче, чем ниже игрок над водой (у берега и на нижних ярусах).
+            GameAudio.SetAmbienceLevel("water", 1f - Mathf.Clamp01((p.y - layout.Surface - WaterSoundNear) / WaterSoundFade));
             var above = p.y > layout.Surface;
             if (wasAbove && !above && Inside(p))
-                ParticleFx.Play(ParticleFx.WaterSplash, new Vector3(p.x, layout.Surface + 0.02f, p.z), splashColor, config.SplashSize);
+            {
+                if (config.Splash)
+                    ParticleFx.Play(ParticleFx.WaterSplash, new Vector3(p.x, layout.Surface + 0.02f, p.z), splashColor, config.SplashSize);
+                // Упал в воду — тонет (плавания нет): всплеск, звук утопления, мир глохнет до возрождения.
+                GameAudio.Play("world.water_splash");
+                GameAudio.Play("player.drown");
+                GameAudio.Drowning = true;
+            }
+
             wasAbove = above;
         }
+
+        /// <summary>До какой высоты над водой (метры) её луп звучит в полную силу и за сколько метров выше стихает.</summary>
+        private const float WaterSoundNear = 1.5f;
+        private const float WaterSoundFade = 8f;
 
         private bool Inside(Vector3 p) => p.x > layout.MinX && p.x < layout.MaxX && p.z > layout.MinZ && p.z < layout.MaxZ;
 

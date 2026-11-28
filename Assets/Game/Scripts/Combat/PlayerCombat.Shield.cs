@@ -146,6 +146,7 @@ namespace ColorsAction.Unity
             if (combatConfig.ParryHitStop > 0f)
                 StartHitStop(combatConfig.ParryHitStop);
             events.Publish(new ParrySucceeded(point, 1));
+            GameAudio.Play("shield.parry");
         }
 
         // ------------------------------------------------------------------ удар щитом
@@ -265,7 +266,11 @@ namespace ColorsAction.Unity
                     Poise = Poise.HitAmount(combatConfig.Poise, shield, config.BashPoise)
                 });
                 if (HitGate.ShowsDamage(target))
+                {
                     events.Publish(new DamageDealt(target.HitPoint, damage, result.Effect, color));
+                    GameAudio.Hit(shield, result.Effect, target.HitPoint);
+                }
+
                 hits++;
                 strongest = Mathf.Max(strongest, multiplier);
             }

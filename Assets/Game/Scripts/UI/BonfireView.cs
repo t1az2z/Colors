@@ -103,6 +103,7 @@ namespace ColorsAction.Unity
 
             vm.Revision.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
             vm.Cursor.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
+            vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
             vm.Description.Subscribe(t => description.text = t).DisposeWith(gameObject);
             vm.Message.Subscribe(t => message.text = t).DisposeWith(gameObject);
             vm.Experience.Subscribe(xp => experience.text = $"Опыт  {xp}").DisposeWith(gameObject);
@@ -162,14 +163,35 @@ namespace ColorsAction.Unity
             }
 
             if (input.Pressed(GameAction.Submit))
-                vm.Confirm();
+                BuySound(vm.Confirm());
             else if (input.Pressed(GameAction.Cancel))
+            {
+                GameAudio.Play("ui.menu_back");
                 vm.Cancel();
+            }
         }
 
         internal void OnHover(UpgradeCell cell) => vm?.Hover(cell);
 
-        internal void OnClick(UpgradeCell cell) => vm?.Select(cell);
+        internal void OnClick(UpgradeCell cell)
+        {
+            if (vm != null)
+                BuySound(vm.Select(cell));
+        }
+
+        /// <summary>Куплено — звук покупки и следом апгрейда; нельзя — «назад».</summary>
+        private static void BuySound(bool bought)
+        {
+            if (bought)
+            {
+                GameAudio.Play("ui.bonfire_buy");
+                GameAudio.Play("ui.bonfire_upgrade");
+            }
+            else
+            {
+                GameAudio.Play("ui.menu_back");
+            }
+        }
 
         // ------------------------------------------------------------------ раскладка кодом
 

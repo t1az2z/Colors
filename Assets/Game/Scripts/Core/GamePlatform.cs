@@ -9,7 +9,7 @@ namespace ColorsAction.Unity
 {
     /// <summary>
     /// Платформа для главного меню (<see cref="IGamePlatform"/>): настройки в файле
-    /// <c>Application.persistentDataPath/settings.json</c>, применение (громкость — <see cref="AudioListener.volume"/>,
+    /// <c>Application.persistentDataPath/settings.json</c>, применение (громкость — общая <see cref="AudioListener.volume"/>, музыка и эффекты — <see cref="AudioService.ApplyVolumes"/>,
     /// FPS — <see cref="Application.targetFrameRate"/> без VSync, экран — <see cref="Screen.SetResolution(int,int,FullScreenMode)"/> (в окне / без рамки / эксклюзивный полный экран),
     /// вибрация — <see cref="Rumble"/>), список разрешений монитора, выход.
     /// <para>Сохранений пока нет: <see cref="HasSave"/> — заглушка, проверяет файл <see cref="SaveFilePath"/>, который
@@ -71,6 +71,8 @@ namespace ColorsAction.Unity
                 return;
             Current = settings.Clone();
             AudioListener.volume = settings.MasterVolume;
+            // Музыка и эффекты — категории AudioService (меняются сразу, пока листается ползунок).
+            AudioService.ApplyVolumes(settings.MusicVolume, settings.EffectsVolume);
             // Ограничение FPS работает только без вертикальной синхронизации.
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = settings.FrameRateLimit > 0 ? settings.FrameRateLimit : -1;

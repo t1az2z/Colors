@@ -251,9 +251,12 @@ namespace ColorsAction.Unity
             Debris.Burst(SurfacePoint(direction), plankColor, config.ChipsPerHit, 0.07f, 3f, 1.2f);
             if (result == BreakHitResult.Broken)
             {
+                GameAudio.Play("world.crate_break", HitPoint);
                 Break(direction);
                 return;
             }
+
+            GameAudio.Play("world.crate_hit", HitPoint);
 
             Shake(direction, config.ShakeAmount * Mathf.Max(1f, hit.Knockback));
             flashTimer = config.FlashTime;

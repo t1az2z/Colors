@@ -265,6 +265,7 @@ namespace ColorsAction.Unity
 
         private void OnPieceArrived()
         {
+            GameAudio.Play("item.coin");
             piecesLeft--;
             if (piecesLeft <= 0)
                 Grant();

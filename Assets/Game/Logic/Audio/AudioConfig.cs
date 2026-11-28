@@ -1,0 +1,157 @@
+using System.Collections.Generic;
+using GameCore;
+
+namespace ColorsAction.Audio
+{
+    /// <summary>Куда звук относится: громкость эффектов (мир, интерфейс) или музыки.</summary>
+    public enum SoundCategory
+    {
+        /// <summary>Звуки мира и эмбиент: ползунок «Эффекты», приглушаются колесом, паузой и утоплением.</summary>
+        World,
+
+        /// <summary>Интерфейс: ползунок «Эффекты», не приглушается.</summary>
+        Ui,
+
+        /// <summary>Музыка: ползунок «Музыка».</summary>
+        Music
+    }
+
+    /// <summary>Как выбрать вариант звука из <see cref="SoundEventConfig.Clips"/>.</summary>
+    public enum SoundPick
+    {
+        /// <summary>Случайный, без повтора подряд.</summary>
+        Random,
+
+        /// <summary>По номеру, который даёт код (удар серии, сила трещины).</summary>
+        Index,
+
+        /// <summary>Серия монет: номер растёт с каждым звуком и сбрасывается после паузы (<see cref="AudioConfig.CoinSeriesReset"/>).</summary>
+        Series
+    }
+
+    /// <summary>
+    /// Configs/Audio.json — банк звуков: id события → варианты клипов, громкость, разброс высоты, приоритет, категория.
+    /// Клип — путь в паке Assets/Game/Sounds без P0/P1 и расширения, например "Player/jump"
+    /// (сами клипы собирает <c>SoundLibrary</c>, меню ColorsAction/Audio/Rebuild Sound Library).
+    /// </summary>
+    [Preserve]
+    public sealed class AudioConfig
+    {
+        public const string Key = "Audio";
+
+        /// <summary>Одновременно звучащих разовых звуков (без музыки и лупов).</summary>
+        public int Voices { get; set; } = 24;
+
+        /// <summary>Сколько секунд тишины сбрасывает серию монет на первую ноту.</summary>
+        public float CoinSeriesReset { get; set; } = 1.2f;
+
+        /// <summary>Панорама по удалённым звукам: 0 — всё по центру, 1 — полностью в сторону источника.</summary>
+        public float Pan { get; set; } = 0.35f;
+
+        /// <summary>На каком расстоянии вбок (метры) панорама доходит до <see cref="Pan"/>.</summary>
+        public float PanDistance { get; set; } = 8f;
+
+        public MusicConfig Music { get; set; } = new MusicConfig();
+
+        public MuffleConfig Muffle { get; set; } = new MuffleConfig();
+
+        /// <summary>Фоновые лупы мира по id: ветер, болото, вода.</summary>
+        public Dictionary<string, AmbienceLoopConfig> Ambience { get; set; } = new Dictionary<string, AmbienceLoopConfig>();
+
+        public Dictionary<string, SoundEventConfig> Events { get; set; } = new Dictionary<string, SoundEventConfig>();
+    }
+
+    [Preserve]
+    public sealed class SoundEventConfig
+    {
+        /// <summary>Варианты клипов ("Player/footstep_01").</summary>
+        public string[] Clips { get; set; } = new string[0];
+
+        public float Volume { get; set; } = 1f;
+
+        /// <summary>Разброс высоты ± (0.05 — 0.95…1.05).</summary>
+        public float Pitch { get; set; } = 0.05f;
+
+        /// <summary>Приоритет 0..100: при нехватке голосов вытесняется самый низкий; новый звук ниже всех занятых не играет.</summary>
+        public int Priority { get; set; } = 50;
+
+        public SoundCategory Category { get; set; } = SoundCategory.World;
+
+        public SoundPick Pick { get; set; } = SoundPick.Random;
+
+        /// <summary>Сколько копий этого звука одновременно; 0 — без ограничения. Лишняя вытесняет самую старую.</summary>
+        public int MaxInstances { get; set; }
+
+        /// <summary>Не чаще раза в столько секунд (реальное время).</summary>
+        public float Cooldown { get; set; }
+
+        /// <summary>Задержка перед звуком, секунды реального времени (перезарядка после выстрела).</summary>
+        public float Delay { get; set; }
+
+        /// <summary>
+        /// Звук с точкой в мире тише с расстоянием от игрока: полный до <see cref="MinDistance"/>, тишина с <see cref="MaxDistance"/>.
+        /// 0 — без затухания. Звуки 2D, затухание и панорама считаются кодом (дёшево для веба).
+        /// </summary>
+        public float MaxDistance { get; set; }
+
+        public float MinDistance { get; set; } = 3f;
+
+        /// <summary>Не приглушать колесом, паузой и утоплением (сам звук утопления, предупреждения).</summary>
+        public bool IgnoreMuffle { get; set; }
+    }
+
+    [Preserve]
+    public sealed class MusicConfig
+    {
+        /// <summary>Тема главного меню.</summary>
+        public string Menu { get; set; } = "Music/menu_theme_loop";
+
+        /// <summary>Тема исследования (в игре).</summary>
+        public string Exploration { get; set; } = "Music/exploration_theme_loop";
+
+        public float Volume { get; set; } = 0.7f;
+
+        /// <summary>Секунды перехода между темами.</summary>
+        public float Crossfade { get; set; } = 2f;
+
+        /// <summary>
+        /// Боевой слой поверх темы исследования (той же длины): стартует с ней в один dspTime и звучит всегда,
+        /// но вне боя на нуле; пусто — слоя нет.
+        /// </summary>
+        public string CombatLayer { get; set; } = "combat_layer_loop_v2";
+
+        /// <summary>Громкость боевого слоя относительно темы.</summary>
+        public float CombatVolume { get; set; } = 1f;
+
+        /// <summary>Секунды проявления слоя, когда враг заметил игрока.</summary>
+        public float CombatFadeIn { get; set; } = 0.75f;
+
+        /// <summary>Секунды затухания слоя после конца боя (нет агрессивных врагов).</summary>
+        public float CombatFadeOut { get; set; } = 4f;
+    }
+
+    /// <summary>
+    /// «Глухой» мир (колесо оружия, пауза, утопление): без AudioMixer и фильтров (WebGL их не умеет) —
+    /// звуки мира тише и чуть ниже, музыка немного тише.
+    /// </summary>
+    [Preserve]
+    public sealed class MuffleConfig
+    {
+        public float WorldVolume { get; set; } = 0.4f;
+        public float WorldPitch { get; set; } = 0.93f;
+        public float MusicVolume { get; set; } = 0.6f;
+
+        /// <summary>Секунды перехода в глухой мир и обратно.</summary>
+        public float Fade { get; set; } = 0.15f;
+    }
+
+    [Preserve]
+    public sealed class AmbienceLoopConfig
+    {
+        public string Clip { get; set; }
+        public float Volume { get; set; } = 0.3f;
+
+        /// <summary>Громкость задаёт игра (вода — по близости к поверхности); иначе луп звучит всегда.</summary>
+        public bool Driven { get; set; }
+    }
+}

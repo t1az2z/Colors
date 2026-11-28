@@ -301,13 +301,18 @@ namespace ColorsAction.Unity
                     Poise = Poise.HitAmount(combatConfig.Poise, weapon, step.Poise)
                 });
                 if (HitGate.ShowsDamage(target))
+                {
                     events.Publish(new DamageDealt(target.HitPoint, result.Damage, result.Effect, color));
+                    GameAudio.Hit(weapon, result.Effect, target.HitPoint);
+                }
+
                 hits++;
             }
 
             // Удар о землю: куб сплющивается, волна по земле, толчок камеры вниз, фриз-кадры при попадании.
             controller.Deformer.SetSquash(-0.45f, -3f);
             controller.Deformer.Impulse(-1.5f);
+            GameAudio.Play("player.land_heavy");
             ParticleFx.Play(ParticleFx.GroundSlam, origin, Quaternion.LookRotation(controller.Forward),
                 Color.Lerp(color, Color.white, 0.3f), config.Radius);
             if (impulse != null && combatConfig.HitShake > 0f)

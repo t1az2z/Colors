@@ -174,7 +174,11 @@ namespace ColorsAction.Unity
             if (!IsOpen)
                 return;
 
-            hovered = PickSector();
+            var picked = PickSector();
+            // Сектор с оружием под курсором сменился — нота его цвета (шесть фиксированных нот).
+            if (picked != hovered && picked >= 0 && picked < sectors.Count && sectors[picked].Weapon != null)
+                GameAudio.Play("ui.wheel." + sectors[picked].Color);
+            hovered = picked;
             Refresh();
         }
 
@@ -184,6 +188,7 @@ namespace ColorsAction.Unity
             hovered = -1;
             virtualCursor = Vector2.zero;
             GameTimeScale.SetSlowMotion(config.TimeScale);
+            GameAudio.Play("ui.wheel_open");
             Refresh();
         }
 
@@ -192,6 +197,7 @@ namespace ColorsAction.Unity
             if (!IsOpen)
                 return;
             IsOpen = false;
+            GameAudio.Play("ui.wheel_close");
             // Фриз-кадры удара, если идут, держат время сами (GameTimeScale).
             GameTimeScale.SetSlowMotion(1f);
         }

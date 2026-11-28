@@ -61,6 +61,7 @@ namespace ColorsAction.Unity
         private MaterialPropertyBlock block;
         private AlertMarker marker;
         private UnblockableMarker unblockableMarker;
+        private bool wasStaggering;
 
         /// <summary>Знак «!» неблокируемой атаки над головой виден (для автотестов).</summary>
         public bool UnblockableMarkVisible => unblockableMarker != null && unblockableMarker.Visible;
@@ -358,6 +359,11 @@ namespace ColorsAction.Unity
             UpdateDeformation(dt);
             if (unblockableMarker != null)
                 unblockableMarker.Set(brain.UnblockableWindup);
+            // Шкала стойкости лопнула (оглушён или парирован до оглушения) — звук ошеломления.
+            var staggering = brain.Staggering;
+            if (staggering && !wasStaggering)
+                GameAudio.Play("enemy.stagger", transform.position);
+            wasStaggering = staggering;
             if (bars != null)
                 bars.Set(brain.Health.Fraction, brain.Poise.Fraction, brain.Staggering,
                     brain.Status.Get(StatusEffectsConfig.StunId)?.RemainingFraction ?? 0f);
@@ -695,8 +701,10 @@ namespace ColorsAction.Unity
         {
             hitThisAttack = true;
             // Усиление врага статус-эффектом; уязвимость игрока учитывает PlayerVitals.
-            playerDamage.ReceiveEnemyHit(attack.Damage * brain.Status.DamageDealtMultiplier, transform.position, attack.Knockback,
-                attack.Unblockable);
+            // Удар дошёл (не увернулся, не погашен блоком целиком) — звук удара дубиной.
+            if (playerDamage.ReceiveEnemyHit(attack.Damage * brain.Status.DamageDealtMultiplier, transform.position, attack.Knockback,
+                    attack.Unblockable))
+                GameAudio.Play("enemy.club_impact", transform.position);
         }
 
         /// <summary>
@@ -728,9 +736,12 @@ namespace ColorsAction.Unity
                     deformer.SetSquash(-0.35f, -1f);
                     hopTimer = 0.12f;
                     marker.Show(config.AlertDuration);
+                    GameAudio.Play("enemy.aggro", transform.position);
                     break;
                 case EnemyState.Windup:
                     FlushDeferredHit();
+                    // Телеграф удара; неблокируемый — своё предупреждение вместе со знаком «!».
+                    GameAudio.Play(brain.UnblockableWindup ? "elite.unblockable" : "enemy.windup", transform.position);
                     windupFrom = handPose;
                     hitThisAttack = false;
                     hitDeferred = false;
@@ -801,6 +812,7 @@ namespace ColorsAction.Unity
         private void Die()
         {
             marker.Hide();
+            GameAudio.Play("enemy.death", transform.position);
             Died?.Invoke(this);
             var size = config.Size;
             var center = transform.position + Vector3.up * size * 0.5f;
@@ -812,7 +824,12 @@ namespace ColorsAction.Unity
             var experience = session.Experience;
             for (int i = 0; i < shards; i++)
                 pieces[i].FlyToAsExperience(player != null ? player.transform : null, per + (i == 0 ? rest : 0), 0.7f + i * 0.06f,
-                    amount => experience.Value += amount);
+                    amount =>
+                    {
+                        experience.Value += amount;
+                        // Осколок опыта долетел: нота серии монет (01→06, после паузы — сначала).
+                        GameAudio.Play("item.coin");
+                    });
 
             Destroy(gameObject);
         }
@@ -847,6 +864,7 @@ namespace ColorsAction.Unity
                 ? ground.point
                 : new Vector3(center.x, transform.position.y, center.z);
             ParticleFx.Play(ParticleFx.GroundSlam, point, Quaternion.Euler(0, yaw, 0), Color.Lerp(color, Color.white, 0.3f), attack.AreaRadius);
+            GameAudio.Play("elite.aoe_impact", point);
             deformer.SetSquash(-0.4f, -3f);
             // Толчок камеры — тем сильнее, чем ближе игрок к точке удара.
             if (playerCombat != null && hitShake > 0f)
@@ -1041,6 +1059,8 @@ namespace ColorsAction.Unity
             // Ходьба и бег — цикл шагов, как у игрока (Animations.json → move): покачивание, сжатие на шаге,
             // вытягивание между шагами. Для врага «ходьба» — половина его скорости, «бег» — погоня на полной.
             steps.Tick(dt, speed, config.MoveSpeed * 0.5f, config.MoveSpeed, motor.Grounded && !brain.IsAttacking);
+            if (steps.Stepped)
+                GameAudio.Play("enemy.step", transform.position);
             deformer.DirectBend = new Vector2(steps.Sway, 0f);
             deformer.BendTarget = Vector2.zero;
             deformer.SquashTarget = state == EnemyState.Windup ? -0.12f * p : 0f;

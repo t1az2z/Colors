@@ -127,6 +127,7 @@ namespace ColorsAction.Unity
         {
             if (state == null || state.TryOpen(from.x, from.z) != DoorOpenResult.Opened)
                 return;
+            GameAudio.Play("world.shortcut_door");
             if (session != null)
                 foreach (var cell in ids)
                     session.OpenedShortcuts.Add(cell);

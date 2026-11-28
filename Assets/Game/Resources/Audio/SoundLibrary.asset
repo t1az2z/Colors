@@ -1,0 +1,213 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5389d2b61bb573f49a2a3450e9660b8b, type: 3}
+  m_Name: SoundLibrary
+  m_EditorClassIdentifier: ColorsAction.Unity::ColorsAction.Unity.SoundLibrary
+  entries:
+  - Key: Ambience/swamp_loop
+    Clip: {fileID: 8300000, guid: 75616b3a9bfb514488e7982e6fce9efb, type: 3}
+  - Key: Ambience/wind_loop
+    Clip: {fileID: 8300000, guid: 405119c65ecb2b346bc72ceaf5c2d1da, type: 3}
+  - Key: ColorHits/shotgun_normal
+    Clip: {fileID: 8300000, guid: 838a4cfab2b0f164d9b55ad6b65dbd48, type: 3}
+  - Key: ColorHits/shotgun_strong
+    Clip: {fileID: 8300000, guid: f861f683d684192428a81b6cfa8cd4d5, type: 3}
+  - Key: ColorHits/shotgun_weak
+    Clip: {fileID: 8300000, guid: 075af8eea7c57a444a6dd649b848d7e5, type: 3}
+  - Key: ColorHits/strong_layer
+    Clip: {fileID: 8300000, guid: 5289a93ce74a30e47bf829d137444944, type: 3}
+  - Key: ColorHits/sword_normal
+    Clip: {fileID: 8300000, guid: 37a81a5967b6c8a43a52173b7e666182, type: 3}
+  - Key: ColorHits/sword_strong
+    Clip: {fileID: 8300000, guid: 98fffb4b1db35cd42b24bf7e6d8e5fe4, type: 3}
+  - Key: ColorHits/sword_weak
+    Clip: {fileID: 8300000, guid: b95f4ac9c27250d47b567abae8ba5d56, type: 3}
+  - Key: Elite/aoe_impact
+    Clip: {fileID: 8300000, guid: eb0a58fe250701740a4916072c0d23b1, type: 3}
+  - Key: Elite/unblockable_warning
+    Clip: {fileID: 8300000, guid: ed146d45e4f7dd3409915f97d7d47254, type: 3}
+  - Key: Enemies/aggro
+    Clip: {fileID: 8300000, guid: 9afdb1a1b44a8364a924d19f1dca5b52, type: 3}
+  - Key: Enemies/club_impact
+    Clip: {fileID: 8300000, guid: 8891a9c2c459f724fb0c6ea1e9bea552, type: 3}
+  - Key: Enemies/death_shatter
+    Clip: {fileID: 8300000, guid: 900fa6350c7db1b47a9d6e0eaba0b89d, type: 3}
+  - Key: Enemies/footstep_01
+    Clip: {fileID: 8300000, guid: c9b14c6892da0a749a5ceddee225b2b1, type: 3}
+  - Key: Enemies/footstep_02
+    Clip: {fileID: 8300000, guid: 80b85cbb4301e1b47acf7ccdddbec13d, type: 3}
+  - Key: Enemies/footstep_03
+    Clip: {fileID: 8300000, guid: e3a38694bf8bfe6439f0fc0fae22a03f, type: 3}
+  - Key: Enemies/footstep_04
+    Clip: {fileID: 8300000, guid: 33f3a7a7c4f20a74a83eecb9a75549ca, type: 3}
+  - Key: Enemies/stagger
+    Clip: {fileID: 8300000, guid: 852c7485a388b2b4fb39c05eae4b13ca, type: 3}
+  - Key: Enemies/windup
+    Clip: {fileID: 8300000, guid: 6be201fc6f4acf543afa5cac4ee4d95f, type: 3}
+  - Key: Items/coin_pickup_01
+    Clip: {fileID: 8300000, guid: 40bb9a42aaf861b438da456bea42b782, type: 3}
+  - Key: Items/coin_pickup_02
+    Clip: {fileID: 8300000, guid: 5bf1926205bee2e4685188dde561101c, type: 3}
+  - Key: Items/coin_pickup_03
+    Clip: {fileID: 8300000, guid: a0b6463ef0efaf247ad7e983fbed292c, type: 3}
+  - Key: Items/coin_pickup_04
+    Clip: {fileID: 8300000, guid: 466561ba9bbc9704891f5a5a3480d4c9, type: 3}
+  - Key: Items/coin_pickup_05
+    Clip: {fileID: 8300000, guid: b55fe1aac689dba46ac8f1e53ffd63b2, type: 3}
+  - Key: Items/coin_pickup_06
+    Clip: {fileID: 8300000, guid: ded2a3c0e791f704fbaae18c8eab42b5, type: 3}
+  - Key: Items/heal
+    Clip: {fileID: 8300000, guid: af54efb58964cf847aa9ed6c8a4ccf30, type: 3}
+  - Key: Items/key_pickup
+    Clip: {fileID: 8300000, guid: d954c6cd8b28ea042a335c0eb2e96728, type: 3}
+  - Key: Items/pickup_cinematic_full
+    Clip: {fileID: 8300000, guid: 9f5a1f8f8ef70b949b23c609e5eb92ad, type: 3}
+  - Key: Items/pickup_cinematic_joy
+    Clip: {fileID: 8300000, guid: 4f037064ace1c004885549338d429b23, type: 3}
+  - Key: Items/pickup_cinematic_punch
+    Clip: {fileID: 8300000, guid: 68cde783c072cc24d91976b885670fb1, type: 3}
+  - Key: Items/pickup_cinematic_rise
+    Clip: {fileID: 8300000, guid: 89e3b4705beec0041aebae07d79ef4ad, type: 3}
+  - Key: Music/exploration_theme_loop
+    Clip: {fileID: 8300000, guid: 0c539eebbea170a4390c5c6197d1f724, type: 3}
+  - Key: Music/menu_theme_loop
+    Clip: {fileID: 8300000, guid: f51a58010da9a954ba4d04243438b5a6, type: 3}
+  - Key: Player/damage_crack_01
+    Clip: {fileID: 8300000, guid: 56111bdd354a405498dabfae3c94b3eb, type: 3}
+  - Key: Player/damage_crack_02
+    Clip: {fileID: 8300000, guid: 1999ce25cb5726643aa8ff751854ca02, type: 3}
+  - Key: Player/damage_crack_03
+    Clip: {fileID: 8300000, guid: fac6a808991c6b94db65147ea480f6b2, type: 3}
+  - Key: Player/death_shatter
+    Clip: {fileID: 8300000, guid: b17190e3d7127e84098329bb4ca159ee, type: 3}
+  - Key: Player/drown
+    Clip: {fileID: 8300000, guid: 41e96533757e78442a61e2e6963337e5, type: 3}
+  - Key: Player/footstep_01
+    Clip: {fileID: 8300000, guid: 676c9922b10597d47a34636b5a547692, type: 3}
+  - Key: Player/footstep_02
+    Clip: {fileID: 8300000, guid: f24b7f3bb35ed974da914640af074f98, type: 3}
+  - Key: Player/footstep_03
+    Clip: {fileID: 8300000, guid: b359cee05107a6e43a6a682b066eb72b, type: 3}
+  - Key: Player/footstep_04
+    Clip: {fileID: 8300000, guid: 23533f985dcef5d4685479918796b149, type: 3}
+  - Key: Player/jump
+    Clip: {fileID: 8300000, guid: 11f8cb1a8f5f3dd41a00e8aca6125c57, type: 3}
+  - Key: Player/land
+    Clip: {fileID: 8300000, guid: 1524306483e2369499c58ee7b6098ecb, type: 3}
+  - Key: Player/land_heavy
+    Clip: {fileID: 8300000, guid: d6aa4a4065db3374ba2ce4c1e3cc1813, type: 3}
+  - Key: Player/roll
+    Clip: {fileID: 8300000, guid: 35d6c57d4abb92e4f87644586eb7a60c, type: 3}
+  - Key: Player/run_01
+    Clip: {fileID: 8300000, guid: 86368646911dc2248845537caf0af8f6, type: 3}
+  - Key: Player/run_02
+    Clip: {fileID: 8300000, guid: 4318ca03ae019a247ae8dac4c4c93d36, type: 3}
+  - Key: Player/run_03
+    Clip: {fileID: 8300000, guid: c7ec85b6137ca92449d8729bede6cdb7, type: 3}
+  - Key: Player/run_04
+    Clip: {fileID: 8300000, guid: 14b68ab4277a3644cbb95cbafa2295e9, type: 3}
+  - Key: Player/stamina_empty
+    Clip: {fileID: 8300000, guid: f9770d42e7a694c4cb8f6290a74c389b, type: 3}
+  - Key: Shotgun/charge
+    Clip: {fileID: 8300000, guid: 35d19ba82d165284a827a6e11f41f533, type: 3}
+  - Key: Shotgun/charge_ready
+    Clip: {fileID: 8300000, guid: 977449ad08e29dd49bfb7f8b66849a0d, type: 3}
+  - Key: Shotgun/counter_fire
+    Clip: {fileID: 8300000, guid: ed01d9463755ef24abc10ea9bb90a95f, type: 3}
+  - Key: Shotgun/fire_01
+    Clip: {fileID: 8300000, guid: d22ed14db2201f948b607ca887ec2691, type: 3}
+  - Key: Shotgun/fire_02
+    Clip: {fileID: 8300000, guid: ada81c2f26e30a54d9b712fc3a486614, type: 3}
+  - Key: Shotgun/fire_03
+    Clip: {fileID: 8300000, guid: 4ce3fe9f7e6ffff43ac85a5d2670baa8, type: 3}
+  - Key: Shotgun/reload
+    Clip: {fileID: 8300000, guid: 7e375563654d3924a959bbd1632f0e94, type: 3}
+  - Key: SwordShield/guard_break
+    Clip: {fileID: 8300000, guid: e5ca0d40bd4d0f944b897a5a29d555f5, type: 3}
+  - Key: SwordShield/parry
+    Clip: {fileID: 8300000, guid: c7cc0624fc170124583ccb7801132dac, type: 3}
+  - Key: SwordShield/shield_block
+    Clip: {fileID: 8300000, guid: 8760c787c37ddf44e942e459f89b3c2c, type: 3}
+  - Key: SwordShield/swing_combo_01
+    Clip: {fileID: 8300000, guid: 6ec6e8f88eeb23f4c8a906e3c03572f4, type: 3}
+  - Key: SwordShield/swing_combo_02
+    Clip: {fileID: 8300000, guid: ec44f11f19fe47d4990c99d89ef70dc9, type: 3}
+  - Key: SwordShield/swing_combo_03
+    Clip: {fileID: 8300000, guid: 41e9d736455cbf84b8882e4cf5733d69, type: 3}
+  - Key: SwordShield/sword_hit_01
+    Clip: {fileID: 8300000, guid: 37fc7d29bcc049f4fb95da130506cbbc, type: 3}
+  - Key: SwordShield/sword_hit_02
+    Clip: {fileID: 8300000, guid: 79a31bcb4861b35489b43e0a7181a5b1, type: 3}
+  - Key: SwordShield/sword_hit_03
+    Clip: {fileID: 8300000, guid: 3fa0aa91aea1ff745b5a9334ba43066c, type: 3}
+  - Key: UI/campfire_buy
+    Clip: {fileID: 8300000, guid: 29ea0302e9cc9de4db933c2676a87ce4, type: 3}
+  - Key: UI/campfire_upgrade
+    Clip: {fileID: 8300000, guid: e304dff3b8e1e194abb1dba8cf489a7c, type: 3}
+  - Key: UI/inventory_close
+    Clip: {fileID: 8300000, guid: d9c006884b64f3b4a890aa929df0b172, type: 3}
+  - Key: UI/inventory_equip
+    Clip: {fileID: 8300000, guid: d9ad1f5f647d61343bfd206de19563d3, type: 3}
+  - Key: UI/inventory_move
+    Clip: {fileID: 8300000, guid: 56b2d1414cbb6be4dae61aabfe23656b, type: 3}
+  - Key: UI/inventory_open
+    Clip: {fileID: 8300000, guid: 88a2ea717574dd34d9b7337cfebb2d75, type: 3}
+  - Key: UI/menu_back
+    Clip: {fileID: 8300000, guid: 18b04613f2f966e42a4daa5298841ddb, type: 3}
+  - Key: UI/menu_hover
+    Clip: {fileID: 8300000, guid: d3f7268b4f637ed4bb380593e8c59d43, type: 3}
+  - Key: UI/menu_select
+    Clip: {fileID: 8300000, guid: 34fef5d9df1c12d4c8cfab3ccaecf598, type: 3}
+  - Key: UI/pause_close
+    Clip: {fileID: 8300000, guid: 903f4441e162db340a28205055bc07e2, type: 3}
+  - Key: UI/pause_open
+    Clip: {fileID: 8300000, guid: 6c296917ebc3162459be8f124f32e78f, type: 3}
+  - Key: UI/wheel_close
+    Clip: {fileID: 8300000, guid: 022539347e6edd04086b99a7af2ab2ca, type: 3}
+  - Key: UI/wheel_open
+    Clip: {fileID: 8300000, guid: 780351423a3ec5349919ec1d06a4fd3c, type: 3}
+  - Key: UI/wheel_sector_blue
+    Clip: {fileID: 8300000, guid: aea6274d14280cf4087b70fb23982016, type: 3}
+  - Key: UI/wheel_sector_green
+    Clip: {fileID: 8300000, guid: b97f9467efcf2434aae66fa97521e86c, type: 3}
+  - Key: UI/wheel_sector_orange
+    Clip: {fileID: 8300000, guid: 1b211ba056eebe14e82019203bae2aac, type: 3}
+  - Key: UI/wheel_sector_red
+    Clip: {fileID: 8300000, guid: 9b000026dd5bbb744808d198f40cdbf1, type: 3}
+  - Key: UI/wheel_sector_violet
+    Clip: {fileID: 8300000, guid: 71e7a7f1c0e44d24abb213bec375e7dc, type: 3}
+  - Key: UI/wheel_sector_yellow
+    Clip: {fileID: 8300000, guid: f08ab30b6f57199448cca48d7d8ee6b8, type: 3}
+  - Key: World/bridge_lower
+    Clip: {fileID: 8300000, guid: fef7f321c3e76404fa12d842d33878c4, type: 3}
+  - Key: World/campfire_loop
+    Clip: {fileID: 8300000, guid: 767e92c4e57322e48af0c27851c3442a, type: 3}
+  - Key: World/campfire_rest
+    Clip: {fileID: 8300000, guid: b70d0bf1c37abc040b7ac75d363b5c6e, type: 3}
+  - Key: World/crate_break
+    Clip: {fileID: 8300000, guid: b99e455f5015c27499e30fcb5287440f, type: 3}
+  - Key: World/crate_hit_01
+    Clip: {fileID: 8300000, guid: 17049cb4d51a0df4d893407f4232bf51, type: 3}
+  - Key: World/crate_hit_02
+    Clip: {fileID: 8300000, guid: 32a1398f3ddbfdc478a9a82d91e1b114, type: 3}
+  - Key: World/crate_hit_03
+    Clip: {fileID: 8300000, guid: 9587a8c3e8b81ae449a9449167f37ad0, type: 3}
+  - Key: World/key_door
+    Clip: {fileID: 8300000, guid: 2841e32904d8e934dbe4da19e21dad78, type: 3}
+  - Key: World/shortcut_door
+    Clip: {fileID: 8300000, guid: b589b99f48c1b3c4ba074bcfff7d5547, type: 3}
+  - Key: World/water_loop
+    Clip: {fileID: 8300000, guid: 5d368de46e58c4e4b8603ab250c3a7c6, type: 3}
+  - Key: World/water_splash
+    Clip: {fileID: 8300000, guid: 3c270f94701e00d498686fc74cda0fe2, type: 3}
+  - Key: combat_layer_loop_v2
+    Clip: {fileID: 8300000, guid: 9d0e0c3b0be036b4eb69b0d063918d37, type: 3}

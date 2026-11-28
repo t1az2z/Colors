@@ -30,13 +30,20 @@ namespace ColorsAction.Combat
 
         public bool CanSpend => Current.Value > 0f;
 
+        /// <summary>Действие не состоялось: выносливость на нуле (звук «пусто»).</summary>
+        public event Action SpendFailed;
+
         /// <summary>Списывает cost, если выносливость больше нуля. Возвращает, разрешено ли действие.</summary>
         public bool TrySpend(float cost)
         {
             if (cost <= 0f)
                 return true;
             if (!CanSpend)
+            {
+                SpendFailed?.Invoke();
                 return false;
+            }
+
             Current.Value = Math.Max(0f, Current.Value - cost);
             regenPause = config.RegenDelay;
             return true;

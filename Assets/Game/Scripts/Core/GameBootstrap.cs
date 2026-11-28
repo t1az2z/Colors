@@ -34,18 +34,22 @@ namespace ColorsAction.Unity
         private ScreenViewBinder<GameObject> views;
         private GameInput input;
         private readonly GamePlatform platform = new GamePlatform();
+        private AudioService audioService;
 
         protected override GameHost CreateHost()
         {
             input = GetComponent<GameInput>();
             // Настройки игрока (звук, FPS, экран) — до первого кадра, и с главным меню, и без него.
             platform.ApplySettings(platform.LoadSettings(), true);
+            // Звук: пул голосов, музыка, лупы (Configs/Audio.json); игровой код зовёт GameAudio.
+            audioService = AudioService.Create(transform);
             return new GameHost(new UnityLogger(),
                 new ConfigInstaller(UnityConfigSources.StreamingAssets(), new NewtonsoftConfigSerializer()),
                 new ColorsActionInstaller(),
                 new ActionInstaller(c => c
                     .RegisterInstance(input)
                     .RegisterInstance(this)
+                    .RegisterInstance(audioService)
                     .RegisterInstance(LaunchOptionsStore.Load())
                     // Платформа главного меню: с ней BootState открывает меню (сохранения пока заглушка — «Начать игру»).
                     .RegisterInstance<IGamePlatform>(platform)
@@ -78,6 +82,7 @@ namespace ColorsAction.Unity
                 gameObject.AddComponent<MainMenuStage>();
             if (GetComponent<Rumble>() == null)
                 gameObject.AddComponent<Rumble>();
+            audioService.Init(host.Container, () => Host?.States.Current);
             views = new ScreenViewBinder<GameObject>(host.Screens, Destroy, host.Logger)
                 .Register<MainMenuScreenViewModel>(vm => MainMenuView.Create(mainMenuPrefab, parent, vm, host.Container, menuConfig.FadeIn))
                 .Register<InventoryScreenViewModel>(vm => InventoryView.Create(inventoryPrefab, parent, vm, host.Container))

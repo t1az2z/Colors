@@ -62,10 +62,14 @@ namespace ColorsAction.Animation
             var target = moving ? 1f : 0f;
             weight = fade <= 0f ? target : MoveTowards(weight, target, dt / fade);
 
+            Stepped = false;
             if (moving)
             {
                 // Одно покачивание (2π) — два шага: фаза растёт на π за шаг.
+                var before = Phase;
                 Phase += (float)Math.PI * StepRate(speed, walk, runSpeed) * dt;
+                // Нога ставится в крайней точке покачивания (cos(2·фаза) = -1): фаза π/2 + kπ.
+                Stepped = Footfall(before) != Footfall(Phase);
                 if (Phase > TwoPi * 64f)
                     Phase -= TwoPi * 64f;
             }
@@ -84,8 +88,14 @@ namespace ColorsAction.Animation
             Squash = (wave >= 0f ? wave * stretch : wave * squash) * amount;
         }
 
+        /// <summary>За последний <see cref="Tick"/> куб поставил ногу (звук шага).</summary>
+        public bool Stepped { get; private set; }
+
+        private static int Footfall(float phase) => (int)Math.Floor((phase - Math.PI * 0.5) / Math.PI);
+
         public void Reset()
         {
+            Stepped = false;
             weight = 0f;
             Phase = 0f;
             Sway = 0f;

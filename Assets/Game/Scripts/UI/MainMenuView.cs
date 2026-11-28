@@ -108,6 +108,12 @@ namespace ColorsAction.Unity
             vm.SettingsCursor.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.Revision.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.VibrationEnabled += Buzz;
+            // Звуки меню: курсор и смена значения — «наведение»; пауза — открытие/закрытие.
+            vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
+            vm.SettingsCursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
+            vm.Revision.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
+            if (vm.IsPause)
+                GameAudio.Play("ui.pause_open");
             if (group != null)
                 group.alpha = fadeIn > 0f ? 0f : 1f;
         }
@@ -133,7 +139,11 @@ namespace ColorsAction.Unity
         private void OnDestroy()
         {
             if (vm != null)
+            {
                 vm.VibrationEnabled -= Buzz;
+                if (vm.IsPause)
+                    GameAudio.Play("ui.pause_close");
+            }
         }
 
         private void Refresh()
@@ -203,14 +213,26 @@ namespace ColorsAction.Unity
             }
 
             if (input.Pressed(GameAction.Submit))
+            {
+                GameAudio.Play("ui.menu_select");
                 vm.Confirm();
+            }
             else if (input.Pressed(GameAction.Cancel) || (vm.IsPause && input.Pressed(GameAction.Pause)))
+            {
+                GameAudio.Play("ui.menu_back");
                 vm.Cancel();
+            }
         }
 
         internal void OnHover(int index) => vm?.Hover(index);
 
-        internal void OnClick(int index) => vm?.Click(index);
+        internal void OnClick(int index)
+        {
+            if (vm == null)
+                return;
+            GameAudio.Play("ui.menu_select");
+            vm.Click(index);
+        }
 
         internal void OnArrow(int index, int direction)
         {

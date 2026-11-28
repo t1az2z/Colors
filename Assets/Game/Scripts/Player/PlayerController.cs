@@ -366,6 +366,7 @@ namespace ColorsAction.Unity
                 {
                     motor.VerticalVelocity = config.JumpVelocity;
                     deformer.SetSquash(config.Deformation.JumpTakeoffStretch, 4f);
+                    GameAudio.Play("player.jump");
                 }
 
                 return;
@@ -389,6 +390,7 @@ namespace ColorsAction.Unity
             {
                 motor.VerticalVelocity = config.JumpVelocity;
                 deformer.SetSquash(config.Deformation.JumpTakeoffStretch, 4f);
+                GameAudio.Play("player.jump");
             }
         }
 
@@ -428,13 +430,19 @@ namespace ColorsAction.Unity
             motor.VerticalVelocity = Mathf.Max(motor.VerticalVelocity - g * dt, -config.MaxFallSpeed);
         }
 
+        /// <summary>С какой высоты (метры) приземление звучит тяжело.</summary>
+        private const float HeavyLandingHeight = 2.5f;
+
         private void OnLanded()
         {
             if (leaping && leapTime > 0f)
                 leaping = false;
-            damageReceiver?.ReceiveFallDamage(motor.LastFallHeight);
+            var hurt = damageReceiver != null && damageReceiver.ReceiveFallDamage(motor.LastFallHeight);
             if (rolling)
                 return;
+            // Приземление: с высоты (или с уроном от падения) — тяжёлое.
+            if (airTime > 0.12f)
+                GameAudio.Play(hurt || motor.LastFallHeight > HeavyLandingHeight ? "player.land_heavy" : "player.land");
             var d = config.Deformation;
             var squash = Mathf.Max(d.MaxLandSquash, d.LandSquashPerSpeed * motor.LastLandingSpeed);
             if (airTime > 0.08f)
@@ -477,6 +485,7 @@ namespace ColorsAction.Unity
                 deformer.SetSquash(dodgeStep.TakeoffSquash, 2f);
             deformer.Impulse(takeoff ? 0f : -1.5f, RollPlane * (dodgeStep.Bend * 12f));
             deformer.ImpulseDirectional(RollPlane, -dodgeStep.DirSquash * 14f);
+            GameAudio.Play("player.roll");
             return true;
         }
 
@@ -601,6 +610,8 @@ namespace ColorsAction.Unity
             var speed = horizontalVelocity.magnitude;
             steps.Tick(dt, speed, config.WalkSpeed, config.WalkSpeed * config.RunMultiplier,
                 motor.Grounded && !rolling && windupTimer < 0f && !leaping);
+            if (steps.Stepped)
+                GameAudio.Play(steps.RunBlend > 0.5f ? "player.run_step" : "player.step");
             deformer.DirectBend = new Vector2(steps.Sway, 0f);
             var sit = sitPose.Weight;
             deformer.DirectSquash = steps.Squash + idle.BreathSquash + idle.Squash + sitPose.Squash * sit;

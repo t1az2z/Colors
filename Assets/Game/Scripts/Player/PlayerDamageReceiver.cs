@@ -65,6 +65,7 @@ namespace ColorsAction.Unity
                 controller.Deformer.Impulse(0.6f);
                 healGlowStart = Time.time;
                 ParticleFx.Play(ParticleFx.HealBurst, transform.position, Color.white)?.Follow(transform);
+                GameAudio.Play("item.heal");
                 return;
             }
         }
@@ -99,6 +100,7 @@ namespace ColorsAction.Unity
                 var pierced = BlockRules.ResolveUnblockable(damage, combat.BlockAbsorb, config.Stamina.BlockStartCost,
                     combat.BlockCostMultiplier, config.Stamina.UnblockableBlockCostMultiplier);
                 session.Stamina.TrySpend(pierced.StaminaCost);
+                GameAudio.Play("shield.guard_break");
             }
             else if (combat != null && combat.Blocking && BlockCovers(-away))
             {
@@ -107,6 +109,7 @@ namespace ColorsAction.Unity
                     config.Stamina.BlockStartCost, combat.BlockCostMultiplier);
                 session.Stamina.TrySpend(block.StaminaCost);
                 damage = block.Damage;
+                GameAudio.Play(block.Held ? "shield.block" : "shield.guard_break");
                 if (block.Held)
                 {
                     controller.ApplyKnockback(away * 0.25f * knockback);
@@ -126,6 +129,7 @@ namespace ColorsAction.Unity
             controller.Deformer.Impulse(-0.5f, new Vector2(local.x, local.z) * 4f);
             combat?.Shake(0.45f);
             events.Publish(new DamageDealt(transform.position + Vector3.up * 1.1f, dealt, ColorsAction.Combat.ColorEffect.Neutral, Color.red, true));
+            CrackSound();
 
             if (session.Vitals.Health.IsDead)
                 Die();
@@ -152,10 +156,21 @@ namespace ColorsAction.Unity
             controller.Deformer.SetSquash(-0.4f, -3f);
             combat?.Shake(0.35f + 0.3f * fraction);
             events.Publish(new DamageDealt(transform.position + Vector3.up * 1.1f, damage, ColorsAction.Combat.ColorEffect.Neutral, Color.red, true));
+            CrackSound();
 
             if (health.IsDead)
                 Die();
             return true;
+        }
+
+        /// <summary>Трещина: чем меньше здоровья, тем глубже звук (3 варианта). Смертельный удар — без трещины, звучит раскол.</summary>
+        private void CrackSound()
+        {
+            var health = session.Vitals.Health;
+            if (health.IsDead)
+                return;
+            var f = health.Fraction;
+            GameAudio.PlayIndex("player.damage", f > 0.66f ? 0 : f > 0.33f ? 1 : 2);
         }
 
         private bool BlockCovers(Vector3 towardAttacker)
@@ -175,6 +190,9 @@ namespace ColorsAction.Unity
             if (combat != null)
                 combat.CancelAttack();
             SetVisible(false);
+            // Утонул — звук утопления уже играет (Water), раскола нет.
+            if (!GameAudio.Drowning)
+                GameAudio.Play("player.death");
             Debris.Burst(transform.position + Vector3.up * 0.5f, new Color(0.62f, 0.63f, 0.65f), 16, 0.24f, 5f, config.RespawnDelay);
             respawnTimer = config.RespawnDelay;
         }

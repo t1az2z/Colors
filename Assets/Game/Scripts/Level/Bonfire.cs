@@ -66,12 +66,18 @@ namespace ColorsAction.Unity
 
         private void OnDestroy()
         {
+            GameAudio.RemoveEmitter(transform);
             restedSubscription?.Dispose();
             if (fireMaterial != null)
                 Destroy(fireMaterial);
         }
 
-        private void Start() => Build();
+        private void Start()
+        {
+            Build();
+            // Треск огня: луп громче вблизи (Audio.json → world.campfire_loop, maxDistance).
+            GameAudio.AddEmitter("world.campfire_loop", transform);
+        }
 
         private void OnRested(BonfireRested e)
         {

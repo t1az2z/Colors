@@ -340,6 +340,7 @@ namespace ColorsAction.Unity
             holdAccented = false;
             lungeDone = 0f;
             hitThisSwing.Clear();
+            swingSounded = false;
             // Замах начинается оттуда, где рука сейчас (например, из финальной позы прошлого удара серии),
             // а не из стойки — иначе следующий удар делал лишний взмах через стойку.
             hand.WindupFrom = hand.Current;
@@ -361,9 +362,14 @@ namespace ColorsAction.Unity
         {
             // Заряд и удар в прыжке сами ведут время удара (пауза на замахе, падение до земли).
             if (UpdateMoves(dt))
+            {
+                SwingSound();
                 return;
+            }
+
             var previousTime = attackTime;
             attackTime += dt;
+            SwingSound();
             // Подскок удара — в момент начала удара (после замаха и заряда), а не на замахе.
             if (leapPending && attackTime >= step.Windup)
             {
@@ -409,6 +415,18 @@ namespace ColorsAction.Unity
                     StartAttack(hand, 0);
             }
         }
+
+        /// <summary>Взмах звучит один раз, когда удар выходит из замаха; номер удара серии — свой вариант (1–3).</summary>
+        private void SwingSound()
+        {
+            if (attacking == null || step == null || swingSounded || attackTime < step.Duration * step.ActiveFrom)
+                return;
+            swingSounded = true;
+            if (attacking.Item != null && !attacking.Item.IsRanged)
+                GameAudio.PlayIndex("sword.swing", comboIndex < 0 ? 2 : comboIndex);
+        }
+
+        private bool swingSounded;
 
         /// <summary>Конец удара (начало фиксации финальной позы), секунды от начала атаки.</summary>
         private float StrikeEnd => step.Duration * step.ActiveTo;
@@ -596,7 +614,12 @@ namespace ColorsAction.Unity
                     Poise = Poise.HitAmount(combatConfig.Poise, weapon, step.Poise)
                 });
                 if (HitGate.ShowsDamage(target))
+                {
                     events.Publish(new DamageDealt(target.HitPoint, result.Damage, result.Effect, color));
+                    // Звук — в момент контакта (вместе с фриз-кадрами), с учётом цвета цели.
+                    GameAudio.Hit(weapon, result.Effect, target.HitPoint);
+                }
+
                 // Импакт: толчок камеры по направлению удара и фриз-кадры, у финального удара сильнее.
                 var weight = Mathf.Max(1f, step.Knockback);
                 if (impulse != null && combatConfig.HitShake > 0f)

@@ -20,10 +20,10 @@ namespace ColorsAction.Settings
         /// <summary>Общая громкость 0..1.</summary>
         public float MasterVolume { get; set; } = 1f;
 
-        /// <summary>Громкость музыки 0..1 (музыки пока нет — значение ждёт микшер).</summary>
+        /// <summary>Громкость музыки 0..1 (категория Music звука).</summary>
         public float MusicVolume { get; set; } = 0.8f;
 
-        /// <summary>Громкость эффектов 0..1.</summary>
+        /// <summary>Громкость эффектов 0..1: звуки мира, эмбиент и интерфейс.</summary>
         public float EffectsVolume { get; set; } = 1f;
 
         /// <summary>Вибрация геймпада.</summary>
