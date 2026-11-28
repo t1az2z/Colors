@@ -108,23 +108,32 @@ namespace ColorsAction.Unity.Editor
                 var label = p.name.StartsWith("Atmosphere_") ? p.name.Substring("Atmosphere_".Length) : p.name;
                 var on = GUILayout.Toggle(atmosphere.Preset == p, label, EditorStyles.miniButton);
                 if (on && atmosphere.Preset != p)
-                    SetPreset(atmosphere, p);
+                    Defer(() => SetPreset(atmosphere, p));
             }
             EditorGUILayout.EndHorizontal();
 
             EditorGUILayout.BeginHorizontal();
             var current = (AtmospherePreset)EditorGUILayout.ObjectField(atmosphere.Preset, typeof(AtmospherePreset), false);
             if (current != atmosphere.Preset)
-                SetPreset(atmosphere, current);
+                Defer(() => SetPreset(atmosphere, current));
             using (new EditorGUI.DisabledScope(atmosphere.Preset == null))
             {
                 if (GUILayout.Button("Дублировать", GUILayout.Width(100)))
-                    Duplicate(atmosphere);
+                    Defer(() => Duplicate(atmosphere));
                 if (GUILayout.Button("В проекте", GUILayout.Width(80)))
                     EditorGUIUtility.PingObject(atmosphere.Preset);
             }
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.Space();
+        }
+
+        /// <summary>
+        /// Смена пресета меняет набор редакторов в окне — делаем её после кадра GUI, иначе Layout и Repaint
+        /// расходятся («Invalid GUILayout state»).
+        /// </summary>
+        private static void Defer(System.Action action)
+        {
+            EditorApplication.delayCall += () => action();
         }
 
         private static void SetPreset(Atmosphere atmosphere, AtmospherePreset preset)

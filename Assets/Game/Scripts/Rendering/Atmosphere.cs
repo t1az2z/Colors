@@ -5,8 +5,8 @@ namespace ColorsAction.Unity
 {
     /// <summary>
     /// Применяет <see cref="AtmospherePreset"/> к сцене: небо и фон камеры, солнце, окружающий свет, профиль
-    /// пост-процесса (Volume на том же объекте) и параметры атмосферного тумана для шейдеров
-    /// (Art/Shaders/AtmosphereFog.hlsl). Работает и в редакторе без Play Mode — пресет можно крутить вживую.
+    /// пост-процесса (Volume на том же объекте; на качестве Mobile — лёгкий) и параметры атмосферного тумана для
+    /// шейдеров (Art/Shaders/AtmosphereFog.hlsl: его считают сами шейдеры мира, воды и частиц — без отдельного прохода). Работает и в редакторе без Play Mode — пресет можно крутить вживую.
     /// Туман рисуется только для игровой камеры и окна сцены; превью персонажа (камера в RenderTexture) — без него.
     /// Центр тумана по удалению — игрок (<see cref="CurvedWorld.Center"/>), в редакторе — точка, куда смотрит камера.
     /// </summary>
@@ -47,7 +47,7 @@ namespace ColorsAction.Unity
         public Light Sun => sun;
         public Volume Volume => volume;
 
-        /// <summary>Рисовать ли атмосферный туман для этой камеры (AtmosphereFogFeature).</summary>
+        /// <summary>Рисовать ли атмосферный туман для этой камеры.</summary>
         public static bool FogEnabledFor(Camera cam)
         {
             var a = Current;
@@ -155,8 +155,9 @@ namespace ColorsAction.Unity
                     cam.backgroundColor = preset.background;
             }
 
-            if (volume != null && volume.sharedProfile != preset.postProcess)
-                volume.sharedProfile = preset.postProcess;
+            var profile = preset.ActivePostProcess;
+            if (volume != null && volume.sharedProfile != profile)
+                volume.sharedProfile = profile;
 
             if (appliedSkybox != preset.skybox)
             {

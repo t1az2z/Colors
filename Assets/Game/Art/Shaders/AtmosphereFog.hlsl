@@ -38,12 +38,17 @@ half4 AtmosphereFog(float3 positionWS)
     h = h * h * (3.0 - 2.0 * h) * _AtmoHeight.z;
 
     // Небо — в сторону взгляда, но не ниже горизонта (снизу у небесных кубмап обычно тёмная «земля»).
-    float3 view = positionWS - _WorldSpaceCameraPos;
-    view.y = max(view.y, 0.0) + _AtmoParams.w * length(view.xz);
-    view = normalize(view);
-    half3 sky = DecodeHDREnvironment(
-        SAMPLE_TEXTURECUBE_LOD(_GlossyEnvironmentCubeMap, sampler_GlossyEnvironmentCubeMap, view, _AtmoParams.y),
-        _GlossyEnvironmentCubeMap_HDR) * _AtmoParams.z;
+    // Без подмешивания неба выборку кубмапы пропускаем (ветвь по глобальным параметрам — одинаковая для всех пикселей).
+    half3 sky = 0;
+    if (_AtmoFogColor.a + _AtmoHeightColor.a > 0.0)
+    {
+        float3 view = positionWS - _WorldSpaceCameraPos;
+        view.y = max(view.y, 0.0) + _AtmoParams.w * length(view.xz);
+        view = normalize(view);
+        sky = DecodeHDREnvironment(
+            SAMPLE_TEXTURECUBE_LOD(_GlossyEnvironmentCubeMap, sampler_GlossyEnvironmentCubeMap, view, _AtmoParams.y),
+            _GlossyEnvironmentCubeMap_HDR) * _AtmoParams.z;
+    }
 
     half3 cd = lerp(_AtmoFogColor.rgb, sky, _AtmoFogColor.a);
     half3 ch = lerp(_AtmoHeightColor.rgb, sky, _AtmoHeightColor.a);
@@ -56,6 +61,20 @@ half3 ApplyAtmosphereFog(half3 color, float3 positionWS)
 {
     half4 fog = AtmosphereFog(positionWS);
     return lerp(color, fog.rgb, fog.a);
+}
+
+// Для шейдеров, у которых в пикселе нет мировой позиции (URP Lit/Unlit): восстанавливаем её из SV_POSITION —
+// экранные координаты пикселя и его глубина. Позиция получается изогнутой, как на экране.
+half3 ApplyAtmosphereFogCS(half3 color, float4 positionCS)
+{
+    if (_AtmoParams.x <= 0.0)
+        return color;
+    float depth = positionCS.z;
+    #if !UNITY_REVERSED_Z
+        depth = lerp(UNITY_NEAR_CLIP_VALUE, 1.0, depth);
+    #endif
+    float3 positionWS = ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(positionCS), depth, UNITY_MATRIX_I_VP);
+    return ApplyAtmosphereFog(color, positionWS);
 }
 
 #endif

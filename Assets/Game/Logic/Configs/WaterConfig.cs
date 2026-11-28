@@ -45,7 +45,7 @@ namespace ColorsAction.Configs
         /// <summary>Непрозрачность воды 0..1 (меньше 1 — у берега просвечивают блоки).</summary>
         public float Opacity { get; set; } = 0.9f;
 
-        /// <summary>Глубина, на которой цвет полностью переходит в глубокий, метры.</summary>
+        /// <summary>Расстояние от берега, на котором цвет полностью переходит в глубокий, метры.</summary>
         public float DepthFade { get; set; } = 4f;
 
         /// <summary>Ширина полосы пены у берега, метры (0 — без пены).</summary>
@@ -68,6 +68,33 @@ namespace ColorsAction.Configs
 
         /// <summary>Насколько резко видны грани: 0 — ровная заливка, 1 — наклон граней для света усилен в 6 раз.</summary>
         public float Facets { get; set; } = 0.6f;
+
+        /// <summary>Сила отражения неба 0..1 (у самого края кадра, где вода видна под скользящим углом, — полная).</summary>
+        public float Reflection { get; set; } = 0.6f;
+
+        /// <summary>Френель: чем больше, тем сильнее отражение только под скользящим углом (1..8).</summary>
+        public float FresnelPower { get; set; } = 3f;
+
+        /// <summary>Мелкая рябь поверх волн: длина, метры.</summary>
+        public float RippleScale { get; set; } = 1.5f;
+
+        /// <summary>Сила ряби 0..1 (искажает блики и отражения).</summary>
+        public float RippleStrength { get; set; } = 0.35f;
+
+        /// <summary>Скорость ряби, м/с.</summary>
+        public float RippleSpeed { get; set; } = 0.6f;
+
+        /// <summary>Резкость бликов солнца (8 — широкое пятно, 512 — искры на ряби).</summary>
+        public float Glossiness { get; set; } = 160f;
+
+        /// <summary>
+        /// Отражения берегов и персонажа по экрану. Только где их тянет железо: включаются, если у текущего качества
+        /// URP есть текстуры глубины и непрозрачной сцены (PC); в веб-билде (Mobile) их нет — только небо.
+        /// </summary>
+        public bool ScreenReflections { get; set; } = true;
+
+        /// <summary>Дальность экранных отражений, метры.</summary>
+        public float ScreenReflectionDistance { get; set; } = 12f;
 
         /// <summary>Брызги, когда игрок падает в воду: синие кубики-капли разлетаются в стороны (Resources/Fx/WaterSplash).</summary>
         public bool Splash { get; set; } = true;
@@ -92,6 +119,12 @@ namespace ColorsAction.Configs
             WaveLength = Math.Max(0.5f, WaveLength);
             Specular = Math.Max(0f, Math.Min(1f, Specular));
             Facets = Math.Max(0f, Math.Min(1f, Facets));
+            Reflection = Math.Max(0f, Math.Min(1f, Reflection));
+            FresnelPower = Math.Max(1f, Math.Min(8f, FresnelPower));
+            RippleScale = Math.Max(0.1f, RippleScale);
+            RippleStrength = Math.Max(0f, Math.Min(1f, RippleStrength));
+            Glossiness = Math.Max(8f, Math.Min(512f, Glossiness));
+            ScreenReflectionDistance = Math.Max(1f, Math.Min(50f, ScreenReflectionDistance));
             SplashSize = Math.Max(0.1f, SplashSize);
         }
     }

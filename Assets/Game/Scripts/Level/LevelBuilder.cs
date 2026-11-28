@@ -651,8 +651,26 @@ namespace ColorsAction.Unity
             var layout = WaterLayout.Build(water, minX, minZ, maxX, maxZ, bottom);
             var go = new GameObject("Water");
             go.transform.SetParent(root, false);
-            go.AddComponent<Water>().Init(water, layout, player != null ? player.transform : null);
+            go.AddComponent<Water>().Init(water, layout, player != null ? player.transform : null,
+                BuildShore(minX, minZ, maxX, maxZ, bottom));
             return WaterLayout.KillHeight(killHeight, layout);
+        }
+
+        /// <summary>
+        /// Расстояние до берега для пены и мелководья: суша — клетки, где у поверхности воды стоит твёрдый блок
+        /// (воксельная карта) или вся карта (карта высот — её дно сплошное).
+        /// </summary>
+        private WaterShore BuildShore(float minX, float minZ, float maxX, float maxZ, float bottom)
+        {
+            var cellsX = Mathf.RoundToInt(maxX - minX);
+            var cellsZ = Mathf.RoundToInt(maxZ - minZ);
+            var maxDistance = Mathf.Max(2f, water.DepthFade * 2f, water.FoamWidth * 2f);
+            if (voxel == null)
+                return WaterShore.Build(minX, minZ, cellsX, cellsZ, (x, z) => true, maxDistance);
+            var y = Mathf.FloorToInt(bottom + Mathf.Max(0f, water.SurfaceAboveBottom));
+            var x0 = Mathf.RoundToInt(minX);
+            var z0 = Mathf.RoundToInt(minZ);
+            return WaterShore.Build(minX, minZ, cellsX, cellsZ, (x, z) => voxel.IsSolid(new Int3(x0 + x, y, z0 + z)), maxDistance);
         }
 
 #if UNITY_EDITOR

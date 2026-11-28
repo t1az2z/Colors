@@ -49,5 +49,26 @@ namespace ColorsAction.Tests
             Assert.That(kill, Is.GreaterThanOrEqualTo(fall));
             Assert.That(kill, Is.LessThan(bottom + 1f), "игрок на самых нижних блоках не тонет");
         }
+
+        [Test]
+        public void Shore_DistanceGrowsAwayFromLand_AndCapsInOpenWater()
+        {
+            // Карта 4×4, суша — только клетка (1, 1): мир [1, 2] × [1, 2].
+            var shore = WaterShore.Build(0f, 0f, 4, 4, (x, z) => x == 1 && z == 1, maxDistance: 3f);
+            Assert.That(shore.DistanceAt(1.5f, 1.5f), Is.EqualTo(0f), "на суше");
+            Assert.That(shore.DistanceAt(2.6f, 1.5f), Is.EqualTo(0.5f).Within(0.15f), "полметра от края клетки");
+            Assert.That(shore.DistanceAt(3.9f, 1.5f), Is.GreaterThan(shore.DistanceAt(2.6f, 1.5f)));
+            Assert.That(shore.DistanceAt(-50f, -50f), Is.EqualTo(3f), "за полем — открытая вода");
+            Assert.That(shore.OriginX, Is.EqualTo(-3f), "поле с запасом maxDistance вокруг карты");
+        }
+
+        [Test]
+        public void Shore_LargeMap_TextureSizeIsCapped()
+        {
+            var shore = WaterShore.Build(0f, 0f, 600, 300, (x, z) => false, maxDistance: 8f, texelsPerCell: 4, maxTexels: 1024);
+            Assert.That(shore.Width, Is.LessThanOrEqualTo(1024));
+            Assert.That(shore.Length, Is.LessThanOrEqualTo(1024));
+            Assert.That(shore.DistanceAt(100f, 100f), Is.EqualTo(8f), "без суши везде открытая вода");
+        }
     }
 }

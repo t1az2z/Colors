@@ -71,8 +71,7 @@ MonoBehaviour:
   - {fileID: 7833122117494664109}
   - {fileID: -7058423732940682647}
   - {fileID: 4211505252646574123}
-  - {fileID: 8988016537827611429}
-  m_RendererFeatureMap: ad6b866f10d7b46c694ae21303710b9e2bd8b0b9b645723a25138dac6bd9bb7cl
+  m_RendererFeatureMap: ad6b866f10d7b46c694ae21303710b9e2bd8b0b9b645723al
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
@@ -170,18 +169,3 @@ MonoBehaviour:
     BlurQuality: 0
     Falloff: 100
     SampleCount: -1
---- !u!114 &8988016537827611429
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 688b6040c1bb7a745b057b179ce6976c, type: 3}
-  m_Name: AtmosphereFog
-  m_EditorClassIdentifier: ColorsAction.Unity::ColorsAction.Unity.AtmosphereFogFeature
-  m_Active: 1
-  shader: {fileID: 4800000, guid: 7e016373421202f419f23a2aa40ac151, type: 3}
-  passEvent: 450

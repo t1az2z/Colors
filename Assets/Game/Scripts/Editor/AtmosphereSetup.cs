@@ -10,7 +10,7 @@ namespace ColorsAction.Unity.Editor
 {
     /// <summary>
     /// Настройка атмосферы проекта (меню ColorsAction/Атмосфера/Настроить проект): ассеты в Art/Rendering
-    /// (небо-градиент, профиль пост-процесса, пресеты), проход тумана в рендерерах URP, HDR-цветокоррекция, компонент
+    /// (небо-градиент, профили пост-процесса — полный для PC и лёгкий для Mobile/веба, пресеты), HDR-цветокоррекция, компонент
     /// <see cref="Atmosphere"/> в открытой сцене. Повторный запуск ничего не пересоздаёт — только дописывает недостающее,
     /// ручные правки ассетов сохраняются.
     /// </summary>
@@ -19,10 +19,10 @@ namespace ColorsAction.Unity.Editor
         public const string Folder = "Assets/Game/Art/Rendering";
         public const string SkyMaterialPath = Folder + "/SkyGradient.mat";
         public const string PostProcessPath = Folder + "/PostProcess_Reference.asset";
+        public const string PostProcessLightPath = Folder + "/PostProcess_Reference_Mobile.asset";
         public const string GradientPresetPath = Folder + "/Atmosphere_Reference_Gradient.asset";
         public const string FantasyPresetPath = Folder + "/Atmosphere_Reference_FantasySky.asset";
         private const string FantasySkyPath = "Assets/Fantasy Skybox FREE/Panoramics/FS002/FS002_Day.mat";
-        private static readonly string[] RendererPaths = { "Assets/Settings/PC_Renderer.asset", "Assets/Settings/Mobile_Renderer.asset" };
         private static readonly string[] PipelinePaths = { "Assets/Settings/PC_RPAsset.asset", "Assets/Settings/Mobile_RPAsset.asset" };
 
         [MenuItem("ColorsAction/Атмосфера/Настроить проект", priority = 20)]
@@ -45,10 +45,11 @@ namespace ColorsAction.Unity.Editor
             Directory.CreateDirectory(Folder);
             var sky = EnsureSkyMaterial();
             var post = EnsurePostProcess();
-            var gradient = EnsurePreset(GradientPresetPath, sky, post);
+            var light = EnsurePostProcessLight(post);
+            var gradient = EnsurePreset(GradientPresetPath, sky, post, light);
             var fantasySky = AssetDatabase.LoadAssetAtPath<Material>(FantasySkyPath);
             if (fantasySky != null)
-                EnsurePreset(FantasyPresetPath, fantasySky, post);
+                EnsurePreset(FantasyPresetPath, fantasySky, post, light);
             return gradient;
         }
 
@@ -127,6 +128,37 @@ namespace ColorsAction.Unity.Editor
             return profile;
         }
 
+        /// <summary>
+        /// Лёгкий профиль для качества Mobile (веб-билд на телефоне/планшете, 60 fps): та же цветокоррекция (она вся
+        /// сводится в одну LUT — почти бесплатно), bloom в четверть разрешения без HQ-фильтра, без DOF, аберрации и зерна.
+        /// </summary>
+        private static VolumeProfile EnsurePostProcessLight(VolumeProfile full)
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PostProcessLightPath);
+            if (profile != null)
+                return profile;
+            profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, PostProcessLightPath);
+            foreach (var source in full.components)
+            {
+                if (source is DepthOfField || source is ChromaticAberration || source is FilmGrain || source is MotionBlur)
+                    continue;
+                var copy = Object.Instantiate(source);
+                copy.name = source.GetType().Name;
+                copy.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+                profile.components.Add(copy);
+                AssetDatabase.AddObjectToAsset(copy, profile);
+                if (copy is Bloom bloom)
+                {
+                    bloom.highQualityFiltering.Override(false);
+                    bloom.downscale.Override(BloomDownscaleMode.Quarter);
+                    bloom.maxIterations.Override(4);
+                }
+            }
+            EditorUtility.SetDirty(profile);
+            return profile;
+        }
+
         /// <summary>Компонент профиля обязательно кладём под-ассетом — иначе после перезагрузки ссылки пустые.</summary>
         private static T Add<T>(VolumeProfile profile) where T : VolumeComponent
         {
@@ -137,49 +169,31 @@ namespace ColorsAction.Unity.Editor
             return c;
         }
 
-        private static AtmospherePreset EnsurePreset(string path, Material sky, VolumeProfile post)
+        private static AtmospherePreset EnsurePreset(string path, Material sky, VolumeProfile post, VolumeProfile light)
         {
             var preset = AssetDatabase.LoadAssetAtPath<AtmospherePreset>(path);
             if (preset != null)
+            {
+                if (preset.postProcessLight == null)
+                {
+                    preset.postProcessLight = light;
+                    EditorUtility.SetDirty(preset);
+                }
                 return preset;
+            }
             preset = ScriptableObject.CreateInstance<AtmospherePreset>();
             preset.skybox = sky;
             preset.postProcess = post;
+            preset.postProcessLight = light;
             AssetDatabase.CreateAsset(preset, path);
             return preset;
         }
 
         // ------------------------------------------------------------------ URP
 
-        /// <summary>Проход тумана в рендерерах, HDR-цветокоррекция, без шаблонного профиля в ассете URP.</summary>
+        /// <summary>HDR-цветокоррекция, без шаблонного профиля в ассетах URP (всё — в профилях пресета).</summary>
         public static void EnsurePipeline()
         {
-            var fogShader = Shader.Find("Hidden/ColorsAction/AtmosphereFog");
-            foreach (var path in RendererPaths)
-            {
-                var data = AssetDatabase.LoadAssetAtPath<ScriptableRendererData>(path);
-                if (data == null || data.rendererFeatures.Any(f => f is AtmosphereFogFeature))
-                    continue;
-                var feature = ScriptableObject.CreateInstance<AtmosphereFogFeature>();
-                feature.name = "AtmosphereFog";
-                var fso = new SerializedObject(feature);
-                fso.FindProperty("shader").objectReferenceValue = fogShader;
-                fso.ApplyModifiedPropertiesWithoutUndo();
-                AssetDatabase.AddObjectToAsset(feature, data);
-                AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out long localId);
-
-                var so = new SerializedObject(data);
-                var list = so.FindProperty("m_RendererFeatures");
-                var map = so.FindProperty("m_RendererFeatureMap");
-                list.arraySize++;
-                list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = feature;
-                map.arraySize++;
-                map.GetArrayElementAtIndex(map.arraySize - 1).longValue = localId;
-                so.ApplyModifiedPropertiesWithoutUndo();
-                data.SetDirty();
-                EditorUtility.SetDirty(data);
-            }
-
             foreach (var path in PipelinePaths)
             {
                 var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);

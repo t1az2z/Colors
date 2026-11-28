@@ -43,3 +43,5 @@ MonoBehaviour:
   skyBrightness: 1
   skyLift: 0.05
   postProcess: {fileID: 11400000, guid: dfd365652de5bfc499c25c129de57df5, type: 2}
+  postProcessLight: {fileID: 11400000, guid: c9db963617f05f64fb579943582b60ae, type: 2}
+  lightQualityLevel: Mobile

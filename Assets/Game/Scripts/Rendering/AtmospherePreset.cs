@@ -70,7 +70,26 @@ namespace ColorsAction.Unity
         [Range(0f, 1f)] public float skyLift = 0.05f;
 
         [Header("Пост-процесс")]
+        [Tooltip("Полный профиль (качество PC).")]
         public VolumeProfile postProcess;
+        [Tooltip("Лёгкий профиль для слабых устройств (веб-билд на телефоне/планшете): без DOF, bloom дешевле. Пусто — как полный.")]
+        public VolumeProfile postProcessLight;
+        [Tooltip("Уровень качества (Project Settings → Quality), на котором берётся лёгкий профиль. Веб-билд использует Mobile.")]
+        public string lightQualityLevel = "Mobile";
+
+        /// <summary>Профиль для текущего уровня качества.</summary>
+        public VolumeProfile ActivePostProcess
+        {
+            get
+            {
+                if (postProcessLight == null)
+                    return postProcess;
+                var names = QualitySettings.names;
+                var level = QualitySettings.GetQualityLevel();
+                var light = level >= 0 && level < names.Length && names[level] == lightQualityLevel;
+                return light ? postProcessLight : postProcess;
+            }
+        }
 
         /// <summary>Пресет изменили в инспекторе — <see cref="Atmosphere"/> применяет его заново.</summary>
         public static event Action<AtmospherePreset> Changed;

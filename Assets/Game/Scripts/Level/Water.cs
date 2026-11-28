@@ -2,6 +2,7 @@ using ColorsAction.Configs;
 using ColorsAction.Level;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace ColorsAction.Unity
 {
@@ -10,6 +11,9 @@ namespace ColorsAction.Unity
     /// и далеко за её краем, шейдер ColorsAction/Water качает её волнами и изгибает вместе с миром. Коллайдера нет —
     /// упавший игрок тонет по <see cref="PlayerController.KillHeight"/> (её поднимает <see cref="LevelBuilder"/>
     /// до <see cref="WaterLayout.DrownHeight"/>). Здесь только брызги, когда игрок уходит под воду.
+    /// Пена и мелководье — по расстоянию до берега (<see cref="WaterShore"/>, текстура R8 на материале): текстуры
+    /// глубины в веб-билде (качество Mobile) нет. Отражения берегов по экрану — только если у текущего качества URP есть
+    /// текстуры глубины и непрозрачной сцены (PC), иначе только небо.
     /// </summary>
     public sealed class Water : MonoBehaviour
     {
@@ -28,6 +32,17 @@ namespace ColorsAction.Unity
         private static readonly int WaveDirectionId = Shader.PropertyToID("_WaveDirection");
         private static readonly int SpecularId = Shader.PropertyToID("_Specular");
         private static readonly int FacetsId = Shader.PropertyToID("_Facets");
+        private static readonly int GlossinessId = Shader.PropertyToID("_Glossiness");
+        private static readonly int ReflectionId = Shader.PropertyToID("_Reflection");
+        private static readonly int FresnelPowerId = Shader.PropertyToID("_FresnelPower");
+        private static readonly int RippleScaleId = Shader.PropertyToID("_RippleScale");
+        private static readonly int RippleStrengthId = Shader.PropertyToID("_RippleStrength");
+        private static readonly int RippleSpeedId = Shader.PropertyToID("_RippleSpeed");
+        private static readonly int ReflectionDistanceId = Shader.PropertyToID("_ReflectionDistance");
+        private static readonly int ShoreTexId = Shader.PropertyToID("_ShoreTex");
+        private static readonly int ShoreRectId = Shader.PropertyToID("_ShoreRect");
+        private static readonly int ShoreMaxId = Shader.PropertyToID("_ShoreMaxDistance");
+        private const string ScreenReflectionsKeyword = "_SCREEN_REFLECTIONS";
         private static readonly Color DefaultSplashColor = new Color(0.24f, 0.61f, 0.9f);
 
         private WaterConfig config;
@@ -35,13 +50,15 @@ namespace ColorsAction.Unity
         private Transform player;
         private Material material;
         private Mesh mesh;
+        private Texture2D shoreTexture;
         private bool wasAbove = true;
         private Color splashColor;
 
         public WaterLayout Layout => layout;
         public Material Material => material;
 
-        public void Init(WaterConfig config, WaterLayout layout, Transform player)
+        /// <param name="shore">Расстояние до берега (null — всюду открытая вода, без пены).</param>
+        public void Init(WaterConfig config, WaterLayout layout, Transform player, WaterShore shore = null)
         {
             this.config = config;
             this.layout = layout;
@@ -56,6 +73,7 @@ namespace ColorsAction.Unity
             r.lightProbeUsage = LightProbeUsage.Off;
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
             material = CreateMaterial(config);
+            shoreTexture = ApplyShore(material, shore);
             r.sharedMaterial = material;
             splashColor = Hex(config.SplashColor, DefaultSplashColor);
         }
@@ -77,7 +95,50 @@ namespace ColorsAction.Unity
             m.SetFloat(WaveDirectionId, config.WaveDirection);
             m.SetFloat(SpecularId, config.Specular);
             m.SetFloat(FacetsId, config.Facets);
+            m.SetFloat(GlossinessId, config.Glossiness);
+            m.SetFloat(ReflectionId, config.Reflection);
+            m.SetFloat(FresnelPowerId, config.FresnelPower);
+            m.SetFloat(RippleScaleId, config.RippleScale);
+            m.SetFloat(RippleStrengthId, config.RippleStrength);
+            m.SetFloat(RippleSpeedId, config.RippleSpeed);
+            m.SetFloat(ReflectionDistanceId, config.ScreenReflectionDistance);
+            if (config.ScreenReflections && ScreenReflectionsSupported())
+                m.EnableKeyword(ScreenReflectionsKeyword);
+            else
+                m.DisableKeyword(ScreenReflectionsKeyword);
             return m;
+        }
+
+        /// <summary>Отражения по экрану нужны текстуры глубины и непрозрачной сцены — они есть у качества PC, не у Mobile.</summary>
+        private static bool ScreenReflectionsSupported() =>
+            GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp
+            && urp.supportsCameraDepthTexture && urp.supportsCameraOpaqueTexture;
+
+        /// <summary>Поле расстояний до берега → текстура R8 (0..1 = 0..MaxDistance) и её прямоугольник в мире.</summary>
+        private static Texture2D ApplyShore(Material m, WaterShore shore)
+        {
+            if (shore == null)
+            {
+                m.SetVector(ShoreRectId, Vector4.zero);
+                return null;
+            }
+            var tex = new Texture2D(shore.Width, shore.Length, TextureFormat.R8, false, true)
+            {
+                name = "WaterShore",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+            var bytes = new byte[shore.Width * shore.Length];
+            var d = shore.Distances;
+            for (var i = 0; i < bytes.Length; i++)
+                bytes[i] = (byte)Mathf.RoundToInt(Mathf.Clamp01(d[i] / shore.MaxDistance) * 255f);
+            tex.SetPixelData(bytes, 0);
+            tex.Apply(false, true);
+            m.SetTexture(ShoreTexId, tex);
+            m.SetVector(ShoreRectId, new Vector4(shore.OriginX, shore.OriginZ,
+                1f / (shore.Width * shore.TexelSize), 1f / (shore.Length * shore.TexelSize)));
+            m.SetFloat(ShoreMaxId, shore.MaxDistance);
+            return tex;
         }
 
         private static Color Hex(string hex, Color fallback) =>
@@ -170,6 +231,8 @@ namespace ColorsAction.Unity
                 Destroy(mesh);
             if (material != null)
                 Destroy(material);
+            if (shoreTexture != null)
+                Destroy(shoreTexture);
         }
     }
 }
