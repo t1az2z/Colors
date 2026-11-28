@@ -69,6 +69,7 @@ namespace ColorsAction.Combat
         private readonly CombatDirector director;
         private readonly Random random;
         private float cooldown;
+        private float staggerDuration;
         private EnemyAttackConfig rootAttack;
         private int comboIndex;
 
@@ -302,7 +303,7 @@ namespace ColorsAction.Combat
                     return new EnemyIntent(0f, false);
 
                 case EnemyState.Staggered:
-                    if (StateTime >= Config.StaggerDuration)
+                    if (StateTime >= staggerDuration)
                         SetState(EnemyState.Chase);
                     return new EnemyIntent(0f, false);
 
@@ -346,8 +347,10 @@ namespace ColorsAction.Combat
         /// (<see cref="Poise.HitAmount"/>). Возвращает true, если атака была сорвана (удар пришёлся на замах или
         /// заполнил шкалу). Вне атаки враг отшатывается; в фазе удара и позже атака продолжается. Стойкий враг
         /// (<see cref="EnemyConfig.HyperArmor"/>) не сбивается и не отшатывается — только ошеломляется заполненной шкалой.
+        /// <paramref name="stagger"/> — доля отшатывания (<see cref="EnemyConfig.StaggerDuration"/>): 0 — враг не останавливается;
+        /// <paramref name="interruptWindup"/> = false — удар не срывает замах (заполненная шкала срывает всё равно).
         /// </summary>
-        public bool OnDamaged(float poise = 0f)
+        public bool OnDamaged(float poise = 0f, float stagger = 1f, bool interruptWindup = true)
         {
             // Ошеломлённый враг стоит открытым: урон проходит, но шкала не копится и оглушение не сбивается.
             if (State == EnemyState.Dead || Staggering)
@@ -368,20 +371,20 @@ namespace ColorsAction.Combat
                     SetState(EnemyState.Chase);
                 return false;
             }
-            if (State == EnemyState.Windup)
+            if (State == EnemyState.Windup && interruptWindup)
             {
                 director.Release(Id);
                 Attack = null;
                 rootAttack = null;
                 cooldown = Config.AttackCooldown * 0.5f;
-                SetState(EnemyState.Staggered);
+                Stagger(stagger);
                 return true;
             }
 
-            if (!IsAttacking)
+            if (!IsAttacking && stagger > 0f)
             {
                 director.Leave(Id);
-                SetState(EnemyState.Staggered);
+                Stagger(stagger);
             }
 
             return false;
@@ -554,6 +557,16 @@ namespace ColorsAction.Combat
             rootAttack = null;
             deflectNext = null;
             SetState(EnemyState.Dead);
+        }
+
+        /// <summary>Отшатнуться на долю <see cref="EnemyConfig.StaggerDuration"/>; уже идущее отшатывание не укорачивается.</summary>
+        private void Stagger(float share)
+        {
+            var duration = Config.StaggerDuration * share;
+            if (State == EnemyState.Staggered)
+                duration = Math.Max(duration, staggerDuration - StateTime);
+            staggerDuration = duration;
+            SetState(EnemyState.Staggered);
         }
 
         private void SetState(EnemyState state)

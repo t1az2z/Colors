@@ -162,6 +162,7 @@
       "upgrades": { "staminaCostMultiplier": 0.6 },
       "block": {
         "angle": 120,
+      "hitReaction": { "stagger": 0.3, "interruptWindup": false, "deform": 0.5, "push": 0.3 },
         "absorb": 0.5,
         "parryShotStaminaCost": 0,
         "chargedParryUpgrade": 3,

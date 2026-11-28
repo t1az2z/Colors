@@ -17,6 +17,9 @@ namespace ColorsAction.Unity
 
         /// <summary>Сколько удар заполняет шкалу выносливости врага (<see cref="ColorsAction.Combat.Poise.HitAmount"/>).</summary>
         public float Poise;
+
+        /// <summary>Отзыв цели на удар (отшатывание, срыв замаха, деформация, толчок); null — полный.</summary>
+        public ColorsAction.Configs.HitReactionConfig Reaction;
     }
 
     /// <summary>То, что можно ударить: манекен, враги, разрушаемые объекты.</summary>

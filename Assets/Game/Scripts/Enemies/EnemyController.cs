@@ -789,7 +789,8 @@ namespace ColorsAction.Unity
             brain.Health.TakeDamage(hit.Damage);
             if (Dead)
                 return;
-            var interrupted = brain.OnDamaged(hit.Poise);
+            var reaction = hit.Reaction ?? HitReactionConfig.Full;
+            var interrupted = brain.OnDamaged(hit.Poise, reaction.Stagger, reaction.InterruptWindup);
             idle?.Interrupt();
             flash = 0.12f;
             ApplyColor();
@@ -799,11 +800,18 @@ namespace ColorsAction.Unity
                 dir = -(Quaternion.Euler(0, yaw, 0) * Vector3.forward);
             dir.Normalize();
             // Отшатывание: толчок от удара, сжатие и наклон назад от удара (стойкого врага в атаке не сдвинуть).
+            // Числа деформации — Animations.json → hit, доли толчка и деформации — hitReaction оружия.
             var pushback = config.HyperArmor && brain.IsAttacking ? config.HitPushback * 0.25f : config.HitPushback;
-            push = dir * (pushback * Mathf.Max(0.5f, hit.Knockback) / Mathf.Max(0.1f, config.StaggerDuration));
-            deformer.SetSquash(-0.22f, -1.5f);
-            var local = Quaternion.Inverse(body.rotation) * dir;
-            deformer.Impulse(-0.8f, new Vector2(local.x, local.z) * 3.5f);
+            if (reaction.Push > 0f)
+                push = dir * (reaction.Push * pushback * Mathf.Max(0.5f, hit.Knockback) / Mathf.Max(0.1f, config.StaggerDuration));
+            if (reaction.Deform > 0f)
+            {
+                var deform = animConfig.Hit;
+                var k = reaction.Deform;
+                deformer.SetSquash(deform.Squash * k, deform.SquashVelocity * k);
+                var local = Quaternion.Inverse(body.rotation) * dir;
+                deformer.Impulse(deform.Impulse * k, new Vector2(local.x, local.z) * (deform.Bend * k));
+            }
             if (interrupted)
                 deformer.TwistTarget = 0f;
             cracks.Refresh(brain.Health.Fraction);

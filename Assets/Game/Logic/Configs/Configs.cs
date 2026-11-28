@@ -748,7 +748,7 @@ namespace ColorsAction.Configs
         /// <summary>Выносливость за выстрел.</summary>
         public float StaminaCost { get; set; } = 20f;
 
-        /// <summary>Отбрасывание врага, если в него попали все пули (меньше пуль — пропорционально меньше).</summary>
+        /// <summary>Отбрасывание врага залпом: один раз на цель, по первой попавшей пуле (× <see cref="HitReactionConfig.Push"/>).</summary>
         public float Knockback { get; set; } = 1.2f;
 
         /// <summary>Отдача: на сколько метров выстрел сдвигает персонажа назад.</summary>
@@ -803,8 +803,15 @@ namespace ColorsAction.Configs
         /// <summary>Каким становится залп при полном заряде (пуль больше, веер шире, дальше, ярче).</summary>
         public ChargedShotConfig ChargedShot { get; set; } = new ChargedShotConfig();
 
+        /// <summary>
+        /// Как враг отзывается на залп: отшатывание, срыв замаха, деформация, толчок. Отзыв — один раз на цель за залп
+        /// (по первой попавшей пуле), остальные пули только наносят урон и копят шкалу. null — полный отзыв, как от удара.
+        /// </summary>
+        public HitReactionConfig HitReaction { get; set; }
+
         public void Validate(string id)
         {
+            HitReaction?.Validate(id);
             IdleHold ??= new GunHoldConfig();
             AimHold ??= new GunHoldConfig { Height = 0.5f, Forward = 0.62f, Pitch = 0f };
             Upgrades ??= new RangedUpgradesConfig();
@@ -826,6 +833,38 @@ namespace ColorsAction.Configs
                 throw new InvalidOperationException($"ranged weapon '{id}': recoil >= 0, recoilTime > 0");
             if (StaminaCost < 0f || Knockback < 0f || InputBuffer < 0f)
                 throw new InvalidOperationException($"ranged weapon '{id}': staminaCost, knockback and inputBuffer must not be negative");
+        }
+    }
+
+    /// <summary>
+    /// Отзыв врага на удар оружием (доли от полного отзыва: 1 — как от обычного удара, 0 — нет).
+    /// Ошеломление при заполненной шкале (Poise) от этих чисел не зависит.
+    /// </summary>
+    [Preserve]
+    public sealed class HitReactionConfig
+    {
+        /// <summary>Полный отзыв, как от удара мечом.</summary>
+        public static readonly HitReactionConfig Full = new HitReactionConfig();
+
+        /// <summary>Без отзыва: только урон и шкала.</summary>
+        public static readonly HitReactionConfig None = new HitReactionConfig { Stagger = 0f, InterruptWindup = false, Deform = 0f, Push = 0f };
+
+        /// <summary>Доля отшатывания врага (Enemies.json staggerDuration), пока он стоит на месте. 0 — не останавливается.</summary>
+        public float Stagger { get; set; } = 1f;
+
+        /// <summary>Попадание срывает замах врага (без заполненной шкалы).</summary>
+        public bool InterruptWindup { get; set; } = true;
+
+        /// <summary>Доля деформации от удара (Animations.json → hit).</summary>
+        public float Deform { get; set; } = 1f;
+
+        /// <summary>Доля толчка от удара (Enemies.json hitPushback × knockback).</summary>
+        public float Push { get; set; } = 1f;
+
+        public void Validate(string id)
+        {
+            if (Stagger < 0f || Deform < 0f || Push < 0f)
+                throw new InvalidOperationException($"weapon '{id}': hitReaction stagger, deform and push must not be negative");
         }
     }
 

@@ -207,6 +207,39 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void LightHitDuringWindup_WithoutInterrupt_KeepsAttack()
+        {
+            var config = Club();
+            config.OnConfigLoaded();
+            var director = Director();
+            var brain = new EnemyBrain(1, config, director, 1);
+            Run(brain, 2.5f, 1.2f, director);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Windup));
+            Assert.That(brain.OnDamaged(0f, 0.3f, false), Is.False);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Windup), "a shotgun volley does not cancel the swing");
+        }
+
+        [Test]
+        public void StaggerShare_ShortensStagger_ZeroKeepsChasing()
+        {
+            var config = Club();
+            config.OnConfigLoaded();
+            var brain = new EnemyBrain(1, config, Director(), 1);
+            Run(brain, 2.3f, 6f);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Chase));
+            brain.OnDamaged(0f, 0f);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Chase), "no stagger: the enemy keeps coming");
+            brain.OnDamaged(0f, 0.3f);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Staggered));
+            Run(brain, 0.12f, 6f);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Chase), "30% of 0.3 s stagger");
+            brain.OnDamaged(0f);
+            brain.OnDamaged(0f, 0.3f);
+            Run(brain, 0.2f, 6f);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Staggered), "a light hit does not cut a full stagger short");
+        }
+
+        [Test]
         public void HitDuringStrike_DoesNotInterrupt()
         {
             var config = Club();

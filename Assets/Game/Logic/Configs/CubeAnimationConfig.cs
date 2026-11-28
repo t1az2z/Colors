@@ -33,8 +33,12 @@ namespace ColorsAction.Configs
         /// <summary>Редкий idle: перебрасывает оружие перед собой из руки в руку; null — нет.</summary>
         public WeaponInspectConfig Inspect { get; set; }
 
+        /// <summary>Деформация врага от попадания по нему (× <see cref="HitReactionConfig.Deform"/> оружия).</summary>
+        public HitDeformConfig Hit { get; set; } = new HitDeformConfig();
+
         public void OnConfigLoaded()
         {
+            Hit ??= new HitDeformConfig();
             Move ??= new StepCycleConfig();
             Breath ??= new BreathConfig();
             Blink ??= new BlinkConfig();
@@ -66,6 +70,26 @@ namespace ColorsAction.Configs
         }
 
         internal static float NonNegative(float v) => Math.Max(0f, v);
+    }
+
+    /// <summary>
+    /// Отклик куба врага на попадание: сжатие с толчком пружины и изгиб назад от удара.
+    /// Отрицательные значения — сжатие, изгиб — в сторону удара.
+    /// </summary>
+    [Preserve]
+    public sealed class HitDeformConfig
+    {
+        /// <summary>Сжатие куба сразу после удара (значение пружины сжатия).</summary>
+        public float Squash { get; set; } = -0.22f;
+
+        /// <summary>Скорость пружины сжатия, выставляемая ударом.</summary>
+        public float SquashVelocity { get; set; } = -1.5f;
+
+        /// <summary>Добавочный толчок пружины сжатия.</summary>
+        public float Impulse { get; set; } = -0.8f;
+
+        /// <summary>Толчок изгиба назад от удара.</summary>
+        public float Bend { get; set; } = 3.5f;
     }
 
     /// <summary>

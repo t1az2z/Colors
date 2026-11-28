@@ -29,6 +29,20 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Shotgun_HitReaction_IsLighterThanMelee()
+        {
+            var shotgun = Configs().LoadTable<ItemConfig>(ConfigKeys.Items).Get("shotgun");
+            var reaction = shotgun.Ranged.HitReaction;
+            Assert.That(reaction, Is.Not.Null, "shotgun volleys must not stun-lock enemies");
+            Assert.That(reaction.Stagger, Is.LessThan(1f));
+            Assert.That(reaction.Deform, Is.LessThan(1f));
+            Assert.That(reaction.Push, Is.LessThan(1f));
+            Assert.That(reaction.InterruptWindup, Is.False, "only a full poise bar cancels a swing");
+            var animations = Configs().LoadTable<CubeAnimationConfig>(CubeAnimationConfig.Key);
+            Assert.That(CubeAnimationConfig.Resolve(animations, null, CubeAnimationConfig.EnemyId).Hit.Bend, Is.GreaterThan(0f));
+        }
+
+        [Test]
         public void Shotgun_GoesToRedSectorOfWheel()
         {
             var configs = Configs();

@@ -33,6 +33,7 @@
     }
   },
   "enemy": {
+    "hit": { "squash": -0.22, "squashVelocity": -1.5, "impulse": -0.8, "bend": 3.5 },
     "move": {
       "walkStepRate": 3.4,
       "runStepRate": 4.2,

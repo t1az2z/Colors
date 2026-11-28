@@ -496,6 +496,7 @@ namespace ColorsAction.Unity
                 public float Damage;
                 public ColorEffect Effect;
                 public Vector3 Point;
+                public bool Reacted;
             }
 
             public ShotVolley(PlayerCombat owner, ItemConfig weapon, ShotParams shot, Color color, Vector3 flat)
@@ -541,6 +542,11 @@ namespace ColorsAction.Unity
                     return;
                 var result = StatusDamage.Scale(owner.session.PlayerStatus, target, owner.rules.Calculate(weapon, null, target.ColorId));
                 var damage = result.Damage * shot.DamageMultiplier * multiplier * pellets;
+                // Отзыв цели (отшатывание, деформация, толчок) — один на залп, по первой пуле; остальные — только урон и шкала.
+                tally.TryGetValue(target, out var t);
+                var first = !t.Reacted;
+                t.Reacted = true;
+                tally[target] = t;
                 target.ReceiveHit(new HitInfo
                 {
                     Damage = damage,
@@ -548,12 +554,13 @@ namespace ColorsAction.Unity
                     WeaponColor = color,
                     Direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : flat,
                     Point = target.HitPoint,
-                    Knockback = shot.Knockback * pellets / Mathf.Max(1, shot.Pellets),
+                    Knockback = first ? shot.Knockback : 0f,
+                    Reaction = first ? weapon.Ranged?.HitReaction : HitReactionConfig.None,
                     WeaponId = weapon.Id,
                     // Весь залп — как один удар: каждой пуле — своя доля.
                     Poise = Poise.HitAmount(owner.combatConfig.Poise, weapon, 1f, (float)pellets / Mathf.Max(1, shot.Pellets))
                 });
-                tally.TryGetValue(target, out var t);
+                tally.TryGetValue(target, out t);
                 t.Damage += damage;
                 t.Effect = result.Effect;
                 tally[target] = t;
