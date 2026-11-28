@@ -45,6 +45,7 @@ Shader "ColorsAction/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+            #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor;
@@ -149,6 +150,7 @@ Shader "ColorsAction/Water"
                 alpha = lerp(alpha, 1.0, saturate(depth / (_DepthFade * 2.0)));
 
                 lit = MixFog(lit, i.fog);
+                lit = ApplyAtmosphereFog(lit, i.positionWS);
                 return half4(lit, alpha);
             }
             ENDHLSL

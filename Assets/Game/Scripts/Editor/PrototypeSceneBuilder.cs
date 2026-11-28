@@ -90,7 +90,7 @@ namespace ColorsAction.Unity.Editor
 
             CreateCamera(player.transform.Find("CameraTarget"));
 
-            // Глобальный объём пост-обработки: мягкий тонмаппинг, без лишнего.
+            // Атмосфера: небо, солнце, окружающий свет, туман и пост-процесс из пресета.
             CreateVolume();
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath)!);
@@ -177,27 +177,11 @@ namespace ColorsAction.Unity.Editor
             Set(rig, "followTarget", target);
         }
 
+        /// <summary>Атмосфера (небо, свет, туман, пост-процесс) — пресет из Art/Rendering, см. AtmosphereSetup.</summary>
         private static void CreateVolume()
         {
-            var go = new GameObject("PostProcess");
-            var volume = go.AddComponent<Volume>();
-            volume.isGlobal = true;
-            var path = Root + "/Art/PrototypeVolume.asset";
-            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
-            if (profile == null)
-            {
-                profile = ScriptableObject.CreateInstance<VolumeProfile>();
-                var tonemap = profile.Add<Tonemapping>(true);
-                tonemap.mode.Override(TonemappingMode.Neutral);
-                var bloom = profile.Add<Bloom>(true);
-                bloom.intensity.Override(0.6f);
-                bloom.threshold.Override(1.1f);
-                var vignette = profile.Add<Vignette>(true);
-                vignette.intensity.Override(0.18f);
-                AssetDatabase.CreateAsset(profile, path);
-            }
-
-            volume.sharedProfile = profile;
+            AtmosphereSetup.EnsurePipeline();
+            AtmosphereSetup.AttachToScene(AtmosphereSetup.EnsureAssets());
         }
 
         // ------------------------------------------------------------------ префабы

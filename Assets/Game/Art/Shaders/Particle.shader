@@ -24,6 +24,7 @@ Shader "ColorsAction/Particle"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+            #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
@@ -45,12 +46,14 @@ Shader "ColorsAction/Particle"
                 float4 positionCS : SV_POSITION;
                 half4 color : COLOR;
                 float2 uv : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
             };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                o.positionCS = TransformObjectToHClip(CurvedWorldBendOS(v.positionOS.xyz));
+                o.positionWS = CurvedWorldBendWS(TransformObjectToWorld(v.positionOS.xyz));
+                o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.color = v.color * _Color;
                 o.uv = TRANSFORM_TEX(v.uv, _MainTex);
                 return o;
@@ -59,7 +62,7 @@ Shader "ColorsAction/Particle"
             half4 frag(Varyings i) : SV_Target
             {
                 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
-                return half4(i.color.rgb * tex.rgb, i.color.a * tex.a);
+                return half4(ApplyAtmosphereFog(i.color.rgb * tex.rgb, i.positionWS), i.color.a * tex.a);
             }
             ENDHLSL
         }
