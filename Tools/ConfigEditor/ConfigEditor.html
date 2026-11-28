@@ -115,6 +115,11 @@
   .legend .ph { font-weight: 600; }
   .legend .ph i { height: 8px; }
   .combo .chead .ctime { font-weight: 400; font-size: 12px; color: var(--muted); }
+  details.combo > summary { cursor: pointer; list-style: none; border-bottom: 0; }
+  details.combo > summary::-webkit-details-marker { display: none; }
+  details.combo > summary::before { content: "▸"; color: var(--muted); width: 10px; }
+  details.combo[open] > summary { border-bottom: 1px solid var(--line); }
+  details.combo[open] > summary::before { content: "▾"; }
   table.dmg { border-collapse: collapse; font-size: 12.5px; width: 100%; }
   table.dmg th, table.dmg td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); }
   table.dmg th { color: var(--muted); font-weight: 600; }
@@ -151,7 +156,7 @@
    Описания параметров — в SCHEMA ниже. Неописанные ключи показываются как есть.
    ===================================================================== */
 
-const FILE_ORDER = ['Player', 'Animations', 'Camera', 'PickupSequence', 'Items', 'Upgrades', 'Enemies', 'StatusEffects', 'Combat', 'Colors', 'Inventory', 'Dummy', 'Crates', 'Chests', 'Bridges', 'Water', 'Movement', 'Game'];
+const FILE_ORDER = ['Player', 'Animations', 'Camera', 'PickupSequence', 'Items', 'Upgrades', 'Enemies', 'StatusEffects', 'Combat', 'Colors', 'Inventory', 'Dummy', 'Crates', 'Chests', 'Bridges', 'Water', 'Movement', 'MainMenu', 'Audio', 'Game'];
 const S = { dir: null, files: {}, current: null, levels: [], mode: 'none' };
 
 /* ---------- утилиты ---------- */
@@ -344,6 +349,7 @@ const SCHEMA = {
         { k: 'enemy.inspect.spin', l: 'Оборотов в полёте', d: 'Сколько раз оружие переворачивается за один бросок (в плоскости перед кубом).', u: 'об.', min: 0, max: 3, step: 0.25, def: 1 },
         { k: 'enemy.inspect.span', l: 'Между руками', d: 'Расстояние, на которое перелетает оружие, доля куба.', u: U.frac, min: 0, max: 1.2, step: 0.01, def: 0.68 },
         { k: 'enemy.inspect.catchSquash', l: 'Приседание при ловле', d: 'Насколько куб оседает, поймав оружие.', u: U.frac, min: 0, max: 0.2, step: 0.005, def: 0.04 },
+        { k: 'enemy.inspect.catchBend', l: 'Изгиб по инерции', d: 'Куб изгибается вбок вслед за оружием при замахе, броске и ловле, доля куба у верха. 0 — без изгиба.', u: U.frac, min: 0, max: 0.4, step: 0.01, def: 0.12 },
         { k: 'enemy.inspect.pitch', l: 'Поклон к оружию', d: 'Градусы у верха куба.', u: U.deg, min: -20, max: 30, step: 0.5, def: 6 },
         { k: 'enemy.inspect.followTwist', l: 'Скручивание вслед', d: 'Верх куба поворачивается за оружием, градусы.', u: U.deg, min: 0, max: 40, step: 1, def: 8 },
         { k: 'enemy.inspect.eyeShift', l: 'Глаза за оружием', d: 'Насколько глаза следят за оружием.', u: U.frac, min: 0, max: 0.2, step: 0.005, def: 0.08 },
@@ -421,6 +427,7 @@ const SCHEMA = {
         { k: 'stamina.regenPerSecond', l: 'Восстановление', d: 'Сколько единиц восстанавливается в секунду.', u: 'ед./с', min: 1, max: 200, step: 1 },
         { k: 'stamina.regenDelay', l: 'Задержка восстановления', d: 'Через сколько секунд после траты начинается восстановление.', u: U.s, min: 0, max: 3, step: 0.05 },
         { k: 'stamina.blockStartCost', l: 'Цена поднятия щита', d: 'Списывается в момент начала блока.', u: U.pts, min: 0, max: 50, step: 1 },
+        { k: 'stamina.unblockableBlockCostMultiplier', l: 'Блок неблокируемого', d: 'Неблокируемый удар врага (знак «!») проходит сквозь щит целиком, а выносливость за попытку блока тратится как за обычный блок этого удара × множитель. 1 — как обычный блок.', u: U.x, min: 0, max: 5, step: 0.1, def: 2 },
         { k: 'stamina.blockRegenMultiplier', l: 'Восстановление при блоке', d: 'Множитель восстановления, пока щит поднят.', u: U.x, min: 0, max: 1, step: 0.05 },
         { k: 'stamina.jumpCost', l: 'Цена прыжка', d: '0 — прыжок бесплатный.', u: U.pts, min: 0, max: 50, step: 1 },
       ] },
@@ -486,6 +493,40 @@ const SCHEMA = {
       const w = [];
       if (num(d.minDistance) > num(d.maxDistance)) w.push('Мин. дистанция больше максимальной.');
       if (num(d.distance) < num(d.minDistance) || num(d.distance) > num(d.maxDistance)) w.push('Дистанция вне пределов мин./макс. — зум сразу её обрежет.');
+      return w;
+    },
+  },
+
+  MainMenu: {
+    title: 'Главное меню и пауза', desc: 'Главное меню открывается прямо в мире: персонаж сидит на точке спавна (позже — у костра), камера стоит перед ним, меню слева. «Начать игру» — камера возвращается за спину, персонаж встаёт. Углы — градусы, расстояния — блоки (метры).',
+    sections: [
+      { title: 'Камера в меню', fields: [
+        { k: 'camera.yaw', l: 'Угол от лица', u: U.deg, min: -180, max: 180, step: 1, def: -28, d: '0 — камера ровно напротив лица персонажа; знак — с какой стороны.' },
+        { k: 'camera.pitch', l: 'Наклон', u: U.deg, min: -10, max: 80, step: 1, def: 14, d: 'Насколько камера смотрит сверху. В игре обычно около 35°, в меню ниже — почти на уровне глаз.' },
+        { k: 'camera.distance', l: 'Расстояние', u: U.bl, min: 1, max: 20, step: 0.1, def: 5.5, d: 'От точки взгляда до камеры.' },
+        { k: 'camera.lookHeight', l: 'Высота точки взгляда', u: U.bl, min: 0, max: 3, step: 0.05, def: 0.6, d: 'Над ногами персонажа.' },
+        { k: 'camera.screenShift', l: 'Сдвиг вбок', u: U.bl, min: -5, max: 5, step: 0.05, def: 1.35, d: 'Плюс — персонаж уходит вправо по экрану, освобождая место для меню слева.' },
+        { k: 'camera.swayYaw', l: 'Покачивание', u: U.deg, min: 0, max: 15, step: 0.5, def: 2, d: 'Медленное покачивание камеры влево-вправо, амплитуда. 0 — камера неподвижна.' },
+        { k: 'camera.swayPeriod', l: 'Период покачивания', u: U.s, min: 0, max: 60, step: 0.5, def: 14, d: 'Один полный цикл туда-обратно. 0 — без покачивания.' },
+      ] },
+      { title: 'Поза «сидит у костра»', fields: [
+        { k: 'sit.squash', l: 'Присед', u: U.frac, min: -0.6, max: 0.3, step: 0.01, def: -0.22, d: 'Сжатие куба по высоте: меньше 0 — ниже и шире.' },
+        { k: 'sit.pitch', l: 'Поклон вперёд', u: U.deg, min: -20, max: 30, step: 0.5, def: 7, d: '' },
+        { k: 'sit.eyesClosed', l: 'Прикрытые глаза', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.45, d: '0 — открыты, 1 — закрыты.' },
+        { k: 'sit.lookDown', l: 'Взгляд вниз', u: U.frac, min: -1, max: 1, step: 0.05, def: -0.15, d: 'Минус — вниз, плюс — вверх.' },
+        { k: 'sit.standImpulse', l: 'Подскок при вставании', u: U.bls, min: 0, max: 10, step: 0.1, def: 2.2, d: 'Толчок пружины деформации, когда персонаж встаёт после «Начать игру». 0 — встаёт без подскока.' },
+      ] },
+      { title: 'Переходы и пауза', fields: [
+        { k: 'fadeIn', l: 'Проявление меню', u: U.s, min: 0, max: 5, step: 0.05, def: 0.6, d: 'При запуске игры мир виден сразу, меню проявляется за это время.' },
+        { k: 'startBlend', l: 'Переход в игру', u: U.s, min: 0, max: 5, step: 0.05, def: 1.4, d: 'После «Начать игру»: за это время камера возвращается к обычному виду и персонаж встаёт.' },
+        { k: 'pauseTimeScale', l: 'Скорость времени на паузе', u: U.x, min: 0, max: 0.1, step: 0.001, def: 0.001, d: 'Пауза (Esc / Start) не останавливает мир полностью: 0.001 — почти стоит, 0 — полный стоп.' },
+      ] },
+    ],
+    validate(d) {
+      const w = [];
+      const ts = num(d.pauseTimeScale, 0.001); if (ts < 0 || ts > 1) w.push('Скорость времени на паузе — от 0 до 1 (игра обрежет до этого диапазона).');
+      if (num(d.camera?.distance, 5.5) <= 0) w.push('Расстояние камеры в меню должно быть больше 0.');
+      if (num(d.startBlend, 1.4) < 0 || num(d.fadeIn, 0.6) < 0) w.push('Время переходов не может быть отрицательным.');
       return w;
     },
   },
@@ -619,6 +660,7 @@ const SCHEMA = {
       { title: 'Фиксация на цели', fields: [
         { k: 'lockOnRange', l: 'Радиус захвата', d: 'В каком радиусе ищется цель при нажатии фиксации (СКМ / R3).', u: U.bl, min: 2, max: 40, step: 0.5, def: 12 },
         { k: 'lockOnBreakRange', l: 'Радиус срыва', d: 'Если цель ушла дальше, фиксация снимается. Должен быть больше радиуса захвата.', u: U.bl, min: 2, max: 60, step: 0.5, def: 16 },
+        { k: 'lockOnRetargetRange', l: 'Перенос на соседа', d: 'Цель умерла — фиксация переходит на ближайшего врага в этом радиусе от игрока; если рядом никого, фиксация снимается.', u: U.bl, min: 0, max: 20, step: 0.5, def: 5 },
         { k: 'lockOnAnglePenalty', l: 'Приоритет взгляда', d: 'Цель в стороне от взгляда камеры считается дальше на столько блоков за каждые 90°. Больше — сильнее выбирается цель по центру экрана.', u: U.bl, min: 0, max: 20, step: 0.5, def: 4 },
         { k: 'lockOnTurnSpeed', l: 'Поворот к цели', d: 'Как быстро персонаж разворачивается к цели.', u: U.degs, min: 90, max: 3000, step: 10, def: 900 },
         { k: 'lockOnCameraSpeed', l: 'Доворот камеры', d: 'Свободная камера (схема А) плавно уходит за спину персонажу, чтобы цель была в кадре. 0 — камера не доворачивается.', u: '1/с', min: 0, max: 20, step: 0.5, def: 4 },
@@ -739,12 +781,22 @@ const SCHEMA = {
         { k: 'tint', l: 'Цвет корпуса (hex)', t: 'color', d: '' },
         { k: 'trimShade', l: 'Яркость окантовки', u: U.x, min: 0, max: 1, step: 0.05, d: 'Окантовка и замок темнее корпуса.' },
         { k: 'showResourceColor', l: 'Полоса цвета ресурса', t: 'bool', d: 'Полоса на крышке в цвете ресурса: видно, что внутри.' },
-        { k: 'prompt', l: 'Подсказка', t: 'text', d: 'Текст рядом с кнопкой взаимодействия.' },
+        { k: 'prompt', l: 'Подсказка', t: 'text', d: 'Текст рядом с кнопкой взаимодействия: ключ строки из Configs/Localization (например prompt.chest) или готовый текст.' },
       ] },
       { title: 'Открытие', fields: [
         { k: 'squashTime', l: 'Сжатие перед открытием', u: U.s, min: 0, max: 0.5, step: 0.01, d: 'Как куб перед прыжком.' },
+        { k: 'squashDepth', l: 'Глубина сжатия', u: U.frac, min: 0, max: 0.6, step: 0.01, def: 0.22, d: 'Доля высоты: 0.2 — сундук ниже на 20%. Больше 0.6 игра не примет.' },
+        { k: 'punch', l: 'Рывок вверх', u: U.bls, min: 0, max: 30, step: 0.5, def: 9, d: 'После сжатия сундук вытягивается вверх с такой скоростью, дальше пружина возвращает форму.' },
+        { k: 'hopHeight', l: 'Высота подскока', u: U.bl, min: 0, max: 1, step: 0.01, def: 0.22, d: 'Сундук подпрыгивает при открытии. 0 — без подскока.' },
+        { k: 'hopTime', l: 'Время в воздухе', u: U.s, min: 0, max: 1.5, step: 0.01, def: 0.3, d: '' },
+        { k: 'landSquash', l: 'Пружинка при приземлении', u: U.bls, min: 0, max: 15, step: 0.1, def: 3.5, d: 'Скорость сжатия, когда сундук приземляется после подскока.' },
         { k: 'openTime', l: 'Открытие крышки', u: U.s, min: 0.05, max: 2, step: 0.01, d: '' },
         { k: 'lidAngle', l: 'Угол крышки', u: U.deg, min: 30, max: 180, step: 1, d: '' },
+      ] },
+      { title: 'Свечение внутри', fields: [
+        { k: 'glowColor', l: 'Цвет', t: 'color', def: '#FFC23A', d: 'Золотое свечение в открытом сундуке.' },
+        { k: 'glowPulseSpeed', l: 'Частота пульса', u: 'рад/с', min: 0, max: 15, step: 0.1, def: 3, d: '3 рад/с — примерно раз в 2 секунды. 0 — ровное свечение.' },
+        { k: 'glowPulse', l: 'Размах пульса', u: U.frac, min: 0, max: 1, step: 0.01, def: 0.25, d: 'Насколько свечение меняет размер.' },
       ] },
       { title: 'Ресурс летит к игроку', fields: [
         { k: 'piecesPerResource', l: 'Кусочков на штуку', t: 'int', u: 'шт.', min: 1, max: 10, step: 1, d: '' },
@@ -756,6 +808,16 @@ const SCHEMA = {
         { k: 'grantTimeout', l: 'Засчитать не позже', u: U.s, min: 0.5, max: 10, step: 0.1, d: 'Ресурс засчитывается, когда долетел последний кусочек; если что-то помешало — не позже этого времени.' },
       ] },
     ],
+    // Те же условия, что ChestConfig.OnConfigLoaded: иначе игра не загрузит конфиг.
+    validate(d) {
+      const w = [];
+      if (!(num(d.width, 0.86) > 0) || !(num(d.depth, 0.62) > 0) || !(num(d.bodyHeight, 0.42) > 0) || num(d.lidHeight, 0.2) < 0) w.push('Размеры сундука должны быть больше 0 (крышка — не меньше 0), иначе конфиг не загрузится.');
+      if (num(d.piecesPerResource, 2) < 1 || num(d.maxPieces, 14) < 1) w.push('Кусочков на штуку и максимум кусочков — не меньше 1, иначе конфиг не загрузится.');
+      const sq = num(d.squashDepth, 0.22); if (sq < 0 || sq > 0.6) w.push('Глубина сжатия — от 0 до 0.6, иначе конфиг не загрузится.');
+      if (num(d.hopHeight, 0.22) < 0 || num(d.hopTime, 0.3) < 0) w.push('Высота подскока и время в воздухе не могут быть отрицательными, иначе конфиг не загрузится.');
+      if (d.glowColor && !/^#[0-9a-f]{6}$/i.test(d.glowColor)) w.push('Цвет свечения — в виде #RRGGBB.');
+      return w;
+    },
   },
 
   Water: {
@@ -826,6 +888,40 @@ const SCHEMA = {
       ] },
     ],
     validate(d) { return d.level ? [] : ['Уровень обязателен — без него игра не загрузит конфиг.']; },
+  },
+
+  Audio: {
+    title: 'Звук', desc: 'Банк звуков (Configs/Audio.json): событие игры → варианты клипов, громкость, разброс высоты, приоритет. Клип — путь в папке Assets/Game/Sounds без P0/P1 и расширения, например Player/jump (собирает их меню Unity ColorsAction → Audio → Rebuild Sound Library). Все звуки 2D: затухание и панорама считаются кодом — так дешевле для веба. Итоговая громкость умножается на ползунки «Музыка» и «Эффекты» в настройках.',
+    sections: [
+      { title: 'Общее', fields: [
+        { k: 'voices', l: 'Голосов', t: 'int', u: 'шт.', min: 4, max: 64, step: 1, def: 24, d: 'Сколько разовых звуков звучит одновременно (без музыки и фоновых лупов). Когда не хватает — вытесняется звук с самым низким приоритетом.' },
+        { k: 'pan', l: 'Панорама', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.35, d: 'Звуки сбоку от игрока смещаются в сторону источника: 0 — всё по центру, 1 — полностью в одно ухо.' },
+        { k: 'panDistance', l: 'Дальность панорамы', u: U.bl, min: 0.5, max: 40, step: 0.5, def: 8, d: 'На каком расстоянии вбок панорама доходит до полной.' },
+        { k: 'coinSeriesReset', l: 'Сброс серии монет', u: U.s, min: 0.1, max: 5, step: 0.05, def: 1.2, d: 'Монеты звучат нотами по возрастанию; столько секунд тишины — и серия снова с первой ноты.' },
+      ] },
+      { title: 'Музыка', known: ['music.bossPhases'], extra: (box, f) => box.append(clipsRow(f, ['music', 'bossPhases'], { l: 'Темы босса по стадиям', d: 'На будущее, пока не играют: в бою с боссом глушат остальную музыку, стадии сменяют друг друга. Один клип на строку.' })), fields: [
+        { k: 'music.volume', l: 'Громкость музыки', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.7, d: 'Общая для всех тем (ещё × ползунок «Музыка»).' },
+        { k: 'music.menu', l: 'Тема меню', t: 'text', def: 'Music/menu_theme_loop', d: 'Играет в главном меню.' },
+        { k: 'music.exploration', l: 'Тема исследования', t: 'text', def: 'Music/exploration_theme_loop', d: 'Играет в игре.' },
+        { k: 'music.crossfade', l: 'Переход между темами', u: U.s, min: 0, max: 10, step: 0.1, def: 2, d: 'Меню → игра и обратно.' },
+        { k: 'music.combatLayer', l: 'Боевой слой', t: 'text', def: 'combat_layer_loop_v2', d: 'Луп той же длины, что тема исследования: стартует с ней одновременно и звучит всегда, но вне боя на нуле. Пусто — слоя нет.' },
+        { k: 'music.combatVolume', l: 'Громкость боевого слоя', u: U.frac, min: 0, max: 1, step: 0.05, def: 1, d: 'Относительно громкости музыки.' },
+        { k: 'music.combatFadeIn', l: 'Слой: проявление', u: U.s, min: 0, max: 10, step: 0.05, def: 0.75, d: 'Когда враг заметил игрока.' },
+        { k: 'music.combatFadeOut', l: 'Слой: затухание', u: U.s, min: 0, max: 20, step: 0.1, def: 4, d: 'После конца боя — когда агрессивных врагов не осталось.' },
+        { k: 'music.pickupTheme', l: 'Тема сцены подбора', t: 'text', def: 'Music/pickup_theme', d: 'Играет со старта сцены подбора оружия поверх приглушённой музыки.' },
+        { k: 'music.pickupThemeVolume', l: 'Громкость темы подбора', u: U.frac, min: 0, max: 1, step: 0.05, def: 1, d: 'Относительно громкости музыки.' },
+        { k: 'music.cinematicFadeOut', l: 'Подбор: уход музыки', u: U.s, min: 0, max: 5, step: 0.05, def: 0.3, d: 'За сколько тема исследования и боевой слой стихают в начале сцены подбора.' },
+        { k: 'music.cinematicFadeIn', l: 'Подбор: возврат музыки', u: U.s, min: 0, max: 10, step: 0.1, def: 1.5, d: 'За сколько они возвращаются после сцены.' },
+      ] },
+      { title: 'Глухой мир', sub: 'колесо оружия, пауза, утопление', fields: [
+        { k: 'muffle.worldVolume', l: 'Громкость мира', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.4, d: 'Звуки мира и фоновые лупы становятся тише (интерфейс и звуки с «не приглушать» — нет). Без AudioMixer и фильтров: в WebGL их нет.' },
+        { k: 'muffle.worldPitch', l: 'Высота мира', u: U.x, min: 0.5, max: 1, step: 0.01, def: 0.93, d: 'И чуть ниже по тону. 1 — без изменения.' },
+        { k: 'muffle.musicVolume', l: 'Громкость музыки', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.6, d: '' },
+        { k: 'muffle.fade', l: 'Переход', u: U.s, min: 0, max: 2, step: 0.01, def: 0.15, d: 'Туда и обратно.' },
+      ] },
+    ],
+    known: ['ambience', 'events'], after: renderAudioBank,
+    validate: validateAudio,
   },
 };
 
@@ -1154,7 +1250,8 @@ function renderPage() {
       if (s.viz) addViz(card.viz, s.viz, () => ({ d: f.data, f }));
       main.append(card.root);
     }
-    const leftovers = collectUnknown(f.data, sc.sections.flatMap(s => [...s.fields.map(x => x.k), ...(s.known || [])]));
+    if (sc.after) sc.after(main, f);
+    const leftovers = collectUnknown(f.data, [...sc.sections.flatMap(s => [...s.fields.map(x => x.k), ...(s.known || [])]), ...(sc.known || [])]);
     if (leftovers.length) {
       const card = sectionCard('Прочие ключи', 'без описания', false);
       for (const p of leftovers) card.fields.append(genericRow(f, p));
@@ -1619,6 +1716,174 @@ function renderStatusEffects(main, f) {
     makeCollapsible(card.root, 'StatusEffects:' + id);
     for (const fd of STATUS_FIELDS) card.fields.append(fieldRow(f, ['effects', id, fd.k], fd, () => { if (fd.k === 'name' || fd.k === 'tint') renderPage(); }));
     for (const q of collectUnknown(e, STATUS_FIELDS.map(x => x.k))) card.fields.append(genericRow(f, ['effects', id, ...q]));
+    main.append(card.root);
+  }
+}
+/* ---------- Audio.json: банк звуков ---------- */
+const AUDIO_CATEGORIES = [['World', 'Мир'], ['Ui', 'Интерфейс'], ['Music', 'Музыка']];
+const AUDIO_PICKS = [['Random', 'Случайный'], ['Index', 'По номеру'], ['Series', 'Серия монет']];
+const AUDIO_GROUPS = [
+  ['player', 'Игрок'], ['sword', 'Меч'], ['shield', 'Щит'], ['shotgun', 'Дробовик'], ['hit', 'Попадания по цвету'],
+  ['enemy', 'Враги'], ['elite', 'Элитный враг'], ['world', 'Мир'], ['item', 'Предметы'], ['ui', 'Интерфейс'],
+];
+// id события → [название, когда звучит]. id задаёт код (GameAudio.Play), новый id без кода не зазвучит.
+const AUDIO_EVENTS = {
+  'player.step': ['Шаг', 'Каждый шаг ходьбы.'],
+  'player.run_step': ['Шаг бега', 'Каждый шаг бега (Shift).'],
+  'player.jump': ['Прыжок', 'Отрыв от земли.'],
+  'player.land': ['Приземление', 'Обычное приземление.'],
+  'player.land_heavy': ['Тяжёлое приземление', 'Падение с высоты, с уроном.'],
+  'player.roll': ['Перекат / отскок', ''],
+  'player.damage': ['Урон', 'Трещина на кубе: вариант по силе удара (выбор «По номеру»).'],
+  'player.death': ['Смерть', 'Куб раскалывается.'],
+  'player.drown': ['Утонул', 'Игрок ушёл под воду.'],
+  'player.stamina_empty': ['Кончилась выносливость', 'Действие не хватило выносливости.'],
+  'sword.swing': ['Взмах', 'Удар серии: вариант по номеру удара в комбо.'],
+  'sword.charge': ['Заряд: начало', 'Начал заряжать удар.'],
+  'sword.charge_ready': ['Заряд: готов', 'Заряд накоплен полностью.'],
+  'sword.charge_hold': ['Заряд: удержание', 'Луп, пока держат полный заряд.'],
+  'shield.block': ['Блок', 'Удар врага пришёлся в щит.'],
+  'shield.parry': ['Парирование', ''],
+  'shield.guard_break': ['Блок пробит', 'Выносливость кончилась под ударом — щит опущен.'],
+  'shotgun.charge': ['Заряд: начало', ''],
+  'shotgun.charge_ready': ['Заряд: готов', ''],
+  'shotgun.fire': ['Выстрел', ''],
+  'shotgun.counter_fire': ['Контр-выстрел', 'Выстрел-парирование по атаке врага.'],
+  'shotgun.reload': ['Перезарядка', 'Звучит с задержкой после выстрела.'],
+  'hit.sword.normal': ['Меч: обычное', 'Цвет оружия не влияет на урон (×1).'],
+  'hit.sword.strong': ['Меч: сильное', 'Цвет через один на круге; у антипода — вместе со слоем.'],
+  'hit.sword.weak': ['Меч: слабое', 'Свой или соседний цвет.'],
+  'hit.shotgun.normal': ['Дробовик: обычное', ''],
+  'hit.shotgun.strong': ['Дробовик: сильное', ''],
+  'hit.shotgun.weak': ['Дробовик: слабое', ''],
+  'hit.strong_layer': ['Слой антипода', 'Добавляется к сильному попаданию, когда цвет напротив на круге.'],
+  'enemy.step': ['Шаг врага', ''],
+  'enemy.aggro': ['Заметил игрока', ''],
+  'enemy.windup': ['Замах', 'Начало читаемого замаха атаки.'],
+  'enemy.club_impact': ['Удар дубиной', 'Дубина бьёт в землю или по цели.'],
+  'enemy.stagger': ['Пошатнулся', 'Шкала стойкости кончилась или парирование.'],
+  'enemy.death': ['Смерть врага', ''],
+  'elite.unblockable': ['Неблокируемый удар', 'Предупреждение «!» перед ударом сквозь щит.'],
+  'elite.aoe_impact': ['Удар по области', ''],
+  'world.crate_hit': ['Ящик: удар', ''],
+  'world.crate_break': ['Ящик: сломан', ''],
+  'world.bridge_lower': ['Мост опускается', ''],
+  'world.key_door': ['Дверь на ключ', 'Открылась ключом.'],
+  'world.chest_open': ['Сундук открыт', ''],
+  'world.shortcut_door': ['Дверь-срезка', 'Открылась с обратной стороны.'],
+  'world.campfire_loop': ['Костёр (луп)', 'Потрескивание рядом с костром.'],
+  'world.campfire_rest': ['Отдых у костра', ''],
+  'world.water_splash': ['Всплеск', 'Игрок упал в воду.'],
+  'item.key_pickup': ['Подобрал ключ', ''],
+  'item.coin': ['Монета / опыт', 'Нота за нотой (выбор «Серия монет»).'],
+  'item.heal': ['Лечение', 'Выпил фляжку.'],
+  'item.pickup_punch': ['Подбор оружия: удар', 'Акцент в сцене подбора.'],
+  'ui.wheel_open': ['Колесо: открыть', ''],
+  'ui.wheel_close': ['Колесо: закрыть', ''],
+  'ui.wheel.yellow': ['Колесо: жёлтый сектор', ''],
+  'ui.wheel.orange': ['Колесо: оранжевый сектор', ''],
+  'ui.wheel.red': ['Колесо: красный сектор', ''],
+  'ui.wheel.lilac': ['Колесо: сиреневый сектор', ''],
+  'ui.wheel.blue': ['Колесо: синий сектор', ''],
+  'ui.wheel.green': ['Колесо: зелёный сектор', ''],
+  'ui.inventory_open': ['Инвентарь: открыть', ''],
+  'ui.inventory_close': ['Инвентарь: закрыть', ''],
+  'ui.inventory_cursor': ['Инвентарь: курсор', 'Курсор перешёл на другую клетку.'],
+  'ui.inventory_move': ['Инвентарь: перенос', ''],
+  'ui.inventory_equip': ['Инвентарь: надеть', ''],
+  'ui.bonfire_buy': ['Костёр: покупка', ''],
+  'ui.bonfire_upgrade': ['Костёр: апгрейд', ''],
+  'ui.menu_hover': ['Меню: наведение', ''],
+  'ui.menu_select': ['Меню: выбор', ''],
+  'ui.menu_back': ['Меню: назад', ''],
+  'ui.pause_open': ['Пауза: открыть', ''],
+  'ui.pause_close': ['Пауза: закрыть', ''],
+};
+const AUDIO_AMBIENCE = { wind: 'Ветер', swamp: 'Болото', water: 'Вода' };
+const AUDIO_EVENT_FIELDS = [
+  { k: 'volume', l: 'Громкость', u: U.frac, min: 0, max: 1, step: 0.05, def: 1, d: 'Ещё × ползунок «Эффекты» или «Музыка».' },
+  { k: 'pitch', l: 'Разброс высоты', u: '±', min: 0, max: 0.3, step: 0.01, def: 0.05, d: '0.05 — каждый раз случайно от 0.95 до 1.05. 0 — всегда одинаково.' },
+  { k: 'priority', l: 'Приоритет', t: 'int', min: 0, max: 100, step: 1, def: 50, d: 'Когда голосов не хватает, вытесняется самый низкий; звук ниже всех занятых не играет.' },
+  { k: 'category', l: 'Категория', t: 'enum', opts: AUDIO_CATEGORIES, def: 'World', d: 'Мир — ползунок «Эффекты», тише в глухом мире. Интерфейс — ползунок «Эффекты», не глушится. Музыка — ползунок «Музыка».' },
+  { k: 'pick', l: 'Выбор клипа', t: 'enum', opts: AUDIO_PICKS, def: 'Random', d: 'Случайный — без повтора подряд. По номеру — номер даёт код (удар серии, сила трещины). Серия монет — нота за нотой, сброс после паузы (см. «Общее»).' },
+  { k: 'maxInstances', l: 'Копий одновременно', t: 'int', min: 0, max: 10, step: 1, def: 0, d: '0 — без ограничения. Лишняя копия вытесняет самую старую.' },
+  { k: 'cooldown', l: 'Не чаще чем', u: U.s, min: 0, max: 5, step: 0.05, def: 0, d: 'Раз в столько секунд реального времени. 0 — без ограничения.' },
+  { k: 'delay', l: 'Задержка', u: U.s, min: 0, max: 2, step: 0.01, def: 0, d: 'Звук начинается позже события (перезарядка после выстрела).' },
+  { k: 'minDistance', l: 'Полная громкость до', u: U.bl, min: 0, max: 40, step: 0.5, def: 3, d: 'Для звуков с точкой в мире: ближе — без затухания.' },
+  { k: 'maxDistance', l: 'Тишина с', u: U.bl, min: 0, max: 80, step: 0.5, def: 0, d: 'Дальше — не слышно. 0 — без затухания с расстоянием.' },
+  { k: 'loop', l: 'Зациклить', t: 'bool', def: false, d: 'Звучит, пока код его не остановит (удержание заряда).' },
+  { k: 'ignoreMuffle', l: 'Не приглушать', t: 'bool', def: false, d: 'Слышно как обычно в глухом мире (колесо, пауза, утопление). Интерфейс не глушится и так.' },
+];
+const AUDIO_AMBIENCE_FIELDS = [
+  { k: 'clip', l: 'Клип', t: 'text', def: '', d: '' },
+  { k: 'volume', l: 'Громкость', u: U.frac, min: 0, max: 1, step: 0.01, def: 0.3, d: '' },
+  { k: 'driven', l: 'Громкость от игры', t: 'bool', def: false, d: 'Да — громкость задаёт игра (вода — по близости к поверхности). Нет — луп звучит всегда.' },
+];
+function audioGroupOf(id) { const g = id.split('.')[0]; return AUDIO_GROUPS.some(x => x[0] === g) ? g : 'other'; }
+function validateAudio(d) {
+  const w = [];
+  if (num(d.voices, 24) < 1) w.push('Голосов должно быть хотя бы 1.');
+  for (const [id, e] of Object.entries(d.events || {})) {
+    if (!Array.isArray(e.clips) || !e.clips.filter(Boolean).length) w.push(`${id}: нет ни одного клипа — звук не зазвучит.`);
+    if (e.category !== undefined && !AUDIO_CATEGORIES.some(x => x[0] === e.category)) w.push(`${id}: категория «${e.category}» неизвестна игре.`);
+    if (e.pick !== undefined && !AUDIO_PICKS.some(x => x[0] === e.pick)) w.push(`${id}: выбор клипа «${e.pick}» неизвестен игре.`);
+    const pr = num(e.priority, 50); if (pr < 0 || pr > 100) w.push(`${id}: приоритет — от 0 до 100.`);
+    if (num(e.volume, 1) < 0) w.push(`${id}: громкость не может быть отрицательной.`);
+    const mx = num(e.maxDistance, 0); if (mx > 0 && num(e.minDistance, 3) > mx) w.push(`${id}: «полная громкость до» больше, чем «тишина с».`);
+  }
+  for (const [id, a] of Object.entries(d.ambience || {})) if (!a?.clip) w.push(`Фоновый луп «${id}»: не задан клип.`);
+  return w;
+}
+// Список клипов: по одному на строку.
+function clipsRow(f, path, fd) {
+  const v = getPath(f.data, path); const origV = getPath(f.orig, path);
+  const row = el(`<div class="row"><div class="lbl"><span class="name">${esc(fd.l)}</span><span class="key">${esc(path[path.length - 1])}</span>${fd.d ? `<div class="desc">${esc(fd.d)}</div>` : ''}</div><div class="ctl wide" style="grid-column:2 / 4"><textarea rows="${Math.max(1, Math.min(6, (v || []).length))}" spellcheck="false" style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px"></textarea></div></div>`);
+  const ta = $('textarea', row); ta.value = (Array.isArray(v) ? v : []).join('\n');
+  const mark = () => row.classList.toggle('changed', JSON.stringify(getPath(f.data, path)) !== JSON.stringify(origV));
+  ta.oninput = () => { setPath(f.data, path, ta.value.split('\n').map(x => x.trim()).filter(Boolean)); mark(); refresh(); };
+  const reset = el('<button class="reset" title="Вернуть сохранённое значение">↺</button>');
+  reset.onclick = () => { setPath(f.data, path, clone(origV) || []); ta.value = (origV || []).join('\n'); mark(); refresh(); };
+  row.append(reset); mark();
+  return row;
+}
+function renderAudioBank(main, f) {
+  const d = f.data; d.ambience = d.ambience || {}; d.events = d.events || {};
+  const amb = sectionCard('Фоновые лупы', 'звучат всё время в игре', false);
+  amb.fields.append(el('<div class="desc" style="margin:4px 0 8px">Тихий фон мира. Категория — «Мир»: громкость × ползунок «Эффекты», в глухом мире тише.</div>'));
+  for (const id of Object.keys(d.ambience)) {
+    const box = el(`<div class="combo"><div class="chead">${esc(AUDIO_AMBIENCE[id] || id)} <span class="tag">${esc(id)}</span></div><div class="fields"></div></div>`);
+    for (const fd of AUDIO_AMBIENCE_FIELDS) $('.fields', box).append(fieldRow(f, ['ambience', id, fd.k], fd));
+    amb.fields.append(box);
+  }
+  main.append(amb.root);
+
+  const bar = el('<div style="margin:4px 0 14px;display:flex;gap:8px;align-items:center"><button>+ Новый звук</button><span class="desc" style="color:var(--muted);font-size:12px">id события задаёт код (GameAudio.Play): новый id зазвучит, только когда его вызовет игра.</span></div>');
+  main.append(bar);
+  $('button', bar).onclick = () => {
+    const id = prompt('Id события (например world.door_open):'); if (!id) return;
+    if (d.events[id]) return toast('Такой id уже есть.');
+    d.events[id] = { clips: [], volume: 0.8, pitch: 0.03, priority: 50, category: 'World' }; renderPage();
+  };
+  const groups = [...AUDIO_GROUPS, ['other', 'Прочие']];
+  for (const [g, title] of groups) {
+    const ids = Object.keys(d.events).filter(id => audioGroupOf(id) === g);
+    if (!ids.length) continue;
+    const card = sectionCard(title, `${ids.length} ${plural(ids.length, 'звук', 'звука', 'звуков')} · нажмите строку, чтобы открыть`, false);
+    makeCollapsible(card.root, 'Audio:' + g);
+    for (const id of ids) {
+      const e = d.events[id]; const [name, desc] = AUDIO_EVENTS[id] || [id, ''];
+      const n = Array.isArray(e.clips) ? e.clips.length : 0;
+      const cat = (AUDIO_CATEGORIES.find(x => x[0] === (e.category || 'World')) || [, e.category])[1];
+      const box = el(`<details class="combo audioev"><summary class="chead"><b>${esc(name)}</b> <span class="tag">${esc(id)}</span><span class="ctime">${n} ${plural(n, 'клип', 'клипа', 'клипов')} · громк. ${r2(num(e.volume, 1))} · ${esc(cat)}${e.loop ? ' · луп' : ''}</span><span class="right"></span></summary><div class="fields"></div></details>`);
+      const rm = el('<button class="icon danger" title="Удалить звук">✕</button>'); $('.right', box).append(rm);
+      rm.onclick = ev => { ev.preventDefault(); if (!confirm(`Удалить звук «${name}» (${id})?`)) return; delete d.events[id]; renderPage(); };
+      const fl = $('.fields', box);
+      if (desc) fl.append(el(`<div class="desc" style="margin:6px 0 2px;color:var(--muted);font-size:12px">${esc(desc)}</div>`));
+      fl.append(clipsRow(f, ['events', id, 'clips'], { l: 'Клипы', d: 'Варианты, по одному на строку: путь в Assets/Game/Sounds без P0/P1 и .wav.' }));
+      for (const fd of AUDIO_EVENT_FIELDS) fl.append(fieldRow(f, ['events', id, fd.k], fd));
+      for (const q of collectUnknown(e, ['clips', ...AUDIO_EVENT_FIELDS.map(x => x.k)])) fl.append(genericRow(f, ['events', id, ...q]));
+      card.fields.append(box);
+    }
     main.append(card.root);
   }
 }
