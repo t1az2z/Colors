@@ -52,6 +52,13 @@ namespace ColorsAction.Unity
             }
         }
 
+        /// <summary>Показать или спрятать подпись слота (цифры 1–4 крестовины прячутся при игре с геймпада).</summary>
+        public void SetCaptionVisible(bool visible)
+        {
+            if (caption != null)
+                caption.gameObject.SetActive(visible && !string.IsNullOrEmpty(caption.text));
+        }
+
         public void SetItem(Item item, Color color, bool shadow, ItemIcons icons)
         {
             var stack = item != null && item.Config.IsStackable ? item.Count : 0;

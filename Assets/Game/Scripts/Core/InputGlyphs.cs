@@ -96,6 +96,12 @@ namespace ColorsAction.Unity
         /// <summary>Пустая круглая кнопка геймпада — под подпись кнопки без своего спрайта (кнопки PlayStation).</summary>
         public Sprite BlankPad => Icon("blank/BlankGamepad");
 
+        /// <summary>
+        /// Крестовина геймпада целиком — в центре блока предметов 1–4 (HUD и инвентарь), пока играют с геймпада.
+        /// Спрайт из атласа Xbox: у PlayStation своего нет, а форма крестовины та же.
+        /// </summary>
+        public Sprite Dpad => Icon("xbox/dpad");
+
         /// <summary>Подпись действия одной строкой ("F", "Q / E", "LB / RB") — для мест без иконок.</summary>
         public string Label(string actionId)
         {

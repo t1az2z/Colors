@@ -105,7 +105,7 @@ namespace ColorsAction.Unity
 
                 foreach (var cell in go.GetComponentsInChildren<BonfireCell>(true))
                 {
-                    cell.Init(this, new UpgradeCell(r, cell.Tier));
+                    cell.Init(this, new UpgradeCell(r, cell.Tier), glyphs);
                     cells.Add(cell);
                 }
             }
@@ -113,9 +113,32 @@ namespace ColorsAction.Unity
             vm.Revision.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
             vm.Cursor.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
             vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
+            // Длинное описание переносится внутри панели, а не уходит за её край.
+            description.horizontalOverflow = HorizontalWrapMode.Wrap;
             vm.Description.Subscribe(t => description.text = t).DisposeWith(gameObject);
-            vm.Message.Subscribe(t => message.text = t).DisposeWith(gameObject);
-            vm.Experience.Subscribe(xp => experience.text = $"Опыт  {xp}").DisposeWith(gameObject);
+            // Опыт, цена и сообщения — строками подсказки: опыт и ресурсы в них значками ({icon:xp}, {icon:metal}).
+            var messageLine = PromptLine.Replace(message, glyphs);
+            vm.Message.Subscribe(t => messageLine.SetText(t)).DisposeWith(gameObject);
+            var experienceLine = PromptLine.Replace(experience, glyphs);
+            vm.Experience.Subscribe(xp => experienceLine.SetText($"{BonfireScreenViewModel.ExperienceIcon} {xp}")).DisposeWith(gameObject);
+            var priceLine = CreatePriceLine();
+            vm.PriceLine.Subscribe(t => priceLine.SetText(t)).DisposeWith(gameObject);
+        }
+
+        /// <summary>Строка цены в левом нижнем углу панели описания (там же, где сообщение справа).</summary>
+        private PromptLine CreatePriceLine()
+        {
+            var style = PromptStyle.From(description);
+            style.Alignment = TextAnchor.LowerLeft;
+            style.FontSize = Mathf.RoundToInt(description.fontSize * 0.9f);
+            var line = PromptLine.Create(description.transform.parent, "Price", Vector2.zero, style, glyphs);
+            var rect = (RectTransform)line.transform;
+            var src = description.rectTransform;
+            // Левый нижний угол поля описания.
+            rect.anchorMin = rect.anchorMax = new Vector2(src.anchorMin.x, src.anchorMin.y);
+            rect.pivot = Vector2.zero;
+            rect.anchoredPosition = src.offsetMin;
+            return line;
         }
 
         private void RefreshAll()
@@ -137,7 +160,8 @@ namespace ColorsAction.Unity
                 }
 
                 cell.Show($"{cell.Tier}. {tier?.Name}", state, color, status == UpgradeTierStatus.Owned || status == UpgradeTierStatus.Available,
-                    vm.Cursor.Value.Equals(cell.Cell), status == UpgradeTierStatus.Locked);
+                    vm.Cursor.Value.Equals(cell.Cell), status == UpgradeTierStatus.Locked, vm.IsRevealed(cell.Cell),
+                    status == UpgradeTierStatus.Available, status == UpgradeTierStatus.TooExpensive);
             }
         }
 
@@ -236,7 +260,7 @@ namespace ColorsAction.Unity
             Place(subtitle.rectTransform, new Vector2(40, -80));
 
             var view = go.AddComponent<BonfireView>();
-            view.experience = UiFactory.Text(content, "Experience", "Опыт  0", 28, TextAnchor.UpperRight, UiFactory.TextColor);
+            view.experience = UiFactory.Text(content, "Experience", "0", 28, TextAnchor.UpperRight, UiFactory.TextColor);
             view.experience.rectTransform.anchorMin = view.experience.rectTransform.anchorMax = new Vector2(0, 1);
             view.experience.rectTransform.pivot = new Vector2(1, 1);
             view.experience.rectTransform.anchoredPosition = new Vector2(1200, -30);

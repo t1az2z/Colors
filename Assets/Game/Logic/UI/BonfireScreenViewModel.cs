@@ -59,13 +59,25 @@ namespace ColorsAction.UI
         /// <summary>Счётчик изменений (покупка, опыт): вью перерисовывает ячейки.</summary>
         public ReactiveProperty<int> Revision { get; } = new ReactiveProperty<int>();
 
-        /// <summary>Описание ячейки под курсором.</summary>
+        /// <summary>Описание ячейки под курсором: название и что даёт (без цены).</summary>
         public ReactiveProperty<string> Description { get; } = new ReactiveProperty<string>(string.Empty);
 
-        /// <summary>Короткое сообщение после действия: «Изучено», «Не хватает опыта», «Не хватает: Металл».</summary>
+        /// <summary>
+        /// Цена и запас ячейки под курсором разметкой строки подсказки: <c>{icon:xp} 40 · {icon:metal} 1</c>
+        /// (значки — <see cref="ExperienceIcon"/> и id ресурса оружия; рисует PromptLine).
+        /// </summary>
+        public ReactiveProperty<string> PriceLine { get; } = new ReactiveProperty<string>(string.Empty);
+
+        /// <summary>Короткое сообщение после действия: «Изучено», «Не хватает {icon:xp}» — с разметкой значков.</summary>
         public ReactiveProperty<string> Message { get; } = new ReactiveProperty<string>(string.Empty);
 
         public IReadOnlyReactiveProperty<int> Experience => shop.Experience;
+
+        /// <summary>Значок опыта (он же деньги прокачки) в строках: <c>Resources/UI/PromptIcons/xp</c>.</summary>
+        public const string ExperienceIcon = "{icon:xp}";
+
+        /// <summary>Значок ресурса предмета: id ресурса = имя значка в Resources/UI/PromptIcons.</summary>
+        public static string ResourceIcon(string resourceId) => string.IsNullOrEmpty(resourceId) ? string.Empty : "{icon:" + resourceId + "}";
 
         public ReactiveCommand Close { get; }
 
@@ -94,7 +106,13 @@ namespace ColorsAction.UI
 
         public int Level(int row) => row >= 0 && row < rows.Count ? shop.Upgrades.Level(rows[row].ItemId) : 0;
 
-        /// <summary>Цена ступени коротко: «40 опыта + 1 Металл».</summary>
+        /// <summary>
+        /// Видна ли ступень: изученные и следующая за ними. Дальние (<see cref="UpgradeTierStatus.Locked"/>) не показываются,
+        /// пока не изучена предыдущая, и курсор на них не встаёт.
+        /// </summary>
+        public bool IsRevealed(UpgradeCell cell) => InRange(cell) && cell.Tier <= MaxRevealedTier(cell.Row);
+
+        /// <summary>Цена ступени значками: <c>{icon:xp} 40   {icon:metal} 1</c>.</summary>
         public string Price(UpgradeCell cell)
         {
             var tier = TierConfig(cell);
@@ -102,17 +120,18 @@ namespace ColorsAction.UI
                 return string.Empty;
             var id = rows[cell.Row].ItemId;
             var resources = shop.ResourceCost(id, cell.Tier);
-            return resources > 0 ? $"{tier.Cost} опыта + {resources} {shop.ResourceName(id)}" : $"{tier.Cost} опыта";
+            var xp = $"{ExperienceIcon} {tier.Cost}";
+            return resources > 0 ? $"{xp}   {ResourceIcon(shop.ResourceId(id))} {resources}" : xp;
         }
 
-        /// <summary>Ресурс оружия в строке: «Металл: 2» (пусто — ресурса нет).</summary>
+        /// <summary>Сколько ресурса оружия у игрока: <c>{icon:metal} 2</c> (пусто — ресурса нет).</summary>
         public string ResourceLine(int row)
         {
             if (row < 0 || row >= rows.Count || shop.Inventory == null)
                 return string.Empty;
             var id = rows[row].ItemId;
-            var name = shop.ResourceName(id);
-            return string.IsNullOrEmpty(name) ? string.Empty : $"{name}: {shop.ResourceOwned(id)}";
+            var resource = shop.ResourceId(id);
+            return string.IsNullOrEmpty(resource) ? string.Empty : $"{ResourceIcon(resource)} {shop.ResourceOwned(id)}";
         }
 
         // ------------------------------------------------------------------ ввод
@@ -124,7 +143,8 @@ namespace ColorsAction.UI
                 return;
             var c = Cursor.Value;
             var row = Math.Max(0, Math.Min(rows.Count - 1, c.Row + Math.Sign(dy)));
-            var tier = Math.Max(1, Math.Min(WeaponUpgrades.MaxTier, c.Tier + Math.Sign(dx)));
+            // Скрытые ступени (дальше следующей неизученной) курсор пропускает.
+            var tier = Math.Max(1, Math.Min(MaxRevealedTier(row), c.Tier + Math.Sign(dx)));
             Message.Value = string.Empty;
             Cursor.Value = new UpgradeCell(row, tier);
         }
@@ -132,14 +152,14 @@ namespace ColorsAction.UI
         /// <summary>Мышь навелась на ячейку.</summary>
         public void Hover(UpgradeCell cell)
         {
-            if (InRange(cell))
+            if (IsRevealed(cell))
                 Cursor.Value = cell;
         }
 
         /// <summary>Щелчок мышью: выбрать ячейку и купить.</summary>
         public bool Select(UpgradeCell cell)
         {
-            if (!InRange(cell))
+            if (!IsRevealed(cell))
                 return false;
             Cursor.Value = cell;
             return Confirm();
@@ -204,6 +224,9 @@ namespace ColorsAction.UI
             return Math.Min(WeaponUpgrades.MaxTier, shop.Upgrades.Level(rows[row].ItemId) + 1);
         }
 
+        /// <summary>Последняя видимая ступень строки: следующая за изученными (или последняя, если всё изучено).</summary>
+        private int MaxRevealedTier(int row) => FirstOpenTier(row);
+
         private bool InRange(UpgradeCell cell) =>
             cell.Row >= 0 && cell.Row < rows.Count && cell.Tier >= 1 && cell.Tier <= WeaponUpgrades.MaxTier;
 
@@ -214,10 +237,10 @@ namespace ColorsAction.UI
         private string ShortageText(string itemId, int tier)
         {
             var missing = shop.Missing(itemId, tier);
-            var resource = shop.ResourceName(itemId);
+            var resource = ResourceIcon(shop.ResourceId(itemId));
             if (missing == (UpgradeShortage.Experience | UpgradeShortage.Resource))
-                return $"Не хватает опыта и ресурса: {resource}";
-            return missing == UpgradeShortage.Resource ? $"Не хватает ресурса: {resource}" : "Не хватает опыта";
+                return $"Не хватает {ExperienceIcon} и {resource}";
+            return missing == UpgradeShortage.Resource ? $"Не хватает {resource}" : $"Не хватает {ExperienceIcon}";
         }
 
         private void Changed()
@@ -233,6 +256,7 @@ namespace ColorsAction.UI
             if (tier == null)
             {
                 Description.Value = rows.Count == 0 ? "Нет оружия для улучшения. Подберите оружие и возвращайтесь к костру." : string.Empty;
+                PriceLine.Value = string.Empty;
                 return;
             }
 
@@ -241,16 +265,17 @@ namespace ColorsAction.UI
             switch (Status(cell))
             {
                 case UpgradeTierStatus.Owned: state = "Изучено"; break;
-                case UpgradeTierStatus.Available: state = $"Цена: {price}"; break;
-                case UpgradeTierStatus.TooExpensive: state = $"Цена: {price} — {ShortageText(rows[cell.Row].ItemId, cell.Tier).ToLowerInvariant()}"; break;
-                default: state = $"Цена: {price} — сначала предыдущее улучшение"; break;
+                case UpgradeTierStatus.Available: state = $"Цена:  {price}"; break;
+                case UpgradeTierStatus.TooExpensive: state = $"Цена:  {price}   ·   {ShortageText(rows[cell.Row].ItemId, cell.Tier)}"; break;
+                default: state = $"Цена:  {price}   ·   сначала предыдущее улучшение"; break;
             }
 
             var owned = ResourceLine(cell.Row);
             if (!string.IsNullOrEmpty(owned))
-                state += $"\nУ вас — {owned}";
+                state += $"   ·   У вас:  {owned}";
 
-            Description.Value = $"{rows[cell.Row].Name} · {cell.Tier}. {tier.Name}\n{tier.Description}\n{state}";
+            Description.Value = $"{rows[cell.Row].Name} · {cell.Tier}. {tier.Name}\n{tier.Description}";
+            PriceLine.Value = state;
         }
 
         protected override void OnDispose()

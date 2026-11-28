@@ -160,10 +160,15 @@ namespace ColorsAction.Tests
             Assert.That(session.Upgrades.Level("sword"), Is.EqualTo(1));
             Assert.That(vm.Cursor.Value, Is.EqualTo(new UpgradeCell(0, 2)), "cursor moves to the next tier");
 
+            // Третья ступень закрыта и скрыта, пока не изучена вторая: курсор на неё не встаёт, мышь её не берёт.
             vm.Navigate(1, 0);
-            Assert.That(vm.Status(vm.Cursor.Value), Is.EqualTo(UpgradeTierStatus.Locked));
-            Assert.That(vm.Confirm(), Is.False);
-            Assert.That(vm.Message.Value, Is.Not.Empty);
+            Assert.That(vm.Cursor.Value, Is.EqualTo(new UpgradeCell(0, 2)), "hidden tier is skipped");
+            Assert.That(vm.Status(new UpgradeCell(0, 3)), Is.EqualTo(UpgradeTierStatus.Locked));
+            Assert.That(vm.IsRevealed(new UpgradeCell(0, 3)), Is.False);
+            Assert.That(vm.IsRevealed(new UpgradeCell(0, 2)), Is.True);
+            Assert.That(vm.Select(new UpgradeCell(0, 3)), Is.False);
+            Assert.That(vm.PriceLine.Value, Does.Contain("{icon:xp}"), "price is shown with icons");
+            Assert.That(vm.PriceLine.Value, Does.Not.Contain("опыт"));
 
             vm.Navigate(0, 1);
             vm.Navigate(-1, 0);

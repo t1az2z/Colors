@@ -67,6 +67,15 @@ namespace ColorsAction.Unity
             }
         }
 
+        /// <summary>Показать или спрятать подпись клавиши (цифры 1–4 прячутся при игре с геймпада).</summary>
+        public void SetKeyVisible(bool visible)
+        {
+            // У слотов крестовины ссылки на подпись нет — она дочерний Text «Key» префаба HUD.
+            var label = key != null ? key : transform.Find("Key")?.GetComponent<Text>();
+            if (label != null)
+                label.gameObject.SetActive(visible);
+        }
+
         public void SetKey(string label)
         {
             if (key != null)

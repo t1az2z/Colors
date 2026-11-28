@@ -48,6 +48,9 @@ namespace ColorsAction.Unity
         private GameInput input;
         private InputGlyphs glyphs;
         private PromptLine helpLine;
+        private PromptLine descriptionLine;
+        private Image crossDpad;
+        private bool? crossForGamepad;
         private Palette palette;
         private CharacterPreview preview;
         private readonly Dictionary<SlotRef, SlotView> slots = new Dictionary<SlotRef, SlotView>();
@@ -113,7 +116,16 @@ namespace ColorsAction.Unity
             vm.Highlights.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
             vm.Cursor.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
             vm.Held.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
-            vm.Description.Subscribe(t => description.text = t).DisposeWith(gameObject);
+            // Описание — строкой подсказки: в нём значки ресурсов ({icon:metal}) вместо названий.
+            descriptionLine = description != null && glyphs != null ? PromptLine.Replace(description, glyphs) : null;
+            vm.Description.Subscribe(t =>
+            {
+                if (descriptionLine != null)
+                    descriptionLine.SetText(t);
+                else if (description != null)
+                    description.text = t;
+            }).DisposeWith(gameObject);
+            BuildCrossDpad();
             vm.WeaponCaption.Subscribe(t => weaponCaption.text = t).DisposeWith(gameObject);
 
             // Звуки: открытие, курсор, взятие предмета, перенос (в слот 1–4 — «надеть»).
@@ -196,6 +208,34 @@ namespace ColorsAction.Unity
             preview = CharacterPreview.Attach(previewImage);
         }
 
+        /// <summary>Крестовина геймпада в центре блока 1–4 (между слотами), видна только при игре с геймпада.</summary>
+        private void BuildCrossDpad()
+        {
+            var sprite = glyphs != null ? glyphs.Dpad : null;
+            if (sprite == null || slotsRoot == null)
+                return;
+            var size = crossSlotSize * 0.78f;
+            crossDpad = UiFactory.Image(slotsRoot, "CrossDpad", Color.white, new Vector2(0, 1), new Vector2(0.5f, 0.5f), crossCenter, new Vector2(size, size));
+            crossDpad.sprite = sprite;
+            crossDpad.preserveAspect = true;
+            crossDpad.raycastTarget = false;
+            crossDpad.gameObject.SetActive(false);
+        }
+
+        /// <summary>Геймпад — крестовина в центре и без цифр 1–4 на слотах; клавиатура — цифры.</summary>
+        private void UpdateCrossMode()
+        {
+            var pad = input.UsingGamepad;
+            if (crossForGamepad == pad)
+                return;
+            crossForGamepad = pad;
+            if (crossDpad != null)
+                crossDpad.gameObject.SetActive(pad);
+            foreach (var pair in slots)
+                if (pair.Key.Kind == SlotKind.Quick)
+                    pair.Value.SetCaptionVisible(!pad);
+        }
+
         private void RefreshAll()
         {
             foreach (var pair in slots)
@@ -215,6 +255,7 @@ namespace ColorsAction.Unity
             if (helpLine == null && help != null && glyphs != null)
                 helpLine = PromptLine.Replace(help, glyphs);
             helpLine?.SetText(glyphs.Strings.Get(input.UsingGamepad ? "inventory.help.gamepad" : "inventory.help.keyboard"));
+            UpdateCrossMode();
 
             if (preview != null)
                 preview.Rotate(input.PreviewStick.x, Time.unscaledDeltaTime);

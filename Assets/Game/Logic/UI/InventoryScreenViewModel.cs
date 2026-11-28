@@ -229,7 +229,7 @@ namespace ColorsAction.UI
         {
             var c = item.Config;
             if (c.IsResource)
-                return $"{c.Name} · ресурс для прокачки оружия у костра · {item.Count} шт.";
+                return $"{BonfireScreenViewModel.ResourceIcon(c.Id)} {item.Count}  ·  для прокачки оружия у костра";
             if (c.Heal != null)
                 return $"{c.Name} · лечит {c.Heal.HealFraction * 100f:0}% здоровья · заряды {item.Charges}/{item.MaxCharges} · в слот 1–4";
             return c.Name ?? c.Id;

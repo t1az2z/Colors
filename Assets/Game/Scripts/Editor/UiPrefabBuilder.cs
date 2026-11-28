@@ -418,7 +418,7 @@ namespace ColorsAction.Unity.Editor
             xpGroup.interactable = false;
             xpGroup.blocksRaycasts = false;
             var xpPlate = AtlasImage(xpGroupRect, "Experience", "XpPlate", bottomRight, new Vector2(1, 0), new Vector2(-40, 56), 0.74f);
-            var xpText = UiFactory.Text(xpPlate.transform, "Value", "Опыт  0", 27, TextAnchor.MiddleCenter, UiFactory.TextColor);
+            var xpText = UiFactory.Text(xpPlate.transform, "Value", "0", 27, TextAnchor.MiddleCenter, UiFactory.TextColor);
             UiFactory.Stretch(xpText.rectTransform);
             xpText.rectTransform.offsetMin = new Vector2(46, 2);
             xpText.rectTransform.offsetMax = new Vector2(-30, 0);

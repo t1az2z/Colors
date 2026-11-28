@@ -46,6 +46,8 @@ namespace ColorsAction.Unity
         [Tooltip("Крестовина предметов 1–4: видна, только когда есть предметы.")]
         [SerializeField] private GameObject quickCross;
         [SerializeField] private HudItemSlot[] quick = new HudItemSlot[4];
+        [Tooltip("Размер крестовины геймпада в центре блока предметов (видна при игре с геймпада вместо цифр 1–4).")]
+        [SerializeField] private float dpadSize = 70f;
 
         [Header("Цифры урона")]
         [SerializeField] private RectTransform numbersRoot;
@@ -116,7 +118,7 @@ namespace ColorsAction.Unity
                 ShowToast(strings.Format(e.Item.Config.IsWeapon ? "toast.weaponPicked" : "toast.itemPicked", e.Item.Config.Name))));
             subscriptions.Add(events.Subscribe<InventoryFull>(_ => ShowToast(strings.Get("toast.inventoryFull"))));
             subscriptions.Add(events.Subscribe<ResourcesGained>(e =>
-                ShowToast(strings.Format("toast.resources", e.Item.Name, e.Count, e.Total))));
+                ShowToast(strings.Format("toast.resources", ColorsAction.UI.BonfireScreenViewModel.ResourceIcon(e.Item.Id), e.Count, e.Total))));
             subscriptions.Add(events.Subscribe<DamageDealt>(OnDamage));
             subscriptions.Add(events.Subscribe<QuickItemUsed>(OnQuickItemUsed));
             subscriptions.Add(session.Vitals.Health.Current.Subscribe(_ => healthShake = 0.35f, false));
@@ -198,6 +200,8 @@ namespace ColorsAction.Unity
                 experienceGroup.alpha = experienceAlpha;
             }
 
+            UpdateQuickCrossMode();
+
             // Подпись кружка — кнопка колеса: им оружие и меняется.
             if (primaryWeapon != null)
                 primaryWeapon.SetKey(glyphs.Label("wheel"));
@@ -252,6 +256,36 @@ namespace ColorsAction.Unity
 
                 return barHome;
             }
+        }
+
+        private Image quickDpad;
+        private bool? quickForGamepad;
+
+        /// <summary>
+        /// Геймпад — в центре крестовины предметов рисуется D-pad, цифры 1–4 на слотах прячутся; клавиатура — цифры.
+        /// </summary>
+        private void UpdateQuickCrossMode()
+        {
+            if (quickCross == null)
+                return;
+            var pad = input.UsingGamepad;
+            if (quickForGamepad == pad)
+                return;
+            quickForGamepad = pad;
+            if (quickDpad == null && glyphs.Dpad != null)
+            {
+                quickDpad = UiFactory.Image(quickCross.transform, "Dpad", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(dpadSize, dpadSize));
+                quickDpad.sprite = glyphs.Dpad;
+                quickDpad.preserveAspect = true;
+                quickDpad.raycastTarget = false;
+            }
+
+            if (quickDpad != null)
+                quickDpad.gameObject.SetActive(pad);
+            foreach (var slot in quick)
+                if (slot != null)
+                    slot.SetKeyVisible(!pad);
         }
 
         private void RefreshQuick()

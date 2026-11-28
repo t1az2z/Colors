@@ -57,7 +57,7 @@ namespace ColorsAction.Unity.Editor
 
             // Опыт — плашка справа вверху.
             var xpPlate = Picture(content, "ExperiencePlate", "TitlePlate", new Vector2(0, 1), new Vector2(1580, -66), 0.75f);
-            var experience = UiFactory.Text(xpPlate.transform, "Experience", "Опыт  0", 32, TextAnchor.MiddleCenter, UiFactory.TextColor);
+            var experience = UiFactory.Text(xpPlate.transform, "Experience", "0", 32, TextAnchor.MiddleCenter, UiFactory.TextColor);
             experience.fontStyle = FontStyle.Bold;
             UiFactory.Stretch(experience.rectTransform);
             experience.rectTransform.offsetMin = new Vector2(0, 3);
