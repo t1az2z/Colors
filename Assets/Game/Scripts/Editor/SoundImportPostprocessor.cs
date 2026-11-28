@@ -23,17 +23,26 @@ namespace ColorsAction.Unity.Editor
         private const string LibraryPath = "Assets/Game/Resources/Audio/SoundLibrary.asset";
 
         /// <summary>Версия правил импорта: поменялись — Unity переимпортирует звуки сама.</summary>
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         private static bool InPack(string path) => path.Replace('\\', '/').StartsWith(SoundsRoot + "/");
 
-        /// <summary>Луп или музыка: папки Music/Ambience или «_loop» в имени.</summary>
+        /// <summary>Длинные лупы (больше этого размера файла) стримятся; короткие (удержание заряда) — как разовые.</summary>
+        private const long StreamFromBytes = 1024 * 1024;
+
+        /// <summary>
+        /// Музыка или длинный луп: папки Music/Ambience, или «_loop» в имени (боевой слой и темы босса лежат в корне пака)
+        /// и файл больше <see cref="StreamFromBytes"/>.
+        /// </summary>
         public static bool IsLoop(string path)
         {
             path = path.Replace('\\', '/');
-            var name = Path.GetFileNameWithoutExtension(path);
-            // "_loop" где угодно в имени: боевой слой combat_layer_loop_v2 лежит в корне пака.
-            return name.Contains("_loop") || path.Contains("/Music/") || path.Contains("/Ambience/");
+            if (path.Contains("/Music/") || path.Contains("/Ambience/"))
+                return true;
+            if (!Path.GetFileNameWithoutExtension(path).Contains("_loop"))
+                return false;
+            var info = new FileInfo(path);
+            return !info.Exists || info.Length > StreamFromBytes;
         }
 
         private void OnPreprocessAudio()

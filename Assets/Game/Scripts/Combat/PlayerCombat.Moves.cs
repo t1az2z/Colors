@@ -62,6 +62,7 @@ namespace ColorsAction.Unity
         /// <summary>Начат любой удар: сброс заряда и удара в прыжке, подскок.</summary>
         private void OnStepStarted(AttackStepConfig next)
         {
+            StopChargeSounds();
             charge.Reset();
             plunge.Reset();
             specialStep = false;
@@ -74,9 +75,22 @@ namespace ColorsAction.Unity
         /// </summary>
         private bool LeapStep => step != null && step.Hop > 0f;
 
+        // Звуки заряда меча: нарастание и луп удержания полного заряда (останавливаются отпусканием и отменой удара).
+        private SoundHandle swordChargeSound;
+        private SoundHandle swordChargeHoldSound;
+
+        private void StopChargeSounds()
+        {
+            GameAudio.Stop(swordChargeSound);
+            GameAudio.Stop(swordChargeHoldSound);
+            swordChargeSound = default;
+            swordChargeHoldSound = default;
+        }
+
         /// <summary>Отмена удара (перекат, смена оружия, урон): заряд, добивающий и удар в прыжке сбрасываются.</summary>
         private void ResetMoves()
         {
+            StopChargeSounds();
             leapPending = false;
             charge.Reset();
             plunge.Reset();
@@ -123,6 +137,8 @@ namespace ColorsAction.Unity
             {
                 attackTime = strikeStart;
                 charge.Begin(chargeConfig);
+                StopChargeSounds();
+                swordChargeSound = GameAudio.Play("sword.charge");
                 return true;
             }
 
@@ -137,6 +153,10 @@ namespace ColorsAction.Unity
             switch (result)
             {
                 case ChargeEvent.Charged:
+                    // Заряд готов: нарастание сменяется щелчком готовности и лупом удержания до отпускания.
+                    StopChargeSounds();
+                    GameAudio.Play("sword.charge_ready");
+                    swordChargeHoldSound = GameAudio.Play("sword.charge_hold");
                     ChargeCount++;
                     glow?.Flash();
                     if (flash > 0f)
@@ -144,6 +164,7 @@ namespace ColorsAction.Unity
                     controller.Deformer.Impulse(-1.6f);
                     return true;
                 case ChargeEvent.Released:
+                    StopChargeSounds();
                     // Заряженный удар срывается резче: короткий толчок куба вперёд; во вспышку — ещё одна вспышка.
                     if (charge.Full)
                     {

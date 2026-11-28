@@ -34,21 +34,20 @@ namespace ColorsAction.Tests
             Assert.That(config.Events["ui.menu_hover"].Category, Is.EqualTo(SoundCategory.Ui));
         }
 
-        /// <summary>Каждый клип банка есть в паке (manifest.csv), каждое событие из кода есть в банке.</summary>
+        /// <summary>Каждый клип банка есть в паке, каждое событие из кода есть в банке.</summary>
         [Test]
         public void AudioJson_ClipsExistInPack_AndCodeEventsExist()
         {
             var config = Load();
             var root = System.IO.Path.GetFullPath(System.IO.Path.Combine(TestPaths.ConfigsRoot(), "..", "..", "Game", "Sounds"));
             var pack = new HashSet<string>();
-            foreach (var line in System.IO.File.ReadAllLines(System.IO.Path.Combine(root, "manifest.csv")))
+            // Ключ клипа — путь в паке без P0/P1 и расширения (как SoundImportPostprocessor.KeyOf); манифест отстаёт от новых файлов.
+            foreach (var file in System.IO.Directory.GetFiles(root, "*.wav", System.IO.SearchOption.AllDirectories))
             {
-                var cells = line.Split(';');
-                if (cells.Length < 4 || cells[0].Trim('﻿') == "Priority")
-                    continue;
-                var path = cells[3];
-                var key = path.Substring(path.IndexOf('/') + 1);
-                pack.Add(key.Substring(0, key.LastIndexOf('.')));
+                var key = System.IO.Path.GetRelativePath(root, file).Replace('\\', '/');
+                if (key.StartsWith("P0/") || key.StartsWith("P1/"))
+                    key = key.Substring(3);
+                pack.Add(key.Substring(0, key.Length - 4));
             }
 
             foreach (var pair in config.Events)
@@ -58,8 +57,11 @@ namespace ColorsAction.Tests
                 Assert.That(pack, Does.Contain(pair.Value.Clip), $"эмбиент {pair.Key}");
             Assert.That(pack, Does.Contain(config.Music.Menu));
             Assert.That(pack, Does.Contain(config.Music.Exploration));
-            // Боевой слой лежит в корне пака, не в манифесте.
-            Assert.That(System.IO.File.Exists(System.IO.Path.Combine(root, config.Music.CombatLayer + ".wav")), Is.True, config.Music.CombatLayer);
+            Assert.That(pack, Does.Contain(config.Music.CombatLayer));
+            Assert.That(config.Music.BossPhases.Length, Is.EqualTo(2));
+            foreach (var boss in config.Music.BossPhases)
+                Assert.That(pack, Does.Contain(boss));
+            Assert.That(config.Events["sword.charge_hold"].Loop, Is.True);
 
             // Все строковые id GameAudio.Play("…") в коде Unity — в банке.
             var scripts = System.IO.Path.GetFullPath(System.IO.Path.Combine(TestPaths.ConfigsRoot(), "..", "..", "Game", "Scripts"));

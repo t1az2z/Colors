@@ -11,7 +11,11 @@
     "combatLayer": "combat_layer_loop_v2",
     "combatVolume": 1.0,
     "combatFadeIn": 0.75,
-    "combatFadeOut": 4.0
+    "combatFadeOut": 4.0,
+    "bossPhases": [
+      "boss_phase_1_loop",
+      "boss_phase_2_loop"
+    ]
   },
   "muffle": {
     "worldVolume": 0.4,
@@ -182,6 +186,36 @@
       "pitch": 0.03,
       "priority": 95,
       "category": "World"
+    },
+    "sword.charge": {
+      "clips": [
+        "SwordShield/sword_charge"
+      ],
+      "volume": 0.7,
+      "pitch": 0.0,
+      "priority": 55,
+      "category": "World",
+      "maxInstances": 1
+    },
+    "sword.charge_ready": {
+      "clips": [
+        "SwordShield/sword_charge_ready"
+      ],
+      "volume": 0.8,
+      "pitch": 0.01,
+      "priority": 70,
+      "category": "World"
+    },
+    "sword.charge_hold": {
+      "clips": [
+        "SwordShield/sword_charge_hold_loop"
+      ],
+      "volume": 0.5,
+      "pitch": 0.0,
+      "priority": 55,
+      "category": "World",
+      "maxInstances": 1,
+      "loop": true
     },
     "shotgun.charge": {
       "clips": [
@@ -438,6 +472,17 @@
       "pitch": 0.0,
       "priority": 65,
       "category": "World"
+    },
+    "world.chest_open": {
+      "clips": [
+        "World/chest_open"
+      ],
+      "volume": 0.85,
+      "pitch": 0.03,
+      "priority": 65,
+      "category": "World",
+      "maxDistance": 20,
+      "minDistance": 6
     },
     "world.shortcut_door": {
       "clips": [

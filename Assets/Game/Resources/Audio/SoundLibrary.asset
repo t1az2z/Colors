@@ -143,6 +143,12 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: ec44f11f19fe47d4990c99d89ef70dc9, type: 3}
   - Key: SwordShield/swing_combo_03
     Clip: {fileID: 8300000, guid: 41e9d736455cbf84b8882e4cf5733d69, type: 3}
+  - Key: SwordShield/sword_charge
+    Clip: {fileID: 8300000, guid: 0d2c5a5c4cc78d6479994cfe303cae09, type: 3}
+  - Key: SwordShield/sword_charge_hold_loop
+    Clip: {fileID: 8300000, guid: a7ed6fea178d9b347867cd2e9aa96017, type: 3}
+  - Key: SwordShield/sword_charge_ready
+    Clip: {fileID: 8300000, guid: dff58576e096b38429deb0319794e842, type: 3}
   - Key: SwordShield/sword_hit_01
     Clip: {fileID: 8300000, guid: 37fc7d29bcc049f4fb95da130506cbbc, type: 3}
   - Key: SwordShield/sword_hit_02
@@ -193,6 +199,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 767e92c4e57322e48af0c27851c3442a, type: 3}
   - Key: World/campfire_rest
     Clip: {fileID: 8300000, guid: b70d0bf1c37abc040b7ac75d363b5c6e, type: 3}
+  - Key: World/chest_open
+    Clip: {fileID: 8300000, guid: 43816c9309b8b25488056ab640b45311, type: 3}
   - Key: World/crate_break
     Clip: {fileID: 8300000, guid: b99e455f5015c27499e30fcb5287440f, type: 3}
   - Key: World/crate_hit_01
@@ -209,5 +217,9 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 5d368de46e58c4e4b8603ab250c3a7c6, type: 3}
   - Key: World/water_splash
     Clip: {fileID: 8300000, guid: 3c270f94701e00d498686fc74cda0fe2, type: 3}
+  - Key: boss_phase_1_loop
+    Clip: {fileID: 8300000, guid: 5f17a0e9da5b02e47934a82c1ffd3b54, type: 3}
+  - Key: boss_phase_2_loop
+    Clip: {fileID: 8300000, guid: 5d52ca2a85887374798c6e4a4021fe03, type: 3}
   - Key: combat_layer_loop_v2
     Clip: {fileID: 8300000, guid: 9d0e0c3b0be036b4eb69b0d063918d37, type: 3}

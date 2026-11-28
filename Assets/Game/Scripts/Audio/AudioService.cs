@@ -227,10 +227,10 @@ namespace ColorsAction.Unity
                 return default;
             }
 
-            return Start(eventId, e, at, index, now);
+            return StartVoice(eventId, e, at, index, now);
         }
 
-        private SoundHandle Start(string eventId, SoundEventConfig e, Vector3? at, int index, double now)
+        private SoundHandle StartVoice(string eventId, SoundEventConfig e, Vector3? at, int index, double now)
         {
             if (e.Clips == null || e.Clips.Length == 0)
                 return default;
@@ -282,6 +282,7 @@ namespace ColorsAction.Unity
             voice.MinDistance = e.MinDistance;
             voice.MaxDistance = e.MaxDistance;
             voice.Source.clip = clip;
+            voice.Source.loop = e.Loop;
             ApplyVoice(voice);
             voice.Source.Play();
             PlayedCount++;
@@ -354,7 +355,7 @@ namespace ColorsAction.Unity
                     continue;
                 pending.RemoveAt(i);
                 if (config.Events.TryGetValue(p.Event, out var e) && e != null)
-                    Start(p.Event, e, p.HasPoint ? p.Point : (Vector3?)null, p.Index, now);
+                    StartVoice(p.Event, e, p.HasPoint ? p.Point : (Vector3?)null, p.Index, now);
             }
 
             foreach (var v in voices)

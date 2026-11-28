@@ -130,6 +130,7 @@ namespace ColorsAction.Unity
             }
 
             opened = true;
+            GameAudio.Play("world.chest_open", transform.position);
             granted = !HasItem;
             openTime = 0f;
             session.OpenedChests.Add(id);

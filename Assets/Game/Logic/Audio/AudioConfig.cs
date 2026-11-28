@@ -96,6 +96,9 @@ namespace ColorsAction.Audio
 
         public float MinDistance { get; set; } = 3f;
 
+        /// <summary>Зациклить (удержание заряда): звучит, пока код не остановит его ручкой.</summary>
+        public bool Loop { get; set; }
+
         /// <summary>Не приглушать колесом, паузой и утоплением (сам звук утопления, предупреждения).</summary>
         public bool IgnoreMuffle { get; set; }
     }
@@ -128,6 +131,12 @@ namespace ColorsAction.Audio
 
         /// <summary>Секунды затухания слоя после конца боя (нет агрессивных врагов).</summary>
         public float CombatFadeOut { get; set; } = 4f;
+
+        /// <summary>
+        /// Темы боя с боссом по стадиям (на будущее, пока не играют): в бою с боссом глушат остальную музыку,
+        /// стадии переключаются между собой.
+        /// </summary>
+        public string[] BossPhases { get; set; } = { "boss_phase_1_loop", "boss_phase_2_loop" };
     }
 
     /// <summary>
