@@ -26,7 +26,8 @@
         "fxFrom": 0.12,
         "fxTo": 0.5,
         "upgrade": 0,
-        "chargeable": true
+        "chargeable": true,
+        "poise": 0.8
       },
       {
         "motion": "SlashLeft",
@@ -44,7 +45,8 @@
         "rollLockTo": 0.44,
         "fxFrom": 0.12,
         "fxTo": 0.5,
-        "chargeable": true
+        "chargeable": true,
+        "poise": 0.8
       },
       {
         "motion": "Thrust",
@@ -63,7 +65,8 @@
         "rollLockTo": 0.35,
         "fxFrom": 0.25,
         "fxTo": 0.6,
-        "chargeable": true
+        "chargeable": true,
+        "poise": 0.9
       },
       {
         "motion": "Chop",
@@ -83,7 +86,8 @@
         "rollLockTo": 0.4,
         "fxFrom": 0.33,
         "fxTo": 0.75,
-        "chargeable": true
+        "chargeable": true,
+        "poise": 1.1
       }
     ],
     "charge": {
@@ -157,7 +161,8 @@
       "staminaCost": 18,
       "landHold": 0.25,
       "recovery": 0.2
-    }
+    },
+    "poise": 1
   },
   "shotgun": {
     "name": "Дробовик",
@@ -170,7 +175,7 @@
       "spread": 30,
       "range": 7,
       "cooldown": 0.3,
-      "staminaCost": 20,
+      "staminaCost": 30,
       "knockback": 1.2,
       "recoil": 0.35,
       "recoilTime": 0.12,
@@ -182,12 +187,12 @@
       "pelletSize": 0.1,
       "hitRadius": 0.08,
       "pelletGlow": 2.2,
+      "hitReaction": { "stagger": 0.3, "interruptWindup": false, "deform": 0.5, "push": 0.3 },
       "idleHold": { "side": 0.22, "height": 0.42, "forward": 0.58, "pitch": 16, "modelPosition": [0.073, -0.066, 0.072], "modelRotation": [4.461, -80.451, 19.677] },
       "aimHold": { "side": 0.22, "height": 0.5, "forward": 0.62, "pitch": 0 },
       "upgrades": { "staminaCostMultiplier": 0.6 },
       "block": {
-        "angle": 120,
-      "hitReaction": { "stagger": 0.3, "interruptWindup": false, "deform": 0.5, "push": 0.3 },
+        "angle": 100,
         "absorb": 0.5,
         "parryShotStaminaCost": 0,
         "chargedParryUpgrade": 3,
@@ -196,7 +201,8 @@
       },
       "charge": { "upgrade": 2, "time": 0.45, "maxHold": 0.8, "perfectWindow": 0.12, "falloff": 0.3, "damageMultiplier": 1.8, "heldMultiplier": 1.3, "knockbackMultiplier": 1.8, "staminaCost": 15, "flash": 1 },
       "chargedShot": { "pellets": 12, "spreadMultiplier": 1.15, "rangeMultiplier": 1.5, "speedMultiplier": 1.15, "pelletSizeMultiplier": 1.4, "glowMultiplier": 2, "recoilMultiplier": 1.6 }
-    }
+    },
+    "poise": 0.7
   },
   "shield": {
     "name": "Щит",

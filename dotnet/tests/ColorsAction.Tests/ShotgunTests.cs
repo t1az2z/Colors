@@ -22,7 +22,7 @@ namespace ColorsAction.Tests
             Assert.That(shotgun.Color, Is.EqualTo("red"));
             Assert.That(shotgun.Damage, Is.EqualTo(1.5f), "damage per pellet");
             Assert.That(shotgun.Ranged.Pellets, Is.EqualTo(8));
-            Assert.That(shotgun.Ranged.StaminaCost, Is.EqualTo(20f));
+            Assert.That(shotgun.Ranged.StaminaCost, Is.EqualTo(30f));
             Assert.That(shotgun.Ranged.Cooldown, Is.EqualTo(0.3f).Within(1e-4));
             Assert.That(shotgun.Ranged.Range, Is.GreaterThan(0f));
             Assert.That(shotgun.Ranged.Recoil, Is.GreaterThan(0f), "recoil pushes the player back");

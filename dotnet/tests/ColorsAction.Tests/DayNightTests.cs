@@ -24,7 +24,7 @@ namespace ColorsAction.Tests
             var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
             var config = configs.Load<DayNightConfig>(DayNightConfig.Key);
             Assert.That(config.CycleMinutes, Is.EqualTo(15f));
-            Assert.That(config.BonfireSkipHours, Is.EqualTo(3f));
+            Assert.That(config.BonfireSkipHours, Is.EqualTo(6f));
             Assert.That(config.BonfireMenuFadeSeconds, Is.EqualTo(1f));
         }
 
@@ -66,7 +66,7 @@ namespace ColorsAction.Tests
         }
 
         [Test]
-        public void Bonfire_SkipsThreeHours_ThenOpensMenu()
+        public void Bonfire_SkipsSixHours_ThenOpensMenu()
         {
             using var host = CreateHost();
             host.Start<BootState>();
@@ -80,7 +80,7 @@ namespace ColorsAction.Tests
             for (var i = 0; i < 200 && !host.Screens.IsOpen<BonfireScreenViewModel>(); i++)
                 host.Tick(0.05f);
             Assert.That(host.Screens.IsOpen<BonfireScreenViewModel>(), Is.True);
-            Assert.That(clock.Hour, Is.EqualTo(12f).Within(0.05f), "three hours forward");
+            Assert.That(clock.Hour, Is.EqualTo(15f).Within(0.05f), "six hours forward");
         }
     }
 }
