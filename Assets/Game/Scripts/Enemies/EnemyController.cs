@@ -860,7 +860,10 @@ namespace ColorsAction.Unity
             ApplyColor();
         }
 
-        /// <summary>Пока враг на мече — смотрит на игрока и висит на клинке; отброшенный — встаёт или раскалывается после приземления.</summary>
+        /// <summary>Как быстро враг разворачивается спиной к игроку в начале бэкстаба, градусы в секунду.</summary>
+        private const float RiposteTurnSpeed = 900f;
+
+        /// <summary>Пока враг на мече — стоит спиной к игроку и висит на клинке; отброшенный — встаёт или раскалывается после приземления.</summary>
         private void UpdateRiposte(float dt, Vector3 dirToPlayer, float distance)
         {
             if (!brain.Riposted)
@@ -872,8 +875,9 @@ namespace ColorsAction.Unity
 
             if (throwTimer < 0f)
             {
+                // Бэкстаб: враг разворачивается спиной к игроку — клинок входит в спину.
                 if (distance > 0.01f)
-                    yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(dirToPlayer.x, dirToPlayer.z) * Mathf.Rad2Deg, 720f * dt);
+                    yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(-dirToPlayer.x, -dirToPlayer.z) * Mathf.Rad2Deg, RiposteTurnSpeed * dt);
                 body.localPosition = Vector3.up * RiposteLift;
                 return;
             }
@@ -1267,15 +1271,15 @@ namespace ColorsAction.Unity
             {
                 if (throwTimer < 0f)
                 {
-                    // На клинке: согнулся вперёд над мечом и мелко дрожит.
-                    pitch = 16f;
+                    // Клинок в спине: выгнулся назад, к игроку, и мелко дрожит.
+                    pitch = -14f;
                     twist = Mathf.Sin(brain.StateTime * 38f) * 4f;
                     deformer.SquashTarget = -0.1f;
                 }
                 else
                 {
-                    // Отброшен щитом: запрокинулся назад.
-                    pitch = -24f;
+                    // Сброшен с клинка щитом в спину: валится вперёд, лицом от игрока.
+                    pitch = 22f;
                     twist = 0f;
                     deformer.SquashTarget = 0f;
                 }

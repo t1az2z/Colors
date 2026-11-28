@@ -310,6 +310,7 @@ namespace ColorsAction.Unity.Editor
             var aliveAtShove = false;
             var cameraCloser = false;
             var gap = 0f;
+            var backTurned = false;
             while (combat.Riposting)
             {
                 foreach (var e in EnemyController.All)
@@ -331,6 +332,10 @@ namespace ColorsAction.Unity.Editor
                     var to = foe.transform.position - player.transform.position;
                     to.y = 0f;
                     gap = to.magnitude;
+                    var back = foe.transform.Find("Body");
+                    var facing = back != null ? back.forward : foe.transform.forward;
+                    facing.y = 0f;
+                    backTurned = Vector3.Dot(facing.normalized, to.normalized) > 0.9f;
                     heldWhileDead = foe != null && foe.Brain.Health.IsDead && foe.Brain.DeathPending && foe.Brain.Riposted;
                     cameraCloser = Vector3.Distance(cam.position, player.transform.position) < camDistance * 0.92f;
                 }
@@ -353,6 +358,7 @@ namespace ColorsAction.Unity.Editor
             Check(attacksSeen == 0, $"no other enemy winds up or strikes during the riposte: {attacksSeen} frames", "0");
             Check(Mathf.Approximately(session.Vitals.Health.Current.Value, playerHp), $"player took no damage: {playerHp:F0} → {session.Vitals.Health.Current.Value:F0}", "unchanged");
             Check(gap < config.StandOff + 0.35f, $"player stood close for the stab: {gap:F2} m", $"< {config.StandOff + 0.35f:F2}");
+            Check(backTurned, "the enemy stands with its back to the player while on the sword", "enemy forward points away from the player");
             Check(cameraCloser, "camera moved in during the riposte", "closer than normal");
             if (hpBefore <= expected)
             {
