@@ -68,6 +68,8 @@ namespace ColorsAction.Unity.Editor
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUI.BeginChangeCheck();
 
+            options.SkipMainMenu = EditorGUILayout.ToggleLeft("Без главного меню — сразу в игру", options.SkipMainMenu);
+            EditorGUILayout.Space(4);
             options.Enabled = EditorGUILayout.ToggleLeft("Применять при запуске (Play)", options.Enabled, EditorStyles.boldLabel);
             if (!options.Enabled)
                 EditorGUILayout.HelpBox("Выключено: игра запускается по Game.json, без стартового оружия и опыта.", MessageType.None);

@@ -1,0 +1,358 @@
+using System;
+using System.Collections.Generic;
+using ColorsAction.UI;
+using GameCore.DI;
+using GameCore.Unity;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ColorsAction.Unity
+{
+    /// <summary>
+    /// Главное меню (префаб Resources/UI/MainMenu со своим Canvas 1920×1080) слева на экране, справа — сидящий персонаж
+    /// (<see cref="MainMenuStage"/>). Страница кнопок: «Начать игру»/«Продолжить», «Настройки», «Выход»; страница
+    /// настроек — строки со значениями ‹ ›. Клавиатура/геймпад: стрелки/D-pad/стик — выбор и значение, Enter/A —
+    /// выбрать, Esc/B — назад. Мышь: наведение, щелчок, стрелки у значения. Логика — <see cref="MainMenuScreenViewModel"/>.
+    /// <para>Раскладка — <see cref="Build"/>: префаб из спрайтов атласа Art/UI/Atlas собирает
+    /// <c>ColorsAction → UI → Rebuild Main Menu</c> (Editor/MainMenuPrefabBuilder); без префаба меню строится кодом без спрайтов.</para>
+    /// </summary>
+    public sealed class MainMenuView : MonoBehaviour
+    {
+        public const string Resource = "UI/MainMenu";
+
+        public static readonly Color TitleColor = new Color(1f, 0.72f, 0.38f, 1f);
+        public static readonly Color SoftText = new Color(0.9f, 0.84f, 0.88f, 1f);
+
+        [SerializeField] private CanvasGroup group;
+        [SerializeField] private GameObject mainPage;
+        [SerializeField] private GameObject settingsPage;
+        [SerializeField] private Text title;
+        [SerializeField] private Text settingsTitle;
+        [SerializeField] private RectTransform buttonsRoot;
+        [SerializeField] private MenuButton buttonTemplate;
+        [SerializeField] private float buttonStep = 112f;
+        [SerializeField] private RectTransform rowsRoot;
+        [SerializeField] private MenuButton rowTemplate;
+        [SerializeField] private float rowStep = 82f;
+        [SerializeField] private Text help;
+        [SerializeField] private float fadeIn = 0.6f;
+
+        private MainMenuScreenViewModel vm;
+        private GameInput input;
+        private InputGlyphs glyphs;
+        private PromptLine helpLine;
+        private readonly List<MenuButton> buttons = new List<MenuButton>();
+        private readonly List<MenuButton> rows = new List<MenuButton>();
+        private Vector2 navHeld;
+        private float navRepeat;
+        private float shown;
+
+        public MainMenuScreenViewModel Model => vm;
+
+        /// <summary>Создать меню из префаба (null — построить кодом без спрайтов) и привязать к модели.</summary>
+        public static GameObject Create(MainMenuView prefab, Transform parent, MainMenuScreenViewModel vm, IResolver resolver, float fadeSeconds)
+        {
+            MainMenuView view;
+            if (prefab != null)
+            {
+                view = Instantiate(prefab, parent, false);
+            }
+            else
+            {
+                view = Build(_ => null);
+                view.transform.SetParent(parent, false);
+            }
+
+            view.name = "MainMenu";
+            view.fadeIn = fadeSeconds;
+            view.Bind(vm, resolver);
+            return view.gameObject;
+        }
+
+        private void Bind(MainMenuScreenViewModel model, IResolver resolver)
+        {
+            vm = model;
+            input = resolver.Resolve<GameInput>();
+            glyphs = resolver.Resolve<InputGlyphs>();
+            title.text = vm.Text("menu.title");
+            settingsTitle.text = vm.Text("menu.settings");
+
+            buttonTemplate.gameObject.SetActive(false);
+            for (int i = 0; i < vm.Items.Count; i++)
+                buttons.Add(Spawn(buttonTemplate, buttonsRoot, i, buttonStep));
+            rowTemplate.gameObject.SetActive(false);
+            for (int i = 0; i < vm.SettingsRows.Count; i++)
+                rows.Add(Spawn(rowTemplate, rowsRoot, i, rowStep));
+
+            vm.Page.Subscribe(_ => Refresh()).DisposeWith(gameObject);
+            vm.Cursor.Subscribe(_ => Refresh()).DisposeWith(gameObject);
+            vm.SettingsCursor.Subscribe(_ => Refresh()).DisposeWith(gameObject);
+            vm.Revision.Subscribe(_ => Refresh()).DisposeWith(gameObject);
+            vm.VibrationEnabled += Buzz;
+            if (group != null)
+                group.alpha = fadeIn > 0f ? 0f : 1f;
+        }
+
+        private MenuButton Spawn(MenuButton template, RectTransform root, int index, float step)
+        {
+            var b = Instantiate(template, root, false);
+            b.name = template.name.Replace("Template", "_" + index);
+            b.gameObject.SetActive(true);
+            ((RectTransform)b.transform).anchoredPosition = new Vector2(0f, -index * step);
+            b.Init(this, index);
+            return b;
+        }
+
+        private void Buzz() => Rumble.Play(0.35f, 0.6f, 0.25f);
+
+        private void OnDestroy()
+        {
+            if (vm != null)
+                vm.VibrationEnabled -= Buzz;
+        }
+
+        private void Refresh()
+        {
+            if (vm == null || vm.IsDisposed)
+                return;
+            var settings = vm.Page.Value == MainMenuPage.Settings;
+            mainPage.SetActive(!settings);
+            settingsPage.SetActive(settings);
+            for (int i = 0; i < buttons.Count; i++)
+                buttons[i].Show(vm.Label(vm.Items[i]), null, -1f, i == vm.Cursor.Value);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var row = vm.SettingsRows[i];
+                rows[i].Show(vm.Label(row), MainMenuScreenViewModel.HasValue(row) ? vm.Value(row) : null, vm.Fill(row), i == vm.SettingsCursor.Value);
+            }
+        }
+
+        private void Update()
+        {
+            if (vm == null || vm.IsDisposed)
+                return;
+            if (group != null && group.alpha < 1f)
+            {
+                shown += Time.unscaledDeltaTime;
+                group.alpha = Mathf.Clamp01(shown / Mathf.Max(0.01f, fadeIn));
+            }
+
+            if (helpLine == null && help != null && glyphs != null)
+                helpLine = PromptLine.Replace(help, glyphs);
+            var page = vm.Page.Value == MainMenuPage.Settings ? "menu.settings.help." : "menu.help.";
+            helpLine?.SetText(vm.Text(page + (input.UsingGamepad ? "gamepad" : "keyboard")));
+
+            var nav = input.NavigateVector;
+            var dir = new Vector2(Mathf.Abs(nav.x) > 0.5f ? Mathf.Sign(nav.x) : 0f, Mathf.Abs(nav.y) > 0.5f ? Mathf.Sign(nav.y) : 0f);
+            // Диагональ стика — только по вертикали, иначе вместе со сменой строки листалось бы значение.
+            if (dir.y != 0f)
+                dir.x = 0f;
+            if (dir != Vector2.zero)
+            {
+                if (dir != navHeld)
+                {
+                    navHeld = dir;
+                    navRepeat = 0.35f;
+                    vm.Navigate((int)dir.x, -(int)dir.y);
+                }
+                else if ((navRepeat -= Time.unscaledDeltaTime) <= 0f)
+                {
+                    navRepeat = 0.1f;
+                    vm.Navigate((int)dir.x, -(int)dir.y);
+                }
+            }
+            else
+            {
+                navHeld = Vector2.zero;
+            }
+
+            if (input.Pressed(GameAction.Submit))
+                vm.Confirm();
+            else if (input.Pressed(GameAction.Cancel))
+                vm.Cancel();
+        }
+
+        internal void OnHover(int index) => vm?.Hover(index);
+
+        internal void OnClick(int index) => vm?.Click(index);
+
+        internal void OnArrow(int index, int direction)
+        {
+            if (vm == null || vm.Page.Value != MainMenuPage.Settings || index < 0 || index >= vm.SettingsRows.Count)
+                return;
+            vm.Hover(index);
+            vm.Change(vm.SettingsRows[index], direction);
+        }
+
+        // ------------------------------------------------------------------ раскладка
+
+        private const float ButtonWidth = 500f;
+        private const float ButtonHeight = 92f;
+        private const float RowWidth = 900f;
+        private const float RowHeight = 64f;
+
+        /// <summary>
+        /// Меню целиком: Canvas (Screen Space Overlay, порядок 30) + CanvasScaler 1920×1080 + GraphicRaycaster + CanvasGroup.
+        /// <paramref name="sprite"/> — спрайт атласа по имени (Art/UI/Atlas), null — плашки просто красятся цветом.
+        /// Сборщик префаба передаёт спрайты из AssetDatabase.
+        /// </summary>
+        public static MainMenuView Build(Func<string, Sprite> sprite)
+        {
+            var go = new GameObject("MainMenu", typeof(RectTransform));
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 30;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            go.AddComponent<GraphicRaycaster>();
+            var view = go.AddComponent<MainMenuView>();
+            view.group = go.AddComponent<CanvasGroup>();
+
+            // ---------------- главная страница: окно слева с кубиками, названием и кнопками
+            var main = Sliced(go.transform, "MainPage", sprite, "Panel", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(110, 50), new Vector2(640, 720), 1.05f, UiFactory.PanelColor);
+            view.mainPage = main.gameObject;
+            Picture(main.transform, "DiamondTop", sprite, "DiamondLarge", new Vector2(0.5f, 1), new Vector2(0, -6), 0.62f);
+            Picture(main.transform, "DiamondBottom", sprite, "DiamondLarge", new Vector2(0.5f, 0), new Vector2(0, 6), 0.62f);
+            Picture(main.transform, "Cubes", sprite, "Cubes", new Vector2(0.5f, 1), new Vector2(0, -120), 0.62f);
+            view.title = UiFactory.Text(main.transform, "Title", "Colors Action", 66, TextAnchor.MiddleCenter, TitleColor);
+            view.title.fontStyle = FontStyle.Bold;
+            Place(view.title.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -228), new Vector2(600, 84));
+            UiFactory.Outline(view.title);
+            Picture(main.transform, "Divider", sprite, "Divider", new Vector2(0.5f, 1), new Vector2(0, -284), 1f);
+
+            view.buttonsRoot = UiFactory.Rect(main.transform, "Buttons", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -330), new Vector2(ButtonWidth, 400));
+            view.buttonTemplate = BuildButton(view.buttonsRoot, sprite);
+            view.buttonStep = ButtonHeight + 22f;
+
+            // ---------------- настройки: окно пошире, строки «подпись — полоса — ‹ значение ›»
+            var settings = Sliced(go.transform, "SettingsPage", sprite, "Panel", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(110, 50), new Vector2(1000, 800), 1.05f, UiFactory.PanelColor);
+            view.settingsPage = settings.gameObject;
+            Picture(settings.transform, "DiamondTop", sprite, "DiamondLarge", new Vector2(0.5f, 1), new Vector2(0, -6), 0.62f);
+            Picture(settings.transform, "DiamondBottom", sprite, "DiamondLarge", new Vector2(0.5f, 0), new Vector2(0, 6), 0.62f);
+            view.settingsTitle = UiFactory.Text(settings.transform, "Title", "Настройки", 60, TextAnchor.MiddleLeft, TitleColor);
+            view.settingsTitle.fontStyle = FontStyle.Bold;
+            Place(view.settingsTitle.rectTransform, new Vector2(0, 1), new Vector2(84, -40), new Vector2(700, 80), new Vector2(0, 1));
+            UiFactory.Outline(view.settingsTitle);
+            Picture(settings.transform, "Divider", sprite, "Divider", new Vector2(0.5f, 1), new Vector2(0, -132), 1f);
+            view.rowsRoot = UiFactory.Rect(settings.transform, "Rows", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -166), new Vector2(RowWidth, 640));
+            view.rowTemplate = BuildRow(view.rowsRoot, sprite);
+            view.rowStep = RowHeight + 10f;
+            settings.gameObject.SetActive(false);
+
+            // ---------------- подсказка управления внизу
+            var helpPlate = Sliced(go.transform, "HelpPlate", sprite, "LongPlate", new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 34), new Vector2(1180, 70), 1f, UiFactory.PanelColor);
+            view.help = UiFactory.Text(helpPlate.transform, "Help", "", 24, TextAnchor.MiddleCenter, UiFactory.TextColor);
+            UiFactory.Stretch(view.help.rectTransform);
+            view.help.rectTransform.offsetMin = new Vector2(60, 2);
+            view.help.rectTransform.offsetMax = new Vector2(-60, 0);
+            return view;
+        }
+
+        /// <summary>Кнопка главной страницы: плашка, подпись по центру, ромбы по бокам у выбранной.</summary>
+        private static MenuButton BuildButton(RectTransform parent, Func<string, Sprite> sprite)
+        {
+            var bg = Sliced(parent, "ButtonTemplate", sprite, "TitlePlate", new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero,
+                new Vector2(ButtonWidth, ButtonHeight), 1f, new Color(0.3f, 0.24f, 0.36f, 0.95f));
+            bg.raycastTarget = true;
+            var label = UiFactory.Text(bg.transform, "Label", "Кнопка", 38, TextAnchor.MiddleCenter, SoftText);
+            label.fontStyle = FontStyle.Bold;
+            UiFactory.Stretch(label.rectTransform);
+            label.rectTransform.offsetMin = new Vector2(60, 2);
+            label.rectTransform.offsetMax = new Vector2(-60, 0);
+            UiFactory.Outline(label);
+
+            var marks = UiFactory.Rect(bg.transform, "SelectionMarks", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Picture(marks, "Left", sprite, "DiamondSmall", new Vector2(0.5f, 0.5f), new Vector2(-ButtonWidth * 0.5f - 34f, 0), 0.6f);
+            Picture(marks, "Right", sprite, "DiamondSmall", new Vector2(0.5f, 0.5f), new Vector2(ButtonWidth * 0.5f + 34f, 0), 0.6f);
+
+            var button = bg.gameObject.AddComponent<MenuButton>();
+            button.Setup(bg, label, null, null, null, null, marks.gameObject, null, null, bg.sprite, null, 1.06f);
+            return button;
+        }
+
+        /// <summary>Строка настроек: карточка (выбранная — в золотой рамке), подпись слева, полоса громкости, ‹ значение › справа.</summary>
+        private static MenuButton BuildRow(RectTransform parent, Func<string, Sprite> sprite)
+        {
+            var bg = Sliced(parent, "RowTemplate", sprite, "BonfireCard", new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero,
+                new Vector2(RowWidth, RowHeight), 2.2f, new Color(0.26f, 0.22f, 0.3f, 0.95f));
+            bg.raycastTarget = true;
+            var label = UiFactory.Text(bg.transform, "Label", "Настройка", 30, TextAnchor.MiddleLeft, SoftText);
+            label.fontStyle = FontStyle.Bold;
+            Place(label.rectTransform, new Vector2(0, 0.5f), new Vector2(34, 0), new Vector2(360, RowHeight), new Vector2(0, 0.5f));
+
+            // Полоса громкости — между подписью и значением.
+            var bar = UiFactory.Rect(bg.transform, "Bar", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(330, 0), new Vector2(230, 34));
+            var frame = Sliced(bar, "Frame", sprite, "StaminaFrame", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230, 34), 1.6f, new Color(0.15f, 0.12f, 0.18f, 1f));
+            UiFactory.Stretch(frame.rectTransform);
+            var fill = UiFactory.Image(bar, "Fill", TitleColor, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(204, 18));
+            fill.sprite = sprite("StaminaFillWhite");
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fill.fillAmount = 1f;
+            fill.raycastTarget = false;
+
+            var plate = Sliced(bg.transform, "ValuePlate", sprite, "CaptionPlate", new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-22, 0),
+                new Vector2(300, 52), 1.25f, new Color(0.2f, 0.16f, 0.24f, 1f));
+            var value = UiFactory.Text(plate.transform, "Value", "", 26, TextAnchor.MiddleCenter, UiFactory.TextColor);
+            UiFactory.Stretch(value.rectTransform);
+            value.rectTransform.offsetMin = new Vector2(50, 2);
+            value.rectTransform.offsetMax = new Vector2(-50, 0);
+            var left = Arrow(plate.transform, "Left", "‹", new Vector2(0, 0.5f), new Vector2(26, 0));
+            var right = Arrow(plate.transform, "Right", "›", new Vector2(1, 0.5f), new Vector2(-26, 0));
+
+            var marks = UiFactory.Rect(bg.transform, "SelectionMarks", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Picture(marks, "Left", sprite, "DiamondTiny", new Vector2(0.5f, 0.5f), new Vector2(-RowWidth * 0.5f, 0), 0.5f);
+            Picture(marks, "Right", sprite, "DiamondTiny", new Vector2(0.5f, 0.5f), new Vector2(RowWidth * 0.5f, 0), 0.5f);
+
+            var row = bg.gameObject.AddComponent<MenuButton>();
+            row.Setup(bg, label, value, plate.gameObject, bar.gameObject, fill, marks.gameObject, left, right,
+                sprite("BonfireCard"), sprite("BonfireCardSelected"), 1.015f);
+            return row;
+        }
+
+        private static MenuArrow Arrow(Transform parent, string name, string glyph, Vector2 anchor, Vector2 pos)
+        {
+            var text = UiFactory.Text(parent, name, glyph, 44, TextAnchor.MiddleCenter, TitleColor);
+            text.fontStyle = FontStyle.Bold;
+            text.raycastTarget = true;
+            Place(text.rectTransform, anchor, pos, new Vector2(44, 52), new Vector2(0.5f, 0.5f));
+            return text.gameObject.AddComponent<MenuArrow>();
+        }
+
+        /// <summary>Картинка в родном размере × scale, пивот по центру (без спрайта — не рисуется).</summary>
+        private static Image Picture(Transform parent, string name, Func<string, Sprite> sprite, string spriteName, Vector2 anchor, Vector2 pos, float scale)
+        {
+            var s = sprite(spriteName);
+            var size = s != null ? s.rect.size * scale : Vector2.one * 24f;
+            var image = UiFactory.Image(parent, name, Color.white, anchor, new Vector2(0.5f, 0.5f), pos, size);
+            image.sprite = s;
+            image.raycastTarget = false;
+            image.enabled = s != null;
+            return image;
+        }
+
+        /// <summary>9-slice плашка; multiplier — во сколько раз уменьшить бордеры. Без спрайта — заливка цветом <paramref name="fallback"/>.</summary>
+        private static Image Sliced(Transform parent, string name, Func<string, Sprite> sprite, string spriteName, Vector2 anchor, Vector2 pivot,
+            Vector2 pos, Vector2 size, float multiplier, Color fallback)
+        {
+            var s = sprite(spriteName);
+            var image = UiFactory.Image(parent, name, s != null ? Color.white : fallback, anchor, pivot, pos, size);
+            image.sprite = s;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = multiplier;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size, Vector2? pivot = null)
+        {
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.pivot = pivot ?? new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+        }
+    }
+}

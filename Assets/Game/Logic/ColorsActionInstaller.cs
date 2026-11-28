@@ -3,6 +3,7 @@ using ColorsAction.Configs;
 using ColorsAction.Inventory;
 using ColorsAction.Localization;
 using ColorsAction.Progression;
+using ColorsAction.Settings;
 using ColorsAction.States;
 using GameCore.Config;
 using GameCore.DI;
@@ -43,8 +44,12 @@ namespace ColorsAction
                     r.Resolve<TickScheduler>().Add(director);
                     return director;
                 })
+                // Главное меню — если платформа зарегистрировала IGamePlatform (Unity); без неё (тесты) — сразу в игру.
                 .Register(r => new BootState(r.Resolve<ConfigService>(), r.Resolve<StateMachine>(),
-                    r.TryResolve<LaunchOptions>(out var launch) ? launch : LaunchOptions.None))
+                    r.TryResolve<LaunchOptions>(out var launch) ? launch : LaunchOptions.None,
+                    r.TryResolve<IGamePlatform>(out _)))
+                .Register(r => new MainMenuState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(), r.Resolve<ScreenStack>(),
+                    r.Resolve<IGamePlatform>(), r.Resolve<Strings>()))
                 .Register(r => new PlayState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(), r.Resolve<IEventBus>()))
                 .Register(r => new InventoryState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(),
                     r.Resolve<IEventBus>(), r.Resolve<ScreenStack>()))

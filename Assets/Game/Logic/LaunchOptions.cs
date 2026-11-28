@@ -34,6 +34,12 @@ namespace ColorsAction
         /// </summary>
         public bool FullWeaponUpgrades { get; set; }
 
+        /// <summary>
+        /// Не показывать главное меню — сразу в игру (для быстрых прогонов в редакторе). Действует и при выключенном
+        /// <see cref="Enabled"/>: это не параметр игры, а удобство запуска.
+        /// </summary>
+        public bool SkipMainMenu { get; set; }
+
         /// <summary>Опыт на старте. Меньше нуля — не трогать.</summary>
         public int Experience { get; set; } = -1;
 

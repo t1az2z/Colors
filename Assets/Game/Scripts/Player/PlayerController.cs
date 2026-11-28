@@ -602,11 +602,12 @@ namespace ColorsAction.Unity
             steps.Tick(dt, speed, config.WalkSpeed, config.WalkSpeed * config.RunMultiplier,
                 motor.Grounded && !rolling && windupTimer < 0f && !leaping);
             deformer.DirectBend = new Vector2(steps.Sway, 0f);
-            deformer.DirectSquash = steps.Squash + idle.BreathSquash + idle.Squash;
+            var sit = sitPose.Weight;
+            deformer.DirectSquash = steps.Squash + idle.BreathSquash + idle.Squash + sitPose.Squash * sit;
             deformer.TwistOffset = idle.Twist;
-            deformer.PitchOffset = idle.Pitch;
-            deformer.EyeOffset = new Vector2(idle.EyeX, idle.EyeY);
-            deformer.EyeBlink = idle.Blink;
+            deformer.PitchOffset = idle.Pitch + sitPose.Pitch * sit;
+            deformer.EyeOffset = new Vector2(idle.EyeX, idle.EyeY + sitPose.LookDown * sit);
+            deformer.EyeBlink = Mathf.Max(idle.Blink, sitPose.EyesClosed * sit);
             deformer.EyeClosedScale = animConfig.Blink.Closed;
             if (rolling)
                 return;
@@ -622,6 +623,26 @@ namespace ColorsAction.Unity
             var local = Quaternion.Inverse(body.rotation) * horizontalVelocity;
             deformer.LeanTarget = new Vector2(local.x, local.z) * animConfig.Move.Lean / Mathf.Max(0.1f, config.WalkSpeed);
         }
+
+        // ------------------------------------------------------------------ поза «сидит» (главное меню)
+
+        /// <summary>Поза «сидит»: <see cref="Weight"/> 0 — стоит, 1 — сидит; остальное — добавки к форме куба.</summary>
+        public struct SitPose
+        {
+            public float Weight;
+            public float Squash;
+            public float Pitch;
+            public float EyesClosed;
+            public float LookDown;
+        }
+
+        private SitPose sitPose;
+
+        /// <summary>
+        /// Персонаж сидит (главное меню, позже — отдых у костра): куб пониже и пошире, чуть клонится вперёд, глаза
+        /// прикрыты. Дыхание и моргание идут поверх. Вес 0 — обычная форма.
+        /// </summary>
+        public void SetSit(SitPose pose) => sitPose = pose;
 
         // ------------------------------------------------------------------ анимации покоя
 

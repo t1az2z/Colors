@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using GameCore;
+
+namespace ColorsAction.Settings
+{
+    /// <summary>
+    /// Настройки игрока (меню «Настройки»): звук, вибрация, экран, ограничение FPS. Хранит и применяет их платформа
+    /// (<see cref="IGamePlatform"/>), в Unity — файл settings.json в Application.persistentDataPath.
+    /// </summary>
+    [Preserve]
+    public sealed class GameSettings
+    {
+        /// <summary>Шаг громкости в меню.</summary>
+        public const float VolumeStep = 0.1f;
+
+        /// <summary>Варианты ограничения FPS; 0 — без ограничения.</summary>
+        public static readonly int[] FrameRateOptions = { 30, 60, 120, 144, 0 };
+
+        /// <summary>Общая громкость 0..1.</summary>
+        public float MasterVolume { get; set; } = 1f;
+
+        /// <summary>Громкость музыки 0..1 (музыки пока нет — значение ждёт микшер).</summary>
+        public float MusicVolume { get; set; } = 0.8f;
+
+        /// <summary>Громкость эффектов 0..1.</summary>
+        public float EffectsVolume { get; set; } = 1f;
+
+        /// <summary>Вибрация геймпада.</summary>
+        public bool Vibration { get; set; } = true;
+
+        /// <summary>Разрешение экрана; 0 — родное разрешение монитора.</summary>
+        public int ResolutionWidth { get; set; }
+
+        public int ResolutionHeight { get; set; }
+
+        public bool Fullscreen { get; set; } = true;
+
+        /// <summary>Ограничение FPS; 0 — без ограничения.</summary>
+        public int FrameRateLimit { get; set; } = 60;
+
+        public GameSettings Clone() => (GameSettings)MemberwiseClone();
+
+        /// <summary>Привести значения в допустимые пределы (файл могли поправить руками).</summary>
+        public GameSettings Normalize()
+        {
+            MasterVolume = Volume(MasterVolume);
+            MusicVolume = Volume(MusicVolume);
+            EffectsVolume = Volume(EffectsVolume);
+            if (ResolutionWidth <= 0 || ResolutionHeight <= 0)
+                ResolutionWidth = ResolutionHeight = 0;
+            if (Array.IndexOf(FrameRateOptions, FrameRateLimit) < 0)
+                FrameRateLimit = NearestFrameRate(FrameRateLimit);
+            return this;
+        }
+
+        /// <summary>Громкость на шаг <see cref="VolumeStep"/> вверх или вниз, в пределах 0..1, кратно шагу.</summary>
+        public static float StepVolume(float value, int direction)
+        {
+            var steps = (int)Math.Round(Volume(value) / VolumeStep) + Math.Sign(direction);
+            return Volume(steps * VolumeStep);
+        }
+
+        /// <summary>Следующий вариант ограничения FPS по кругу.</summary>
+        public static int StepFrameRate(int current, int direction)
+        {
+            var index = Array.IndexOf(FrameRateOptions, current);
+            if (index < 0)
+                index = Array.IndexOf(FrameRateOptions, NearestFrameRate(current));
+            var n = FrameRateOptions.Length;
+            return FrameRateOptions[((index + Math.Sign(direction)) % n + n) % n];
+        }
+
+        private static float Volume(float v) => float.IsNaN(v) ? 1f : (float)Math.Round(Math.Max(0f, Math.Min(1f, v)), 3);
+
+        private static int NearestFrameRate(int value)
+        {
+            if (value <= 0)
+                return 0;
+            var best = FrameRateOptions[0];
+            foreach (var option in FrameRateOptions)
+                if (option > 0 && Math.Abs(option - value) < Math.Abs(best - value))
+                    best = option;
+            return best;
+        }
+    }
+
+    /// <summary>Разрешение экрана.</summary>
+    public readonly struct ScreenResolution : IEquatable<ScreenResolution>
+    {
+        public readonly int Width;
+        public readonly int Height;
+
+        public ScreenResolution(int width, int height)
+        {
+            Width = width;
+            Height = height;
+        }
+
+        public bool Equals(ScreenResolution other) => Width == other.Width && Height == other.Height;
+        public override bool Equals(object obj) => obj is ScreenResolution other && Equals(other);
+        public override int GetHashCode() => Width * 100003 + Height;
+        public override string ToString() => $"{Width} × {Height}";
+    }
+
+    /// <summary>
+    /// Что главному меню нужно от платформы: есть ли сохранение, настройки (чтение, запись, применение), список
+    /// разрешений экрана и выход из игры. Unity регистрирует свою реализацию; без неё игра стартует сразу, без меню.
+    /// </summary>
+    public interface IGamePlatform
+    {
+        /// <summary>Есть ли сохранённая игра («Продолжить» вместо «Начать игру»).</summary>
+        bool HasSave { get; }
+
+        GameSettings LoadSettings();
+
+        void SaveSettings(GameSettings settings);
+
+        /// <summary>Применить настройки. <paramref name="display"/> — ещё и разрешение/полный экран (меняются не на каждый шаг).</summary>
+        void ApplySettings(GameSettings settings, bool display);
+
+        /// <summary>Разрешения, которые поддерживает монитор, от меньшего к большему.</summary>
+        IReadOnlyList<ScreenResolution> Resolutions { get; }
+
+        /// <summary>Родное разрешение (вариант «0 × 0» в настройках).</summary>
+        ScreenResolution NativeResolution { get; }
+
+        void Quit();
+    }
+}

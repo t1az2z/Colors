@@ -92,7 +92,7 @@ namespace ColorsAction.Tests
         {
             var strings = Strings.Load(Configs(), "ru");
             var root = Directory.GetParent(TestPaths.ConfigsRoot())!.Parent!.FullName; // Assets
-            var pattern = new Regex(@"""((?:hint|prompt|hud|toast|bonfire|inventory)\.[A-Za-z.]+)""");
+            var pattern = new Regex(@"""((?:hint|prompt|hud|toast|bonfire|inventory|menu)\.[A-Za-z.]+)""");
             var missing = new List<string>();
             foreach (var file in Directory.GetFiles(Path.Combine(root, "Game"), "*.cs", SearchOption.AllDirectories))
                 foreach (Match m in pattern.Matches(File.ReadAllText(file)))

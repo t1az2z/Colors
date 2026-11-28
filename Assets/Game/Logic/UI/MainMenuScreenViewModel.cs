@@ -1,0 +1,359 @@
+using System;
+using System.Collections.Generic;
+using ColorsAction.Localization;
+using ColorsAction.Settings;
+using GameCore.UI;
+
+namespace ColorsAction.UI
+{
+    /// <summary>Пункт главного меню.</summary>
+    public enum MainMenuItem
+    {
+        /// <summary>Есть сохранение — продолжить с него.</summary>
+        Continue,
+
+        /// <summary>Сохранения нет — новая игра.</summary>
+        NewGame,
+        Settings,
+        Quit
+    }
+
+    /// <summary>Строка экрана настроек.</summary>
+    public enum SettingsRow
+    {
+        MasterVolume,
+        MusicVolume,
+        EffectsVolume,
+        Vibration,
+        Resolution,
+        Fullscreen,
+        FrameRate,
+        Back
+    }
+
+    public enum MainMenuPage
+    {
+        Main,
+        Settings
+    }
+
+    /// <summary>
+    /// Главное меню: «Продолжить» (есть сохранение) или «Начать игру», «Настройки», «Выход»; страница настроек — звук,
+    /// вибрация, разрешение, полный экран, ограничение FPS. Клавиатура и геймпад: <see cref="Navigate"/> (вверх-вниз —
+    /// пункт, влево-вправо — значение), <see cref="Confirm"/>, <see cref="Cancel"/>; мышь — <see cref="Hover"/> и
+    /// <see cref="Click"/>/<see cref="Change"/>. Громкость, вибрация и FPS применяются сразу, экран — при выходе из
+    /// настроек или по <see cref="Confirm"/> на строке экрана; при выходе из настроек они сохраняются.
+    /// </summary>
+    public sealed class MainMenuScreenViewModel : ViewModel, IExclusiveScreen
+    {
+        private static readonly SettingsRow[] Rows = (SettingsRow[])Enum.GetValues(typeof(SettingsRow));
+
+        private readonly IGamePlatform platform;
+        private readonly Strings strings;
+        private readonly Action startGame;
+        private readonly List<MainMenuItem> items = new List<MainMenuItem>();
+        private GameSettings settings;
+        private bool displayDirty;
+        private bool settingsDirty;
+        private bool started;
+
+        public IReadOnlyList<MainMenuItem> Items => items;
+        public IReadOnlyList<SettingsRow> SettingsRows => Rows;
+
+        public ReactiveProperty<MainMenuPage> Page { get; }
+
+        /// <summary>Выбранный пункт главной страницы (индекс в <see cref="Items"/>).</summary>
+        public ReactiveProperty<int> Cursor { get; }
+
+        /// <summary>Выбранная строка настроек (индекс в <see cref="SettingsRows"/>).</summary>
+        public ReactiveProperty<int> SettingsCursor { get; }
+
+        /// <summary>Счётчик изменений значений настроек: вью перерисовывает строки.</summary>
+        public ReactiveProperty<int> Revision { get; } = new ReactiveProperty<int>();
+
+        /// <summary>Игра запущена (меню уходит).</summary>
+        public bool Started => started;
+
+        /// <summary>Текущие настройки (копия; меняются через <see cref="Change"/>).</summary>
+        public GameSettings Settings => settings;
+
+        /// <summary>Вибрацию только что включили — вью коротко вибрирует геймпадом.</summary>
+        public event Action VibrationEnabled;
+
+        public MainMenuScreenViewModel(IGamePlatform platform, Strings strings, Action startGame)
+        {
+            this.platform = platform ?? throw new ArgumentNullException(nameof(platform));
+            this.strings = strings;
+            this.startGame = startGame ?? (() => { });
+            settings = (platform.LoadSettings() ?? new GameSettings()).Clone().Normalize();
+
+            items.Add(platform.HasSave ? MainMenuItem.Continue : MainMenuItem.NewGame);
+            items.Add(MainMenuItem.Settings);
+            items.Add(MainMenuItem.Quit);
+
+            Page = Own(new ReactiveProperty<MainMenuPage>(MainMenuPage.Main));
+            Cursor = Own(new ReactiveProperty<int>(0));
+            SettingsCursor = Own(new ReactiveProperty<int>(0));
+        }
+
+        public MainMenuItem Selected => items[Cursor.Value];
+        public SettingsRow SelectedRow => Rows[SettingsCursor.Value];
+
+        // ------------------------------------------------------------------ тексты
+
+        public string Text(string key) => strings != null ? strings.Get(key) : key;
+
+        public string Label(MainMenuItem item)
+        {
+            switch (item)
+            {
+                case MainMenuItem.Continue: return Text("menu.continue");
+                case MainMenuItem.NewGame: return Text("menu.newGame");
+                case MainMenuItem.Settings: return Text("menu.settings");
+                default: return Text("menu.quit");
+            }
+        }
+
+        public string Label(SettingsRow row)
+        {
+            switch (row)
+            {
+                case SettingsRow.MasterVolume: return Text("menu.volume.master");
+                case SettingsRow.MusicVolume: return Text("menu.volume.music");
+                case SettingsRow.EffectsVolume: return Text("menu.volume.effects");
+                case SettingsRow.Vibration: return Text("menu.vibration");
+                case SettingsRow.Resolution: return Text("menu.resolution");
+                case SettingsRow.Fullscreen: return Text("menu.fullscreen");
+                case SettingsRow.FrameRate: return Text("menu.frameRate");
+                default: return Text("menu.back");
+            }
+        }
+
+        /// <summary>Значение строки текстом: «80%», «вкл», «1920 × 1080», «60», «без ограничения». У «Назад» — пусто.</summary>
+        public string Value(SettingsRow row)
+        {
+            switch (row)
+            {
+                case SettingsRow.MasterVolume:
+                case SettingsRow.MusicVolume:
+                case SettingsRow.EffectsVolume:
+                    return $"{Math.Round(Volume(row) * 100f)}%";
+                case SettingsRow.Vibration: return Text(settings.Vibration ? "menu.on" : "menu.off");
+                case SettingsRow.Fullscreen: return Text(settings.Fullscreen ? "menu.on" : "menu.off");
+                case SettingsRow.Resolution: return CurrentResolution().ToString();
+                case SettingsRow.FrameRate:
+                    return settings.FrameRateLimit > 0 ? settings.FrameRateLimit.ToString() : Text("menu.frameRate.unlimited");
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>Заполнение полосы громкости 0..1; у строк без полосы — -1.</summary>
+        public float Fill(SettingsRow row) => IsVolume(row) ? Volume(row) : -1f;
+
+        /// <summary>У строки есть значение, которое листается влево-вправо.</summary>
+        public static bool HasValue(SettingsRow row) => row != SettingsRow.Back;
+
+        public static bool IsVolume(SettingsRow row) =>
+            row == SettingsRow.MasterVolume || row == SettingsRow.MusicVolume || row == SettingsRow.EffectsVolume;
+
+        private float Volume(SettingsRow row)
+        {
+            switch (row)
+            {
+                case SettingsRow.MasterVolume: return settings.MasterVolume;
+                case SettingsRow.MusicVolume: return settings.MusicVolume;
+                default: return settings.EffectsVolume;
+            }
+        }
+
+        private ScreenResolution CurrentResolution() =>
+            settings.ResolutionWidth > 0 ? new ScreenResolution(settings.ResolutionWidth, settings.ResolutionHeight) : platform.NativeResolution;
+
+        // ------------------------------------------------------------------ ввод
+
+        /// <summary>Клавиатура/геймпад: dy &gt; 0 — вниз по списку, dx — значение строки настроек.</summary>
+        public void Navigate(int dx, int dy)
+        {
+            if (started)
+                return;
+            if (Page.Value == MainMenuPage.Main)
+            {
+                if (dy != 0)
+                    Cursor.Value = Wrap(Cursor.Value + Math.Sign(dy), items.Count);
+                return;
+            }
+
+            if (dy != 0)
+                SettingsCursor.Value = Wrap(SettingsCursor.Value + Math.Sign(dy), Rows.Length);
+            else if (dx != 0)
+                Change(SelectedRow, dx);
+        }
+
+        /// <summary>Enter / A: пункт меню; в настройках — переключить или следующее значение, «Назад» — назад.</summary>
+        public void Confirm()
+        {
+            if (started)
+                return;
+            if (Page.Value == MainMenuPage.Main)
+            {
+                Activate(Selected);
+                return;
+            }
+
+            var row = SelectedRow;
+            if (row == SettingsRow.Back)
+            {
+                Back();
+                return;
+            }
+
+            if (row == SettingsRow.Resolution || row == SettingsRow.Fullscreen)
+            {
+                // Тумблер полного экрана переключается; на разрешении Enter применяет выбранное.
+                if (row == SettingsRow.Fullscreen)
+                    Change(row, 1);
+                ApplyDisplay();
+                return;
+            }
+
+            Change(row, 1);
+        }
+
+        /// <summary>Esc / B: из настроек — назад (с сохранением).</summary>
+        public void Cancel()
+        {
+            if (!started && Page.Value == MainMenuPage.Settings)
+                Back();
+        }
+
+        /// <summary>Мышь над пунктом (индекс в <see cref="Items"/> или <see cref="SettingsRows"/> — по текущей странице).</summary>
+        public void Hover(int index)
+        {
+            if (started)
+                return;
+            if (Page.Value == MainMenuPage.Main)
+            {
+                if (index >= 0 && index < items.Count)
+                    Cursor.Value = index;
+            }
+            else if (index >= 0 && index < Rows.Length)
+            {
+                SettingsCursor.Value = index;
+            }
+        }
+
+        /// <summary>Щелчок по пункту: выбрать и нажать.</summary>
+        public void Click(int index)
+        {
+            Hover(index);
+            Confirm();
+        }
+
+        /// <summary>Значение строки на шаг влево (-1) или вправо (+1).</summary>
+        public void Change(SettingsRow row, int direction)
+        {
+            if (started || direction == 0)
+                return;
+            var dir = Math.Sign(direction);
+            switch (row)
+            {
+                case SettingsRow.MasterVolume: settings.MasterVolume = GameSettings.StepVolume(settings.MasterVolume, dir); break;
+                case SettingsRow.MusicVolume: settings.MusicVolume = GameSettings.StepVolume(settings.MusicVolume, dir); break;
+                case SettingsRow.EffectsVolume: settings.EffectsVolume = GameSettings.StepVolume(settings.EffectsVolume, dir); break;
+                case SettingsRow.Vibration:
+                    settings.Vibration = !settings.Vibration;
+                    if (settings.Vibration)
+                        VibrationEnabled?.Invoke();
+                    break;
+                case SettingsRow.Fullscreen:
+                    settings.Fullscreen = !settings.Fullscreen;
+                    displayDirty = true;
+                    break;
+                case SettingsRow.Resolution:
+                    StepResolution(dir);
+                    displayDirty = true;
+                    break;
+                case SettingsRow.FrameRate: settings.FrameRateLimit = GameSettings.StepFrameRate(settings.FrameRateLimit, dir); break;
+                default: return;
+            }
+
+            settingsDirty = true;
+            if (row != SettingsRow.Resolution && row != SettingsRow.Fullscreen)
+                platform.ApplySettings(settings, false);
+            Revision.Value++;
+        }
+
+        private void StepResolution(int dir)
+        {
+            var list = platform.Resolutions;
+            if (list == null || list.Count == 0)
+                return;
+            var current = CurrentResolution();
+            var index = -1;
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].Equals(current))
+                    index = i;
+            if (index < 0)
+            {
+                // Нынешнего нет в списке — ближайшее по ширине.
+                index = 0;
+                for (int i = 0; i < list.Count; i++)
+                    if (list[i].Width <= current.Width)
+                        index = i;
+            }
+
+            var next = list[Math.Max(0, Math.Min(list.Count - 1, index + dir))];
+            settings.ResolutionWidth = next.Width;
+            settings.ResolutionHeight = next.Height;
+        }
+
+        private void Activate(MainMenuItem item)
+        {
+            switch (item)
+            {
+                case MainMenuItem.Continue:
+                case MainMenuItem.NewGame:
+                    started = true;
+                    startGame();
+                    break;
+                case MainMenuItem.Settings:
+                    SettingsCursor.Value = 0;
+                    Page.Value = MainMenuPage.Settings;
+                    break;
+                case MainMenuItem.Quit:
+                    platform.Quit();
+                    break;
+            }
+        }
+
+        private void ApplyDisplay()
+        {
+            if (!displayDirty)
+                return;
+            displayDirty = false;
+            platform.ApplySettings(settings, true);
+        }
+
+        /// <summary>Выйти из настроек: применить экран, если меняли, и сохранить.</summary>
+        private void Back()
+        {
+            ApplyDisplay();
+            if (settingsDirty)
+            {
+                settingsDirty = false;
+                platform.SaveSettings(settings.Clone());
+            }
+
+            Page.Value = MainMenuPage.Main;
+        }
+
+        protected override void OnDispose()
+        {
+            // Меню закрыли, не выходя из настроек (например, сменили состояние): изменения не теряются.
+            if (Page.Value == MainMenuPage.Settings)
+                Back();
+        }
+
+        private static int Wrap(int value, int count) => count <= 0 ? 0 : ((value % count) + count) % count;
+    }
+}

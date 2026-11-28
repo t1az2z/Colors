@@ -1,6 +1,8 @@
 using System;
 using ColorsAction.Configs;
+using ColorsAction.Localization;
 using ColorsAction.Progression;
+using ColorsAction.Settings;
 using ColorsAction.UI;
 using GameCore.Config;
 using GameCore.Events;
@@ -9,19 +11,24 @@ using GameCore.UI;
 
 namespace ColorsAction.States
 {
-    /// <summary>Проверяет, что все конфиги читаются, и запускает игру.</summary>
+    /// <summary>
+    /// Проверяет, что все конфиги читаются, и запускает игру: в главное меню (<see cref="MainMenuState"/>), если платформа
+    /// его умеет (<paramref name="mainMenu"/>) и параметры запуска не просят его пропустить, иначе сразу в <see cref="PlayState"/>.
+    /// </summary>
     public sealed class BootState : State
     {
         private readonly ConfigService configs;
         private readonly StateMachine fsm;
         private readonly LaunchOptions launch;
+        private readonly bool mainMenu;
 
-        public BootState(ConfigService configs, StateMachine fsm, LaunchOptions launch = null)
+        public BootState(ConfigService configs, StateMachine fsm, LaunchOptions launch = null, bool mainMenu = false)
         {
             this.configs = configs;
             this.fsm = fsm;
             this.launch = launch ?? LaunchOptions.None;
-            AllowTransitionsTo(typeof(PlayState));
+            this.mainMenu = mainMenu && !this.launch.SkipMainMenu;
+            AllowTransitionsTo(typeof(PlayState), typeof(MainMenuState));
         }
 
         public override void Enter()
@@ -43,7 +50,56 @@ namespace ColorsAction.States
                 configs.Load<Level.VoxelLevelData>(level);
             else
                 configs.Load<LevelConfig>(level);
-            fsm.SetState<PlayState>();
+            if (mainMenu)
+                fsm.SetState<MainMenuState>();
+            else
+                fsm.SetState<PlayState>();
+        }
+    }
+
+    /// <summary>
+    /// Главное меню поверх мира: персонаж сидит на точке спавна (позже — у костра из сохранения), камера рядом с ним
+    /// (это делает платформа, глядя на текущее состояние). Управления нет. «Начать игру»/«Продолжить» — <see cref="PlayState"/>.
+    /// </summary>
+    public sealed class MainMenuState : State
+    {
+        private readonly GameSession session;
+        private readonly StateMachine fsm;
+        private readonly ScreenStack screens;
+        private readonly IGamePlatform platform;
+        private readonly Strings strings;
+        private MainMenuScreenViewModel screen;
+
+        public MainMenuState(GameSession session, StateMachine fsm, ScreenStack screens, IGamePlatform platform, Strings strings)
+        {
+            this.session = session;
+            this.fsm = fsm;
+            this.screens = screens;
+            this.platform = platform;
+            this.strings = strings;
+            AllowTransitionsTo(typeof(PlayState));
+        }
+
+        public MainMenuScreenViewModel Screen => screen;
+
+        public override void Enter()
+        {
+            session.PlayerControl.Value = false;
+            screen = screens.Open(new MainMenuScreenViewModel(platform, strings, StartGame));
+        }
+
+        /// <summary>Начать игру (кнопка меню; автотесты зовут напрямую, чтобы пропустить меню).</summary>
+        public void StartGame()
+        {
+            if (fsm.Current == this)
+                fsm.SetState<PlayState>();
+        }
+
+        public override void Exit()
+        {
+            if (screen != null)
+                screens.Close(screen);
+            screen = null;
         }
     }
 

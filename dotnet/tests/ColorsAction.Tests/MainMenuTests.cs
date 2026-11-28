@@ -1,0 +1,243 @@
+using System.Collections.Generic;
+using System.IO;
+using ColorsAction.Configs;
+using ColorsAction.Settings;
+using ColorsAction.States;
+using ColorsAction.UI;
+using GameCore;
+using GameCore.Config;
+using GameCore.Hosting;
+using GameCore.Newtonsoft;
+using NUnit.Framework;
+
+namespace ColorsAction.Tests
+{
+    public class MainMenuTests
+    {
+        private sealed class FakePlatform : IGamePlatform
+        {
+            public bool HasSave { get; set; }
+            public GameSettings Stored = new GameSettings();
+            public int Saves;
+            public int Applies;
+            public int DisplayApplies;
+            public int Quits;
+
+            public GameSettings LoadSettings() => Stored.Clone();
+
+            public void SaveSettings(GameSettings settings)
+            {
+                Saves++;
+                Stored = settings.Clone();
+            }
+
+            public void ApplySettings(GameSettings settings, bool display)
+            {
+                Applies++;
+                if (display)
+                    DisplayApplies++;
+            }
+
+            public IReadOnlyList<ScreenResolution> Resolutions { get; } = new List<ScreenResolution>
+            {
+                new ScreenResolution(1280, 720), new ScreenResolution(1600, 900), new ScreenResolution(1920, 1080)
+            };
+
+            public ScreenResolution NativeResolution => new ScreenResolution(1920, 1080);
+
+            public void Quit() => Quits++;
+        }
+
+        private static MainMenuScreenViewModel Menu(FakePlatform platform, System.Action start = null) =>
+            new MainMenuScreenViewModel(platform, null, start);
+
+        [Test]
+        public void FirstItem_DependsOnSave()
+        {
+            Assert.That(Menu(new FakePlatform()).Items[0], Is.EqualTo(MainMenuItem.NewGame));
+            Assert.That(Menu(new FakePlatform { HasSave = true }).Items[0], Is.EqualTo(MainMenuItem.Continue));
+            Assert.That(Menu(new FakePlatform()).Items, Is.EqualTo(new[] { MainMenuItem.NewGame, MainMenuItem.Settings, MainMenuItem.Quit }));
+        }
+
+        [Test]
+        public void Navigate_WrapsAndConfirmActivates()
+        {
+            var platform = new FakePlatform();
+            var started = 0;
+            var vm = Menu(platform, () => started++);
+            vm.Navigate(0, -1);
+            Assert.That(vm.Selected, Is.EqualTo(MainMenuItem.Quit), "up from the first item wraps to the last");
+            vm.Confirm();
+            Assert.That(platform.Quits, Is.EqualTo(1));
+            vm.Navigate(0, 1);
+            Assert.That(vm.Selected, Is.EqualTo(MainMenuItem.NewGame));
+            vm.Confirm();
+            Assert.That(started, Is.EqualTo(1));
+            vm.Confirm();
+            vm.Navigate(0, 1);
+            Assert.That(started, Is.EqualTo(1), "after start the menu ignores input");
+            Assert.That(vm.Cursor.Value, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Settings_ChangeAppliesAndBackSaves()
+        {
+            var platform = new FakePlatform();
+            var vm = Menu(platform);
+            vm.Click(1);
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Settings));
+
+            vm.Navigate(-1, 0); // общая громкость 1.0 → 0.9
+            Assert.That(vm.Settings.MasterVolume, Is.EqualTo(0.9f).Within(1e-4));
+            Assert.That(vm.Value(SettingsRow.MasterVolume), Is.EqualTo("90%"));
+            Assert.That(vm.Fill(SettingsRow.MasterVolume), Is.EqualTo(0.9f).Within(1e-4));
+            Assert.That(platform.Applies, Is.EqualTo(1), "volume applies at once");
+            Assert.That(platform.Saves, Is.Zero, "saved only when leaving settings");
+
+            vm.Cancel();
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Main));
+            Assert.That(platform.Saves, Is.EqualTo(1));
+            Assert.That(platform.Stored.MasterVolume, Is.EqualTo(0.9f).Within(1e-4));
+
+            // Без изменений — не пишем файл.
+            vm.Click(1);
+            vm.Cancel();
+            Assert.That(platform.Saves, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Settings_VolumeClampsAndSteps()
+        {
+            Assert.That(GameSettings.StepVolume(1f, 1), Is.EqualTo(1f));
+            Assert.That(GameSettings.StepVolume(0.04f, -1), Is.EqualTo(0f));
+            Assert.That(GameSettings.StepVolume(0.3f, 1), Is.EqualTo(0.4f).Within(1e-4));
+        }
+
+        [Test]
+        public void Settings_FrameRateCyclesAndUnlimited()
+        {
+            var vm = Menu(new FakePlatform());
+            vm.Click(1);
+            vm.Hover((int)SettingsRow.FrameRate);
+            Assert.That(vm.Value(SettingsRow.FrameRate), Is.EqualTo("60"));
+            vm.Navigate(1, 0);
+            Assert.That(vm.Settings.FrameRateLimit, Is.EqualTo(120));
+            vm.Navigate(1, 0);
+            vm.Navigate(1, 0);
+            Assert.That(vm.Settings.FrameRateLimit, Is.EqualTo(0));
+            Assert.That(vm.Value(SettingsRow.FrameRate), Is.EqualTo("menu.frameRate.unlimited"), "no Strings — key itself");
+            vm.Navigate(1, 0);
+            Assert.That(vm.Settings.FrameRateLimit, Is.EqualTo(30), "wraps around");
+            Assert.That(new GameSettings { FrameRateLimit = 75 }.Normalize().FrameRateLimit, Is.EqualTo(60));
+        }
+
+        [Test]
+        public void Settings_DisplayAppliesOnConfirmOrBack()
+        {
+            var platform = new FakePlatform();
+            var vm = Menu(platform);
+            vm.Click(1);
+            vm.Hover((int)SettingsRow.Resolution);
+            Assert.That(vm.Value(SettingsRow.Resolution), Is.EqualTo("1920 × 1080"), "0 × 0 shows the native resolution");
+            vm.Navigate(-1, 0);
+            Assert.That(vm.Value(SettingsRow.Resolution), Is.EqualTo("1600 × 900"));
+            vm.Navigate(1, 0);
+            vm.Navigate(1, 0);
+            Assert.That(vm.Settings.ResolutionWidth, Is.EqualTo(1920), "stops at the biggest");
+            Assert.That(platform.DisplayApplies, Is.Zero, "browsing resolutions does not switch the screen");
+            vm.Confirm();
+            Assert.That(platform.DisplayApplies, Is.EqualTo(1));
+
+            vm.Hover((int)SettingsRow.Fullscreen);
+            vm.Confirm();
+            Assert.That(vm.Settings.Fullscreen, Is.False);
+            Assert.That(platform.DisplayApplies, Is.EqualTo(2));
+
+            vm.Navigate(1, 0);
+            vm.Hover((int)SettingsRow.Back);
+            vm.Confirm();
+            Assert.That(platform.DisplayApplies, Is.EqualTo(3), "leaving settings applies pending screen changes");
+            Assert.That(platform.Stored.Fullscreen, Is.True);
+        }
+
+        [Test]
+        public void Settings_VibrationToggleRaisesEvent()
+        {
+            var vm = Menu(new FakePlatform());
+            var buzz = 0;
+            vm.VibrationEnabled += () => buzz++;
+            vm.Click(1);
+            vm.Hover((int)SettingsRow.Vibration);
+            vm.Confirm();
+            Assert.That(vm.Settings.Vibration, Is.False);
+            Assert.That(buzz, Is.Zero);
+            vm.Navigate(-1, 0);
+            Assert.That(vm.Settings.Vibration, Is.True);
+            Assert.That(buzz, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Settings_SerializeRoundTrip()
+        {
+            var serializer = new NewtonsoftConfigSerializer();
+            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, Vibration = false, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900 });
+            var back = (GameSettings)serializer.Deserialize(text, typeof(GameSettings));
+            Assert.That(back.MasterVolume, Is.EqualTo(0.5f));
+            Assert.That(back.Vibration, Is.False);
+            Assert.That(back.FrameRateLimit, Is.EqualTo(144));
+            Assert.That(back.ResolutionHeight, Is.EqualTo(900));
+        }
+
+        // ------------------------------------------------------------------ состояния
+
+        private static string ConfigsRoot() => TestPaths.ConfigsRoot();
+
+        private static GameHost CreateHost(FakePlatform platform, LaunchOptions launch = null) =>
+            new GameHost(new ConsoleLogger(),
+                new ConfigInstaller(new FileConfigSource(ConfigsRoot()), new NewtonsoftConfigSerializer()),
+                new ColorsActionInstaller(),
+                new ActionInstaller(c =>
+                {
+                    c.RegisterInstance<IGamePlatform>(platform);
+                    if (launch != null)
+                        c.RegisterInstance(launch);
+                }));
+
+        [Test]
+        public void Boot_WithPlatform_OpensMainMenu_ThenStartPlays()
+        {
+            var platform = new FakePlatform();
+            using var host = CreateHost(platform);
+            host.Start<BootState>();
+            Assert.That(host.States.Current, Is.InstanceOf<MainMenuState>());
+            var session = host.Container.Resolve<GameSession>();
+            Assert.That(session.PlayerControl.Value, Is.False);
+            var menu = ((MainMenuState)host.States.Current).Screen;
+            Assert.That(menu, Is.Not.Null);
+            Assert.That(menu.Label(MainMenuItem.NewGame), Is.EqualTo("Начать игру"));
+            menu.Confirm();
+            Assert.That(host.States.Current, Is.InstanceOf<PlayState>());
+            Assert.That(session.PlayerControl.Value, Is.True);
+            Assert.That(menu.IsDisposed, Is.True, "screen closed");
+        }
+
+        [Test]
+        public void Boot_SkipMainMenu_GoesStraightToPlay()
+        {
+            using var host = CreateHost(new FakePlatform(), new LaunchOptions { SkipMainMenu = true });
+            host.Start<BootState>();
+            Assert.That(host.States.Current, Is.InstanceOf<PlayState>());
+        }
+
+        [Test]
+        public void MainMenuConfig_Loads()
+        {
+            var configs = new ConfigService(new FileConfigSource(ConfigsRoot()), new NewtonsoftConfigSerializer());
+            var config = configs.Load<MainMenuConfig>(MainMenuConfig.Key);
+            Assert.That(config.Camera.Distance, Is.GreaterThan(1f));
+            Assert.That(config.Sit.Squash, Is.LessThan(0f));
+            Assert.That(config.StartBlend, Is.GreaterThan(0f));
+            Assert.That(File.Exists(Path.Combine(ConfigsRoot(), "MainMenu.json")));
+        }
+    }
+}

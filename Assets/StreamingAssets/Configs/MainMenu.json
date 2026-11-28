@@ -1,0 +1,20 @@
+{
+  "camera": {
+    "yaw": -28,
+    "pitch": 14,
+    "distance": 5.5,
+    "lookHeight": 0.6,
+    "screenShift": 1.35,
+    "swayYaw": 2,
+    "swayPeriod": 14
+  },
+  "sit": {
+    "squash": -0.22,
+    "pitch": 7,
+    "eyesClosed": 0.45,
+    "lookDown": -0.15,
+    "standImpulse": 2.2
+  },
+  "startBlend": 1.4,
+  "fadeIn": 0.6
+}

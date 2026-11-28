@@ -1,3 +1,5 @@
+using ColorsAction.Configs;
+using ColorsAction.Settings;
 using ColorsAction.States;
 using ColorsAction.UI;
 using GameCore.DI;
@@ -31,10 +33,13 @@ namespace ColorsAction.Unity
 
         private ScreenViewBinder<GameObject> views;
         private GameInput input;
+        private readonly GamePlatform platform = new GamePlatform();
 
         protected override GameHost CreateHost()
         {
             input = GetComponent<GameInput>();
+            // Настройки игрока (звук, FPS, экран) — до первого кадра, и с главным меню, и без него.
+            platform.ApplySettings(platform.LoadSettings(), true);
             return new GameHost(new UnityLogger(),
                 new ConfigInstaller(UnityConfigSources.StreamingAssets(), new NewtonsoftConfigSerializer()),
                 new ColorsActionInstaller(),
@@ -42,6 +47,8 @@ namespace ColorsAction.Unity
                     .RegisterInstance(input)
                     .RegisterInstance(this)
                     .RegisterInstance(LaunchOptionsStore.Load())
+                    // Платформа главного меню: с ней BootState открывает меню (сохранения пока заглушка — «Начать игру»).
+                    .RegisterInstance<IGamePlatform>(platform)
                     .Register(r => new Palette(r.Resolve<GameCore.Config.ConfigService>()))
                     .Register(r => new InputGlyphs(input, r.Resolve<ColorsAction.Localization.Strings>()))));
         }
@@ -63,7 +70,16 @@ namespace ColorsAction.Unity
                 inventoryPrefab = Resources.Load<InventoryView>(InventoryResource);
             // Меню костра: префаб Resources/UI/BonfireMenu, пока его не собрали в редакторе — строится кодом.
             var bonfirePrefab = Resources.Load<BonfireView>(BonfireView.Resource);
+            // Главное меню: префаб Resources/UI/MainMenu (ColorsAction/UI/Rebuild Main Menu), мир под ним — MainMenuStage.
+            var mainMenuPrefab = Resources.Load<MainMenuView>(MainMenuView.Resource);
+            var configs = host.Container.Resolve<GameCore.Config.ConfigService>();
+            var menuConfig = configs.Exists(MainMenuConfig.Key) ? configs.Load<MainMenuConfig>(MainMenuConfig.Key) : new MainMenuConfig();
+            if (GetComponent<MainMenuStage>() == null)
+                gameObject.AddComponent<MainMenuStage>();
+            if (GetComponent<Rumble>() == null)
+                gameObject.AddComponent<Rumble>();
             views = new ScreenViewBinder<GameObject>(host.Screens, Destroy, host.Logger)
+                .Register<MainMenuScreenViewModel>(vm => MainMenuView.Create(mainMenuPrefab, parent, vm, host.Container, menuConfig.FadeIn))
                 .Register<InventoryScreenViewModel>(vm => InventoryView.Create(inventoryPrefab, parent, vm, host.Container))
                 .Register<BonfireScreenViewModel>(vm => BonfireView.Create(bonfirePrefab, parent, vm, host.Container));
 
@@ -90,6 +106,16 @@ namespace ColorsAction.Unity
         }
 
         public IResolver Resolver => Host.Container;
+
+        /// <summary>Если открыто главное меню — сразу начать игру (автопрогоны в Play Mode).</summary>
+        public void SkipMainMenu()
+        {
+            if (Host?.States.Current is MainMenuState menu)
+                menu.StartGame();
+            var stage = GetComponent<MainMenuStage>();
+            if (stage != null)
+                stage.EndNow();
+        }
 
         protected override void Update()
         {

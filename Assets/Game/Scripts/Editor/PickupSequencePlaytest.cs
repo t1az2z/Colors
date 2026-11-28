@@ -143,6 +143,8 @@ namespace ColorsAction.Unity.Editor
             var input = Object.FindAnyObjectByType<GameInput>();
             var player = Object.FindAnyObjectByType<PlayerController>();
             var bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
+            // Главное меню не мешает прогону: сразу в игру.
+            bootstrap.SkipMainMenu();
             var session = bootstrap.Resolver.Resolve<GameSession>();
             var items = bootstrap.Resolver.Resolve<ItemDatabase>();
             var interactor = player.GetComponent<PlayerInteractor>();
