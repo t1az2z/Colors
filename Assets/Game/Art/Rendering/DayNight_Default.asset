@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36d2036d2bf0e2d47bd745257e1676b2, type: 3}
+  m_Name: DayNight_Default
+  m_EditorClassIdentifier: ColorsAction.Unity::ColorsAction.Unity.DayNightProfile
+  keys:
+  - hour: 0
+    preset: {fileID: 11400000, guid: 8473be1b578a919429d8d6f0bf448a8c, type: 2}
+  - hour: 4.5
+    preset: {fileID: 11400000, guid: 8473be1b578a919429d8d6f0bf448a8c, type: 2}
+  - hour: 6.5
+    preset: {fileID: 11400000, guid: 8da6816582053b24e9de7ac024fd8adb, type: 2}
+  - hour: 9
+    preset: {fileID: 11400000, guid: 589f9ab233d2ee64ba7d6eab8537e530, type: 2}
+  - hour: 16
+    preset: {fileID: 11400000, guid: 589f9ab233d2ee64ba7d6eab8537e530, type: 2}
+  - hour: 18.5
+    preset: {fileID: 11400000, guid: af1bb996e439f4f479b332c068361629, type: 2}
+  - hour: 20.5
+    preset: {fileID: 11400000, guid: 8473be1b578a919429d8d6f0bf448a8c, type: 2}
+  sunrise: 6
+  sunset: 19
+  maxPitch: 62
+  minPitch: 14
+  yaw: -38
+  yawSwing: 70
+  horizonFade: 0.06
+  previewHour: 9

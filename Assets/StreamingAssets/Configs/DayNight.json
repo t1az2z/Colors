@@ -1,0 +1,7 @@
+{
+  "cycleMinutes": 15,
+  "startHour": 9,
+  "bonfireSkipHours": 6,
+  "bonfireSkipSeconds": 3,
+  "bonfireMenuFadeSeconds": 1
+}

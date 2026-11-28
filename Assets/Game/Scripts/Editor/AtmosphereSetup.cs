@@ -21,6 +21,7 @@ namespace ColorsAction.Unity.Editor
         public const string PostProcessPath = Folder + "/PostProcess_Reference.asset";
         public const string PostProcessLightPath = Folder + "/PostProcess_Reference_Mobile.asset";
         public const string GradientPresetPath = Folder + "/Atmosphere_Reference_Gradient.asset";
+        public const string DayNightPath = Folder + "/DayNight_Default.asset";
         private static readonly string[] PipelinePaths = { "Assets/Settings/PC_RPAsset.asset", "Assets/Settings/Mobile_RPAsset.asset" };
 
         [MenuItem("ColorsAction/Атмосфера/Настроить проект", priority = 20)]
@@ -46,6 +47,153 @@ namespace ColorsAction.Unity.Editor
             var light = EnsurePostProcessLight(post);
             var gradient = EnsurePreset(GradientPresetPath, sky, post, light);
             return gradient;
+        }
+
+        // ------------------------------------------------------------------ день и ночь
+
+        /// <summary>
+        /// Профиль суток по умолчанию: день — пресет референса, к нему рассвет, закат и ночь (свои небо и свет; ночь —
+        /// холодная луна и звёзды, читаемая, не чёрная; свой пост-процесс). Существующие ассеты не трогает.
+        /// </summary>
+        public static DayNightProfile EnsureDayNight(AtmospherePreset day)
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<DayNightProfile>(DayNightPath);
+            if (profile != null)
+                return profile;
+
+            var nightPost = EnsurePostVariant(day.postProcess, "PostProcess_Night.asset", exposure: -0.15f, temperature: -18f, saturation: 5f);
+            var nightPostLight = EnsurePostVariant(day.postProcessLight, "PostProcess_Night_Mobile.asset", exposure: -0.15f, temperature: -18f, saturation: 5f);
+
+            var dawn = EnsureVariant(day, "Atmosphere_Dawn", null, p =>
+            {
+                p.sunColor = new Color(1f, 0.72f, 0.52f);
+                p.sunIntensity = 1.05f;
+                p.ambientSky = new Color(0.48f, 0.46f, 0.66f);
+                p.ambientEquator = new Color(0.62f, 0.48f, 0.56f);
+                p.ambientGround = new Color(0.30f, 0.26f, 0.34f);
+                p.distanceColor = new Color(0.94f, 0.74f, 0.78f);
+                p.heightColor = new Color(0.78f, 0.62f, 0.80f);
+            }, m =>
+            {
+                m.SetColor("_TopColor", new Color(0.40f, 0.46f, 0.82f));
+                m.SetColor("_HorizonColor", new Color(1f, 0.74f, 0.66f));
+                m.SetColor("_BottomColor", new Color(0.72f, 0.56f, 0.74f));
+                m.SetColor("_GlowColor", new Color(1f, 0.70f, 0.55f));
+                m.SetColor("_SunColor", new Color(2.2f, 1.4f, 0.9f));
+            });
+            var dusk = EnsureVariant(day, "Atmosphere_Dusk", null, p =>
+            {
+                p.sunColor = new Color(1f, 0.58f, 0.40f);
+                p.sunIntensity = 1.0f;
+                p.ambientSky = new Color(0.42f, 0.36f, 0.60f);
+                p.ambientEquator = new Color(0.62f, 0.40f, 0.48f);
+                p.ambientGround = new Color(0.26f, 0.20f, 0.30f);
+                p.distanceColor = new Color(0.86f, 0.56f, 0.64f);
+                p.heightColor = new Color(0.62f, 0.44f, 0.70f);
+            }, m =>
+            {
+                m.SetColor("_TopColor", new Color(0.26f, 0.24f, 0.58f));
+                m.SetColor("_HorizonColor", new Color(1f, 0.56f, 0.44f));
+                m.SetColor("_BottomColor", new Color(0.52f, 0.34f, 0.56f));
+                m.SetColor("_GlowColor", new Color(1f, 0.52f, 0.36f));
+                m.SetColor("_SunColor", new Color(2.4f, 1.1f, 0.6f));
+            });
+            var night = EnsureVariant(day, "Atmosphere_Night", p =>
+            {
+                p.postProcess = nightPost;
+                p.postProcessLight = nightPostLight;
+            }, p =>
+            {
+                // Луна: холодный свет, тени мягче; ночь читаемая — цвета врагов должны различаться.
+                p.sunColor = new Color(0.62f, 0.72f, 1f);
+                p.sunIntensity = 0.55f;
+                p.shadowStrength = 0.6f;
+                p.ambientSky = new Color(0.26f, 0.32f, 0.56f);
+                p.ambientEquator = new Color(0.22f, 0.24f, 0.42f);
+                p.ambientGround = new Color(0.12f, 0.12f, 0.22f);
+                p.distanceColor = new Color(0.20f, 0.24f, 0.44f);
+                p.heightColor = new Color(0.14f, 0.16f, 0.34f);
+            }, m =>
+            {
+                m.SetColor("_TopColor", new Color(0.04f, 0.06f, 0.18f));
+                m.SetColor("_HorizonColor", new Color(0.18f, 0.22f, 0.42f));
+                m.SetColor("_BottomColor", new Color(0.10f, 0.11f, 0.26f));
+                m.SetColor("_GlowColor", new Color(0.30f, 0.36f, 0.62f));
+                m.SetColor("_SunColor", new Color(1.1f, 1.2f, 1.4f));
+                m.SetFloat("_SunSize", 0.02f);
+                m.SetFloat("_SunHalo", 0.15f);
+                m.SetFloat("_StarsIntensity", 1.6f);
+            });
+
+            profile = ScriptableObject.CreateInstance<DayNightProfile>();
+            profile.keys.Add(new DayNightProfile.Key { hour = 0f, preset = night });
+            profile.keys.Add(new DayNightProfile.Key { hour = 4.5f, preset = night });
+            profile.keys.Add(new DayNightProfile.Key { hour = 6.5f, preset = dawn });
+            profile.keys.Add(new DayNightProfile.Key { hour = 9f, preset = day });
+            profile.keys.Add(new DayNightProfile.Key { hour = 16f, preset = day });
+            profile.keys.Add(new DayNightProfile.Key { hour = 18.5f, preset = dusk });
+            profile.keys.Add(new DayNightProfile.Key { hour = 20.5f, preset = night });
+            profile.yaw = day.sunYaw;
+            AssetDatabase.CreateAsset(profile, DayNightPath);
+            return profile;
+        }
+
+        /// <summary>Копия пресета дня со своим небом (копия материала) и правками.</summary>
+        private static AtmospherePreset EnsureVariant(AtmospherePreset day, string name, System.Action<AtmospherePreset> links,
+            System.Action<AtmospherePreset> edit, System.Action<Material> sky)
+        {
+            var path = $"{Folder}/{name}.asset";
+            var preset = AssetDatabase.LoadAssetAtPath<AtmospherePreset>(path);
+            if (preset != null)
+                return preset;
+            preset = Object.Instantiate(day);
+            preset.name = name;
+            links?.Invoke(preset);
+            edit(preset);
+            if (day.skybox != null)
+            {
+                var skyPath = $"{Folder}/SkyGradient_{name.Replace("Atmosphere_", "")}.mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(skyPath);
+                if (mat == null)
+                {
+                    mat = new Material(day.skybox) { name = System.IO.Path.GetFileNameWithoutExtension(skyPath) };
+                    sky(mat);
+                    AssetDatabase.CreateAsset(mat, skyPath);
+                }
+                preset.skybox = mat;
+            }
+            AssetDatabase.CreateAsset(preset, path);
+            return preset;
+        }
+
+        /// <summary>Копия профиля пост-процесса с другой экспозицией, балансом белого и насыщенностью (ночь).</summary>
+        private static VolumeProfile EnsurePostVariant(VolumeProfile source, string file, float exposure, float temperature, float saturation)
+        {
+            var path = $"{Folder}/{file}";
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (profile != null || source == null)
+                return profile ?? source;
+            profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            foreach (var c in source.components)
+            {
+                var copy = Object.Instantiate(c);
+                copy.name = c.GetType().Name;
+                copy.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+                profile.components.Add(copy);
+                AssetDatabase.AddObjectToAsset(copy, profile);
+                if (copy is ColorAdjustments ca)
+                {
+                    ca.postExposure.Override(ca.postExposure.value + exposure);
+                    ca.saturation.Override(saturation);
+                }
+                if (copy is WhiteBalance wb)
+                    wb.temperature.Override(temperature);
+                if (copy is Vignette v)
+                    v.intensity.Override(v.intensity.value + 0.06f);
+            }
+            EditorUtility.SetDirty(profile);
+            return profile;
         }
 
         private static Material EnsureSkyMaterial()
@@ -229,6 +377,8 @@ namespace ColorsAction.Unity.Editor
                 so.FindProperty("preset").objectReferenceValue = preset;
             so.FindProperty("sun").objectReferenceValue = sun;
             so.FindProperty("volume").objectReferenceValue = atmosphere.GetComponent<Volume>();
+            if (so.FindProperty("dayNight").objectReferenceValue == null && atmosphere.Preset != null)
+                so.FindProperty("dayNight").objectReferenceValue = EnsureDayNight(atmosphere.Preset);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             atmosphere.Apply();

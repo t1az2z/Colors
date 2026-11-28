@@ -4,7 +4,7 @@
 // по производным позиции (ddx/ddy), поэтому каждый треугольник освещён ровно и вода «гранёная».
 // Поверх граней — мелкая рябь (четыре синусоиды с аналитическими производными: только свет, вершины не двигает).
 // Цвет: мелководье → глубина и полоса пены по расстоянию до берега (_ShoreTex — поле WaterShore, считается при
-// постройке уровня). Отражение неба (кубмапа окружения URP, цвет из пресета атмосферы) с френелем, блики солнца.
+// постройке уровня). Отражение неба (градиент неба _AtmoSky*, меняется со временем суток) с френелем, блики солнца.
 // _SCREEN_REFLECTIONS (только где у качества URP есть текстуры глубины и непрозрачной сцены — PC): берега и
 // персонаж отражаются по экрану (короткая трассировка луча по глубине), где не нашлось — небо.
 // Изгиб мира (CurvedWorld.hlsl) — после волн, как у остального мира; туман — AtmosphereFog.hlsl.
@@ -217,13 +217,11 @@ Shader "ColorsAction/Water"
                 half ndl = saturate(dot(n, light.direction));
                 half3 lit = color * (0.55 + 0.45 * ndl) * shadow * lerp(half3(1, 1, 1), light.color, 0.5);
 
-                // Отражение: небо (размытое по mip под рябь), на PC поверх — берега и персонаж по экрану.
+                // Отражение: небо (тот же градиент, что над головой, меняется по часу), на PC поверх — берега и персонаж по экрану.
                 float3 view = normalize(GetWorldSpaceViewDir(i.positionWS));
                 float3 r = reflect(-view, n);
                 r.y = abs(r.y);
-                half3 reflected = DecodeHDREnvironment(
-                    SAMPLE_TEXTURECUBE_LOD(_GlossyEnvironmentCubeMap, sampler_GlossyEnvironmentCubeMap, r, 1.5),
-                    _GlossyEnvironmentCubeMap_HDR);
+                half3 reflected = AtmosphereSkyColor(r) * _AtmoParams.z; // градиент неба по часу суток
                 #if defined(_SCREEN_REFLECTIONS)
                     half4 screen = ScreenReflection(i.positionWS + n * 0.05, r);
                     reflected = lerp(reflected, screen.rgb, screen.a);

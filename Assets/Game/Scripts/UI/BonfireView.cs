@@ -1,3 +1,4 @@
+using ColorsAction.Configs;
 using System.Collections.Generic;
 using ColorsAction.Progression;
 using ColorsAction.UI;
@@ -40,6 +41,8 @@ namespace ColorsAction.Unity
         private readonly List<BonfireCell> cells = new List<BonfireCell>();
         private Vector2 navHeld;
         private float navRepeat;
+        private CanvasGroup fadeGroup;
+        private float fadeSeconds;
 
         /// <summary>Создать меню из префаба (null — построить кодом) и привязать к модели.</summary>
         public static GameObject Create(BonfireView prefab, Transform parent, BonfireScreenViewModel vm, IResolver resolver)
@@ -67,6 +70,12 @@ namespace ColorsAction.Unity
             glyphs = resolver.Resolve<InputGlyphs>();
             palette = resolver.Resolve<Palette>();
             rowTemplate.SetActive(false);
+            // Меню проявляется, а не появляется резко (DayNight.json bonfireMenuFadeSeconds).
+            fadeSeconds = resolver.TryResolve<DayNightConfig>(out var dayNight) ? dayNight.BonfireMenuFadeSeconds : 0f;
+            fadeGroup = GetComponent<CanvasGroup>();
+            if (fadeGroup == null)
+                fadeGroup = gameObject.AddComponent<CanvasGroup>();
+            fadeGroup.alpha = fadeSeconds > 0f ? 0f : 1f;
 
             for (int r = 0; r < vm.Rows.Count; r++)
             {
@@ -134,6 +143,8 @@ namespace ColorsAction.Unity
 
         private void Update()
         {
+            if (fadeGroup != null && fadeGroup.alpha < 1f)
+                fadeGroup.alpha = Mathf.MoveTowards(fadeGroup.alpha, 1f, Time.unscaledDeltaTime / Mathf.Max(0.01f, fadeSeconds));
             if (vm == null || vm.IsDisposed)
                 return;
 

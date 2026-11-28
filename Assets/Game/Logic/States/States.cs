@@ -1,5 +1,6 @@
 using System;
 using ColorsAction.Configs;
+using ColorsAction.WorldTime;
 using ColorsAction.Localization;
 using ColorsAction.Progression;
 using ColorsAction.Settings;
@@ -191,26 +192,32 @@ namespace ColorsAction.States
     /// Отдых у костра: здоровье и выносливость восстанавливаются, враги уровня возрождаются (<see cref="BonfireRested"/>),
     /// открывается меню апгрейдов оружия. Как и в инвентаре, мир не на паузе, но персонаж не управляется.
     /// </summary>
-    public sealed class BonfireState : State
+    public sealed class BonfireState : State, ITickableState
     {
         private readonly GameSession session;
         private readonly StateMachine fsm;
         private readonly IEventBus events;
         private readonly ScreenStack screens;
         private readonly WeaponUpgradeShop shop;
+        private readonly WorldClock clock;
         private BonfireScreenViewModel screen;
 
-        public BonfireState(GameSession session, StateMachine fsm, IEventBus events, ScreenStack screens, WeaponUpgradeShop shop)
+        public BonfireState(GameSession session, StateMachine fsm, IEventBus events, ScreenStack screens, WeaponUpgradeShop shop,
+            WorldClock clock = null)
         {
             this.session = session;
             this.fsm = fsm;
             this.events = events;
             this.screens = screens;
             this.shop = shop;
+            this.clock = clock;
             AllowTransitionsTo(typeof(PlayState));
         }
 
         public BonfireScreenViewModel Screen => screen;
+
+        /// <summary>Сел у костра, время проматывается (<see cref="DayNightConfig.BonfireSkipHours"/>) — меню ещё не открыто.</summary>
+        public bool Resting => screen == null && clock != null && clock.IsSkipping;
 
         public override void Enter()
         {
@@ -218,6 +225,18 @@ namespace ColorsAction.States
             session.Stamina.Restore();
             session.RefillConsumables();
             events.Publish(new BonfireRested(session.LastBonfire));
+            // Сначала промотка времени (небо и свет быстро меняются), меню — когда она закончится (Tick).
+            if (clock != null)
+                clock.BeginSkip(clock.Config.BonfireSkipHours, clock.Config.BonfireSkipSeconds);
+            OpenMenuWhenRested();
+        }
+
+        public void Tick(float deltaTime) => OpenMenuWhenRested();
+
+        private void OpenMenuWhenRested()
+        {
+            if (screen != null || (clock != null && clock.IsSkipping))
+                return;
             screen = screens.Open(new BonfireScreenViewModel(shop, session.Inventory, () => fsm.SetState<PlayState>()));
         }
 

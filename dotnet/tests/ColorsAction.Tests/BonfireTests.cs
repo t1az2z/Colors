@@ -33,6 +33,14 @@ namespace ColorsAction.Tests
                 new ConfigInstaller(new FileConfigSource(ConfigsRoot()), new NewtonsoftConfigSerializer()),
                 new ColorsActionInstaller());
 
+        /// <summary>Сесть у костра и дождаться меню: сначала проматывается время (DayNight.json), потом меню.</summary>
+        private static void Rest(GameHost host, string bonfireId)
+        {
+            host.Events.Publish(new BonfireRestRequested(bonfireId));
+            for (var i = 0; i < 2000 && !host.Screens.IsOpen<BonfireScreenViewModel>(); i++)
+                host.Tick(0.05f);
+        }
+
         private static WeaponUpgradeShop Shop(WeaponUpgrades upgrades, ReactiveProperty<int> xp)
         {
             var config = new WeaponUpgradeConfig
@@ -105,7 +113,7 @@ namespace ColorsAction.Tests
             string rested = null;
             host.Events.Subscribe<BonfireRested>(e => rested = e.BonfireId);
 
-            host.Events.Publish(new BonfireRestRequested("bonfire_a"));
+            Rest(host, "bonfire_a");
 
             Assert.That(host.States.Current, Is.InstanceOf<BonfireState>());
             Assert.That(session.PlayerControl.Value, Is.False, "menu blocks control");
@@ -143,7 +151,7 @@ namespace ColorsAction.Tests
             session.Upgrades.Set("sword", 0);
             session.Upgrades.Set("shotgun", 0);
 
-            host.Events.Publish(new BonfireRestRequested("b"));
+            Rest(host, "b");
             var vm = host.Screens.Find<BonfireScreenViewModel>();
             Assert.That(vm.Rows.Select(r => r.ItemId), Is.EqualTo(new[] { "sword", "shotgun" }), "weapon in hands first, then the rest of the wheel");
             Assert.That(vm.Cursor.Value, Is.EqualTo(new UpgradeCell(0, 1)));
@@ -171,7 +179,7 @@ namespace ColorsAction.Tests
         {
             using var host = CreateHost();
             host.Start<BootState>();
-            host.Events.Publish(new BonfireRestRequested("b"));
+            Rest(host, "b");
             var vm = host.Screens.Find<BonfireScreenViewModel>();
             Assert.That(vm.IsEmpty, Is.True);
             Assert.That(vm.Confirm(), Is.False);

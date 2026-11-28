@@ -62,9 +62,7 @@ namespace ColorsAction.Unity
         [Tooltip("Вклад изгиба мира: 1 — опущенный изгибом горизонт тонет в тумане, 0 — туман по настоящей высоте.")]
         [Range(0f, 1f)] public float horizonBend = 1f;
 
-        [Header("Цвет неба в тумане")]
-        [Tooltip("Размытие неба (mip кубмапы окружения): больше — мягче, без деталей облаков.")]
-        [Range(0f, 8f)] public float skyBlur = 5f;
+        [Header("Цвет неба в тумане и отражениях воды (из градиента неба)")]
         [Range(0f, 3f)] public float skyBrightness = 1f;
         [Tooltip("Насколько поднять взгляд при выборке неба (0 — ровно горизонт).")]
         [Range(0f, 1f)] public float skyLift = 0.05f;

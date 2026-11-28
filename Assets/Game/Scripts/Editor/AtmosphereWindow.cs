@@ -17,6 +17,9 @@ namespace ColorsAction.Unity.Editor
         private UnityEditor.Editor presetEditor;
         private UnityEditor.Editor skyEditor;
         private UnityEditor.Editor postEditor;
+        private UnityEditor.Editor dayNightEditor;
+        private AtmospherePreset editing;
+        private bool showDayNight = true;
         private Vector2 scroll;
         private bool showPreset = true;
         private bool showSky = true;
@@ -30,6 +33,7 @@ namespace ColorsAction.Unity.Editor
             DestroyImmediate(presetEditor);
             DestroyImmediate(skyEditor);
             DestroyImmediate(postEditor);
+            DestroyImmediate(dayNightEditor);
         }
 
         private void OnInspectorUpdate() => Repaint();
@@ -45,15 +49,21 @@ namespace ColorsAction.Unity.Editor
                 return;
             }
 
-            DrawPresetBar(atmosphere);
-            var preset = atmosphere.Preset;
+            var cycle = atmosphere.DayNight != null;
+            if (!cycle || editing == null)
+                editing = atmosphere.Preset;
+            DrawPresetBar(atmosphere, cycle);
+            var preset = editing;
             if (preset == null)
                 return;
 
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUI.BeginChangeCheck();
 
-            showPreset = EditorGUILayout.BeginFoldoutHeaderGroup(showPreset, "Небо, свет, туман");
+            if (cycle)
+                DrawDayNight(atmosphere);
+
+            showPreset = EditorGUILayout.BeginFoldoutHeaderGroup(showPreset, "Небо, свет, туман: " + preset.name);
             if (showPreset)
             {
                 UnityEditor.Editor.CreateCachedEditor(preset, null, ref presetEditor);
@@ -93,7 +103,39 @@ namespace ColorsAction.Unity.Editor
             EditorGUILayout.EndScrollView();
         }
 
-        private static void DrawPresetBar(Atmosphere atmosphere)
+        /// <summary>Час суток (в игре — часы WorldClock, в редакторе — предпросмотр профиля) и сам профиль.</summary>
+        private void DrawDayNight(Atmosphere atmosphere)
+        {
+            var profile = atmosphere.DayNight;
+            EditorGUILayout.LabelField("Время суток", EditorStyles.boldLabel);
+            var hour = EditorGUILayout.Slider(Application.isPlaying ? "Час (игра)" : "Час (предпросмотр)", atmosphere.Hour, 0f, 24f);
+            if (!Mathf.Approximately(hour, atmosphere.Hour))
+            {
+                if (Application.isPlaying)
+                {
+                    var bootstrap = FindAnyObjectByType<GameBootstrap>();
+                    if (bootstrap != null && bootstrap.Resolver.TryResolve<ColorsAction.WorldTime.WorldClock>(out var clock))
+                        clock.SetHour(hour);
+                }
+                else
+                {
+                    Undo.RecordObject(profile, "Час предпросмотра");
+                    profile.previewHour = hour;
+                    EditorUtility.SetDirty(profile);
+                }
+            }
+
+            showDayNight = EditorGUILayout.BeginFoldoutHeaderGroup(showDayNight, "Профиль суток: " + profile.name);
+            if (showDayNight)
+            {
+                UnityEditor.Editor.CreateCachedEditor(profile, null, ref dayNightEditor);
+                dayNightEditor.OnInspectorGUI();
+            }
+            EditorGUILayout.EndFoldoutHeaderGroup();
+            EditorGUILayout.Space();
+        }
+
+        private void DrawPresetBar(Atmosphere atmosphere, bool cycle)
         {
             var presets = AssetDatabase.FindAssets("t:" + nameof(AtmospherePreset))
                 .Select(g => AssetDatabase.LoadAssetAtPath<AtmospherePreset>(AssetDatabase.GUIDToAssetPath(g)))
@@ -101,16 +143,28 @@ namespace ColorsAction.Unity.Editor
                 .OrderBy(p => p.name)
                 .ToList();
 
-            EditorGUILayout.LabelField("Пресет", EditorStyles.boldLabel);
+            // С профилем суток кнопки выбирают, какой пресет править (картинку задаёт час); без него — какой применить.
+            EditorGUILayout.LabelField(cycle ? "Пресет для правки (картинка — по часу суток)" : "Пресет", EditorStyles.boldLabel);
             EditorGUILayout.BeginHorizontal();
             foreach (var p in presets)
             {
                 var label = p.name.StartsWith("Atmosphere_") ? p.name.Substring("Atmosphere_".Length) : p.name;
-                var on = GUILayout.Toggle(atmosphere.Preset == p, label, EditorStyles.miniButton);
-                if (on && atmosphere.Preset != p)
-                    Defer(() => SetPreset(atmosphere, p));
+                var selected = cycle ? editing == p : atmosphere.Preset == p;
+                var on = GUILayout.Toggle(selected, label, EditorStyles.miniButton);
+                if (on && !selected)
+                {
+                    if (cycle)
+                        Defer(() => editing = p);
+                    else
+                        Defer(() => SetPreset(atmosphere, p));
+                }
             }
             EditorGUILayout.EndHorizontal();
+            if (cycle)
+            {
+                EditorGUILayout.Space();
+                return;
+            }
 
             EditorGUILayout.BeginHorizontal();
             var current = (AtmospherePreset)EditorGUILayout.ObjectField(atmosphere.Preset, typeof(AtmospherePreset), false);

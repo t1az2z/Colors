@@ -5,6 +5,7 @@ using ColorsAction.Localization;
 using ColorsAction.Progression;
 using ColorsAction.Settings;
 using ColorsAction.States;
+using ColorsAction.WorldTime;
 using GameCore.Config;
 using GameCore.DI;
 using GameCore.Events;
@@ -62,8 +63,18 @@ namespace ColorsAction
                         r.Resolve<ConfigService>().LoadTable<WeaponUpgradeConfig>(ConfigKeys.Upgrades), session.Inventory,
                         id => items.Exists(id) ? items.Get(id).Name ?? id : id);
                 })
+                .Register(r => r.Resolve<ConfigService>().Load<DayNightConfig>(DayNightConfig.Key))
+                // Время суток: одно на весь мир, идёт в игре, инвентаре и у костра; в главном меню и паузе стоит.
+                .Register(r =>
+                {
+                    var fsm = r.Resolve<StateMachine>();
+                    var clock = new WorldClock(r.Resolve<DayNightConfig>(),
+                        () => fsm.Current is PlayState || fsm.Current is InventoryState || fsm.Current is BonfireState);
+                    r.Resolve<TickScheduler>().Add(clock);
+                    return clock;
+                })
                 .Register(r => new BonfireState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(),
-                    r.Resolve<IEventBus>(), r.Resolve<ScreenStack>(), r.Resolve<WeaponUpgradeShop>()));
+                    r.Resolve<IEventBus>(), r.Resolve<ScreenStack>(), r.Resolve<WeaponUpgradeShop>(), r.Resolve<WorldClock>()));
         }
     }
 }

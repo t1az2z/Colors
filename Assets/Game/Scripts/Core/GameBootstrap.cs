@@ -80,6 +80,9 @@ namespace ColorsAction.Unity
             var menuConfig = configs.Exists(MainMenuConfig.Key) ? configs.Load<MainMenuConfig>(MainMenuConfig.Key) : new MainMenuConfig();
             if (GetComponent<MainMenuStage>() == null)
                 gameObject.AddComponent<MainMenuStage>();
+            // Время суток → атмосфера; у костра HUD уходит, персонаж садится.
+            if (GetComponent<DayNightDriver>() == null)
+                gameObject.AddComponent<DayNightDriver>();
             if (GetComponent<Rumble>() == null)
                 gameObject.AddComponent<Rumble>();
             audioService.Init(host.Container, () => Host?.States.Current);

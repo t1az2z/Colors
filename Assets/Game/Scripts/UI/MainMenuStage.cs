@@ -166,7 +166,8 @@ namespace ColorsAction.Unity
                     hudGroup = hud.gameObject.AddComponent<CanvasGroup>();
             }
 
-            hudGroup.alpha = 1f - weight;
+            // Меню × остальные источники (костёр — HudFade).
+            hudGroup.alpha = (1f - weight) * HudFade.Alpha;
             hudGroup.blocksRaycasts = weight <= 0f;
         }
 

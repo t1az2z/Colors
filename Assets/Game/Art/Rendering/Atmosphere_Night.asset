@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 564f7d47f6687274684ffa43c431e521, type: 3}
+  m_Name: Atmosphere_Night
+  m_EditorClassIdentifier: ColorsAction.Unity::ColorsAction.Unity.AtmospherePreset
+  skybox: {fileID: 2100000, guid: 957a5528dfd604441a1e155f862e4c6f, type: 2}
+  background: {r: 0.85, g: 0.85, b: 0.83, a: 1}
+  sunColor: {r: 0.62, g: 0.72, b: 1, a: 1}
+  sunIntensity: 0.55
+  sunPitch: 52
+  sunYaw: -38
+  shadowStrength: 0.6
+  ambientMode: 1
+  ambientSky: {r: 0.3, g: 0.34, b: 0.5, a: 1}
+  ambientEquator: {r: 0.24, g: 0.25, b: 0.38, a: 1}
+  ambientGround: {r: 0.12, g: 0.12, b: 0.22, a: 1}
+  ambientIntensity: 1
+  reflectionIntensity: 1
+  distanceFog: 1
+  distanceColor: {r: 0.2, g: 0.24, b: 0.44, a: 1}
+  distanceSkyBlend: 0.5
+  distanceStart: 16
+  distanceEnd: 70
+  distanceMax: 0.8
+  distanceCurve: 1.5
+  heightFog: 1
+  heightColor: {r: 0.14, g: 0.16, b: 0.34, a: 1}
+  heightSkyBlend: 0.3
+  heightBase: 2
+  heightThickness: 6
+  heightMax: 0.9
+  horizonBend: 1
+  skyBrightness: 1
+  skyLift: 0.05
+  postProcess: {fileID: 11400000, guid: 85fdbe6dffb8a61468adfab07b31ea4d, type: 2}
+  postProcessLight: {fileID: 11400000, guid: b02cb63a4ffbc0c49b8b913f3cc9ac67, type: 2}
+  lightQualityLevel: Mobile

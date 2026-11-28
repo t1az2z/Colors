@@ -156,7 +156,7 @@
    Описания параметров — в SCHEMA ниже. Неописанные ключи показываются как есть.
    ===================================================================== */
 
-const FILE_ORDER = ['Player', 'Animations', 'Camera', 'PickupSequence', 'Items', 'Upgrades', 'Enemies', 'StatusEffects', 'Combat', 'Colors', 'Inventory', 'Dummy', 'Crates', 'Chests', 'Bridges', 'Water', 'Movement', 'MainMenu', 'Audio', 'Game'];
+const FILE_ORDER = ['Player', 'Animations', 'Camera', 'PickupSequence', 'Items', 'Upgrades', 'Enemies', 'StatusEffects', 'Combat', 'Colors', 'Inventory', 'Dummy', 'Crates', 'Chests', 'Bridges', 'Water', 'DayNight', 'Movement', 'MainMenu', 'Audio', 'Game'];
 const S = { dir: null, files: {}, current: null, levels: [], mode: 'none' };
 
 /* ---------- утилиты ---------- */
@@ -861,6 +861,21 @@ const SCHEMA = {
         { k: 'rippleScale', l: 'Рябь: длина', u: U.bl, min: 0.1, max: 10, step: 0.1, def: 1.5, d: 'Мелкая рябь поверх волн — только свет, вершины не двигает.' },
         { k: 'rippleStrength', l: 'Рябь: сила', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.35, d: 'Искажает блики и отражения. 0 — гладкая вода.' },
         { k: 'rippleSpeed', l: 'Рябь: скорость', u: U.bls, min: 0, max: 5, step: 0.1, def: 0.6, d: '' },
+      ] },
+    ],
+  },
+
+  DayNight: {
+    title: 'День и ночь', desc: 'Время суток — одно на весь мир: идёт в игре, инвентаре и у костра, в главном меню и на паузе стоит. Как выглядит каждый час (небо, солнце/луна, туман, пост-процесс) — профиль суток локации в Unity (окно ColorsAction → Атмосфера).',
+    sections: [
+      { title: 'Время', fields: [
+        { k: 'cycleMinutes', l: 'Длина суток', u: 'мин', min: 1, max: 120, step: 0.5, def: 15, d: 'Полный цикл день + ночь в реальных минутах игрового времени.' },
+        { k: 'startHour', l: 'Стартовый час', u: 'ч', min: 0, max: 24, step: 0.25, def: 9, d: 'Во сколько начинается игра.' },
+      ] },
+      { title: 'Костёр', fields: [
+        { k: 'bonfireSkipHours', l: 'Промотка времени', u: 'ч', min: 0, max: 24, step: 0.5, def: 3, d: 'На сколько часов вперёд уходит время, когда игрок садится у костра.' },
+        { k: 'bonfireSkipSeconds', l: 'Длительность промотки', u: U.s, min: 0, max: 20, step: 0.1, def: 3, d: 'За сколько секунд проматывается. 0 — сразу.' },
+        { k: 'bonfireMenuFadeSeconds', l: 'Проявление меню', u: U.s, min: 0, max: 5, step: 0.1, def: 1, d: 'Меню костра проявляется после промотки за столько секунд.' },
       ] },
     ],
   },
