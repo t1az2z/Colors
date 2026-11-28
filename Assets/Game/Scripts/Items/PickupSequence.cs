@@ -47,7 +47,6 @@ namespace ColorsAction.Unity
         private float spin;
         private bool hit;
         private bool burst;
-        private bool cheered;
 
         // Персонаж
         private float startYaw;
@@ -154,7 +153,6 @@ namespace ColorsAction.Unity
             spin = 0f;
             hit = false;
             burst = false;
-            cheered = false;
             lastHop = 0f;
             active = true;
             Playing = true;
@@ -168,7 +166,8 @@ namespace ColorsAction.Unity
             if (combat != null)
                 combat.UnscaledTime = true;
             GameTimeScale.SetCinematic(true);
-            GameAudio.Play("item.pickup_rise");
+            // Тема сцены (развивается по всему таймлайну) вместо отдельных звуков подъёма и радости — они спорили с ней по тону.
+            GameAudio.PlayPickupTheme();
             return true;
         }
 
@@ -301,11 +300,7 @@ namespace ColorsAction.Unity
                 Hit();
             }
 
-            if (!cheered && time >= config.Player.CheerStart)
-            {
-                cheered = true;
-                GameAudio.Play("item.pickup_joy");
-            }
+
             if (!burst && time >= config.Fx.BurstTime)
             {
                 burst = true;

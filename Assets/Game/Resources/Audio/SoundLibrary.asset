@@ -81,6 +81,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 0c539eebbea170a4390c5c6197d1f724, type: 3}
   - Key: Music/menu_theme_loop
     Clip: {fileID: 8300000, guid: f51a58010da9a954ba4d04243438b5a6, type: 3}
+  - Key: Music/pickup_theme
+    Clip: {fileID: 8300000, guid: ac85bc3266e61e74d9b1729404d9c1e9, type: 3}
   - Key: Player/damage_crack_01
     Clip: {fileID: 8300000, guid: 56111bdd354a405498dabfae3c94b3eb, type: 3}
   - Key: Player/damage_crack_02

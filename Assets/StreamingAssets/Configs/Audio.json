@@ -15,7 +15,11 @@
     "bossPhases": [
       "boss_phase_1_loop",
       "boss_phase_2_loop"
-    ]
+    ],
+    "pickupTheme": "Music/pickup_theme",
+    "pickupThemeVolume": 1.0,
+    "cinematicFadeOut": 0.3,
+    "cinematicFadeIn": 1.5
   },
   "muffle": {
     "worldVolume": 0.4,
@@ -557,15 +561,6 @@
       "priority": 70,
       "category": "World"
     },
-    "item.pickup_rise": {
-      "clips": [
-        "Items/pickup_cinematic_rise"
-      ],
-      "volume": 0.85,
-      "pitch": 0.0,
-      "priority": 80,
-      "category": "Ui"
-    },
     "item.pickup_punch": {
       "clips": [
         "Items/pickup_cinematic_punch"
@@ -573,15 +568,6 @@
       "volume": 0.95,
       "pitch": 0.0,
       "priority": 85,
-      "category": "Ui"
-    },
-    "item.pickup_joy": {
-      "clips": [
-        "Items/pickup_cinematic_joy"
-      ],
-      "volume": 0.85,
-      "pitch": 0.0,
-      "priority": 80,
       "category": "Ui"
     },
     "ui.wheel_open": {

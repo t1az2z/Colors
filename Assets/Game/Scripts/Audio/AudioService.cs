@@ -128,6 +128,7 @@ namespace ColorsAction.Unity
             for (int i = 0; i < 2; i++)
                 music[i] = NewSource("Music" + i, true);
             combatLayer = NewSource("MusicCombatLayer", true);
+            cinematicTheme = NewSource("MusicCinematic", false);
         }
 
         /// <summary>Конфиг, события игры и чтение текущего состояния (меню/игра/пауза) для музыки и приглушения.</summary>
@@ -426,7 +427,12 @@ namespace ColorsAction.Unity
             crossfade.Tick(dt, cfg.Crossfade);
             // Бой — хоть один враг заметил игрока: слой быстро проявляется, после боя долго гаснет.
             combatGain = AudioMix.CombatGain(combatGain, InCombat(), dt, cfg.CombatFadeIn, cfg.CombatFadeOut);
-            var m = AudioMix.Muffled(muffle, config.Muffle.MusicVolume);
+            // Сцена подбора: тема исследования и боевой слой уходят, звучит своя тема сцены.
+            var cinematic = PickupSequence.Playing;
+            cinematicDuck = AudioMix.CombatGain(cinematicDuck, !cinematic, dt, cfg.CinematicFadeIn, cfg.CinematicFadeOut);
+            if (cinematicTheme.isPlaying)
+                cinematicTheme.volume = AudioMix.Volume(cfg.Volume * cfg.PickupThemeVolume, MusicVolume, 1f, 1f);
+            var m = AudioMix.Muffled(muffle, config.Muffle.MusicVolume) * cinematicDuck;
             for (int i = 0; i < 2; i++)
             {
                 var s = music[i];
@@ -450,6 +456,29 @@ namespace ColorsAction.Unity
                     combatLayer.volume = AudioMix.Volume(cfg.Volume * cfg.CombatVolume, MusicVolume, m, gain * combatGain);
             }
         }
+
+        private AudioSource cinematicTheme;
+        private float cinematicDuck = 1f;
+
+        /// <summary>
+        /// Тема сцены подбора — с начала сцены (вызывает <see cref="PickupSequence"/>): через PlayScheduled на ближайший
+        /// dspTime, чтобы клип стартовал с точностью до сэмпла; таймлайн сцены идёт по тому же реальному времени.
+        /// </summary>
+        public void PlayPickupTheme()
+        {
+            var clip = Clip(config.Music.PickupTheme);
+            if (clip == null)
+                return;
+            cinematicTheme.Stop();
+            cinematicTheme.clip = clip;
+            cinematicTheme.volume = AudioMix.Volume(config.Music.Volume * config.Music.PickupThemeVolume, MusicVolume, 1f, 1f);
+            cinematicTheme.PlayScheduled(AudioSettings.dspTime);
+            PlayedCount++;
+            LastEvent = "music.pickup_theme";
+        }
+
+        /// <summary>Звучит тема сцены подбора (для автотестов).</summary>
+        public bool PickupThemePlaying => cinematicTheme != null && cinematicTheme.isPlaying;
 
         /// <summary>Запас перед общим стартом темы и боевого слоя, секунды dsp (оба клипа успевают подготовиться).</summary>
         private const double ScheduleLead = 0.1;
@@ -621,6 +650,8 @@ namespace ColorsAction.Unity
         }
 
         public static void SetAmbienceLevel(string id, float level) => AudioService.Instance?.SetAmbienceLevel(id, level);
+
+        public static void PlayPickupTheme() => AudioService.Instance?.PlayPickupTheme();
 
         public static void AddEmitter(string eventId, Transform target) => AudioService.Instance?.AddEmitter(eventId, target);
 

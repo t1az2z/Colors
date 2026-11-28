@@ -137,6 +137,16 @@ namespace ColorsAction.Audio
         /// стадии переключаются между собой.
         /// </summary>
         public string[] BossPhases { get; set; } = { "boss_phase_1_loop", "boss_phase_2_loop" };
+
+        /// <summary>Тема сцены подбора предмета (Tools/Audio/make_pickup_theme.py): играет со старта сцены поверх приглушённой музыки.</summary>
+        public string PickupTheme { get; set; } = "Music/pickup_theme";
+
+        /// <summary>Громкость темы подбора относительно музыки.</summary>
+        public float PickupThemeVolume { get; set; } = 1f;
+
+        /// <summary>За сколько секунд тема исследования и боевой слой уходят в начале сцены подбора и возвращаются после.</summary>
+        public float CinematicFadeOut { get; set; } = 0.3f;
+        public float CinematicFadeIn { get; set; } = 1.5f;
     }
 
     /// <summary>

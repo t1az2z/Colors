@@ -62,6 +62,8 @@ namespace ColorsAction.Tests
             foreach (var boss in config.Music.BossPhases)
                 Assert.That(pack, Does.Contain(boss));
             Assert.That(config.Events["sword.charge_hold"].Loop, Is.True);
+            Assert.That(pack, Does.Contain(config.Music.PickupTheme));
+            Assert.That(config.Music.CinematicFadeOut, Is.LessThan(config.Music.CinematicFadeIn));
 
             // Все строковые id GameAudio.Play("…") в коде Unity — в банке.
             var scripts = System.IO.Path.GetFullPath(System.IO.Path.Combine(TestPaths.ConfigsRoot(), "..", "..", "Game", "Scripts"));
