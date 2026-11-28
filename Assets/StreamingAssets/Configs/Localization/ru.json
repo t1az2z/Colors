@@ -12,6 +12,7 @@
     "hint.block": "{action:block} блок",
     "hint.parry": "парирование {action:parry}\nво время атаки",
     "hint.items": "{action:items} использовать предмет",
+    "hint.heal": "{action:heal} использовать лечение",
     "hint.run": "{action:run} бег",
     "hint.lockOn": "{action:lockOn} фиксация",
     "hint.switchTarget": "{action:switchTarget} влево / вправо — сменить цель",
@@ -24,7 +25,7 @@
     "toast.weaponPicked": "{0} на колесе  ·  {action:wheel} сменить оружие",
     "toast.itemPicked": "{0} в инвентаре  ·  {action:inventory} открыть",
     "toast.inventoryFull": "Инвентарь полон",
-    "toast.resources": "{0} +{1}  (всего {2})",
+    "toast.resources": "{0} +{1}",
 
     "prompt.pickup": "взять: {0}",
     "prompt.bonfire": "отдохнуть у костра",

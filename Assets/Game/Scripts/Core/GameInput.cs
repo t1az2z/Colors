@@ -348,6 +348,8 @@ namespace ColorsAction.Unity
                 case "parry": result.Add(Secondary); break;
                 case "cameraturn": result.Add(CameraLeft); result.Add(CameraRight); break;
                 case "items": result.AddRange(QuickItems); break;
+                // Лечилка встаёт в быстрый слот 1 (1 / D-pad вверх) — подсказка «использовать лечение».
+                case "heal": result.Add(QuickItems[0]); break;
                 case "camera": result.Add(CameraStick); break;
                 default:
                     var action = player?.FindAction(id) ?? ui?.FindAction(id);

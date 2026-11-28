@@ -115,7 +115,11 @@ namespace ColorsAction.Unity
             started = true;
 
             subscriptions.Add(events.Subscribe<ItemPickedUp>(e =>
-                ShowToast(strings.Format(e.Item.Config.IsWeapon ? "toast.weaponPicked" : "toast.itemPicked", e.Item.Config.Name))));
+            {
+                // Лечилка сразу встаёт в быстрый слот 1 (подсказка на полу про неё) — сообщение «в инвентаре» не нужно.
+                if (e.Item.Config.Heal == null)
+                    ShowToast(strings.Format(e.Item.Config.IsWeapon ? "toast.weaponPicked" : "toast.itemPicked", e.Item.Config.Name));
+            }));
             subscriptions.Add(events.Subscribe<InventoryFull>(_ => ShowToast(strings.Get("toast.inventoryFull"))));
             subscriptions.Add(events.Subscribe<ResourcesGained>(e =>
                 ShowToast(strings.Format("toast.resources", ColorsAction.UI.BonfireScreenViewModel.ResourceIcon(e.Item.Id), e.Count, e.Total))));
