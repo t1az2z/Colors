@@ -85,6 +85,23 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>
+        /// Проснулся у костра (сохранение): повернуться от огня на <see cref="MainMenuConfig.BonfireFacing"/> градусов —
+        /// камера смотрит в лицо, костёр виден сбоку за персонажем.
+        /// </summary>
+        private void FaceAwayFromBonfire()
+        {
+            var builder = FindAnyObjectByType<LevelBuilder>();
+            var fire = builder != null ? builder.LastBonfirePosition : null;
+            if (!fire.HasValue)
+                return;
+            var away = player.transform.position - fire.Value;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.0001f)
+                return;
+            player.FaceNow(Quaternion.Euler(0f, config.BonfireFacing, 0f) * away.normalized);
+        }
+
+        /// <summary>
         /// Поза по сохранению и времени суток: без сохранения — сидит; ночью — спит; днём — опирается на оружие (если оно
         /// в руках, иначе сидит).
         /// </summary>
@@ -123,6 +140,7 @@ namespace ColorsAction.Unity
                 {
                     poseChosen = true;
                     Posture = ChoosePose();
+                    FaceAwayFromBonfire();
                 }
 
                 if (StartOnFirstFrame)
@@ -302,7 +320,8 @@ namespace ColorsAction.Unity
             var right = Quaternion.Euler(0f, menuYaw, 0f) * Vector3.right;
             // Точка взгляда левее персонажа — сам он на экране справа, слева место для меню.
             var lookHeight = Posture == MenuPose.Sleep ? config.Sleep.LookHeight : c.LookHeight;
-            var look = player.transform.position + Vector3.up * lookHeight - right * c.ScreenShift;
+            var shift = Posture == MenuPose.Sit ? c.ScreenShift : config.BonfireScreenShift;
+            var look = player.transform.position + Vector3.up * lookHeight - right * shift;
 
             var yaw = Mathf.LerpAngle(rig.Yaw, menuYaw, e);
             var pitch = Mathf.Lerp(rig.Pitch, c.Pitch, e);

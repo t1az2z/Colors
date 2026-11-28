@@ -26,6 +26,18 @@ namespace ColorsAction.Configs
         /// <summary>Скорость времени в паузе (около нуля: мир почти стоит).</summary>
         public float PauseTimeScale { get; set; } = 0.001f;
 
+        /// <summary>
+        /// У костра персонаж повёрнут от огня на столько градусов: камера смотрит ему в лицо, и костёр виден в кадре сбоку
+        /// за ним (0 — спиной к огню, костёр закрыт персонажем; 180 — лицом к огню).
+        /// </summary>
+        public float BonfireFacing { get; set; } = 60f;
+
+        /// <summary>
+        /// Сдвиг точки взгляда у костра вместо <see cref="MainMenuCameraConfig.ScreenShift"/>: персонаж ближе к центру, справа
+        /// от него место для оружия, слева — костёр.
+        /// </summary>
+        public float BonfireScreenShift { get; set; } = 0.8f;
+
         /// <summary>Ночь в меню (поза «спит»): с этого часа…</summary>
         public float NightFrom { get; set; } = 20f;
 
@@ -54,8 +66,8 @@ namespace ColorsAction.Configs
         /// <summary>Поклон к оружию, градусы.</summary>
         public float Pitch { get; set; } = 6f;
 
-        /// <summary>Крен вбок к оружию, градусы (минус — на правый бок, оружие справа).</summary>
-        public float Roll { get; set; } = -8f;
+        /// <summary>Крен вбок к оружию, градусы (минус — на правый бок, плюс — на левый; оружие слева).</summary>
+        public float Roll { get; set; } = 8f;
 
         public float Squash { get; set; } = -0.04f;
         public float EyesClosed { get; set; } = 0.3f;
@@ -63,7 +75,7 @@ namespace ColorsAction.Configs
 
         /// <summary>Оружие: на сколько перед персонажем и вправо, высота рукояти над землёй.</summary>
         public float WeaponForward { get; set; } = 0.45f;
-        public float WeaponSide { get; set; } = 0.45f;
+        public float WeaponSide { get; set; } = -0.45f;
         public float GripHeight { get; set; } = 0.72f;
 
         /// <summary>Наклон оружия рукоятью к персонажу, градусы.</summary>
@@ -76,13 +88,13 @@ namespace ColorsAction.Configs
         /// Щит: насколько правее оружия (минус — левее; щит смотрит лицом наружу, в ту же сторону), вперёд, высота сокета
         /// над землёй.
         /// </summary>
-        public float ShieldSide { get; set; } = 0.3f;
-        public float ShieldForward { get; set; } = 0.05f;
+        public float ShieldSide { get; set; } = -0.3f;
+        public float ShieldForward { get; set; } = -0.22f;
         public float ShieldHeight { get; set; } = 0.32f;
 
         /// <summary>Наклон щита верхом к оружию и поворот его лица вокруг вертикали (к камере), градусы.</summary>
         public float ShieldTilt { get; set; } = 18f;
-        public float ShieldYaw { get; set; } = -35f;
+        public float ShieldYaw { get; set; } = 15f;
     }
 
     /// <summary>Ночь у костра: персонаж спит на боку, глаза закрыты, оружие и щит лежат на земле рядом.</summary>
