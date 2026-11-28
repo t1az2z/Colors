@@ -21,8 +21,6 @@ namespace ColorsAction.Unity.Editor
         public const string PostProcessPath = Folder + "/PostProcess_Reference.asset";
         public const string PostProcessLightPath = Folder + "/PostProcess_Reference_Mobile.asset";
         public const string GradientPresetPath = Folder + "/Atmosphere_Reference_Gradient.asset";
-        public const string FantasyPresetPath = Folder + "/Atmosphere_Reference_FantasySky.asset";
-        private const string FantasySkyPath = "Assets/Fantasy Skybox FREE/Panoramics/FS002/FS002_Day.mat";
         private static readonly string[] PipelinePaths = { "Assets/Settings/PC_RPAsset.asset", "Assets/Settings/Mobile_RPAsset.asset" };
 
         [MenuItem("ColorsAction/Атмосфера/Настроить проект", priority = 20)]
@@ -47,9 +45,6 @@ namespace ColorsAction.Unity.Editor
             var post = EnsurePostProcess();
             var light = EnsurePostProcessLight(post);
             var gradient = EnsurePreset(GradientPresetPath, sky, post, light);
-            var fantasySky = AssetDatabase.LoadAssetAtPath<Material>(FantasySkyPath);
-            if (fantasySky != null)
-                EnsurePreset(FantasyPresetPath, fantasySky, post, light);
             return gradient;
         }
 
