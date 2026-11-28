@@ -204,6 +204,10 @@ namespace ColorsAction.Unity.Editor
                 {
                     Check(menu.Screen.Items.Count == 4 && menu.Screen.Items[0] == MainMenuItem.Continue && menu.Screen.Items[1] == MainMenuItem.NewGame,
                         "save: «Продолжить» first, «Новая игра» second", string.Join(",", menu.Screen.Items));
+                    Check(ButtonsInsidePanel(out var fit), "menu window grows to fit 4 buttons", fit);
+                    // Кадр с интерфейсом (пишется, только если окно Game рисуется).
+                    Directory.CreateDirectory(shotDir);
+                    ScreenCapture.CaptureScreenshot(Path.Combine(shotDir, "0_menu_ui.png"));
                     var bonfire = Object.FindObjectsByType<Bonfire>().FirstOrDefault(b => b.Id == BonfireId);
                     var near = bonfire != null ? Vector3.Distance(Flat(bonfire.transform.position), Flat(player.transform.position)) : 99f;
                     Check(near < 2f, $"wakes at {BonfireId} ({near:0.00} m)", "< 2 m");
@@ -264,6 +268,31 @@ namespace ColorsAction.Unity.Editor
                     break;
                 }
             }
+        }
+
+        /// <summary>Все кнопки главной страницы меню внутри окна (по низу последней кнопки).</summary>
+        private static bool ButtonsInsidePanel(out string detail)
+        {
+            detail = "no menu";
+            var view = Object.FindAnyObjectByType<MainMenuView>();
+            var page = view != null ? view.transform.Find("MainPage") as RectTransform : null;
+            var buttons = page != null ? page.Find("Buttons") : null;
+            if (buttons == null)
+                return false;
+            var corners = new Vector3[4];
+            page.GetWorldCorners(corners);
+            var panelBottom = corners[0].y;
+            var lowest = float.MaxValue;
+            foreach (RectTransform b in buttons)
+            {
+                if (!b.gameObject.activeSelf)
+                    continue;
+                b.GetWorldCorners(corners);
+                lowest = Mathf.Min(lowest, corners[0].y);
+            }
+
+            detail = $"panel bottom {panelBottom:0}, lowest button bottom {lowest:0}";
+            return lowest > panelBottom;
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);

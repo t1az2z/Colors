@@ -148,6 +148,22 @@ namespace ColorsAction.Unity
 
         private int titleSize;
 
+        /// <summary>Отступ под последней кнопкой до низа окна, px.</summary>
+        private const float ButtonsBottomPadding = 56f;
+
+        /// <summary>
+        /// Высота окна главной страницы — под число кнопок (с сохранением их 4, на подтверждении 2): от верха до первой
+        /// кнопки, кнопки с шагом <see cref="buttonStep"/>, отступ снизу. Уголки и ромбы привязаны к краям окна и едут с ним.
+        /// </summary>
+        private void FitMainPage()
+        {
+            var page = (RectTransform)mainPage.transform;
+            var top = -buttonsRoot.anchoredPosition.y;
+            var height = top + vm.Items.Count * buttonStep + ButtonsBottomPadding;
+            if (!Mathf.Approximately(page.sizeDelta.y, height))
+                page.sizeDelta = new Vector2(page.sizeDelta.x, height);
+        }
+
         private void Refresh()
         {
             if (vm == null || vm.IsDisposed)
@@ -166,6 +182,7 @@ namespace ColorsAction.Unity
                     buttons.Add(Spawn(buttonTemplate, buttonsRoot, i, buttonStep));
             }
 
+            FitMainPage();
             if (titleSize == 0)
                 titleSize = title.fontSize;
             var confirm = vm.Page.Value == MainMenuPage.ConfirmNewGame;
