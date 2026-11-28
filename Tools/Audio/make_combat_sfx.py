@@ -14,12 +14,18 @@
 Агро — низкий нарастающий «вдох» фильтрованного шума + приглушённый диссонанс (тритон), тёмный, ~0.5 с.
 Парирование (parry_v3, v2 оставлен для сравнения) — сухой лязг стали о сталь в духе Sekiro: транзиент, плотная группа
   частичных 1.5–4 кГц с быстрым спадом, «искра» 20–40 мс, удар 150–300 Гц; без колокола и мерцания, выше 7 кГц почти пусто, 0.38 с.
+Бэкстаб (riposte_stab / riposte_shove, без суффикса) — клинок проваливается во врага: скрежет стали по входу, хруст
+  керамики (куб трескается) мелкими щелчками, тяжёлый мясистый удар 55–60 Гц с долгим низким хвостом, 0.7 с; толчок щитом —
+  глухой плотный удар доски/металла 80–90 Гц и короткий выход клинка (шорох стали), 0.4 с.
 Опыт 01–06 — мягкие стеклянные «тики» 60–120 мс, тихо, пентатоника вверх маленькими шагами.
 
 Файлы пишутся рядом со старыми с суффиксом _v2 (старые остаются для сравнения): 48 кГц, 16 бит, моно, пик −3 dBFS.
-Запуск:  python Tools/Audio/make_combat_sfx.py
+Запуск:  python Tools/Audio/make_combat_sfx.py [часть имени ...]
+  без аргументов — все звуки; с аргументами — пишутся только файлы, в имени которых есть одна из частей
+  (например `python Tools/Audio/make_combat_sfx.py riposte` — только бэкстаб, остальные файлы не трогаются).
 """
 import os
+import sys
 import wave
 
 import numpy as np
@@ -60,7 +66,12 @@ def resonator(x, freq, q):
     return spectral(x, lambda f: np.exp(-0.5 * ((f - freq) / bw) ** 2))
 
 
+ONLY = sys.argv[1:]
+
+
 def finish(x, name, fade_in=0.0005, fade_out=0.01, suffix="_v2"):
+    if ONLY and not any(part in name for part in ONLY):
+        return
     x = highpass(x - x.mean(), 30, 2)
     t = t_of(len(x) / SR)
     x = x * np.clip(t / fade_in, 0, 1) * np.clip((t[-1] - t) / fade_out, 0, 1)
@@ -211,6 +222,60 @@ def parry():
 
 
 finish(parry(), "SwordShield/parry", fade_out=0.05, suffix="_v3")
+
+
+# ------------------------------------------------------------------ бэкстаб
+
+def scrape(rng, dur, start, length, lo=1800, hi=5200):
+    """Скрежет стали: полосовой шум с мелкой зернистой модуляцией, нарастает и гаснет за length секунд от start."""
+    t = t_of(dur)
+    n = bandpass(rng.standard_normal(len(t)), lo, hi)
+    grain = 1 + 0.6 * lowpass(rng.standard_normal(len(t)), 90)
+    u = np.clip((t - start) / length, 0, 1)
+    env = np.where((t >= start) & (t <= start + length), np.sin(np.pi * u) ** 0.7, 0.0)
+    return n * grain * env
+
+
+def crunch(rng, dur, count=9, spread=0.12, lo=700, hi=4200):
+    """Хруст керамики: серия коротких щелчков разной силы с плотным началом — куб трескается вокруг клинка."""
+    t = t_of(dur)
+    s = np.zeros(len(t))
+    for k in range(count):
+        at = spread * (k / count) ** 1.6 + rng.uniform(0, 0.006)
+        i = int(at * SR)
+        n = min(len(t) - i, int(0.012 * SR))
+        burst = bandpass(rng.standard_normal(len(t)), lo, hi)[:n] * np.exp(-np.arange(n) / SR / 0.0025)
+        s[i:i + n] += burst * rng.uniform(0.4, 1.0) * (1 - 0.6 * k / count)
+    return s
+
+
+def riposte_stab():
+    """Клинок входит во врага: короткий скрежет по входу, хруст, тяжёлый удар и низкий хвост."""
+    rng = np.random.default_rng(801)
+    dur = 0.7
+    t = t_of(dur)
+    entry = 0.55 * scrape(rng, dur, 0.0, 0.06) + 0.12 * lowpass(metal_ring(rng, dur, 980, 0.09), 3200)
+    meat = body(rng, dur, 0.07, 180, 1300, [(rng.uniform(420, 520), 6, 0.4)])
+    impact = 1.3 * thump(dur, 57, 0.16, 0.12) + 0.5 * thump(dur, 114, 0.05, 0.05)
+    tail = lowpass(rng.standard_normal(len(t)), 160) * np.exp(-t / 0.22) * np.clip(t / 0.02, 0, 1)
+    s = 0.7 * click(rng, dur, 2.5, 3000) + entry + 0.9 * crunch(rng, dur) + 0.9 * meat + impact + 0.5 * tail
+    return lowpass(s, 7000)
+
+
+def riposte_shove():
+    """Щит сталкивает врага: глухой плотный удар и шорох выходящего клинка."""
+    rng = np.random.default_rng(802)
+    dur = 0.4
+    t = t_of(dur)
+    board = body(rng, dur, 0.045, 220, 1900, [(rng.uniform(600, 700), 7, 0.45), (rng.uniform(1250, 1400), 10, 0.2)])
+    impact = 1.1 * thump(dur, 86, 0.075, 0.1)
+    out = 0.3 * scrape(rng, dur, 0.0, 0.09, 2400, 6000)
+    s = 0.8 * click(rng, dur, 2.0, 2500) + board + impact + out
+    return lowpass(s, 6500)
+
+
+finish(riposte_stab(), "SwordShield/riposte_stab", fade_out=0.08, suffix="")
+finish(riposte_shove(), "SwordShield/riposte_shove", fade_out=0.05, suffix="")
 
 
 # ------------------------------------------------------------------ опыт 01–06

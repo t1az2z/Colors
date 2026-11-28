@@ -100,7 +100,7 @@ namespace ColorsAction.Unity
         /// <summary>След клинка: внутри окна эффекта удара, не во время заряда.</summary>
         private bool TrailEmitting(HandState hand)
         {
-            return attacking == hand && step != null && !charge.Active && step.FxActive(attackTime);
+            return RiposteTrail(hand) || (attacking == hand && step != null && !charge.Active && step.FxActive(attackTime));
         }
 
         /// <summary>Урон с учётом заряда.</summary>

@@ -43,6 +43,12 @@ namespace ColorsAction.Combat
 
         public bool IsAttacking(int enemyId) => attackerIds.Contains(enemyId);
 
+        /// <summary>
+        /// Атаки на паузе (идёт бэкстаб игрока): право атаки никому не выдаётся, начатые атаки враги бросают
+        /// (<see cref="EnemyBrain"/>), чтобы не прервать сцену.
+        /// </summary>
+        public bool Suspended { get; set; }
+
         /// <summary>Место в очереди (0 — следующий), -1 — не в очереди.</summary>
         public int QueueIndex(int enemyId) => queue.IndexOf(enemyId);
 
@@ -62,6 +68,8 @@ namespace ColorsAction.Combat
         /// </summary>
         public bool TryAcquire(int enemyId, float windup, float strike)
         {
+            if (Suspended)
+                return false;
             if (attackerIds.Contains(enemyId))
                 return true;
             if (attackers.Count >= Math.Max(1, config.MaxAttackers))
@@ -101,6 +109,7 @@ namespace ColorsAction.Combat
             attackers.Clear();
             attackerIds.Clear();
             queue.Clear();
+            Suspended = false;
         }
 
         public void Tick(float deltaTime) => now += deltaTime;

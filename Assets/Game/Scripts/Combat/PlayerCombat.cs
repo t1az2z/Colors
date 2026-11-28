@@ -97,26 +97,29 @@ namespace ColorsAction.Unity
         /// <summary>Сколько пуль попало в цели за игру (для автотестов).</summary>
         public int PelletHitCount { get; private set; }
 
-        public bool IsBusy => attacking != null;
+        public bool IsBusy => attacking != null || Riposting;
 
         /// <summary>
         /// Руки ничего не делают: нет удара, блока, удара щитом, заряда и выстрела дробовика (и его отдачи) —
         /// персонаж может стоять в покое (дыхание, осмотр).
         /// </summary>
-        public bool Calm => attacking == null && !Blocking && !Bashing && !GunCharging && !GunParryShotPending &&
+        public bool Calm => attacking == null && !Riposting && !Blocking && !Bashing && !GunCharging && !GunParryShotPending &&
                             !(hands[0]?.ShotTime < 0.6f) && !(hands[1]?.ShotTime < 0.6f);
 
         public bool Blocking { get; private set; }
-        public bool LockFacing => (attacking != null && attackTime > step.Duration * step.ActiveFrom * 0.5f) || hands[0]?.ShotTime < 0.25f || hands[1]?.ShotTime < 0.25f;
+        public bool LockFacing => Riposting || (attacking != null && attackTime > step.Duration * step.ActiveFrom * 0.5f) || hands[0]?.ShotTime < 0.25f || hands[1]?.ShotTime < 0.25f;
         public Vector3? FacingOverride => null;
 
         /// <summary>Перекат разрешён: нет удара или удар вне своего окна запрета переката (RollLockFrom..RollLockTo).</summary>
-        public bool CanInterruptForRoll => attacking == null || Charging || !step.RollLocked(attackTime);
+        public bool CanInterruptForRoll => !Riposting && (attacking == null || Charging || !step.RollLocked(attackTime));
 
         public float MoveMultiplier
         {
             get
             {
+                // Бэкстаб: куб двигает только подтяжка к врагу.
+                if (Riposting)
+                    return 0f;
                 // Удар в прыжке и удар с подскоком не гасят инерцию полёта.
                 if (attacking != null && (Plunging || (LeapStep && !leapPending)))
                     return 1f;
@@ -141,6 +144,7 @@ namespace ColorsAction.Unity
             var configs = resolver.Resolve<ConfigService>();
             combatConfig = configs.Load<CombatConfig>(ConfigKeys.Combat);
             playerConfig = configs.Load<PlayerConfig>(ConfigKeys.Player);
+            director = resolver.Resolve<CombatDirector>();
         }
 
         private void Start()
@@ -245,6 +249,17 @@ namespace ColorsAction.Unity
 
             var right = hands[(int)Hand.Right];
             var left = hands[(int)Hand.Left];
+            // Бэкстаб ведёт сам себя: ввод атак и блока ждёт его конца.
+            if (Riposting)
+            {
+                right.Holding = left.Holding = false;
+                Blocking = false;
+                session.Stamina.Blocking = false;
+                UpdateRiposte(dt);
+                UpdateBodyTwist();
+                return;
+            }
+
             UpdateHand(right, control, input.Pressed(GameAction.Primary), input.Held(GameAction.Primary));
             UpdateHand(left, control, input.Pressed(GameAction.Secondary), input.Held(GameAction.Secondary));
             UpdateGun(control, dt);
@@ -304,8 +319,8 @@ namespace ColorsAction.Unity
                 return;
             }
 
-            // В воздухе — удар в прыжке; после паузы в серии — добивающий.
-            if (TryStartPlunge(actor) || TryStartFinisher(actor))
+            // Враг ошеломлён парированием рядом — бэкстаб; в воздухе — удар в прыжке; после паузы в серии — добивающий.
+            if (TryStartRiposte(actor) || TryStartPlunge(actor) || TryStartFinisher(actor))
                 return;
             StartAttack(actor, comboTimer > 0f && lastHand == actor ? comboIndex + 1 : 0);
         }
@@ -457,7 +472,7 @@ namespace ColorsAction.Unity
         private void UpdateBodyTwist()
         {
             var deformer = controller.Deformer;
-            if (deformer == null)
+            if (deformer == null || RiposteBodyTwist(deformer))
                 return;
             if (attacking == null || step == null)
             {
@@ -541,7 +556,7 @@ namespace ColorsAction.Unity
         /// </summary>
         public Vector3 ConsumeLunge(Vector3 forward)
         {
-            var recoil = ConsumeRecoil() + ConsumeBashLunge(forward);
+            var recoil = ConsumeRecoil() + ConsumeBashLunge(forward) + ConsumeRiposteMove();
             // Отрицательный выпад — шаг назад. У удара с подскоком выпад отдаётся полётом.
             if (attacking == null || LeapStep || Charging || Mathf.Abs(step.Lunge) < 1e-4f)
                 return recoil;
@@ -653,6 +668,8 @@ namespace ColorsAction.Unity
                 hitStopTimer = 0f;
                 GameTimeScale.SetFrozen(false);
             }
+
+            EndRiposte();
         }
 
         // ------------------------------------------------------------------ позы рук
@@ -724,7 +741,10 @@ namespace ColorsAction.Unity
                     continue;
                 Pose pose;
                 var gunHand = attacking != hand && hand.Item != null && hand.Item.IsRanged && hand.Visual != null;
-                if (attacking == hand)
+                var riposting = TryRipostePose(hand, out var ripostePose);
+                if (riposting)
+                    pose = ripostePose;
+                else if (attacking == hand)
                     pose = AttackPose(hand, StepT);
                 else if (gunHand)
                     pose = GunPose(hand);
@@ -738,7 +758,7 @@ namespace ColorsAction.Unity
                     pose = Blend(pose, CheerPose(hand), Cheer);
 
                 // Плавный возврат после отмены удара и при смене позы.
-                var k = attacking == hand || gunHand || bashHand == hand ? 1f : 1f - Mathf.Exp(-dt * 25f);
+                var k = attacking == hand || gunHand || bashHand == hand || riposting ? 1f : 1f - Mathf.Exp(-dt * 25f);
                 if (hand.ResetPose)
                 {
                     k = 1f;

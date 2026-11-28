@@ -59,6 +59,12 @@ namespace ColorsAction.Unity
         public bool ShotActive => shotActive;
 
         /// <summary>
+        /// Насколько камера сейчас ближе обычного (доля расстояния, 0 — как обычно): бэкстаб подъезжает к игроку.
+        /// Подъезд и возврат плавные — радиус и так сглаживается в <see cref="Apply"/>.
+        /// </summary>
+        public float ExtraZoom { get; set; }
+
+        /// <summary>
         /// Поставить камеру кадром сцены: угол по горизонтали <paramref name="shotYaw"/>, наклон, расстояние и точка
         /// взгляда. Вызывается каждый кадр сцены; пока кадр задан, мышь, стик и фиксация камеру не двигают, а Cinemachine
         /// считает по реальному времени (мир в сцене стоит). Свой угол и приближение камера помнит — после
@@ -302,7 +308,8 @@ namespace ColorsAction.Unity
         {
             orbit.HorizontalAxis.Value = yaw;
             orbit.VerticalAxis.Value = config.Pitch;
-            orbit.Radius = Mathf.Lerp(orbit.Radius <= 0 ? distance : orbit.Radius, distance, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 10f));
+            var radius = distance * (1f - Mathf.Clamp(ExtraZoom, 0f, 0.8f));
+            orbit.Radius = Mathf.Lerp(orbit.Radius <= 0 ? radius : orbit.Radius, radius, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 10f));
         }
     }
 }

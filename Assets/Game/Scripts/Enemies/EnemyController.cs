@@ -311,6 +311,9 @@ namespace ColorsAction.Unity
                 desired = dir * intent.MoveSpeed;
 
             desired = GuardLedges(desired + Separation());
+            // На мече бэкстаба враг стоит (двигает его только отброс щитом).
+            if (brain.Riposted)
+                desired = Vector3.zero;
             velocity = Vector3.MoveTowards(velocity, desired, 30f * dt);
             push = Vector3.MoveTowards(push, Vector3.zero, 6f * dt);
             var lunge = Lunge(dir);
@@ -329,6 +332,7 @@ namespace ColorsAction.Unity
                 }
             }
 
+            UpdateRiposte(dt, dir, distance);
             if (intent.FacePlayer && distance > 0.01f && !pathing)
                 yaw =Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, config.TurnSpeed * dt);
             else if (velocity.sqrMagnitude > 0.2f)
@@ -774,9 +778,114 @@ namespace ColorsAction.Unity
                     parriedFrom = handPose;
                     deformer.Impulse(-1.2f);
                     break;
+                case EnemyState.Riposted:
+                    // Бэкстаб: враг обмяк перед ударом, оружие опускается (поза — RipostedPose).
+                    marker.Hide();
+                    hitDeferred = false;
+                    velocity = Vector3.zero;
+                    push = Vector3.zero;
+                    throwTimer = -1f;
+                    deformer.SetSquash(-0.15f, -1f);
+                    break;
                 case EnemyState.Dead:
                     Die();
                     break;
+            }
+        }
+
+        // ------------------------------------------------------------------ бэкстаб
+
+        /// <summary>Врага отбросили щитом: сколько он ещё летит (меньше 0 — не отброшен).</summary>
+        private float throwTimer = -1f;
+
+        /// <summary>Сколько времени прошло с отброса.</summary>
+        private float thrownFor;
+
+        /// <summary>Размер куба врага (1 — как игрок).</summary>
+        public float Size => config != null ? config.Size : 1f;
+
+        /// <summary>Подъём врага на мече (метры, только вид — тело поднимается над точкой опоры). Ведёт игрок.</summary>
+        public float RiposteLift { get; set; }
+
+        /// <summary>Враг ошеломлён и его можно взять бэкстабом (<see cref="EnemyBrain.CanBeRiposted"/>).</summary>
+        public bool CanBeRiposted(bool afterPoiseBreak) => brain != null && !Dead && brain.CanBeRiposted(afterPoiseBreak);
+
+        /// <summary>Враг на мече бэкстаба (в том числе пока летит от толчка щитом).</summary>
+        public bool Riposted => brain != null && brain.Riposted;
+
+        /// <summary>Начать бэкстаб по этому врагу: он перестаёт думать и ждёт клинка.</summary>
+        public bool BeginRiposte(bool afterPoiseBreak)
+        {
+            if (brain == null || Dead || !brain.BeginRiposte(afterPoiseBreak))
+                return false;
+            RiposteLift = 0f;
+            idle?.Interrupt();
+            return true;
+        }
+
+        /// <summary>Клинок вошёл во врага: дёрнулся и сжался на мече, трещины по здоровью.</summary>
+        public void RiposteStab(Vector3 direction)
+        {
+            if (brain == null)
+                return;
+            direction.y = 0f;
+            var local = Quaternion.Inverse(body.rotation) * (direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward);
+            deformer.SetSquash(-0.3f, -2.5f);
+            deformer.Impulse(-1.4f, new Vector2(local.x, local.z) * 5f);
+            flash = 0.18f;
+            ApplyColor();
+            cracks.Refresh(brain.Health.Fraction);
+        }
+
+        /// <summary>
+        /// Щит столкнул врага с меча: летит по <paramref name="direction"/> на <paramref name="distance"/> метров с подскоком;
+        /// через <paramref name="minTime"/> секунд после приземления встаёт или (убит на мече) раскалывается.
+        /// </summary>
+        public void ThrowOff(Vector3 direction, float distance, float hop, float minTime)
+        {
+            if (brain == null || !brain.Riposted)
+                return;
+            direction.y = 0f;
+            direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : -(Quaternion.Euler(0, yaw, 0) * Vector3.forward);
+            // Толчок гаснет со скоростью 6 м/с² (Update): пройденный путь v²/12 = distance.
+            push = direction * Mathf.Sqrt(12f * Mathf.Max(0f, distance));
+            motor.VerticalVelocity = Mathf.Max(motor.VerticalVelocity, hop);
+            RiposteLift = 0f;
+            throwTimer = Mathf.Max(0.05f, minTime);
+            thrownFor = 0f;
+            var local = Quaternion.Inverse(body.rotation) * direction;
+            deformer.SetSquash(-0.35f, -3f);
+            deformer.Impulse(-1.6f, new Vector2(local.x, local.z) * 6f);
+            flash = 0.12f;
+            ApplyColor();
+        }
+
+        /// <summary>Пока враг на мече — смотрит на игрока и висит на клинке; отброшенный — встаёт или раскалывается после приземления.</summary>
+        private void UpdateRiposte(float dt, Vector3 dirToPlayer, float distance)
+        {
+            if (!brain.Riposted)
+            {
+                if (body.localPosition.sqrMagnitude > 0f)
+                    body.localPosition = Vector3.zero;
+                return;
+            }
+
+            if (throwTimer < 0f)
+            {
+                if (distance > 0.01f)
+                    yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(dirToPlayer.x, dirToPlayer.z) * Mathf.Rad2Deg, 720f * dt);
+                body.localPosition = Vector3.up * RiposteLift;
+                return;
+            }
+
+            body.localPosition = Vector3.zero;
+            throwTimer -= dt;
+            thrownFor += dt;
+            // Встаёт (или раскалывается), когда долетел и приземлился; не дольше 1.5 с, если упал с обрыва.
+            if ((throwTimer <= 0f && motor.Grounded) || thrownFor > 1.5f)
+            {
+                throwTimer = -1f;
+                brain.EndRiposte();
             }
         }
 
@@ -802,7 +911,8 @@ namespace ColorsAction.Unity
             // Отшатывание: толчок от удара, сжатие и наклон назад от удара (стойкого врага в атаке не сдвинуть).
             // Числа деформации — Animations.json → hit, доли толчка и деформации — hitReaction оружия.
             var pushback = config.HyperArmor && brain.IsAttacking ? config.HitPushback * 0.25f : config.HitPushback;
-            if (reaction.Push > 0f)
+            // На мече бэкстаба удар не толкает: врага двигает только щит.
+            if (reaction.Push > 0f && !brain.Riposted)
                 push = dir * (reaction.Push * pushback * Mathf.Max(0.5f, hit.Knockback) / Mathf.Max(0.1f, config.StaggerDuration));
             if (reaction.Deform > 0f)
             {
@@ -979,8 +1089,21 @@ namespace ColorsAction.Unity
             return pose;
         }
 
+        /// <summary>На мече бэкстаба: оружие выпадает из позы и висит у бедра, дрожит, пока враг на клинке.</summary>
+        private Pose RipostedPose()
+        {
+            var pose = Lowered;
+            var t = brain.StateTime;
+            pose.position += new Vector3(0.06f, -0.06f, -0.04f) * Mathf.Clamp01(t / 0.2f);
+            if (throwTimer < 0f)
+                pose.position += new Vector3(Mathf.Sin(t * 47f), Mathf.Sin(t * 61f), 0f) * 0.012f;
+            return pose;
+        }
+
         private Pose HandPose()
         {
+            if (brain.State == EnemyState.Riposted)
+                return RipostedPose();
             if (brain.State == EnemyState.Parried)
                 return ParriedPose(ParryRecoilTime);
             if (brain.State == EnemyState.Stunned)
@@ -1137,6 +1260,24 @@ namespace ColorsAction.Unity
                     pitch = t < 0.2f ? -16f : 7f;
                     twist = 0f;
                     deformer.SquashTarget = t < 0.2f ? 0f : -0.06f;
+                }
+            }
+
+            if (state == EnemyState.Riposted)
+            {
+                if (throwTimer < 0f)
+                {
+                    // На клинке: согнулся вперёд над мечом и мелко дрожит.
+                    pitch = 16f;
+                    twist = Mathf.Sin(brain.StateTime * 38f) * 4f;
+                    deformer.SquashTarget = -0.1f;
+                }
+                else
+                {
+                    // Отброшен щитом: запрокинулся назад.
+                    pitch = -24f;
+                    twist = 0f;
+                    deformer.SquashTarget = 0f;
                 }
             }
 

@@ -122,6 +122,31 @@
         "fxTo": 0.55
       }
     },
+    "riposte": {
+      "upgrade": 0,
+      "damageMultiplier": 8,
+      "baseStep": 2,
+      "afterPoiseBreak": false,
+      "range": 2.4,
+      "angle": 140,
+      "standOff": 1.2,
+      "align": 0.12,
+      "windup": 0.35,
+      "thrust": 0.1,
+      "impale": 0.75,
+      "shove": 0.22,
+      "recovery": 0.5,
+      "sinkDepth": 0.3,
+      "lift": 0.12,
+      "throwDistance": 2.5,
+      "throwHop": 5,
+      "throwTime": 0.45,
+      "hitStop": 0.14,
+      "shoveHitStop": 0.06,
+      "shake": 0.35,
+      "shoveShake": 0.2,
+      "cameraZoom": 0.22
+    },
     "plunge": {
       "upgrade": 0,
       "minHeight": 0.35,

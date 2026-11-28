@@ -654,6 +654,9 @@ namespace ColorsAction.Configs
         /// <summary>Удар в прыжке: падение вниз и удар по площади при приземлении (null — в воздухе обычная серия).</summary>
         public PlungeConfig Plunge { get; set; }
 
+        /// <summary>Бэкстаб после парирования (null — нет; меч и щит).</summary>
+        public RiposteConfig Riposte { get; set; }
+
         /// <summary>Общие параметры заряда ударов ближнего боя, отмеченных <see cref="AttackStepConfig.Chargeable"/>.</summary>
         public ChargeConfig Charge { get; set; }
 
@@ -716,6 +719,7 @@ namespace ColorsAction.Configs
             Charge?.Validate(Id);
             Finisher?.Validate(Id);
             Plunge?.Validate(Id);
+            Riposte?.Validate(Id);
             Ranged?.Validate(Id);
             if (Kind == ItemKind.Shield)
                 Shield ??= new ShieldConfig();

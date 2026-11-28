@@ -26,6 +26,11 @@ namespace ColorsAction.Combat
         Parried,
         /// <summary>Оглушён статус-эффектом вне парирования: стоит, не атакует, пока действует оглушение.</summary>
         Stunned,
+        /// <summary>
+        /// Бэкстаб: враг на мече игрока, ничего не делает. Убитый в нём не раскалывается, пока игрок его не
+        /// отбросит (<see cref="EnemyBrain.DeathPending"/>, <see cref="EnemyBrain.EndRiposte"/>).
+        /// </summary>
+        Riposted,
         Dead
     }
 
@@ -134,6 +139,19 @@ namespace ColorsAction.Combat
 
         public bool IsAggro => State != EnemyState.Idle && State != EnemyState.Dead;
 
+        /// <summary>Враг на мече бэкстаба (<see cref="EnemyState.Riposted"/>).</summary>
+        public bool Riposted => State == EnemyState.Riposted;
+
+        /// <summary>Здоровье кончилось во время бэкстаба: враг умрёт, когда его отбросят (<see cref="EndRiposte"/>).</summary>
+        public bool DeathPending { get; private set; }
+
+        /// <summary>
+        /// Можно ли начать бэкстаб: враг ошеломлён парированием (шкала заполнена парированием); с
+        /// <paramref name="afterPoiseBreak"/> — и шкалой, сломанной ударами.
+        /// </summary>
+        public bool CanBeRiposted(bool afterPoiseBreak = false) =>
+            (State == EnemyState.Parried && ParryStunned) || (afterPoiseBreak && State == EnemyState.Stunned && Poise.Broken);
+
         /// <summary>
         /// Сейчас окно парирования текущей атаки (время относительно начала удара в
         /// [<see cref="EnemyAttackConfig.ParryFrom"/>, <see cref="EnemyAttackConfig.ParryTo"/>]).
@@ -201,15 +219,26 @@ namespace ColorsAction.Combat
                 cooldown = Math.Max(0f, cooldown - deltaTime);
             if (State != EnemyState.Dead)
                 Status.Tick(deltaTime);
-            if (!Staggering)
+            if (!Staggering && State != EnemyState.Riposted)
                 Poise.Tick(deltaTime);
             // Оглушение вне парирования (эффект наложили со стороны): атака срывается, враг стоит.
-            if (Status.IsStunned && State != EnemyState.Dead && !Staggering)
+            if (Status.IsStunned && State != EnemyState.Dead && State != EnemyState.Riposted && !Staggering)
                 EnterStun();
+            // Игрок делает бэкстаб: начатую атаку бросаем, следующий удар серии не начинаем.
+            if (director.Suspended)
+            {
+                HoldAttack();
+                // Остальные враги на время бэкстаба замирают и смотрят на игрока: не подходят и не толпятся.
+                if (State == EnemyState.Chase || State == EnemyState.Waiting)
+                {
+                    return new EnemyIntent(0f, true);
+                }
+            }
 
             switch (State)
             {
                 case EnemyState.Dead:
+                case EnemyState.Riposted:
                     return new EnemyIntent(0f, false);
 
                 case EnemyState.Idle:
@@ -353,7 +382,7 @@ namespace ColorsAction.Combat
         public bool OnDamaged(float poise = 0f, float stagger = 1f, bool interruptWindup = true)
         {
             // Ошеломлённый враг стоит открытым: урон проходит, но шкала не копится и оглушение не сбивается.
-            if (State == EnemyState.Dead || Staggering)
+            if (State == EnemyState.Dead || State == EnemyState.Riposted || Staggering)
                 return false;
             if (Poise.Add(poise))
             {
@@ -450,6 +479,60 @@ namespace ColorsAction.Combat
                 return;
             foreach (var application in Status.Config.OnParry)
                 Status.Apply(application);
+        }
+
+        /// <summary>
+        /// Начать бэкстаб: враг ошеломлён (<see cref="CanBeRiposted"/>) и теперь висит на мече — не думает, не атакует,
+        /// шкала не спадает. false — сейчас бэкстаб невозможен.
+        /// </summary>
+        public bool BeginRiposte(bool afterPoiseBreak = false)
+        {
+            if (!CanBeRiposted(afterPoiseBreak))
+                return false;
+            director.Release(Id);
+            director.Leave(Id);
+            Attack = null;
+            rootAttack = null;
+            deflectNext = null;
+            DeathPending = false;
+            SetState(EnemyState.Riposted);
+            return true;
+        }
+
+        /// <summary>
+        /// Бэкстаб кончился (врага отбросили и он приземлился): убитый в нём — умирает (<see cref="EnemyState.Dead"/>),
+        /// живой — шкала пуста, оглушение снято, отшатнулся и идёт в бой после паузы перед атакой.
+        /// </summary>
+        public void EndRiposte()
+        {
+            if (State != EnemyState.Riposted)
+                return;
+            if (DeathPending || Health.IsDead)
+            {
+                DeathPending = false;
+                SetState(EnemyState.Dead);
+                return;
+            }
+
+            Poise.Reset();
+            Status.Remove(StatusEffectsConfig.StunId);
+            ParryStunned = false;
+            cooldown = Math.Max(cooldown, Config.AttackCooldown);
+            SetState(EnemyState.Staggered);
+        }
+
+        /// <summary>Атаки на паузе: замах и удар бросаются (право атаки отдаётся), серия после поглощённого удара не продолжается.</summary>
+        private void HoldAttack()
+        {
+            deflectNext = null;
+            if (State != EnemyState.Windup && State != EnemyState.Strike && State != EnemyState.Hold)
+                return;
+            director.Release(Id);
+            director.Leave(Id);
+            Attack = null;
+            rootAttack = null;
+            cooldown = Math.Max(cooldown, Config.AttackCooldown * 0.5f);
+            SetState(EnemyState.Chase);
         }
 
         private void EnterStun()
@@ -551,6 +634,13 @@ namespace ColorsAction.Combat
         private void OnDied()
         {
             Status.Clear();
+            // На мече бэкстаба враг не раскалывается сразу: умрёт, когда его отбросят (EndRiposte).
+            if (State == EnemyState.Riposted)
+            {
+                DeathPending = true;
+                return;
+            }
+
             director.Release(Id);
             director.Leave(Id);
             Attack = null;

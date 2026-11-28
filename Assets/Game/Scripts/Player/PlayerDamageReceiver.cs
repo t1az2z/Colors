@@ -87,6 +87,8 @@ namespace ColorsAction.Unity
                 return false;
             if (controller.Invulnerable)
                 return false; // увернулся перекатом
+            if (combat != null && combat.Riposting)
+                return false; // бэкстаб: игрок неуязвим, пока сцена не кончится
             controller.InterruptIdle(); // удар (и принятый блоком) прерывает дыхание и осмотр
 
             var away = transform.position - from;

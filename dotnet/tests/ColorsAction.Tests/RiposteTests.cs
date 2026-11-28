@@ -1,0 +1,223 @@
+using System.Collections.Generic;
+using ColorsAction.Combat;
+using ColorsAction.Configs;
+using GameCore.Config;
+using GameCore.Newtonsoft;
+using NUnit.Framework;
+
+namespace ColorsAction.Tests
+{
+    /// <summary>Бэкстаб после парирования: когда доступен, враг на мече, отложенная смерть, пауза атак, фазы и урон.</summary>
+    public sealed class RiposteTests
+    {
+        private static readonly PoiseConfig Rules = new PoiseConfig { Hit = 25f, Parry = 100f, DecayDelay = 3f, DecayRate = 10f };
+
+        private static EnemyConfig Enemy(float poise = 100f, float health = 100f)
+        {
+            var config = new EnemyConfig
+            {
+                Id = "test", MaxHealth = health, LoseRadius = 13, AlertDuration = 0.1f, MoveSpeed = 4f, WaitDistance = 3f,
+                AttackCooldown = 0.5f, StaggerDuration = 0.3f, ParriedDuration = 1f, DeflectDuration = 0.4f, Poise = poise,
+                Attacks = new List<EnemyAttackConfig>
+                {
+                    new EnemyAttackConfig
+                    {
+                        Motion = EnemyAttackMotion.Sweep, Windup = 1f, Strike = 0.1f, Hold = 0.3f, Recovery = 0.5f, Range = 2f,
+                        ParryFrom = -0.3f, ParryTo = 0.1f
+                    }
+                }
+            };
+            config.OnConfigLoaded();
+            return config;
+        }
+
+        private static CombatDirector Director() => new CombatDirector(new CombatConfig { MaxAttackers = 1, AttackerGap = 0.4f });
+
+        private static EnemyBrain Brain(EnemyConfig config, CombatDirector director = null, int id = 1) =>
+            new EnemyBrain(id, config, director ?? Director(), id, StatusEffectsConfig.CreateDefault(), poiseConfig: Rules);
+
+        private static void Run(EnemyBrain brain, float seconds, float distance = 1f)
+        {
+            for (float t = 0; t < seconds - 0.0001f; t += 0.02f)
+                brain.Tick(0.02f, distance);
+        }
+
+        /// <summary>Враг в окне парирования своей атаки.</summary>
+        private static EnemyBrain InParryWindow(EnemyBrain brain)
+        {
+            for (int i = 0; i < 400 && !brain.InParryWindow; i++)
+                brain.Tick(0.02f, 1f);
+            Assert.That(brain.InParryWindow, Is.True);
+            return brain;
+        }
+
+        [Test]
+        public void Riposte_OnlyAfterParryThatFilledPoise()
+        {
+            var brain = InParryWindow(Brain(Enemy()));
+            Assert.That(brain.CanBeRiposted(), Is.False, "attacking enemy");
+            Assert.That(brain.TryParry(), Is.True);
+            Assert.That(brain.ParryStunned, Is.True);
+            Assert.That(brain.CanBeRiposted(), Is.True);
+
+            // Шкала больше одного парирования: удар только поглощён — бэкстаба нет.
+            var tough = InParryWindow(Brain(Enemy(poise: 300f)));
+            Assert.That(tough.TryParry(), Is.True);
+            Assert.That(tough.ParryStunned, Is.False);
+            Assert.That(tough.CanBeRiposted(), Is.False);
+            Assert.That(tough.BeginRiposte(), Is.False);
+        }
+
+        [Test]
+        public void Riposte_AfterPoiseBreakByHits_OnlyWithFlag()
+        {
+            var brain = Brain(Enemy());
+            Run(brain, 0.05f);
+            brain.OnDamaged(100f);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Stunned));
+            Assert.That(brain.CanBeRiposted(), Is.False);
+            Assert.That(brain.CanBeRiposted(afterPoiseBreak: true), Is.True);
+        }
+
+        [Test]
+        public void Riposted_EnemyHoldsStill_ThenStaggersWithEmptyPoise()
+        {
+            var brain = InParryWindow(Brain(Enemy()));
+            brain.TryParry();
+            Assert.That(brain.BeginRiposte(), Is.True);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Riposted));
+
+            // На мече: не атакует и не выходит из бэкстаба сам, даже когда оглушение кончилось бы.
+            Run(brain, 3f);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Riposted));
+            Assert.That(brain.OnDamaged(50f), Is.False);
+
+            brain.EndRiposte();
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Staggered));
+            Assert.That(brain.Poise.Current, Is.EqualTo(0f));
+            Assert.That(brain.Status.IsStunned, Is.False);
+        }
+
+        [Test]
+        public void KilledOnSword_DiesOnlyWhenReleased()
+        {
+            var brain = InParryWindow(Brain(Enemy(health: 30f)));
+            brain.TryParry();
+            brain.BeginRiposte();
+            brain.Health.TakeDamage(500f);
+            Assert.That(brain.Health.IsDead, Is.True);
+            Assert.That(brain.DeathPending, Is.True);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Riposted), "not shattered while on the sword");
+
+            var died = false;
+            brain.StateChanged += s => died |= s == EnemyState.Dead;
+            Run(brain, 1f);
+            Assert.That(died, Is.False);
+            brain.EndRiposte();
+            Assert.That(died, Is.True);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Dead));
+        }
+
+        [Test]
+        public void SuspendedDirector_StopsOtherEnemiesAttacking()
+        {
+            var director = Director();
+            var other = Brain(Enemy(), director, 2);
+            for (int i = 0; i < 400 && other.State != EnemyState.Windup; i++)
+                other.Tick(0.02f, 1f);
+            Assert.That(other.State, Is.EqualTo(EnemyState.Windup));
+
+            director.Suspended = true;
+            other.Tick(0.02f, 1f);
+            Assert.That(other.IsAttacking, Is.False, "windup dropped");
+            Assert.That(director.Attackers, Is.Empty);
+            for (float t = 0; t < 3f; t += 0.02f)
+            {
+                var intent = other.Tick(0.02f, 1f);
+                Assert.That(intent.MoveSpeed, Is.EqualTo(0f), "others stand still during the riposte");
+            }
+
+            Assert.That(other.IsAttacking, Is.False, "no new attack while suspended");
+
+            director.Suspended = false;
+            var attacked = false;
+            for (int i = 0; i < 200 && !attacked; i++)
+            {
+                other.Tick(0.02f, 1f);
+                attacked = other.IsAttacking;
+            }
+
+            Assert.That(attacked, Is.True, "attacks resume after the riposte");
+        }
+
+        [Test]
+        public void Timeline_PhasesAndEventsFireOnce()
+        {
+            var config = new RiposteConfig { Align = 0.1f, Windup = 0.3f, Thrust = 0.1f, Impale = 0.7f, Shove = 0.2f, Recovery = 0.5f };
+            config.Validate("sword");
+            var timeline = new RiposteTimeline();
+            timeline.Start(config);
+            Assert.That(timeline.Phase, Is.EqualTo(RipostePhase.Align));
+            Assert.That(config.Duration, Is.EqualTo(1.9f).Within(1e-4));
+
+            int stabs = 0, shoves = 0;
+            var stabAt = -1f;
+            var shoveAt = -1f;
+            var finished = false;
+            for (int i = 0; i < 200 && timeline.Active; i++)
+            {
+                timeline.Tick(0.02f);
+                if (timeline.Stabbed) { stabs++; stabAt = timeline.Time; }
+                if (timeline.Shoved) { shoves++; shoveAt = timeline.Time; }
+                if (timeline.Phase == RipostePhase.Impale)
+                    Assert.That(stabs, Is.EqualTo(1), "impaled after the stab");
+                finished |= timeline.Finished;
+            }
+
+            Assert.That((stabs, shoves, finished), Is.EqualTo((1, 1, true)));
+            Assert.That(stabAt, Is.EqualTo(0.5f).Within(0.021f));
+            Assert.That(shoveAt, Is.EqualTo(1.4f).Within(0.021f));
+            Assert.That(timeline.Active, Is.False);
+        }
+
+        [Test]
+        public void Timeline_LongFrame_StillFiresBothEvents()
+        {
+            var timeline = new RiposteTimeline();
+            timeline.Start(new RiposteConfig());
+            timeline.Tick(10f);
+            Assert.That(timeline.Stabbed, Is.True);
+            Assert.That(timeline.Shoved, Is.True);
+            Assert.That(timeline.Finished, Is.True);
+        }
+
+        [Test]
+        public void Damage_IsBaseStepTimesMultiplier()
+        {
+            var rules = new DamageRules(new CombatConfig());
+            var sword = new ItemConfig
+            {
+                Id = "sword", Color = "blue", Damage = 5f, Kind = ItemKind.Weapon,
+                Combo = new List<AttackStepConfig>
+                {
+                    new AttackStepConfig { DamageMultiplier = 1f }, new AttackStepConfig { DamageMultiplier = 1f },
+                    new AttackStepConfig { DamageMultiplier = 1.4f }
+                }
+            };
+            var normal = rules.Calculate(sword, sword.Combo[2], "nope");
+            var riposte = RiposteTimeline.Damage(rules, sword, new RiposteConfig { DamageMultiplier = 8f }, "nope");
+            Assert.That(riposte.Damage, Is.EqualTo(normal.Damage * 8f).Within(1e-4));
+            Assert.That(normal.Damage, Is.EqualTo(7f).Within(1e-4));
+        }
+
+        [Test]
+        public void SwordConfig_HasRiposte()
+        {
+            var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
+            var riposte = configs.LoadTable<ItemConfig>(ConfigKeys.Items).Get("sword").Riposte;
+            Assert.That(riposte, Is.Not.Null);
+            Assert.That(riposte.DamageMultiplier, Is.GreaterThan(1f));
+            Assert.That(riposte.Duration, Is.InRange(1.5f, 3f), "about two seconds");
+        }
+    }
+}

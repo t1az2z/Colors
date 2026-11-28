@@ -160,4 +160,97 @@ namespace ColorsAction.Configs
             return step;
         }
     }
+    /// <summary>
+    /// Бэкстаб после парирования (в духе Dark Souls): враг ошеломлён парированием — удар оружием рядом с ним
+    /// запускает добивающую сцену. Игрок подтягивается к врагу, замахивается, как на 3-м ударе меча (укол),
+    /// клинок проваливается во врага (урон в этот момент), держит его на мече, сталкивает щитом и отбрасывает.
+    /// Пока идёт бэкстаб, враги не атакуют, игрок неуязвим; убитый враг раскалывается только после отброса.
+    /// Фазы по порядку: <see cref="Align"/>, <see cref="Windup"/>, <see cref="Thrust"/>, <see cref="Impale"/>,
+    /// <see cref="Shove"/>, <see cref="Recovery"/>.
+    /// </summary>
+    [Preserve]
+    public sealed class RiposteConfig
+    {
+        /// <summary>Доступен только с этим апгрейдом оружия (1..3); 0 — всегда.</summary>
+        public int Upgrade { get; set; }
+
+        /// <summary>Множитель урона бэкстаба к урону удара серии <see cref="BaseStep"/> (цвет и статусы — сверху).</summary>
+        public float DamageMultiplier { get; set; } = 8f;
+
+        /// <summary>Номер удара серии (с 0), чей урон — основа бэкстаба (меч: 2 — третий удар, укол).</summary>
+        public int BaseStep { get; set; } = 2;
+
+        /// <summary>Бэкстаб и по врагу, чью шкалу стойкости сломали ударами (не только парированием).</summary>
+        public bool AfterPoiseBreak { get; set; }
+
+        /// <summary>Дальше этого от центра врага (по горизонтали) бэкстаб не начинается, м.</summary>
+        public float Range { get; set; } = 2.4f;
+
+        /// <summary>Сектор перед игроком, в котором должен стоять враг, градусы.</summary>
+        public float Angle { get; set; } = 140f;
+
+        /// <summary>
+        /// На каком расстоянии от центра врага размера 1 встаёт игрок (у врага крупнее — дальше на половину разницы), м.
+        /// Ближе — клинок уходит во врага глубже.
+        /// </summary>
+        public float StandOff { get; set; } = 1.2f;
+
+        /// <summary>Подтянуться к врагу и развернуться к нему, секунды.</summary>
+        public float Align { get; set; } = 0.12f;
+
+        /// <summary>Замах (клинок уходит назад к боку, как у укола), секунды.</summary>
+        public float Windup { get; set; } = 0.35f;
+
+        /// <summary>Выпад: клинок входит во врага, в конце — урон, секунды.</summary>
+        public float Thrust { get; set; } = 0.1f;
+
+        /// <summary>Враг висит на мече, секунды.</summary>
+        public float Impale { get; set; } = 0.75f;
+
+        /// <summary>Удар щитом до контакта (меч выходит), в конце — отброс врага, секунды.</summary>
+        public float Shove { get; set; } = 0.22f;
+
+        /// <summary>Возврат в стойку, секунды.</summary>
+        public float Recovery { get; set; } = 0.5f;
+
+        /// <summary>Насколько дальше обычного укола уходит рука вперёд — клинок проваливается во врага, м.</summary>
+        public float SinkDepth { get; set; } = 0.3f;
+
+        /// <summary>Подъём врага на мече за время <see cref="Impale"/>, м (0 — не поднимается).</summary>
+        public float Lift { get; set; } = 0.12f;
+
+        /// <summary>Как далеко щит отбрасывает врага по земле, м.</summary>
+        public float ThrowDistance { get; set; } = 2.5f;
+
+        /// <summary>Подскок отброшенного врага, м/с вверх.</summary>
+        public float ThrowHop { get; set; } = 5f;
+
+        /// <summary>Сколько секунд после толчка враг ещё летит, прежде чем встать или расколоться (ждёт и приземления).</summary>
+        public float ThrowTime { get; set; } = 0.45f;
+
+        /// <summary>Фриз-кадры в момент удара клинком и в момент толчка щитом, секунды.</summary>
+        public float HitStop { get; set; } = 0.14f;
+        public float ShoveHitStop { get; set; } = 0.06f;
+
+        /// <summary>Толчок камеры при ударе клинком и при толчке щитом.</summary>
+        public float Shake { get; set; } = 0.35f;
+        public float ShoveShake { get; set; } = 0.2f;
+
+        /// <summary>Насколько камера подъезжает к игроку на время бэкстаба (доля расстояния, 0 — не подъезжает).</summary>
+        public float CameraZoom { get; set; } = 0.22f;
+
+        /// <summary>Длина бэкстаба целиком, секунды.</summary>
+        public float Duration => Align + Windup + Thrust + Impale + Shove + Recovery;
+
+        public void Validate(string id)
+        {
+            if (DamageMultiplier < 0f || Range <= 0f || Angle <= 0f || StandOff < 0f)
+                throw new InvalidOperationException($"weapon '{id}': riposte needs damageMultiplier >= 0, range > 0, angle > 0, standOff >= 0");
+            if (Align < 0f || Windup < 0f || Thrust < 0f || Impale < 0f || Shove < 0f || Recovery < 0f || ThrowTime < 0f)
+                throw new InvalidOperationException($"weapon '{id}': riposte phase times must be >= 0");
+            if (BaseStep < 0)
+                BaseStep = 0;
+            CameraZoom = Math.Max(0f, Math.Min(0.8f, CameraZoom));
+        }
+    }
 }

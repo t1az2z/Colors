@@ -1080,6 +1080,31 @@ const PLUNGE_FIELDS = [
   { k: 'landHold', l: 'Поза после приземления', u: U.s, min: 0, max: 1, step: 0.01, def: 0.25, d: '' },
   { k: 'recovery', l: 'Возврат', u: U.s, min: 0, max: 1, step: 0.01, def: 0.2, d: '' },
 ];
+const RIPOSTE_FIELDS = [
+  { k: 'upgrade', l: 'Нужен апгрейд', t: 'int', u: '', min: 0, max: 3, step: 1, def: 0, d: '0 — всегда.' },
+  { k: 'damageMultiplier', l: 'Множитель урона', u: U.x, min: 0, max: 30, step: 0.5, def: 8, d: 'К урону удара серии «Основа урона» (меч: 3-й удар, укол). Цвет и уязвимость от парирования — сверху.' },
+  { k: 'baseStep', l: 'Основа урона', t: 'int', u: '', min: 0, max: 5, step: 1, def: 2, d: 'Номер удара серии с 0, чей урон умножается (2 — третий удар).' },
+  { k: 'afterPoiseBreak', l: 'И после сломанной шкалы', t: 'bool', def: false, d: 'Выключено — только после парирования. Включено — и по врагу, чью шкалу стойкости сломали ударами.' },
+  { k: 'range', l: 'Дальность', u: U.bl, min: 0.5, max: 5, step: 0.1, def: 2.4, d: 'Дальше от центра врага бэкстаб не начинается (у крупного врага — больше на половину разницы размера).' },
+  { k: 'angle', l: 'Сектор', u: U.deg, min: 10, max: 360, step: 5, def: 140, d: 'Враг должен быть в этом секторе перед игроком (вплотную — любой).' },
+  { k: 'standOff', l: 'Встаёт от врага', u: U.bl, min: 0.6, max: 2.5, step: 0.05, def: 1.2, d: 'Расстояние от центра врага, куда игрок подтягивается. Ближе — клинок уходит глубже.' },
+  { k: 'align', l: 'Подтяжка', u: U.s, min: 0, max: 0.5, step: 0.01, def: 0.12, d: 'Подтянуться и развернуться к врагу.' },
+  { k: 'windup', l: 'Замах', u: U.s, min: 0, max: 1, step: 0.01, def: 0.35, d: 'Клинок отводится к боку, как у укола.' },
+  { k: 'thrust', l: 'Выпад', u: U.s, min: 0.02, max: 0.5, step: 0.01, def: 0.1, d: 'Клинок входит во врага; урон — в конце выпада.' },
+  { k: 'impale', l: 'Враг на мече', u: U.s, min: 0, max: 2, step: 0.05, def: 0.75, d: 'Сколько враг висит на клинке.' },
+  { k: 'shove', l: 'Удар щитом', u: U.s, min: 0.05, max: 0.6, step: 0.01, def: 0.22, d: 'Щит толкает, меч выходит; отброс — в конце.' },
+  { k: 'recovery', l: 'Возврат', u: U.s, min: 0, max: 1.5, step: 0.05, def: 0.5, d: 'В стойку. Вся длина бэкстаба — сумма фаз.' },
+  { k: 'sinkDepth', l: 'Глубина клинка', u: U.bl, min: 0, max: 1, step: 0.05, def: 0.3, d: 'Насколько дальше обычного укола уходит рука.' },
+  { k: 'lift', l: 'Подъём на мече', u: U.bl, min: 0, max: 0.5, step: 0.01, def: 0.12, d: 'Враг чуть приподнимается на клинке.' },
+  { k: 'throwDistance', l: 'Отброс', u: U.bl, min: 0, max: 8, step: 0.1, def: 2.5, d: 'Как далеко щит отбрасывает врага.' },
+  { k: 'throwHop', l: 'Подскок отброса', u: U.bls, min: 0, max: 12, step: 0.5, def: 5, d: 'Скорость вверх отброшенного врага.' },
+  { k: 'throwTime', l: 'Полёт до подъёма', u: U.s, min: 0, max: 2, step: 0.05, def: 0.45, d: 'Сколько враг летит, прежде чем встать или (убит на мече) расколоться; ждёт и приземления.' },
+  { k: 'hitStop', l: 'Фриз-кадры удара', u: U.s, min: 0, max: 0.4, step: 0.01, def: 0.14, d: '' },
+  { k: 'shoveHitStop', l: 'Фриз-кадры толчка', u: U.s, min: 0, max: 0.4, step: 0.01, def: 0.06, d: '' },
+  { k: 'shake', l: 'Тряска удара', u: '', min: 0, max: 1.5, step: 0.05, def: 0.35, d: '' },
+  { k: 'shoveShake', l: 'Тряска толчка', u: '', min: 0, max: 1.5, step: 0.05, def: 0.2, d: '' },
+  { k: 'cameraZoom', l: 'Подъезд камеры', u: U.frac, min: 0, max: 0.8, step: 0.01, def: 0.22, d: 'Насколько камера ближе обычного на время бэкстаба; 0 — не подъезжает.' },
+];
 const HEAL_FIELDS = [
   { k: 'charges', l: 'Заряды', t: 'int', u: U.pts, min: 1, max: 10, step: 1, def: 2, d: 'Сколько раз можно вылечиться между отдыхами у костра.' },
   { k: 'healFraction', l: 'Лечит', u: U.frac, min: 0.05, max: 1, step: 0.05, def: 0.25, d: 'Доля максимального здоровья за одно использование: 0.25 — четверть.' },
@@ -1495,7 +1520,7 @@ function renderItems(main, f) {
       if (fd.onlyWeapon && it.ranged) continue; // окно комбо, след и поворот клинка стрелковому не нужны
       card.fields.append(fieldRow(f, [id, fd.k], fd, () => { if (fd.k === 'kind' || fd.k === 'color' || fd.k === 'name') renderPage(); }));
     }
-    const leftovers = collectUnknown(it, [...ITEM_FIELDS.map(x => x.k), 'combo', 'ranged', 'shield', 'charge', 'finisher', 'plunge', 'heal']);
+    const leftovers = collectUnknown(it, [...ITEM_FIELDS.map(x => x.k), 'combo', 'ranged', 'shield', 'charge', 'finisher', 'plunge', 'riposte', 'heal']);
     for (const p of leftovers) card.fields.append(genericRow(f, [id, ...p]));
     if (it.kind === 'Consumable') {
       const hs = el(`<div class="subhead">Лечилка ${it.heal ? '<button class="small danger">убрать</button>' : '<button class="small">+ лечит</button>'}</div>`);
@@ -1599,6 +1624,18 @@ function renderItems(main, f) {
         for (const fd of PLUNGE_FIELDS) card.fields.append(fieldRow(f, [id, 'plunge', fd.k], fd));
         card.fields.append(fxRangeRow(f, [id, 'plunge'], plungePhases));
         for (const p of collectUnknown(it.plunge, PLUNGE_FIELDS.map(x => x.k).concat(['fxFrom', 'fxTo']))) card.fields.append(genericRow(f, [id, 'plunge', ...p]));
+      }
+
+      // Бэкстаб после парирования.
+      const rps = el(`<div class="subhead">Бэкстаб после парирования ${it.riposte ? '<button class="small danger">убрать</button>' : '<button class="small">+ бэкстаб</button>'}</div>`);
+      card.fields.append(rps);
+      $('button', rps).onclick = () => { if (it.riposte) { if (confirm('Убрать бэкстаб?')) delete it.riposte; } else it.riposte = defaultsOf(RIPOSTE_FIELDS); renderPage(); };
+      if (it.riposte) {
+        const r = it.riposte;
+        const total = ['align', 'windup', 'thrust', 'impale', 'shove', 'recovery'].reduce((a, k) => a + num(r[k], RIPOSTE_FIELDS.find(x => x.k === k).def), 0);
+        card.fields.append(el(`<div class="desc">Длина бэкстаба: ${total.toFixed(2)} с. Урон — в конце выпада, отброс — в конце удара щитом.</div>`));
+        for (const fd of RIPOSTE_FIELDS) card.fields.append(fieldRow(f, [id, 'riposte', fd.k], fd));
+        for (const p of collectUnknown(it.riposte, RIPOSTE_FIELDS.map(x => x.k))) card.fields.append(genericRow(f, [id, 'riposte', ...p]));
       }
     }
     addViz(card.viz, vizItem, () => ({ id, it: f.data[id] }));

@@ -182,6 +182,26 @@
       "category": "World",
       "ignoreMuffle": true
     },
+    "riposte.stab": {
+      "clips": [
+        "SwordShield/riposte_stab"
+      ],
+      "volume": 1.0,
+      "pitch": 0.02,
+      "priority": 110,
+      "category": "World",
+      "ignoreMuffle": true
+    },
+    "riposte.shove": {
+      "clips": [
+        "SwordShield/riposte_shove"
+      ],
+      "volume": 0.9,
+      "pitch": 0.03,
+      "priority": 100,
+      "category": "World",
+      "ignoreMuffle": true
+    },
     "shield.guard_break": {
       "clips": [
         "SwordShield/guard_break"
