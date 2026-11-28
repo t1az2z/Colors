@@ -283,6 +283,25 @@ namespace ColorsAction.Unity.Editor
             sideFocus = null;
             var cam = Camera.main.transform;
             var camDistance = Vector3.Distance(cam.position, player.transform.position);
+            // Спереди (враг смотрит на игрока) атака — обычный удар, не бэкстаб.
+            var front = foe.transform.position - player.transform.position;
+            front.y = 0f;
+            player.Teleport(player.transform.position, Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg);
+            input.ScriptPress(GameAction.Primary);
+            yield return 2;
+            Check(!combat.Riposting && !foe.Brain.Riposted, $"attack from the front is a normal hit, not a backstab: riposting={combat.Riposting}", "no riposte from the front");
+            var frontEnd = Time.time + 1.5f;
+            while (combat.IsBusy && Time.time < frontEnd)
+                yield return 1;
+            yield return 3;
+            Check(foe != null && foe.CanBeRiposted(false), $"the enemy is still stunned after the front hit: {(foe != null ? foe.Brain.State.ToString() : "gone")}", "Parried");
+            if (foe == null || !foe.CanBeRiposted(false))
+                yield break;
+
+            // За спину врага (по оси спины) — бэкстаб.
+            var facing = foe.Facing;
+            player.Teleport(foe.transform.position - facing * 1.5f, Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg);
+            yield return 2;
             var hpBefore = foe.Brain.Health.Current.Value;
             var expected = RiposteTimeline.Damage(bootstrap.Resolver.Resolve<DamageRules>(), sword, config, foe.ColorId).Damage;
             var playerHp = session.Vitals.Health.Current.Value;
@@ -297,7 +316,7 @@ namespace ColorsAction.Unity.Editor
             input.ScriptPress(GameAction.Primary);
             yield return 2;
             Check(combat.Riposting && combat.RiposteTarget == foe && foe.Brain.Riposted,
-                $"attack next to a parried enemy starts the riposte: riposting={combat.Riposting}, enemy {foe.Brain.State}, busy after {combat.IsBusy} ({before})", "Riposting, enemy Riposted");
+                $"attack from behind a parried enemy starts the backstab: riposting={combat.Riposting}, enemy {foe.Brain.State}, busy after {combat.IsBusy} ({before})", "Riposting, enemy Riposted");
             Check(director.Suspended, "enemy attacks are suspended during the riposte", "CombatDirector.Suspended");
             if (!combat.Riposting)
                 yield break;
@@ -333,9 +352,9 @@ namespace ColorsAction.Unity.Editor
                     to.y = 0f;
                     gap = to.magnitude;
                     var back = foe.transform.Find("Body");
-                    var facing = back != null ? back.forward : foe.transform.forward;
-                    facing.y = 0f;
-                    backTurned = Vector3.Dot(facing.normalized, to.normalized) > 0.9f;
+                    var bodyForward = back != null ? back.forward : foe.transform.forward;
+                    bodyForward.y = 0f;
+                    backTurned = Vector3.Dot(bodyForward.normalized, to.normalized) > 0.9f;
                     heldWhileDead = foe != null && foe.Brain.Health.IsDead && foe.Brain.DeathPending && foe.Brain.Riposted;
                     cameraCloser = Vector3.Distance(cam.position, player.transform.position) < camDistance * 0.92f;
                 }

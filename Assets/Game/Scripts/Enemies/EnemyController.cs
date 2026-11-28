@@ -801,6 +801,9 @@ namespace ColorsAction.Unity
         /// <summary>Сколько времени прошло с отброса.</summary>
         private float thrownFor;
 
+        /// <summary>Куда смотрит враг (по горизонтали, единичный).</summary>
+        public Vector3 Facing => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+
         /// <summary>Размер куба врага (1 — как игрок).</summary>
         public float Size => config != null ? config.Size : 1f;
 

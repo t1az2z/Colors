@@ -81,7 +81,10 @@ namespace ColorsAction.Unity
             return true;
         }
 
-        /// <summary>Ближайший враг, которого можно взять бэкстабом: в радиусе и в секторе перед игроком (вплотную — любой).</summary>
+        /// <summary>
+        /// Ближайший враг, которого можно взять бэкстабом: в радиусе, в секторе перед игроком (вплотную — любой) и спиной к нему —
+        /// игрок в секторе <see cref="RiposteConfig.BehindAngle"/> за спиной врага.
+        /// </summary>
         private EnemyController FindRiposteTarget(RiposteConfig config)
         {
             EnemyController best = null;
@@ -98,6 +101,10 @@ namespace ColorsAction.Unity
                 if (distance > config.Range + Mathf.Max(0f, enemy.Size - 1f) * 0.5f)
                     continue;
                 if (distance > 0.9f && Vector3.Angle(controller.Forward, to) > config.Angle * 0.5f)
+                    continue;
+                // Только удар в спину: игрок в узком секторе за спиной врага.
+                var facing = enemy.Facing;
+                if (!RiposteRules.IsBehind(facing.x, facing.z, -to.x, -to.z, config.BehindAngle))
                     continue;
                 if (distance < bestDistance)
                 {

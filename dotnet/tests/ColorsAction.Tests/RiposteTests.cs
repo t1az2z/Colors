@@ -211,6 +211,20 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Riposte_OnlyFromBehind_WithinNarrowCone()
+        {
+            // Враг смотрит в +Z: спина — в -Z.
+            Assert.That(RiposteRules.IsBehind(0f, 1f, 0f, -1f, 30f), Is.True, "straight behind");
+            var in14 = (float)System.Math.Tan(14.0 * System.Math.PI / 180.0);
+            var out16 = (float)System.Math.Tan(16.0 * System.Math.PI / 180.0);
+            Assert.That(RiposteRules.IsBehind(0f, 1f, in14, -1f, 30f), Is.True, "14° off the back axis");
+            Assert.That(RiposteRules.IsBehind(0f, 1f, out16, -1f, 30f), Is.False, "16° off the back axis");
+            Assert.That(RiposteRules.IsBehind(0f, 1f, 1f, 0f, 30f), Is.False, "from the side");
+            Assert.That(RiposteRules.IsBehind(0f, 1f, 0f, 1f, 30f), Is.False, "from the front");
+            Assert.That(RiposteRules.IsBehind(0f, 1f, 0f, 1f, 360f), Is.True, "360 — from anywhere");
+        }
+
+        [Test]
         public void SwordConfig_HasRiposte()
         {
             var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
@@ -218,6 +232,7 @@ namespace ColorsAction.Tests
             Assert.That(riposte, Is.Not.Null);
             Assert.That(riposte.DamageMultiplier, Is.GreaterThan(1f));
             Assert.That(riposte.Duration, Is.InRange(1.5f, 3f), "about two seconds");
+            Assert.That(riposte.BehindAngle, Is.EqualTo(30f), "backstab from a narrow cone behind the enemy");
         }
     }
 }

@@ -21,6 +21,28 @@ namespace ColorsAction.Combat
         Recovery
     }
 
+    /// <summary>Правила бэкстаба без движка.</summary>
+    public static class RiposteRules
+    {
+        /// <summary>
+        /// Игрок за спиной врага: направление от врага к игроку (<paramref name="toPlayerX"/>, <paramref name="toPlayerZ"/>)
+        /// отклоняется от оси спины (против взгляда врага <paramref name="forwardX"/>, <paramref name="forwardZ"/>) не больше
+        /// чем на половину <paramref name="behindAngle"/>. 360 и больше — откуда угодно.
+        /// </summary>
+        public static bool IsBehind(float forwardX, float forwardZ, float toPlayerX, float toPlayerZ, float behindAngle)
+        {
+            if (behindAngle >= 360f)
+                return true;
+            var f = Math.Sqrt(forwardX * forwardX + forwardZ * forwardZ);
+            var t = Math.Sqrt(toPlayerX * toPlayerX + toPlayerZ * toPlayerZ);
+            if (f < 1e-6 || t < 1e-6)
+                return false;
+            var cos = -(forwardX * toPlayerX + forwardZ * toPlayerZ) / (f * t);
+            var angle = Math.Acos(Math.Max(-1.0, Math.Min(1.0, cos))) * 180.0 / Math.PI;
+            return angle <= behindAngle * 0.5f + 1e-4;
+        }
+    }
+
     /// <summary>
     /// Ход бэкстаба без движка: фазы по времени и два события — удар клинком (<see cref="Stabbed"/>, конец выпада) и
     /// толчок щитом (<see cref="Shoved"/>, конец удара щитом). Каждое срабатывает ровно один раз, даже если длинный кадр

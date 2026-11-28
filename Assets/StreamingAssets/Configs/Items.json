@@ -133,6 +133,7 @@
       "afterPoiseBreak": false,
       "range": 2.4,
       "angle": 140,
+      "behindAngle": 30,
       "standOff": 1.2,
       "align": 0.12,
       "windup": 0.35,
