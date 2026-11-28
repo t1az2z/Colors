@@ -372,8 +372,14 @@ namespace ColorsAction.Unity
             }
 
             UpdateMusic(state, dt);
+            // Лупы мира (ветер, болото, вода, костры) — только в игре: в главном меню звучит одна тема меню.
+            var inGame = state != null && !(state is BootState) && !(state is MainMenuState);
+            worldLoops = AudioMix.Approach(worldLoops, inGame ? 1f : 0f, dt, config.Music.Crossfade);
             UpdateLoops();
         }
+
+        /// <summary>Громкость лупов мира 0..1: 0 в главном меню, к 1 за время перехода музыки после «Начать игру».</summary>
+        private float worldLoops;
 
         private void ApplyVoice(Voice v)
         {
@@ -470,7 +476,7 @@ namespace ColorsAction.Unity
 
         private void UpdateLoops()
         {
-            var m = AudioMix.Muffled(muffle, config.Muffle.WorldVolume);
+            var m = AudioMix.Muffled(muffle, config.Muffle.WorldVolume) * worldLoops;
             var pitch = AudioMix.Muffled(muffle, config.Muffle.WorldPitch);
             foreach (var a in ambience.Values)
             {
