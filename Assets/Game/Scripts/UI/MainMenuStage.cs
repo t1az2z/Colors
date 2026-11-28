@@ -30,6 +30,14 @@ namespace ColorsAction.Unity
         private bool shot;
         private float swayTime;
 
+        /// <summary>
+        /// Угол лица персонажа для кадра меню. Пока игра в меню, обновляется каждый кадр; на переходе в игру застывает:
+        /// иначе камера крутилась бы вслед за поворотом персонажа, а персонаж поворачивается к курсору и идёт
+        /// относительно камеры — обратная связь, камера раскручивается от мыши или стика.
+        /// </summary>
+        private float faceYaw;
+        private bool faceYawKnown;
+
         /// <summary>Вес меню 0..1 (для автотестов и вью: меню проявляется вместе с ним).</summary>
         public float Weight => weight;
 
@@ -94,7 +102,7 @@ namespace ColorsAction.Unity
                 EyesClosed = sit.EyesClosed,
                 LookDown = sit.LookDown
             });
-            UpdateCamera(e);
+            UpdateCamera(e, inMenu);
         }
 
         /// <summary>Сразу обычный вид, без перехода (автопрогоны пропускают меню).</summary>
@@ -114,13 +122,17 @@ namespace ColorsAction.Unity
             }
         }
 
-        private void UpdateCamera(float e)
+        private void UpdateCamera(float e, bool inMenu)
         {
             var c = config.Camera;
             swayTime += Time.unscaledDeltaTime;
             var sway = c.SwayPeriod > 0f ? Mathf.Sin(swayTime * 2f * Mathf.PI / c.SwayPeriod) * c.SwayYaw : 0f;
-            var forward = player.Forward;
-            var faceYaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            if (inMenu || !faceYawKnown)
+            {
+                var forward = player.Forward;
+                faceYaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+                faceYawKnown = true;
+            }
             // Камера смотрит персонажу в лицо (против его взгляда), сдвинута на Yaw градусов вбок.
             var menuYaw = faceYaw + 180f + c.Yaw + sway;
             var right = Quaternion.Euler(0f, menuYaw, 0f) * Vector3.right;
