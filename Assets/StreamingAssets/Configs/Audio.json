@@ -174,9 +174,9 @@
     },
     "shield.parry": {
       "clips": [
-        "SwordShield/parry_v2"
+        "SwordShield/parry_v3"
       ],
-      "volume": 1.0,
+      "volume": 0.9,
       "pitch": 0.02,
       "priority": 100,
       "category": "World",

@@ -12,8 +12,8 @@
   Дробовик — тело плотнее и «зернистее» (короткие всплески дроби).
   Варианты отличаются зерном шума и резонансами, не высотой.
 Агро — низкий нарастающий «вдох» фильтрованного шума + приглушённый диссонанс (тритон), тёмный, ~0.5 с.
-Парирование — жёсткий металлический транзиент + звенящий тон удара по металлу (частичные пластины/клинка),
-  спад ~0.8 с, лёгкий низкий удар и короткое высокое мерцание.
+Парирование (parry_v3, v2 оставлен для сравнения) — сухой лязг стали о сталь в духе Sekiro: транзиент, плотная группа
+  частичных 1.5–4 кГц с быстрым спадом, «искра» 20–40 мс, удар 150–300 Гц; без колокола и мерцания, выше 7 кГц почти пусто, 0.38 с.
 Опыт 01–06 — мягкие стеклянные «тики» 60–120 мс, тихо, пентатоника вверх маленькими шагами.
 
 Файлы пишутся рядом со старыми с суффиксом _v2 (старые остаются для сравнения): 48 кГц, 16 бит, моно, пик −3 dBFS.
@@ -60,13 +60,13 @@ def resonator(x, freq, q):
     return spectral(x, lambda f: np.exp(-0.5 * ((f - freq) / bw) ** 2))
 
 
-def finish(x, name, fade_in=0.0005, fade_out=0.01):
+def finish(x, name, fade_in=0.0005, fade_out=0.01, suffix="_v2"):
     x = highpass(x - x.mean(), 30, 2)
     t = t_of(len(x) / SR)
     x = x * np.clip(t / fade_in, 0, 1) * np.clip((t[-1] - t) / fade_out, 0, 1)
     x *= 10 ** (PEAK_DB / 20) / np.abs(x).max()
     pcm = np.round(x * 32767).astype(np.int16)
-    path = os.path.join(SOUNDS, name + "_v2.wav")
+    path = os.path.join(SOUNDS, name + suffix + ".wav")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
@@ -193,16 +193,24 @@ finish(aggro(), "Enemies/aggro", fade_out=0.05)
 # ------------------------------------------------------------------ парирование
 
 def parry():
-    rng = np.random.default_rng(600)
-    dur = 0.9
+    """
+    v3 — отражение клинком (в духе Sekiro, своё): сухой лязг стали о сталь, не колокол. Жёсткий транзиент 1–2 мс,
+    плотный короткий всплеск негармоничных частичных 1.5–4 кГц (большая часть энергии уходит к 0.15 с, слабый хвост
+    до ~0.38 с), короткий скрежет-«искра» 20–40 мс, плотный низко-средний удар 150–300 Гц; выше 7 кГц почти ничего.
+    """
+    rng = np.random.default_rng(601)
+    dur = 0.38
     t = t_of(dur)
-    strike = 1.2 * click(rng, dur, 1.2, 4000) + 0.6 * body(rng, dur, 0.012, 2000, 9000)
-    ring = metal_ring(rng, dur, 1260, 0.8, (1.0, 2.32, 4.25, 6.63, 9.38), 0.002)  # частичные удара по клинку
-    shimmer = highpass(rng.standard_normal(len(t)), 7000) * np.exp(-t / 0.05) * 0.25
-    return strike + 0.8 * ring + 0.5 * thump(dur, 80, 0.06) + shimmer
+    strike = click(rng, dur, 1.5, 2500)
+    clang = metal_ring(rng, dur, 1550, 0.075, (1.0, 1.34, 1.71, 2.08, 2.47), 0.004)   # тесная группа — «лязг»
+    clang += 0.3 * metal_ring(rng, dur, 1550, 0.16, (1.0, 1.19), 0.002)                 # еле слышный хвост
+    sizzle = bandpass(rng.standard_normal(len(t)), 2000, 6000) * np.exp(-t / 0.012) * np.clip(t / 0.002, 0, 1)
+    knock = bandpass(rng.standard_normal(len(t)), 150, 320) * np.exp(-t / 0.03) + 0.6 * thump(dur, 190, 0.035, 0.05)
+    s = 0.8 * strike + 0.8 * clang + 0.45 * sizzle + 0.9 * knock
+    return lowpass(s, 6500)
 
 
-finish(parry(), "SwordShield/parry", fade_out=0.08)
+finish(parry(), "SwordShield/parry", fade_out=0.05, suffix="_v3")
 
 
 # ------------------------------------------------------------------ опыт 01–06

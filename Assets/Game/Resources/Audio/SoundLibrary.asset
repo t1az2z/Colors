@@ -167,6 +167,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: c7cc0624fc170124583ccb7801132dac, type: 3}
   - Key: SwordShield/parry_v2
     Clip: {fileID: 8300000, guid: 900fc565ed0125b49ba57f9abe19ad91, type: 3}
+  - Key: SwordShield/parry_v3
+    Clip: {fileID: 8300000, guid: 87bfb9485d0eb5b43b21c5f7d3e6fc6b, type: 3}
   - Key: SwordShield/shield_block
     Clip: {fileID: 8300000, guid: 8760c787c37ddf44e942e459f89b3c2c, type: 3}
   - Key: SwordShield/swing_combo_01
