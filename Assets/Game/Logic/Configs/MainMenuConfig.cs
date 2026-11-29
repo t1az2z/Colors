@@ -48,12 +48,64 @@ namespace ColorsAction.Configs
         public MainMenuSleepConfig Sleep { get; set; } = new MainMenuSleepConfig();
         public MainMenuPickupConfig Pickup { get; set; } = new MainMenuPickupConfig();
 
+        /// <summary>Позы у костра, когда в руках дальнобойное оружие (дробовик): днём сидит, ночью спит в обнимку с ним.</summary>
+        public MainMenuGunConfig Gun { get; set; } = new MainMenuGunConfig();
+
         /// <summary>Час <paramref name="hour"/> — ночь (с <see cref="NightFrom"/> до <see cref="NightTo"/>, через полночь).</summary>
         public bool IsNight(float hour)
         {
             hour = ((hour % 24f) + 24f) % 24f;
             return NightFrom <= NightTo ? hour >= NightFrom && hour < NightTo : hour >= NightFrom || hour < NightTo;
         }
+    }
+
+    /// <summary>
+    /// Позы у костра с дальнобойным оружием в руках (дробовик). Ствол модели — ось +Z, приклад — <see cref="StockLength"/>
+    /// позади хвата, дуло — <see cref="MuzzleLength"/> впереди. День: персонаж сидит (форма — <see cref="MainMenuConfig.Sit"/>),
+    /// дробовик стоит сбоку прикладом на земле, дулом вверх, верхом прислонён к кубу. Ночь: спит на боку головой к костру
+    /// (форма — <see cref="MainMenuConfig.Sleep"/>), дробовик лежит перед ним вдоль тела, дуло у лица.
+    /// </summary>
+    [Preserve]
+    public sealed class MainMenuGunConfig
+    {
+        /// <summary>От хвата (центра сокета) до торца приклада вдоль ствола, м.</summary>
+        public float StockLength { get; set; } = 0.46f;
+
+        /// <summary>От хвата до дула вдоль ствола, м.</summary>
+        public float MuzzleLength { get; set; } = 0.86f;
+
+        /// <summary>День: сторона (1 — справа от персонажа, -1 — слева).</summary>
+        public float DaySide { get; set; } = -1f;
+
+        /// <summary>День: приклад на земле — столько от центра куба вбок, м.</summary>
+        public float DayDistance { get; set; } = 0.62f;
+
+        /// <summary>День: приклад вперёд по взгляду, м.</summary>
+        public float DayForward { get; set; } = 0.08f;
+
+        /// <summary>День: наклон ствола к персонажу от вертикали, градусы.</summary>
+        public float DayTilt { get; set; } = 12f;
+
+        /// <summary>День: поворот ружья вокруг ствола, градусы (0 — верх ружья смотрит от персонажа).</summary>
+        public float DayTwist { get; set; } = 0f;
+
+        /// <summary>Ночь: на сколько градусов персонаж повернут от направления «от костра» (голова к костру при Roll 90).</summary>
+        public float NightFacing { get; set; } = -90f;
+
+        /// <summary>Ночь: ружьё перед персонажем — расстояние от центра вперёд, м.</summary>
+        public float NightForward { get; set; } = 0.55f;
+
+        /// <summary>Ночь: дуло сдвинуто к голове от центра куба, м.</summary>
+        public float NightMuzzleToHead { get; set; } = 0.32f;
+
+        /// <summary>Ночь: высота оси ствола над землёй, м.</summary>
+        public float NightHeight { get; set; } = 0.1f;
+
+        /// <summary>Ночь: поворот вокруг ствола, градусы (0 — верх ружья к телу, лежит на боку).</summary>
+        public float NightTwist { get; set; } = 0f;
+
+        /// <summary>Ночь: ствол приподнят к лицу, градусы.</summary>
+        public float NightPitch { get; set; } = 8f;
     }
 
     /// <summary>

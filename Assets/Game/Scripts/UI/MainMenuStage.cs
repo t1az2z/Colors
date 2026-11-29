@@ -33,8 +33,16 @@ namespace ColorsAction.Unity
             Lean,
 
             /// <summary>Ночь у костра: спит на боку, оружие рядом.</summary>
-            Sleep
+            Sleep,
+
+            /// <summary>День у костра с дробовиком: сидит, дробовик стоит рядом дулом вверх, прислонён к нему.</summary>
+            GunSit,
+
+            /// <summary>Ночь у костра с дробовиком: спит на боку головой к костру в обнимку с ним, дуло у лица.</summary>
+            GunSleep
         }
+
+        private bool Sleeping => Posture == MenuPose.Sleep || Posture == MenuPose.GunSleep;
 
         private MainMenuConfig config;
         private StateMachine fsm;
@@ -98,7 +106,8 @@ namespace ColorsAction.Unity
             away.y = 0f;
             if (away.sqrMagnitude < 0.0001f)
                 return;
-            player.FaceNow(Quaternion.Euler(0f, config.BonfireFacing, 0f) * away.normalized);
+            var angle = Posture == MenuPose.GunSleep ? config.Gun.NightFacing : config.BonfireFacing;
+            player.FaceNow(Quaternion.Euler(0f, angle, 0f) * away.normalized);
         }
 
         /// <summary>
@@ -109,9 +118,14 @@ namespace ColorsAction.Unity
         {
             if (saves == null || !saves.Loaded)
                 return MenuPose.Sit;
-            if (clock != null && config.IsNight(clock.Hour))
+            var night = clock != null && config.IsNight(clock.Hour);
+            var held = combat != null && combat.HeldId(Hand.Right) != null;
+            // Дробовик не втыкается в землю: свои позы — сидит рядом с ним днём, спит в обнимку ночью.
+            if (held && combat.HeldConfig(Hand.Right)?.IsRanged == true)
+                return night ? MenuPose.GunSleep : MenuPose.GunSit;
+            if (night)
                 return MenuPose.Sleep;
-            return combat != null && combat.HeldId(Hand.Right) != null ? MenuPose.Lean : MenuPose.Sit;
+            return held ? MenuPose.Lean : MenuPose.Sit;
         }
 
         private void Update()
@@ -189,6 +203,7 @@ namespace ColorsAction.Unity
                         Roll = lean.Roll
                     };
                 case MenuPose.Sleep:
+                case MenuPose.GunSleep:
                     var sleep = config.Sleep;
                     return new PlayerController.SitPose
                     {
@@ -220,6 +235,10 @@ namespace ColorsAction.Unity
                 var right = facing * Vector3.right;
                 if (Posture == MenuPose.Lean)
                     PlaceLean(feet, forward, right);
+                else if (Posture == MenuPose.GunSit)
+                    PlaceGunSit(feet, forward, right);
+                else if (Posture == MenuPose.GunSleep)
+                    PlaceGunSleep(feet, forward, right);
                 else
                     PlaceSleep(feet, facing, forward, right);
             }
@@ -256,6 +275,52 @@ namespace ColorsAction.Unity
             var shieldFace = Quaternion.AngleAxis(c.ShieldYaw, Vector3.up) * outward;
             var shieldPos = baseOnGround + right * c.ShieldSide + forward * c.ShieldForward + Vector3.up * c.ShieldHeight;
             combat.SetGroundPose(Hand.Left, new UnityEngine.Pose(shieldPos, Quaternion.LookRotation(Vector3.ProjectOnPlane(shieldFace, up), up)));
+        }
+
+        /// <summary>
+        /// День с дробовиком: приклад на земле сбоку от сидящего персонажа, ствол вверх с наклоном к нему — верх ружья
+        /// прислонён к кубу. Щит (если есть) лежит плашмя с другой стороны.
+        /// </summary>
+        private void PlaceGunSit(Vector3 feet, Vector3 forward, Vector3 right)
+        {
+            var c = config.Gun;
+            var side = right * (c.DaySide < 0f ? -1f : 1f);
+            var tilt = c.DayTilt * Mathf.Deg2Rad;
+            var barrel = (Vector3.up * Mathf.Cos(tilt) - side * Mathf.Sin(tilt)).normalized;
+            var stock = feet + side * c.DayDistance + forward * c.DayForward;
+            var grip = stock + barrel * c.StockLength;
+            var top = Quaternion.AngleAxis(c.DayTwist, barrel) * side;
+            combat.SetGroundPose(Hand.Right, new UnityEngine.Pose(grip, Quaternion.LookRotation(barrel, Vector3.ProjectOnPlane(top, barrel))));
+            PlaceShieldFlat(feet - side * 0.75f + forward * 0.1f, forward);
+        }
+
+        /// <summary>
+        /// Ночь с дробовиком: персонаж лежит на боку головой к костру (голова — в сторону <c>-right</c> при Roll +90),
+        /// ружьё лежит на боку перед ним вдоль тела, дуло у лица, верх ружья прижат к телу.
+        /// </summary>
+        private void PlaceGunSleep(Vector3 feet, Vector3 forward, Vector3 right)
+        {
+            var c = config.Gun;
+            var head = config.Sleep.Roll >= 0f ? -right : right;
+            var pitch = c.NightPitch * Mathf.Deg2Rad;
+            var barrel = (head * Mathf.Cos(pitch) + Vector3.up * Mathf.Sin(pitch)).normalized;
+            var muzzle = feet + forward * c.NightForward + head * c.NightMuzzleToHead + Vector3.up * c.NightHeight;
+            var grip = muzzle - barrel * c.MuzzleLength;
+            var top = Quaternion.AngleAxis(c.NightTwist, barrel) * -forward;
+            combat.SetGroundPose(Hand.Right, new UnityEngine.Pose(grip, Quaternion.LookRotation(barrel, Vector3.ProjectOnPlane(top, barrel))));
+            PlaceShieldFlat(feet - head * 0.85f - forward * 0.1f, forward);
+        }
+
+        /// <summary>Щит (если в руке) лежит плашмя лицом к небу в точке <paramref name="pos"/> (высота — от земли).</summary>
+        private void PlaceShieldFlat(Vector3 pos, Vector3 forward)
+        {
+            if (combat.HeldId(Hand.Left) == null)
+            {
+                combat.SetGroundPose(Hand.Left, null);
+                return;
+            }
+
+            combat.SetGroundPose(Hand.Left, new UnityEngine.Pose(pos + Vector3.up * config.Sleep.ShieldHeight, Quaternion.LookRotation(Vector3.up, forward)));
         }
 
         private void PlaceSleep(Vector3 feet, Quaternion facing, Vector3 forward, Vector3 right)
@@ -319,7 +384,7 @@ namespace ColorsAction.Unity
             var menuYaw = faceYaw + 180f + c.Yaw + sway;
             var right = Quaternion.Euler(0f, menuYaw, 0f) * Vector3.right;
             // Точка взгляда левее персонажа — сам он на экране справа, слева место для меню.
-            var lookHeight = Posture == MenuPose.Sleep ? config.Sleep.LookHeight : c.LookHeight;
+            var lookHeight = Sleeping ? config.Sleep.LookHeight : c.LookHeight;
             var shift = Posture == MenuPose.Sit ? c.ScreenShift : config.BonfireScreenShift;
             var look = player.transform.position + Vector3.up * lookHeight - right * shift;
 

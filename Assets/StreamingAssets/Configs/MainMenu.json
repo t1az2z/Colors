@@ -57,5 +57,20 @@
     "from": 0.9,
     "to": 0.35,
     "arc": 0.45
+  },
+  "gun": {
+    "stockLength": 0.46,
+    "muzzleLength": 0.86,
+    "daySide": -1,
+    "dayDistance": 0.62,
+    "dayForward": 0.18,
+    "dayTilt": 12,
+    "dayTwist": 0,
+    "nightFacing": -90,
+    "nightForward": 0.5,
+    "nightMuzzleToHead": 0.22,
+    "nightHeight": 0.27,
+    "nightTwist": 0,
+    "nightPitch": 10
   }
 }

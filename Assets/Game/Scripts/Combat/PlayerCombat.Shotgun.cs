@@ -375,6 +375,15 @@ namespace ColorsAction.Unity
                 rot = Quaternion.Slerp(rot, ModelRotation(ranged.Block.Hold, grip), hand.GunBlock);
             }
 
+            // На земле (главное меню): модель встаёт по оси сокета, как в прицеле — ствол вдоль +Z, верх по +Y, а позу
+            // задаёт сам сокет (MainMenuStage).
+            var ground = groundPoses[(int)hand.Hand].HasValue ? Mathf.Clamp01(GroundWeight) : 0f;
+            if (ground > 0f)
+            {
+                pos = Vector3.Lerp(pos, aimPos, ground);
+                rot = Quaternion.Slerp(rot, aimRot, ground);
+            }
+
             t.localPosition = pos;
             t.localRotation = rot;
         }
