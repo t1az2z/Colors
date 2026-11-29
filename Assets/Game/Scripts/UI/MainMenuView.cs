@@ -155,8 +155,8 @@ namespace ColorsAction.Unity
         /// <summary>Цвета букв логотипа — круг оружия по часовой от жёлтого (Combat.json <c>colorWheel</c>).</summary>
         private static readonly string[] LogoColors = { "yellow", "orange", "red", "lilac", "blue", "green" };
 
-        /// <summary>Светлая часть логотипа («Qube») — белый мир игры.</summary>
-        private static readonly Color LogoRest = new Color(0.95f, 0.95f, 0.93f, 1f);
+        /// <summary>Часть логотипа «Qube» — цвет куба главного героя (Art/Materials/PlayerBody, #A3A5AA).</summary>
+        private static readonly Color LogoRest = new Color(0.639f, 0.647f, 0.667f, 1f);
 
         /// <summary>
         /// Заголовок окна. На главной странице главного меню — логотип игры (menu.title, «ChromaQube»): первые 6 букв
