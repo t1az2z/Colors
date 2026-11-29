@@ -274,6 +274,8 @@ namespace ColorsAction.Unity
             GameAudio.Play(target.HasValue ? "shotgun.counter_fire" : "shotgun.fire");
             GameAudio.Play("shotgun.reload");
             ParticleFx.Flash(muzzle, 0.3f * power);
+            // Дым из раструба вперёд-вверх, жар и угольки у дула (остаётся в мире, пока тает).
+            ParticleFx.Play(ParticleFx.ShotgunSmoke, muzzle, Quaternion.LookRotation(flat), Color.white);
             controller.Deformer.Impulse(-0.9f * power, new Vector2(0f, -2.2f * power));
             if (impulse != null && combatConfig.HitShake > 0f)
                 impulse.GenerateImpulseWithVelocity((-flat + Vector3.down * 0.3f) * (combatConfig.HitShake * 1.2f * power));

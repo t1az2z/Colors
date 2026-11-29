@@ -9,7 +9,7 @@ namespace ColorsAction.Unity.Editor
     /// Префабы потом можно править руками в инспекторе — повторная сборка их перезапишет.
     /// Цвет оружия задаётся в игре через startColor (см. <see cref="ParticleFx"/>): в префабах цвета белые/светлые.
     /// </summary>
-    public static class FxPrefabBuilder
+    public static partial class FxPrefabBuilder
     {
         private const string Root = "Assets/Game";
         private const string FxArt = Root + "/Art/Fx";
@@ -55,6 +55,7 @@ namespace ColorsAction.Unity.Editor
             BuildWaterSplashOnly();
             BuildHealOnly();
             BuildPickupOnly();
+            BuildMovement();
             AssetDatabase.SaveAssets();
             Debug.Log("ColorsAction: FX prefabs built in " + FxPrefabs);
         }

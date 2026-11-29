@@ -443,7 +443,11 @@ namespace ColorsAction.Unity
                 return;
             // Приземление: с высоты (или с уроном от падения) — тяжёлое.
             if (airTime > 0.12f)
+            {
                 GameAudio.Play(hurt || motor.LastFallHeight > HeavyLandingHeight ? "player.land_heavy" : "player.land");
+                // Пыль одна на любую высоту: тяжёлое приземление выглядит так же, как обычное.
+                ParticleFx.Play(ParticleFx.LandDust, transform.position, Color.white);
+            }
             var d = config.Deformation;
             var squash = Mathf.Max(d.MaxLandSquash, d.LandSquashPerSpeed * motor.LastLandingSpeed);
             if (airTime > 0.08f)
@@ -531,6 +535,16 @@ namespace ColorsAction.Unity
                     deformer.SetSquash(step.LandSquash * 1.4f, -1.5f);
                 else if (pose.Stage == 2)
                     deformer.SetSquash(config.Deformation.JumpTakeoffStretch, 3f);
+                // Пыль касания: на «голову» — облачко побольше (короткая пауза может проскочить за кадр — тогда по
+                // переходу сразу во второй толчок), на «ноги» и в конце короткого прыжка — меньше.
+                if (motor.Grounded)
+                {
+                    var dustRotation = Quaternion.LookRotation(rollDirection);
+                    if (step.Flip && rollHalvesLanded < 1 && pose.Stage >= 1)
+                        ParticleFx.Play(ParticleFx.RollDust, transform.position, dustRotation, Color.white);
+                    if (pose.Stage == 3)
+                        ParticleFx.Play(ParticleFx.RollDustSmall, transform.position, dustRotation, Color.white);
+                }
                 rollHalvesLanded = pose.Stage;
             }
 
@@ -612,7 +626,17 @@ namespace ColorsAction.Unity
             steps.Tick(dt, speed, config.WalkSpeed, config.WalkSpeed * config.RunMultiplier,
                 motor.Grounded && !rolling && windupTimer < 0f && !leaping);
             if (steps.Stepped)
-                GameAudio.Play(steps.RunBlend > 0.5f ? "player.run_step" : "player.step");
+            {
+                var run = steps.RunBlend > 0.5f;
+                GameAudio.Play(run ? "player.run_step" : "player.step");
+                // Бег: пара пылинок из-под задней кромки куба на каждый шаг.
+                if (run)
+                {
+                    var dir = speed > 0.1f ? horizontalVelocity / speed : Forward;
+                    ParticleFx.Play(ParticleFx.RunDust, transform.position - dir * (config.ColliderWidth * 0.45f),
+                        Quaternion.LookRotation(dir), Color.white);
+                }
+            }
             deformer.DirectBend = new Vector2(steps.Sway, 0f);
             var sit = sitPose.Weight;
             deformer.DirectSquash = steps.Squash + idle.BreathSquash + idle.Squash + sitPose.Squash * sit;

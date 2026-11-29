@@ -29,6 +29,22 @@ namespace ColorsAction.Unity
         /// </summary>
         public const string PickupBurst = "PickupBurst";
 
+        /// <summary>
+        /// Пыль касания земли при перекате: клубы полукругом назад и в стороны, сколы вверх-назад.
+        /// Поворот — по направлению переката. <see cref="RollDustSmall"/> — второе касание («ноги»), ~65% от первого.
+        /// </summary>
+        public const string RollDust = "RollDust";
+        public const string RollDustSmall = "RollDustSmall";
+
+        /// <summary>Приземление после прыжка: кольцо пыли по полу радиусом около клетки и 4 подскакивающих скола.</summary>
+        public const string LandDust = "LandDust";
+
+        /// <summary>Шаг бега: 1–2 крошечных скола и лёгкий клуб из-под задней кромки. Поворот — по направлению бега.</summary>
+        public const string RunDust = "RunDust";
+
+        /// <summary>Дым после выстрела дробовика: гранёные клубы вперёд-вверх, жар у дула, угольки. Поворот — по выстрелу.</summary>
+        public const string ShotgunSmoke = "ShotgunSmoke";
+
         private static readonly Dictionary<string, ComponentPool<ParticleFx>> pools = new Dictionary<string, ComponentPool<ParticleFx>>();
         private static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
 
