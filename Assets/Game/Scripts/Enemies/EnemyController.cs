@@ -598,6 +598,7 @@ namespace ColorsAction.Unity
             var tip = WeaponTip();
             ParticleFx.Flash(tip, 0.9f);
             // Оружие встретило щит: эффекты парирования (уязвимость и др. из StatusEffects.json).
+            flashColor = Color.white;
             brain.ApplyParryEffects();
             var callback = parryContact;
             parryContact = null;
