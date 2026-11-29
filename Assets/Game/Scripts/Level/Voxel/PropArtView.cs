@@ -51,6 +51,9 @@ namespace ColorsAction.Unity.Voxel
                 Vector3 scale;
                 if (type.Fit == PropFit.Box)
                     scale = new Vector3(box.Size.W / Mathf.Max(size.x, 1e-3f), box.Size.H / Mathf.Max(size.y, 1e-3f), box.Size.D / Mathf.Max(size.z, 1e-3f));
+                else if (type.Fit == PropFit.Contain)
+                    scale = Vector3.one * Mathf.Min(box.Size.H / Mathf.Max(b.max.y, 1e-3f),
+                        Mathf.Min(box.Size.W / Mathf.Max(size.x, 1e-3f), box.Size.D / Mathf.Max(size.z, 1e-3f)));
                 else
                     scale = Vector3.one * (box.Size.H / Mathf.Max(b.max.y, 1e-3f)); // корни ниже нуля в землю
                 var rot = Quaternion.Euler(0f, box.Yaw, 0f);

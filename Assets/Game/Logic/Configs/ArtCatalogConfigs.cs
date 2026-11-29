@@ -131,7 +131,8 @@ namespace ColorsAction.Configs
 
         /// <summary>
         /// Как модель вписывается в коробку реквизита: <see cref="PropFit.Height"/> — равномерно по высоте коробки
-        /// (деревья, кусты: крона шире коробки), <see cref="PropFit.Box"/> — по всем трём осям (камни).
+        /// (деревья: крона шире коробки), <see cref="PropFit.Box"/> — по всем трём осям (камни), <see cref="PropFit.Contain"/> —
+        /// равномерно, целиком в коробке (кусты, растения, цветы).
         /// </summary>
         public PropFit Fit { get; set; } = PropFit.Height;
 
@@ -157,7 +158,10 @@ namespace ColorsAction.Configs
     public enum PropFit
     {
         Height = 0,
-        Box = 1
+        Box = 1,
+
+        /// <summary>Равномерно, целиком внутри коробки (плоские и широкие растения не вылезают за клетку).</summary>
+        Contain = 2
     }
 
     /// <summary>

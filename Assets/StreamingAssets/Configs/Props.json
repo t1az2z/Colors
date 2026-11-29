@@ -64,7 +64,8 @@
     "size": "1,1,1",
     "variants": 2,
     "asset": "Props/Nature/bush",
-    "shadows": false
+    "shadows": false,
+    "fit": "contain"
   },
   "fern": {
     "name": "Папоротник",
@@ -74,7 +75,8 @@
     "size": "1,1,0.5",
     "variants": 1,
     "asset": "Props/Nature/fern",
-    "shadows": false
+    "shadows": false,
+    "fit": "contain"
   },
   "plant": {
     "name": "Растение",
@@ -84,7 +86,8 @@
     "size": "1,1,0.75",
     "variants": 3,
     "asset": "Props/Nature/plant",
-    "shadows": false
+    "shadows": false,
+    "fit": "contain"
   },
   "flowers": {
     "name": "Цветы",
@@ -94,7 +97,8 @@
     "size": "1,1,0.75",
     "variants": 2,
     "asset": "Props/Nature/flowers",
-    "shadows": false
+    "shadows": false,
+    "fit": "contain"
   },
   "mushroom": {
     "name": "Грибы",
@@ -104,7 +108,8 @@
     "size": "0.5,0.5,0.25",
     "variants": 2,
     "asset": "Props/Nature/mushroom",
-    "shadows": false
+    "shadows": false,
+    "fit": "contain"
   },
   "fence": {
     "name": "Ограда",

@@ -253,8 +253,9 @@ namespace ColorsAction.Tests
         public void ProjectLevels_HaveNoArtProblems()
         {
             var configs = Configs();
+            var catalog = configs.LoadTable<PropConfig>(ConfigKeys.Props);
+            var props = Table(catalog, catalog.Keys.ToArray());
             var surfaces = Table(configs.LoadTable<SurfaceConfig>(ConfigKeys.Surfaces), new[] { "grass", "dirt", "stone", "sand" });
-            var props = Table(configs.LoadTable<PropConfig>(ConfigKeys.Props), new[] { "tree", "rock_big", "fence" });
             foreach (var file in Directory.GetFiles(Path.Combine(TestPaths.ConfigsRoot(), LevelKeys.VoxelFolder), "*.json"))
             {
                 var key = LevelKeys.VoxelFolder + "/" + Path.GetFileNameWithoutExtension(file);

@@ -32,6 +32,8 @@ namespace ColorsAction.Tests
 
             Assert.That(props["rock_big"].Fit, Is.EqualTo(PropFit.Box));
             Assert.That(props["tree"].Fit, Is.EqualTo(PropFit.Height));
+            foreach (var id in new[] { "bush", "fern", "plant", "flowers", "mushroom" })
+                Assert.That(props[id].Fit, Is.EqualTo(PropFit.Contain), id + ": целиком в клетке");
         }
 
         [Test]
