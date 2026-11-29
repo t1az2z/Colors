@@ -160,6 +160,40 @@ namespace ColorsAction.Configs
             return step;
         }
     }
+
+    /// <summary>
+    /// Удар о землю у удара серии (меч: 4-й, рубящий): когда клинок доходит до земли, кроме обычного попадания
+    /// по дуге — урон по площади вокруг точки удара и волна по земле, как у удара в прыжке (<see cref="PlungeConfig"/>).
+    /// Кто уже получил урон этим ударом по дуге, второй раз не получает. Заряд удара усиливает и удар о землю.
+    /// </summary>
+    [Preserve]
+    public sealed class GroundSlamConfig
+    {
+        /// <summary>Радиус удара вокруг точки удара о землю, блоки.</summary>
+        public float Radius { get; set; } = 1.6f;
+
+        /// <summary>Множитель урона по площади (от базового урона оружия).</summary>
+        public float DamageMultiplier { get; set; } = 1f;
+
+        /// <summary>Отбрасывание врагов от точки удара.</summary>
+        public float Knockback { get; set; } = 1.5f;
+
+        /// <summary>Множитель заполнения шкалы выносливости врага ударом о землю (поверх множителя оружия).</summary>
+        public float Poise { get; set; } = 1f;
+
+        /// <summary>Доля фазы удара (0..1), в которой клинок касается земли; по умолчанию — конец удара.</summary>
+        public float At { get; set; } = 1f;
+
+        public void Validate(string id)
+        {
+            if (Radius <= 0f)
+                throw new InvalidOperationException($"weapon '{id}': slam radius must be positive");
+            if (DamageMultiplier < 0f || Knockback < 0f || Poise < 0f)
+                throw new InvalidOperationException($"weapon '{id}': slam values must not be negative");
+            if (At < 0f || At > 1f)
+                throw new InvalidOperationException($"weapon '{id}': slam 'at' must be within 0..1");
+        }
+    }
     /// <summary>
     /// Бэкстаб после парирования (в духе Dark Souls): враг ошеломлён парированием — удар оружием рядом с ним
     /// запускает добивающую сцену. Игрок подтягивается к врагу, замахивается, как на 3-м ударе меча (укол),

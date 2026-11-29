@@ -511,6 +511,9 @@ namespace ColorsAction.Configs
 
         /// <summary>Собственные параметры заряда этого удара (поверх <see cref="ItemConfig.Charge"/>; null — общие).</summary>
         public ChargeConfig Charge { get; set; }
+
+        /// <summary>Удар о землю: урон по площади и волна в момент касания клинком земли (null — нет).</summary>
+        public GroundSlamConfig Slam { get; set; }
     }
 
     /// <summary>
@@ -720,6 +723,7 @@ namespace ColorsAction.Configs
             {
                 step?.Normalize();
                 step?.Charge?.Validate(Id);
+                step?.Slam?.Validate(Id);
             }
 
             Charge?.Validate(Id);

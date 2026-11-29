@@ -369,6 +369,34 @@ namespace ColorsAction.Unity.Editor
             Check(!rolledDuringAttack, "no roll during an attack (roll lock window)", "no roll started while attacking");
             yield return 30;
 
+            // 9в. 4-й удар меча (рубящий, апгрейд 1) бьёт о землю: урон по площади и волна, один раз за удар.
+            var slamStepIndex = swordConfig.Combo.FindIndex(st => st.Slam != null);
+            if (slamStepIndex >= 0)
+            {
+                var upgradeLevel = session.Upgrades.Level("sword");
+                session.Upgrades.Set("sword", Mathf.Max(upgradeLevel, swordConfig.Combo[slamStepIndex].Upgrade));
+                player.Teleport(new Vector3(dp.x, dp.y, dp.z - 1.25f), 0f);
+                yield return 60;
+                var slams = combat.SlamCount;
+                var slamsBeforeLast = -1;
+                for (int i = 0; i <= slamStepIndex; i++)
+                {
+                    if (i == slamStepIndex)
+                        slamsBeforeLast = combat.SlamCount;
+                    input.ScriptPress(GameAction.Primary);
+                    for (int f = 0; f < 14; f++)
+                        yield return 1;
+                }
+
+                for (int f = 0; f < 90; f++)
+                    yield return 1;
+                Check(slamsBeforeLast == slams, $"no ground slam on the swings before step {slamStepIndex + 1}: {slamsBeforeLast - slams}", "0");
+                Check(combat.SlamCount == slams + 1, $"step {slamStepIndex + 1} of the sword combo slams the ground once: {combat.SlamCount - slams}", "1 slam");
+                Check(Time.timeScale == 1f, $"slam hit stop restores time scale: Time.timeScale={Time.timeScale}", "Time.timeScale = 1");
+                session.Upgrades.Set("sword", upgradeLevel);
+                yield return 30;
+            }
+
             // 10. Блок щитом (левая рука, ПКМ).
             yield return 60;
             stamina = session.Stamina.Current.Value;

@@ -40,6 +40,30 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Sword_FourthComboStep_IsChopWithGroundSlam()
+        {
+            using var host = CreateHost();
+            var sword = host.Container.Resolve<ConfigService>().LoadTable<ItemConfig>(ConfigKeys.Items).Get("sword");
+            Assert.That(sword.Combo.Count, Is.GreaterThanOrEqualTo(4));
+            var chop = sword.Combo[3];
+            Assert.That(chop.Motion, Is.EqualTo(AttackMotion.Chop));
+            Assert.That(chop.Slam, Is.Not.Null, "4-й удар меча бьёт по площади при ударе о землю");
+            Assert.That(chop.Slam.Radius, Is.GreaterThan(0f));
+            Assert.That(chop.Slam.At, Is.InRange(0f, 1f));
+            for (var i = 0; i < 3; i++)
+                Assert.That(sword.Combo[i].Slam, Is.Null);
+        }
+
+        [Test]
+        public void GroundSlam_RejectsBadValues()
+        {
+            Assert.Throws<System.InvalidOperationException>(() => new GroundSlamConfig { Radius = 0f }.Validate("w"));
+            Assert.Throws<System.InvalidOperationException>(() => new GroundSlamConfig { Knockback = -1f }.Validate("w"));
+            Assert.Throws<System.InvalidOperationException>(() => new GroundSlamConfig { At = 1.5f }.Validate("w"));
+            Assert.DoesNotThrow(() => new GroundSlamConfig().Validate("w"));
+        }
+
+        [Test]
         public void PlayerConfig_MatchesPrototypeRequirements()
         {
             using var host = CreateHost();

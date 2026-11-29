@@ -401,6 +401,9 @@ namespace ColorsAction.Unity
             var hitEnd = strikeStart + strikeLength * step.HitTo;
             if (!Plunging && attackTime >= hitStart - 1e-4f && previousTime <= hitEnd + 1e-4f)
                 DetectHits();
+            // Удар о землю — после попаданий по дуге: кто уже получил урон, по площади не получает.
+            if (!Plunging)
+                UpdateSlam(previousTime);
 
             if (InHold)
             {

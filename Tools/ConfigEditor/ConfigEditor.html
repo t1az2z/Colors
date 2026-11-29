@@ -1080,6 +1080,13 @@ const PLUNGE_FIELDS = [
   { k: 'landHold', l: 'Поза после приземления', u: U.s, min: 0, max: 1, step: 0.01, def: 0.25, d: '' },
   { k: 'recovery', l: 'Возврат', u: U.s, min: 0, max: 1, step: 0.01, def: 0.2, d: '' },
 ];
+const SLAM_FIELDS = [
+  { k: 'radius', l: 'Радиус удара о землю', u: U.bl, min: 0.2, max: 6, step: 0.05, def: 1.6, d: 'Вокруг точки, где клинок касается земли. Волна на земле — этого радиуса, как у удара в прыжке.' },
+  { k: 'damageMultiplier', l: 'Множитель урона', u: U.x, min: 0, max: 5, step: 0.05, def: 1, d: 'От базового урона оружия. Кто уже получил урон этим ударом по дуге, по площади не получает. Заряд удара усиливает и удар о землю.' },
+  { k: 'knockback', l: 'Отбрасывание', u: U.x, min: 0, max: 8, step: 0.1, def: 1.5, d: 'От точки удара.' },
+  { k: 'poise', l: 'Ошеломление', u: U.x, min: 0, max: 10, step: 0.05, def: 1, d: 'Множитель заполнения шкалы выносливости врага ударом о землю (поверх множителя оружия).' },
+  { k: 'at', l: 'Момент касания', u: U.frac, min: 0, max: 1, step: 0.05, def: 1, d: 'Доля фазы удара, в которой клинок касается земли: 1 — конец удара.' },
+];
 const RIPOSTE_FIELDS = [
   { k: 'upgrade', l: 'Нужен апгрейд', t: 'int', u: '', min: 0, max: 3, step: 1, def: 0, d: '0 — всегда.' },
   { k: 'damageMultiplier', l: 'Множитель урона', u: U.x, min: 0, max: 30, step: 0.5, def: 8, d: 'К урону удара серии «Основа урона» (меч: 3-й удар, укол). Цвет и уязвимость от парирования — сверху.' },
@@ -1463,6 +1470,7 @@ function validateItems(d) {
     if (it.finisher && num(it.finisher.delayMax, 0.6) < num(it.finisher.delayMin, 0.05)) w.push(`${id}: окно добивающего — «до» должно быть не меньше «с».`);
     if (it.finisher && num(it.finisher.minHits, 2) < 1) w.push(`${id}: добивающему нужен хотя бы 1 удар серии.`);
     if (it.plunge && num(it.plunge.radius, 1.8) <= 0) w.push(`${id}: радиус удара в прыжке должен быть больше 0.`);
+    (it.combo || []).forEach((st, i) => { const sl = st?.slam; if (!sl) return; if (num(sl.radius, 1.6) <= 0) w.push(`${id}: удар ${i + 1} — радиус удара о землю должен быть больше 0.`); if (num(sl.at, 1) < 0 || num(sl.at, 1) > 1) w.push(`${id}: удар ${i + 1} — момент касания земли от 0 до 1.`); if (['damageMultiplier', 'knockback', 'poise'].some(k => num(sl[k], 0) < 0)) w.push(`${id}: удар ${i + 1} — значения удара о землю не могут быть отрицательными, иначе конфиг не загрузится.`); });
     if (it.ranged) {
       const r = it.ranged;
       if (num(r.pellets, 8) < 1) w.push(`${id}: пуль за выстрел должно быть хотя бы 1.`);
@@ -1578,7 +1586,14 @@ function renderItems(main, f) {
         const fl = $('.fields', box);
         for (const fd of STEP_FIELDS) fl.append(fieldRow(f, [id, 'combo', i, fd.k], fd, fd.k === 'chargeable' ? () => renderPage() : undefined));
         fl.append(fxRangeRow(f, [id, 'combo', i]));
-        for (const p of collectUnknown(step, STEP_FIELDS.map(x => x.k).concat(['duration', 'activeFrom', 'activeTo', 'hitFrom', 'hitTo', 'fxFrom', 'fxTo']))) fl.append(genericRow(f, [id, 'combo', i, ...p]));
+        const sls = el(`<div class="subhead">Удар о землю (по площади) ${step.slam ? '<button class="small danger">убрать</button>' : '<button class="small">+ удар о землю</button>'}</div>`);
+        fl.append(sls);
+        $('button', sls).onclick = () => { if (step.slam) { if (confirm('Убрать удар о землю?')) delete step.slam; } else step.slam = defaultsOf(SLAM_FIELDS); renderPage(); };
+        if (step.slam) {
+          for (const fd of SLAM_FIELDS) fl.append(fieldRow(f, [id, 'combo', i, 'slam', fd.k], fd));
+          for (const p of collectUnknown(step.slam, SLAM_FIELDS.map(x => x.k))) fl.append(genericRow(f, [id, 'combo', i, 'slam', ...p]));
+        }
+        for (const p of collectUnknown(step, STEP_FIELDS.map(x => x.k).concat(['duration', 'activeFrom', 'activeTo', 'hitFrom', 'hitTo', 'fxFrom', 'fxTo', 'slam']))) fl.append(genericRow(f, [id, 'combo', i, ...p]));
         card.fields.append(box);
       });
 

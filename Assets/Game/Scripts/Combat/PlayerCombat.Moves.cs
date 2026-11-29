@@ -66,6 +66,7 @@ namespace ColorsAction.Unity
             charge.Reset();
             plunge.Reset();
             specialStep = false;
+            slamDone = false;
             // Подскок (отскок добивающего) — не сразу, а в момент удара.
             leapPending = next.Hop > 0f;
         }
@@ -282,12 +283,67 @@ namespace ColorsAction.Unity
         {
             PlungeCount++;
             var config = plunge.Config;
-            var weapon = attacking.Item;
-            var color = palette.Get(weapon.Color);
             // Удар приходится туда, куда опускается клинок: на землю под концом оружия, а не под куб.
             var origin = PlungePoint(attacking);
+            var hits = GroundImpact(origin, config.Radius, config.Knockback, step, step.Poise);
+
+            // Удар о землю: куб сплющивается, волна по земле, толчок камеры вниз, фриз-кадры при попадании.
+            controller.Deformer.SetSquash(-0.45f, -3f);
+            controller.Deformer.Impulse(-1.5f);
+            GameAudio.Play("player.land_heavy");
+            GroundImpactFeedback(origin, config.Radius, config.Knockback, hits, 2f);
+        }
+
+        // ------------------------------------------------------------------ удар о землю (удар серии)
+
+        // Шаг для расчёта урона по площади: свой множитель урона; цвет и заряд — как у удара.
+        private readonly AttackStepConfig slamStep = new AttackStepConfig();
+        private bool slamDone;
+
+        /// <summary>Счётчик для автотестов: удары о землю ударов серии.</summary>
+        public int SlamCount { get; private set; }
+
+        /// <summary>
+        /// Удар серии с ударом о землю (<see cref="AttackStepConfig.Slam"/>): кадр, в котором клинок касается земли
+        /// (доля At фазы удара), — урон по площади и волна, как у удара в прыжке.
+        /// </summary>
+        private void UpdateSlam(float previousTime)
+        {
+            var config = step.Slam;
+            if (config == null || slamDone)
+                return;
+            var strikeStart = step.Duration * step.ActiveFrom;
+            var at = strikeStart + (StrikeEnd - strikeStart) * config.At;
+            if (attackTime < at - 1e-4f || previousTime > at + 1e-4f)
+                return;
+            slamDone = true;
+            SlamImpact(config);
+        }
+
+        private void SlamImpact(GroundSlamConfig config)
+        {
+            SlamCount++;
+            slamStep.DamageMultiplier = config.DamageMultiplier;
+            slamStep.Poise = config.Poise;
+            var origin = PlungePoint(attacking);
+            var knockback = config.Knockback * ChargeKnockback;
+            var hits = GroundImpact(origin, config.Radius, knockback, slamStep, config.Poise, true);
+            controller.Deformer.Impulse(-1.2f);
+            GameAudio.Play("player.land_heavy");
+            GroundImpactFeedback(origin, config.Radius, knockback, hits, 1.2f);
+        }
+
+        /// <summary>
+        /// Удар по земле вокруг <paramref name="origin"/>: урон всем в радиусе на той же высоте (кто уже получил урон
+        /// этим ударом — пропускается), отбрасывание от точки удара. Возвращает число попаданий.
+        /// </summary>
+        private int GroundImpact(Vector3 origin, float radius, float knockback, AttackStepConfig damageStep, float poise,
+            bool charged = false)
+        {
+            var weapon = attacking.Item;
+            var color = palette.Get(weapon.Color);
             var center = origin + Vector3.up * playerConfig.ColliderHeight * 0.5f;
-            var count = Physics.OverlapSphereNonAlloc(center, config.Radius + 0.5f, overlap, ~(1 << gameObject.layer),
+            var count = Physics.OverlapSphereNonAlloc(center, radius + 0.5f, overlap, ~(1 << gameObject.layer),
                 QueryTriggerInteraction.Collide);
             var hits = 0;
             for (int i = 0; i < count; i++)
@@ -300,7 +356,7 @@ namespace ColorsAction.Unity
                 if (Mathf.Abs(to.y) > 1.2f)
                     continue;
                 to.y = 0f;
-                if (to.magnitude > config.Radius)
+                if (to.magnitude > radius)
                     continue;
 
                 hitThisSwing.Add(target);
@@ -309,7 +365,8 @@ namespace ColorsAction.Unity
                 var direction = away.sqrMagnitude > 0.0001f ? away.normalized : controller.Forward;
                 if (HitGate.Deflects(target, weapon.Id, direction, color))
                     continue;
-                var result = StatusDamage.Scale(session.PlayerStatus, target, rules.Calculate(weapon, step, target.ColorId));
+                var raw = rules.Calculate(weapon, damageStep, target.ColorId);
+                var result = StatusDamage.Scale(session.PlayerStatus, target, charged ? WithCharge(raw) : raw);
                 target.ReceiveHit(new HitInfo
                 {
                     Damage = result.Damage,
@@ -317,9 +374,9 @@ namespace ColorsAction.Unity
                     WeaponColor = color,
                     Direction = direction,
                     Point = target.HitPoint,
-                    Knockback = config.Knockback,
+                    Knockback = knockback,
                     WeaponId = weapon.Id,
-                    Poise = Poise.HitAmount(combatConfig.Poise, weapon, step.Poise)
+                    Poise = Poise.HitAmount(combatConfig.Poise, weapon, poise)
                 });
                 if (HitGate.ShowsDamage(target))
                 {
@@ -330,16 +387,19 @@ namespace ColorsAction.Unity
                 hits++;
             }
 
-            // Удар о землю: куб сплющивается, волна по земле, толчок камеры вниз, фриз-кадры при попадании.
-            controller.Deformer.SetSquash(-0.45f, -3f);
-            controller.Deformer.Impulse(-1.5f);
-            GameAudio.Play("player.land_heavy");
+            return hits;
+        }
+
+        /// <summary>Волна по земле цвета оружия, толчок камеры вниз и фриз-кадры при попадании.</summary>
+        private void GroundImpactFeedback(Vector3 origin, float radius, float knockback, int hits, float shake)
+        {
+            var color = palette.Get(attacking.Item.Color);
             ParticleFx.Play(ParticleFx.GroundSlam, origin, Quaternion.LookRotation(controller.Forward),
-                Color.Lerp(color, Color.white, 0.3f), config.Radius);
+                Color.Lerp(color, Color.white, 0.3f), radius);
             if (impulse != null && combatConfig.HitShake > 0f)
-                impulse.GenerateImpulseWithVelocity((Vector3.down + controller.Forward * 0.3f) * (combatConfig.HitShake * 2f));
+                impulse.GenerateImpulseWithVelocity((Vector3.down + controller.Forward * 0.3f) * (combatConfig.HitShake * shake));
             if (hits > 0 && combatConfig.HitStop > 0f)
-                StartHitStop(combatConfig.HitStop * Mathf.Max(1f, config.Knockback * 0.6f));
+                StartHitStop(combatConfig.HitStop * Mathf.Max(1f, knockback * 0.6f));
         }
 
         /// <summary>

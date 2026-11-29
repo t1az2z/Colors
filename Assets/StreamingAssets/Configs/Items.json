@@ -87,7 +87,14 @@
         "fxFrom": 0.33,
         "fxTo": 0.75,
         "chargeable": true,
-        "poise": 1.1
+        "poise": 1.1,
+        "slam": {
+          "radius": 1.6,
+          "damageMultiplier": 1,
+          "knockback": 1.5,
+          "poise": 1,
+          "at": 1
+        }
       }
     ],
     "charge": {
