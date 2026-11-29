@@ -207,9 +207,12 @@ namespace ColorsAction.Unity.Editor
             main.startSize = 0.22f;
             main.startSpeed = 0f;
             Emission(band, 0f);
-            SizeOverLifetime(band, Curve(1f, 0.7f));
-            // Тает от хвоста: старые пятна гаснут раньше, чем сжимаются.
-            ColorOverLifetime(band, Fade(1f, 0.75f, 0f));
+            SizeOverLifetime(band, Curve(1f, 0.65f));
+            // Хвост держится непрозрачным и сужается, гаснет только в самом конце — сплошная дуга без точек.
+            var bandFade = new Gradient();
+            bandFade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(0f, 1f) });
+            ColorOverLifetime(band, bandFade);
 
             var rim = Child(go, "Rim");
             Setup(rim, rimMat, loop: true, unscaled: false, maxParticles: 1500);

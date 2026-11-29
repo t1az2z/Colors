@@ -465,7 +465,7 @@ namespace ColorsAction.Unity.Editor
                 case "FxSoft": bands = 3f; break; // мягкие вспышки и ореолы — тремя чёткими ступенями, а не плоским диском
                 case "FxStar": cutoff = 0.22f; coreTint = 1.45f; coreBand = 0.4f; break;
                 case "FxMote": cutoff = 0.4f; coreTint = 1.4f; coreBand = 0.3f; break;
-                case "FxTrailSoft": cutoff = 0.3f; coreTint = 1f; break; // пятна сливаются в сплошную полосу, к рукояти сужаются
+                case "FxTrailSoft": cutoff = 0.3f; dissolve = 0f; coreTint = 1f; break; // сплошная полоса: не «съедается» точками
                 case "FxTrailRim": cutoff = 0.5f; dissolve = 0f; coreTint = 1f; break;
                 case "FxTrailGlow": bands = 2f; opacity = 0.8f; break;
                 case "FxRing": case "FxRingSoft": cutoff = 0.35f; coreTint = 1.2f; coreBand = 0.3f; break;

@@ -33,7 +33,7 @@ Material:
     - _CoreBand: 0.22
     - _CoreTint: 1
     - _Cutoff: 0.3
-    - _Dissolve: 1
+    - _Dissolve: 0
     - _EdgeBand: 0
     - _EdgeTone: 0.8
     - _Opacity: 1

@@ -147,11 +147,10 @@ namespace ColorsAction.Unity
                 {
                     var along = j / (float)(PointsAlongBlade - 1);
                     emit.position = Vector3.Lerp(b, end, along);
-                    emit.startSize = size;
-                    var c = color;
-                    // «Мазок»: у рукояти почти прозрачный, к острию плотный.
-                    c.a *= Mathf.Lerp(0.2f, 1f, along * along);
-                    emit.startColor = c;
+                    // Сплошная непрозрачная полоса (toon): к рукояти не прозрачнее, а тоньше — край дуги ровный,
+                    // без «полутона» из точек.
+                    emit.startSize = size * Mathf.Lerp(0.6f, 1f, along);
+                    emit.startColor = color;
                     band.Emit(emit, 1);
                 }
 
