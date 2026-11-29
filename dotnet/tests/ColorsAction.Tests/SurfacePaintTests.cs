@@ -125,7 +125,8 @@ namespace ColorsAction.Tests
             Assert.That(ScatterLayout.Build(Flat(8, "dirt"), Surfaces(), null, Scatter()), Is.Empty, "у земли нет правила");
             Assert.That(ScatterLayout.Build(Flat(8, null), Surfaces(), null, Scatter()), Is.Empty, "непокрашенное");
             Assert.That(a.All(i => i.Y == 1f), Is.True, "на верху блока");
-            Assert.That(a.All(i => i.Asset == "Scatter/grass_tuft" || i.Asset == "Scatter/flower"), Is.True);
+            Assert.That(a.All(i => i.Asset.StartsWith("Nature/")), Is.True, "трава кита природы");
+            Assert.That(a.All(i => i.Scale > 0.1f && i.Scale < 0.5f), Is.True, "масштаб штуки из каталога (модели кита крупные)");
         }
 
         [Test]

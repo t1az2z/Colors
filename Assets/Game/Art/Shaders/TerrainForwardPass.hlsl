@@ -92,6 +92,33 @@ float NeighbourLayer(float2 cell, float2 ownCell, float own, float ownHeight)
     return use ? round(m.r * 255.0) : own;
 }
 
+// Value-шум 0..1 без текстуры: 4 хеша на точку.
+float GrainHash(float2 p)
+{
+    p = frac(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return frac(p.x * p.y);
+}
+
+float GrainNoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return lerp(lerp(GrainHash(i), GrainHash(i + float2(1, 0)), f.x),
+                lerp(GrainHash(i + float2(0, 1)), GrainHash(i + float2(1, 1)), f.x), f.y);
+}
+
+// Рваность кромки (трава на камне не ровной линией): сдвиг точки примерно на ±_EdgeGrain м, две октавы шума.
+float2 EdgeGrain(float2 p)
+{
+    float2 q = p * _EdgeGrainScale;
+    // две октавы: крупные языки и мелкая бахрома
+    float2 n = float2(GrainNoise(q), GrainNoise(q + 31.7)) - 0.5;
+    n += (float2(GrainNoise(q * 2.7 + 11.3), GrainNoise(q * 2.7 + 47.9)) - 0.5) * 0.5;
+    return n * (1.6 * _EdgeGrain);
+}
+
 // Неровность сетки смешивания (дешёвые синусы вместо текстуры шума).
 float2 BlendWarp(float2 p)
 {
@@ -103,7 +130,7 @@ float2 BlendWarp(float2 p)
 half4 TopAlbedo(float3 flatWS, float own, float2 uv, float2 dx, float2 dy, half4 grey)
 {
     float2 ownCell = floor(flatWS.xz);
-    float2 g = flatWS.xz - 0.5 + BlendWarp(flatWS.xz);
+    float2 g = flatWS.xz - 0.5 + BlendWarp(flatWS.xz) + EdgeGrain(flatWS.xz);
     float2 c0 = floor(g);
     float2 f = g - c0;
     float l0 = NeighbourLayer(c0, ownCell, own, flatWS.y);
@@ -131,7 +158,7 @@ half4 TopAlbedo(float3 flatWS, float own, float2 uv, float2 dx, float2 dy, half4
     return result;
 }
 
-half4 SideAlbedo(float4 terrain, float y, float2 uv, float2 dx, float2 dy, half4 grey)
+half4 SideAlbedo(float4 terrain, float y, float2 uv, float2 along, float2 dx, float2 dy, half4 grey)
 {
     float lip = round(terrain.x);
     float side = round(terrain.y);
@@ -141,7 +168,8 @@ half4 SideAlbedo(float4 terrain, float y, float2 uv, float2 dx, float2 dy, half4
     if (lip > 0.5 && lip != side && depth < _LipWidth * 1.6)
     {
         half4 t = SampleLayer(lip, uv, dx, dy, grey);
-        float edge = _LipWidth * (0.45 + t.a);
+        // рваный низ кромки: шум вдоль грани (uv — мировые метры)
+        float edge = _LipWidth * (0.45 + t.a) + (GrainNoise(along * _EdgeGrainScale) - 0.5) * _EdgeGrain;
         c = lerp(c, t, saturate((edge - depth) / 0.025));
     }
 
@@ -172,7 +200,7 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
     // Верх и бок считаются оба и выбираются по нормали: с [branch] между ними FXC падал (Lost connection with shader
     // compiler). Цена — лишняя выборка боковой текстуры на верхе и наоборот.
     half4 topAlbedo = TopAlbedo(input.flatWS, round(input.terrain.x), topUV, tdx, tdy, grey);
-    half4 sideAlbedo = SideAlbedo(input.terrain, input.flatWS.y, sideUV, sdx, sdy, grey);
+    half4 sideAlbedo = SideAlbedo(input.terrain, input.flatWS.y, sideUV, input.flatWS.xz + input.flatWS.zx, sdx, sdy, grey);
     half4 albedo = normalWS.y > 0.5 ? topAlbedo : sideAlbedo;
     // Раскрытие: вне кольца зоны — грейбокс, на границе — белая кромка.
     float4 zone = RevealZone(input.terrain.w);

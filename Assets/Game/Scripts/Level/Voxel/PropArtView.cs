@@ -1,0 +1,95 @@
+using System.Collections.Generic;
+using ColorsAction.Configs;
+using ColorsAction.Level;
+using UnityEngine;
+
+namespace ColorsAction.Unity.Voxel
+{
+    /// <summary>
+    /// Модели реквизита карты (деревья, камни, кусты): префаб варианта <see cref="PropConfig.AssetFor"/> из Resources
+    /// (кит природы — Resources/Props/Nature, делает NatureKitBuilder), вписанный в коробку реквизита (<see cref="PropBox"/>:
+    /// низ, центр, поворот) по <see cref="PropConfig.Fit"/>. Запекаются, как россыпь, в меши кусков
+    /// (<see cref="RevealMeshBatch"/>) на шейдере ColorsAction/Foliage: точка штуки — низ коробки, зона — по её столбцу.
+    /// Что видно до раскрытия, решает материал (_RevealMode): ствол и камни — серые, листва и кусты — растут с кольцом.
+    /// Проходимость — не здесь: коллайдер даёт серый блок <c>LevelBuilder.BuildPropBlocks</c> (у кого есть модель,
+    /// рендерер блока выключен). Возвращает id реквизита, для которых модель нашлась.
+    /// </summary>
+    public static class PropArtView
+    {
+        public const string RootName = "PropArt";
+
+        private struct Source
+        {
+            public Mesh Mesh;
+            public Material[] Materials;
+        }
+
+        public static HashSet<string> Build(VoxelLevel level, IReadOnlyDictionary<string, PropConfig> catalog,
+            IReadOnlyList<PropBox> boxes, Transform parent, Dictionary<Column, int> zones = null, RevealMeshBatch.Stats stats = null)
+        {
+            var built = new HashSet<string>();
+            if (catalog == null || boxes == null || boxes.Count == 0)
+                return built;
+            var variants = new Dictionary<string, int>();
+            foreach (var p in level.Props)
+                variants[p.Id] = p.Variant;
+
+            var sources = new Dictionary<string, Source>();
+            var batch = new RevealMeshBatch(level);
+            foreach (var box in boxes)
+            {
+                if (!catalog.TryGetValue(box.Type, out var type) || string.IsNullOrEmpty(type.Asset))
+                    continue;
+                var key = type.AssetFor(variants.TryGetValue(box.Id, out var v) ? v : 0);
+                if (!sources.TryGetValue(key, out var src))
+                    sources[key] = src = Resolve(key);
+                if (src.Mesh == null)
+                    continue;
+
+                var b = src.Mesh.bounds;
+                var size = b.size;
+                Vector3 scale;
+                if (type.Fit == PropFit.Box)
+                    scale = new Vector3(box.Size.W / Mathf.Max(size.x, 1e-3f), box.Size.H / Mathf.Max(size.y, 1e-3f), box.Size.D / Mathf.Max(size.z, 1e-3f));
+                else
+                    scale = Vector3.one * (box.Size.H / Mathf.Max(b.max.y, 1e-3f)); // корни ниже нуля в землю
+                var rot = Quaternion.Euler(0f, box.Yaw, 0f);
+                var bottom = new Vector3(box.CenterX, box.Base, box.CenterZ);
+                // по горизонтали — центр модели в центре коробки, по высоте — ноль модели (у камня — низ) на опоре
+                var anchor = new Vector3(b.center.x, type.Fit == PropFit.Box ? b.min.y : 0f, b.center.z);
+                var matrix = Matrix4x4.TRS(bottom, rot, Vector3.one) * Matrix4x4.Scale(scale) * Matrix4x4.Translate(-anchor);
+                var cell = new Int3(Mathf.FloorToInt(box.CenterX), Mathf.FloorToInt(box.Base + 0.01f), Mathf.FloorToInt(box.CenterZ));
+                var zone = zones != null && zones.TryGetValue(Column.Of(cell), out var z) ? z : 0;
+                batch.Add(src.Mesh, src.Materials, matrix, cell, bottom, zone, type.Shadows);
+                built.Add(box.Id);
+            }
+
+            if (batch.Empty)
+                return built;
+            var root = new GameObject(RootName);
+            root.transform.SetParent(parent, false);
+            root.isStatic = true;
+            root.hideFlags = parent != null ? parent.gameObject.hideFlags : HideFlags.None;
+            batch.Build(root.transform, "Props", stats);
+            return built;
+        }
+
+        private static Source Resolve(string key)
+        {
+            var prefab = ArtAssets.Load<GameObject>(key);
+            if (prefab == null)
+                return default;
+            var mf = prefab.GetComponentInChildren<MeshFilter>();
+            var mr = prefab.GetComponentInChildren<MeshRenderer>();
+            if (mf == null || mf.sharedMesh == null || mr == null)
+                return default;
+            if (!mf.sharedMesh.isReadable)
+            {
+                Debug.LogWarning($"Реквизит: меш префаба {key} без Read/Write (импорт модели) — остаётся серый блок");
+                return default;
+            }
+
+            return new Source { Mesh = mf.sharedMesh, Materials = ScatterView.Convert(mr.sharedMaterials) };
+        }
+    }
+}

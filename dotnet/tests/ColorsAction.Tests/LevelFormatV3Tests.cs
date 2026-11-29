@@ -244,8 +244,8 @@ namespace ColorsAction.Tests
             }
 
             Assert.That(props.Get("rock_big").SizeValue, Is.EqualTo(new PropSize(2f, 2f, 1.5f)));
-            Assert.That(props.Get("tree").AssetFor(2), Is.EqualTo("Props/tree_2"));
-            Assert.That(props.Get("tree").AssetFor(9), Is.EqualTo("Props/tree_2"), "вариант за пределами — последний");
+            Assert.That(props.Get("tree").AssetFor(2), Is.EqualTo("Props/Nature/tree_2"));
+            Assert.That(props.Get("tree").AssetFor(9), Is.EqualTo("Props/Nature/tree_4"), "вариант за пределами — последний");
         }
 
         /// <summary>Поверхности и реквизит в картах проекта есть в каталогах, блокирующий реквизит не стоит в блоках.</summary>

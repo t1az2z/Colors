@@ -40,6 +40,8 @@ Material:
     - _BlendNoise: 0.18
     - _BlendWidth: 0.18
     - _Cutoff: 0.5
+    - _EdgeGrain: 0.2
+    - _EdgeGrainScale: 6
     - _LipWidth: 0.12
     - _Metallic: 0
     - _Smoothness: 0.15

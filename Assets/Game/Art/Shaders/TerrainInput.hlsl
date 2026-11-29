@@ -16,6 +16,8 @@ float _SurfaceTiling;
 float _BlendWidth;
 float _BlendNoise;
 float _LipWidth;
+float _EdgeGrain;      // мелкий шум кромки смешивания, м
+float _EdgeGrainScale; // частота мелкого шума, 1/м
 float4 _SurfaceMapInfo; // xy — клетка левого нижнего пикселя карты поверхностей, zw — размер карты в пикселях
 CBUFFER_END
 

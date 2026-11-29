@@ -85,24 +85,25 @@ namespace ColorsAction.Level
                     var top = smooth ? SurfaceSmoothing.MeshHeightAt(corners, u, v) : cell.Y + BlockShapes.TopAt(block.Shape, block.Rotation, u, v);
                     if (UnderProp(props, x, top, z, config.PropPadding) || Cleared(clear, x, top, z, config.ClearanceHeight))
                         continue;
-                    result.Add(new ScatterInstance(Pick(rule, pick), cell, x, top, z, yaw, scale));
+                    var item = Pick(rule, pick);
+                    result.Add(new ScatterInstance(item.Asset, cell, x, top, z, yaw, scale * (item.Scale > 0f ? item.Scale : 1f)));
                 }
             }
 
             return result;
         }
 
-        private static string Pick(ScatterRule rule, float pick)
+        private static ScatterItem Pick(ScatterRule rule, float pick)
         {
             foreach (var item in rule.Items)
             {
                 var w = Math.Max(0f, item.Weight);
                 if (pick < w)
-                    return item.Asset;
+                    return item;
                 pick -= w;
             }
 
-            return rule.Items[rule.Items.Count - 1].Asset;
+            return rule.Items[rule.Items.Count - 1];
         }
 
         private readonly struct Clearing

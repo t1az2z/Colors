@@ -1,12 +1,39 @@
 {
   "tree": {
     "name": "Дерево",
-    "category": "Растения",
+    "category": "Деревья",
     "icon": "#4F8A3A",
     "blocking": true,
-    "size": "1,1,3",
-    "variants": 3,
-    "asset": "Props/tree"
+    "size": "1,1,4",
+    "variants": 5,
+    "asset": "Props/Nature/tree"
+  },
+  "pine": {
+    "name": "Сосна",
+    "category": "Деревья",
+    "icon": "#2F6B4A",
+    "blocking": true,
+    "size": "1,1,4.5",
+    "variants": 5,
+    "asset": "Props/Nature/pine"
+  },
+  "twisted_tree": {
+    "name": "Кривое дерево",
+    "category": "Деревья",
+    "icon": "#7A8A3A",
+    "blocking": true,
+    "size": "2,2,6",
+    "variants": 5,
+    "asset": "Props/Nature/twisted_tree"
+  },
+  "dead_tree": {
+    "name": "Сухое дерево",
+    "category": "Деревья",
+    "icon": "#7A6450",
+    "blocking": true,
+    "size": "1,1,5",
+    "variants": 5,
+    "asset": "Props/Nature/dead_tree"
   },
   "rock_big": {
     "name": "Большой камень",
@@ -15,7 +42,69 @@
     "blocking": true,
     "size": "2,2,1.5",
     "variants": 3,
-    "asset": "Props/rock_big"
+    "asset": "Props/Nature/rock_big",
+    "fit": "box"
+  },
+  "path_stones": {
+    "name": "Плиты дорожки",
+    "category": "Камни",
+    "icon": "#A9A49A",
+    "blocking": false,
+    "size": "1,1,0.25",
+    "variants": 6,
+    "asset": "Props/Nature/path_stones",
+    "fit": "box",
+    "shadows": false
+  },
+  "bush": {
+    "name": "Куст",
+    "category": "Кусты и растения",
+    "icon": "#5E9A3E",
+    "blocking": false,
+    "size": "1,1,1",
+    "variants": 2,
+    "asset": "Props/Nature/bush",
+    "shadows": false
+  },
+  "fern": {
+    "name": "Папоротник",
+    "category": "Кусты и растения",
+    "icon": "#4E8E46",
+    "blocking": false,
+    "size": "1,1,0.5",
+    "variants": 1,
+    "asset": "Props/Nature/fern",
+    "shadows": false
+  },
+  "plant": {
+    "name": "Растение",
+    "category": "Кусты и растения",
+    "icon": "#6AA84F",
+    "blocking": false,
+    "size": "1,1,0.75",
+    "variants": 3,
+    "asset": "Props/Nature/plant",
+    "shadows": false
+  },
+  "flowers": {
+    "name": "Цветы",
+    "category": "Кусты и растения",
+    "icon": "#D9A0C8",
+    "blocking": false,
+    "size": "1,1,0.75",
+    "variants": 2,
+    "asset": "Props/Nature/flowers",
+    "shadows": false
+  },
+  "mushroom": {
+    "name": "Грибы",
+    "category": "Кусты и растения",
+    "icon": "#C8865A",
+    "blocking": false,
+    "size": "0.5,0.5,0.25",
+    "variants": 2,
+    "asset": "Props/Nature/mushroom",
+    "shadows": false
   },
   "fence": {
     "name": "Ограда",

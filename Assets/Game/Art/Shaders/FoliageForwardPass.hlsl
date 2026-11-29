@@ -1,16 +1,17 @@
-// Россыпь (трава, цветы, камешки) — запечённые меши кусков (ScatterView). Меш в мировых координатах:
-// uv1 — xyz: точка штуки (её низ), w: номер зоны раскрытия. Пока кольцо зоны не дошло до штуки — масштаб 0,
-// дошло — вырастает с перелётом (RevealPunch) и коротко светится белым, как кромка мира.
-// Свет — как у URP Lit, плюс изгиб мира и атмосферный туман. Тени не отбрасывает.
-#ifndef COLORSACTION_SCATTER_FORWARD_INCLUDED
-#define COLORSACTION_SCATTER_FORWARD_INCLUDED
+// Листва, россыпь и реквизит (трава, цветы, камешки, кусты, деревья, камни) — запечённые меши кусков
+// (ScatterView, PropArtView). Меш в мировых координатах: uv1 — xyz: точка штуки (её низ), w: номер зоны раскрытия.
+// Режим 0 (_RevealMode): пока кольцо зоны не дошло до штуки — масштаб 0, дошло — вырастает с перелётом (RevealPunch).
+// Режим 1: штука видна серой (_WorldGrey), кольцо её раскрашивает (ствол, камни). В обоих — короткое белое свечение.
+// Ветер — в вершинах (FoliageWind). Свет — как у URP Lit, плюс изгиб мира и атмосферный туман.
+#ifndef COLORSACTION_FOLIAGE_FORWARD_INCLUDED
+#define COLORSACTION_FOLIAGE_FORWARD_INCLUDED
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-#include "Assets/Game/Art/Shaders/ScatterInput.hlsl"
+#include "Assets/Game/Art/Shaders/FoliageInput.hlsl"
 #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
 #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
 
-struct ScatterAttributes
+struct FoliageAttributes
 {
     float4 positionOS : POSITION;
     float3 normalOS   : NORMAL;
@@ -19,14 +20,14 @@ struct ScatterAttributes
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
-struct ScatterVaryings
+struct FoliageVaryings
 {
     float4 positionCS : SV_POSITION;
     float2 uv         : TEXCOORD0;
     float3 positionWS : TEXCOORD1;
     half3 normalWS    : TEXCOORD2;
     half3 sh          : TEXCOORD3;
-    half glow         : TEXCOORD4;
+    half2 reveal      : TEXCOORD4; // x — свечение, y — раскрыто (режим 1)
 #ifdef _ADDITIONAL_LIGHTS_VERTEX
     half3 vertexLight : TEXCOORD5;
 #endif
@@ -34,25 +35,15 @@ struct ScatterVaryings
     UNITY_VERTEX_OUTPUT_STEREO
 };
 
-// Масштаб штуки и её свечение по кольцу её зоны.
-float ScatterReveal(float4 pivot, out float glow)
+FoliageVaryings FoliageVertex(FoliageAttributes input)
 {
-    float4 zone = RevealZone(pivot.w);
-    float inside = RevealInside(zone, pivot.xz);
-    glow = RevealGlow(zone, inside);
-    return RevealPunch(inside / max(zone.w, 0.01));
-}
-
-ScatterVaryings ScatterVertex(ScatterAttributes input)
-{
-    ScatterVaryings o = (ScatterVaryings)0;
+    FoliageVaryings o = (FoliageVaryings)0;
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_TRANSFER_INSTANCE_ID(input, o);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 
-    float glow;
-    float s = ScatterReveal(input.pivot, glow);
-    float3 p = input.pivot.xyz + (input.positionOS.xyz - input.pivot.xyz) * s;
+    float amount, glow;
+    float3 p = FoliagePosition(input.positionOS.xyz, input.pivot, amount, glow);
     p = CurvedWorldBendOS(p);
     VertexPositionInputs pos = GetVertexPositionInputs(p);
     o.positionCS = pos.positionCS;
@@ -61,7 +52,7 @@ ScatterVaryings ScatterVertex(ScatterAttributes input)
     o.normalWS = n;
     o.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
     o.sh = SampleSH(n);
-    o.glow = glow;
+    o.reveal = half2(glow, amount);
 #ifdef _ADDITIONAL_LIGHTS_VERTEX
     o.vertexLight = VertexLighting(pos.positionWS, n);
 #endif
@@ -69,7 +60,7 @@ ScatterVaryings ScatterVertex(ScatterAttributes input)
 }
 
 
-void ScatterFragment(ScatterVaryings input, out half4 outColor : SV_Target0
+void FoliageFragment(FoliageVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FACE_SEMANTIC, out half4 outColor : SV_Target0
 #ifdef _WRITE_RENDERING_LAYERS
     , out uint outRenderingLayers : SV_Target1
 #endif
@@ -80,11 +71,14 @@ void ScatterFragment(ScatterVaryings input, out half4 outColor : SV_Target0
 
     half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
     clip(albedo.a - _Cutoff);
+    if (_RevealMode > 0.5)
+        albedo.rgb = lerp(FoliageGrey(), albedo.rgb, input.reveal.y);
 
     InputData inputData = (InputData)0;
     inputData.positionWS = input.positionWS;
     inputData.positionCS = input.positionCS;
-    inputData.normalWS = NormalizeNormalPerPixel(input.normalWS);
+    // двусторонняя листва: изнанка освещается своей нормалью
+    inputData.normalWS = NormalizeNormalPerPixel(IS_FRONT_VFACE(frontFace, input.normalWS, -input.normalWS));
     inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
 #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
     inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
@@ -107,7 +101,7 @@ void ScatterFragment(ScatterVaryings input, out half4 outColor : SV_Target0
     surface.normalTS = half3(0, 0, 1);
 
     half4 color = UniversalFragmentPBR(inputData, surface);
-    color.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * input.glow);
+    color.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * input.reveal.x);
     color.rgb = ApplyAtmosphereFog(color.rgb, input.positionWS);
     color.a = 1;
     outColor = color;

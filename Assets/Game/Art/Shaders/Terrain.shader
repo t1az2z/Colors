@@ -18,6 +18,8 @@ Shader "ColorsAction/Terrain"
         _SurfaceTiling("Surface Tiling (1/m)", Float) = 0.5
         _BlendWidth("Blend Width", Range(0.01, 1.0)) = 0.18
         _BlendNoise("Blend Edge Noise (m)", Range(0.0, 0.45)) = 0.18
+        _EdgeGrain("Blend Edge Grain (m)", Range(0.0, 0.3)) = 0.12
+        _EdgeGrainScale("Blend Edge Grain Frequency (1/m)", Range(2.0, 20.0)) = 9.0
         _LipWidth("Top Lip on Sides (m)", Range(0.0, 0.5)) = 0.12
     }
 

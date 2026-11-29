@@ -92,6 +92,9 @@ namespace ColorsAction.Configs
 
         /// <summary>Относительная частота среди <see cref="ScatterRule.Items"/>.</summary>
         public float Weight { get; set; } = 1f;
+
+        /// <summary>Множитель масштаба этой штуки поверх разброса правила (модели кита разного размера).</summary>
+        public float Scale { get; set; } = 1f;
     }
 
     /// <summary>
@@ -126,6 +129,15 @@ namespace ColorsAction.Configs
         /// <summary>Ключ ассета; вариант i — <c>{Asset}_{i}</c>.</summary>
         public string Asset { get; set; }
 
+        /// <summary>
+        /// Как модель вписывается в коробку реквизита: <see cref="PropFit.Height"/> — равномерно по высоте коробки
+        /// (деревья, кусты: крона шире коробки), <see cref="PropFit.Box"/> — по всем трём осям (камни).
+        /// </summary>
+        public PropFit Fit { get; set; } = PropFit.Height;
+
+        /// <summary>Отбрасывает ли модель тень (деревья, камни — да; кусты, растения — нет, дешевле для телефона).</summary>
+        public bool Shadows { get; set; } = true;
+
         /// <summary>Разобранный <see cref="Size"/>.</summary>
         public PropSize SizeValue { get; private set; } = new PropSize(1f, 1f, 1f);
 
@@ -139,6 +151,13 @@ namespace ColorsAction.Configs
 
         /// <summary>Ключ ассета варианта.</summary>
         public string AssetFor(int variant) => $"{Asset}_{Math.Max(0, Math.Min(Variants - 1, variant))}";
+    }
+
+    /// <summary>Вписывание модели реквизита в его коробку (<see cref="PropConfig.Fit"/>).</summary>
+    public enum PropFit
+    {
+        Height = 0,
+        Box = 1
     }
 
     /// <summary>

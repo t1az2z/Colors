@@ -181,11 +181,21 @@ namespace ColorsAction.Unity
             view.Colliders = true;
             var art = surfaces != null ? SurfaceArt.Load(surfaces) : null;
             view.Bind(source, id => palette != null ? palette.Get(id) : Color.white, art);
-            BuildPropBlocks(source);
-            if (surfaces == null)
-                return;
+            // серый мир до раскрытия для реквизита и листвы (ColorsAction/Foliage, режим «серое»)
+            if (worldMaterial != null && worldMaterial.HasProperty("_BaseColor"))
+                Shader.SetGlobalColor("_WorldGrey", worldMaterial.GetColor("_BaseColor"));
             var zones = RevealTriggers.IndexByColumn(source);
-            ScatterView.Build(source, surfaces, PropBoxes.Build(source, props), scatter, root, zones);
+            var boxes = PropBoxes.Build(source, props);
+            var withArt = PropArtView.Build(source, props, boxes, root, zones);
+            BuildPropBlocks(source, withArt);
+            if (surfaces == null)
+            {
+                if (withArt.Count > 0)
+                    WorldRevealView.PushAllOpen();
+                return;
+            }
+
+            ScatterView.Build(source, surfaces, boxes, scatter, root, zones);
             if (session != null)
             {
                 reveal = new WorldReveal(source, session);
@@ -212,8 +222,9 @@ namespace ColorsAction.Unity
         /// Нераскрашенный мир: на месте каждого реквизита карты (раздел props) — серый блок его размера, сдвига и поворота
         /// (<see cref="PropBoxes"/>). Блокирующий по каталогу — с BoxCollider (мешает проходу), декоративный — без.
         /// Цвет — «без цвета» палитры, материал на <see cref="CurvedWorld.FindLit"/>, чтобы блок изгибался с миром.
+        /// У реквизита с моделью (<paramref name="withArt"/>, <see cref="PropArtView"/>) блок невидим: остаётся только коллайдер.
         /// </summary>
-        private void BuildPropBlocks(VoxelLevel source)
+        private void BuildPropBlocks(VoxelLevel source, HashSet<string> withArt)
         {
             if (source.Props.Count == 0)
                 return;
@@ -233,7 +244,20 @@ namespace ColorsAction.Unity
                 go.transform.localRotation = Quaternion.Euler(0f, box.Yaw, 0f);
                 go.transform.localScale = new Vector3(box.Size.W, box.Size.H, box.Size.D);
                 go.isStatic = true;
-                go.GetComponent<MeshRenderer>().sharedMaterial = material;
+                var renderer = go.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                var art = withArt != null && withArt.Contains(box.Id);
+                if (art)
+                    renderer.enabled = false;
+                if (!box.Blocking && art)
+                {
+                    if (Application.isPlaying)
+                        Destroy(go);
+                    else
+                        DestroyImmediate(go);
+                    continue;
+                }
+
                 if (!box.Blocking)
                 {
                     var collider = go.GetComponent<Collider>();

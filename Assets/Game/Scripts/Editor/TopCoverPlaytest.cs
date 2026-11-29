@@ -148,6 +148,20 @@ namespace ColorsAction.Unity.Editor
 
             var view = Object.FindAnyObjectByType<VoxelLevelView>();
             result.Add(view != null && view.Painted, "voxel view is painted", null);
+            // треугольники арт-слоя на всю карту (бюджет веба на телефоне)
+            foreach (var rootName in new[] { ScatterView.RootName, PropArtView.RootName })
+            {
+                var root = GameObject.Find(rootName);
+                long tris = 0;
+                if (root != null)
+                {
+                    foreach (var mf in root.GetComponentsInChildren<MeshFilter>())
+                        tris += mf.sharedMesh.GetIndexCount(0) / 3;
+                }
+
+                Debug.Log($"Top cover shots: {rootName} triangles on the whole map: {tris}");
+            }
+
             var reveal = Object.FindAnyObjectByType<WorldRevealView>();
             if (reveal != null)
                 reveal.enabled = false;

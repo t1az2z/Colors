@@ -6,11 +6,34 @@
     "side": "Surfaces/dirt_side",
     "scatter": {
       "items": [
-        { "asset": "Scatter/grass_tuft", "weight": 4 },
-        { "asset": "Scatter/flower", "weight": 1 }
+        {
+          "asset": "Nature/Grass_Common_Short",
+          "weight": 6,
+          "scale": 0.3
+        },
+        {
+          "asset": "Nature/Grass_Common_Tall",
+          "weight": 1,
+          "scale": 0.22
+        },
+        {
+          "asset": "Nature/Grass_Wispy_Short",
+          "weight": 0.6,
+          "scale": 0.28
+        },
+        {
+          "asset": "Nature/Clover_1",
+          "weight": 0.4,
+          "scale": 0.3
+        },
+        {
+          "asset": "Nature/Flower_3_Single",
+          "weight": 0.4,
+          "scale": 0.22
+        }
       ],
-      "normal": 2,
-      "dense": 5,
+      "normal": 1.2,
+      "dense": 3,
       "minScale": 0.8,
       "maxScale": 1.3
     }
@@ -28,8 +51,36 @@
     "side": "Surfaces/stone_side",
     "scatter": {
       "items": [
-        { "asset": "Scatter/pebble", "weight": 3 },
-        { "asset": "Scatter/rubble", "weight": 1 }
+        {
+          "asset": "Nature/Pebble_Round_1",
+          "weight": 1,
+          "scale": 0.6
+        },
+        {
+          "asset": "Nature/Pebble_Round_2",
+          "weight": 1,
+          "scale": 0.6
+        },
+        {
+          "asset": "Nature/Pebble_Round_3",
+          "weight": 1,
+          "scale": 0.6
+        },
+        {
+          "asset": "Nature/Pebble_Square_1",
+          "weight": 1,
+          "scale": 0.6
+        },
+        {
+          "asset": "Nature/Pebble_Square_2",
+          "weight": 1,
+          "scale": 0.6
+        },
+        {
+          "asset": "Nature/Pebble_Square_3",
+          "weight": 1,
+          "scale": 0.6
+        }
       ],
       "normal": 0.5,
       "dense": 2,
