@@ -21,7 +21,7 @@
 
 ## Файлы
 
-- Уровни: `Assets/StreamingAssets/Configs/VoxelLevels/*.json` (формат описан в `VoxelLevelData`). `VoxelLevels/Test` — импорт
+- Уровни: `Assets/StreamingAssets/Configs/VoxelLevels/*.json` (формат — `Docs/LevelFormat.md`, код — `VoxelLevelData`). `VoxelLevels/Test` — импорт
   карты высот `Levels/Test` плюс пример башни со спуском на щите и красным барьером.
 - Логика без движка: `Assets/Game/Logic/Level` (модель, история правок, кисть, импорт, карта пути), тесты —
   `dotnet/tests/ColorsAction.Tests/LevelEditorTests.cs`.

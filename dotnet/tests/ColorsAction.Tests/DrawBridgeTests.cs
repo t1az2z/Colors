@@ -108,7 +108,7 @@ namespace ColorsAction.Tests
             var level = current.ToLevel();
             Assert.That(level.FindObject("b").Cell, Is.EqualTo(new Int3(20, 1, 18)));
             var saved = VoxelLevelData.From(level);
-            Assert.That((saved.Format, saved.Objects[0].Cell), Is.EqualTo((2, "20,1,18")), "saved in the current format, cell unchanged");
+            Assert.That((saved.Format, saved.Objects[0].Cell), Is.EqualTo((VoxelLevelData.CurrentFormat, "20,1,18")), "saved in the current format, cell unchanged");
         }
     }
 }

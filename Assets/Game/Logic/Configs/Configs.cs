@@ -21,6 +21,12 @@ namespace ColorsAction.Configs
         public const string Crates = "Crates";
         public const string Chests = "Chests";
         public const string Bridges = "Bridges";
+
+        /// <summary>Каталог поверхностей раскраски (<see cref="SurfaceConfig"/>), таблица.</summary>
+        public const string Surfaces = "Surfaces";
+
+        /// <summary>Каталог типов реквизита (<see cref="PropConfig"/>), таблица.</summary>
+        public const string Props = "Props";
     }
 
     /// <summary>Configs/Game.json — что загружать при старте.</summary>

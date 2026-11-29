@@ -1,0 +1,29 @@
+{
+  "tree": {
+    "name": "Дерево",
+    "category": "Растения",
+    "icon": "#4F8A3A",
+    "blocking": true,
+    "size": "1,1,3",
+    "variants": 3,
+    "asset": "Props/tree"
+  },
+  "rock_big": {
+    "name": "Большой камень",
+    "category": "Камни",
+    "icon": "#8E9299",
+    "blocking": true,
+    "size": "2,2,1.5",
+    "variants": 3,
+    "asset": "Props/rock_big"
+  },
+  "fence": {
+    "name": "Ограда",
+    "category": "Постройки",
+    "icon": "#A07850",
+    "blocking": true,
+    "size": "1,0.25,1",
+    "variants": 2,
+    "asset": "Props/fence"
+  }
+}

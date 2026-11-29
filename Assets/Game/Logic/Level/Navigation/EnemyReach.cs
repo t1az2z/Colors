@@ -113,7 +113,7 @@ namespace ColorsAction.Level.Navigation
             farDecks = new Dictionary<Int3, string>();
             var copy = new VoxelLevel();
             copy.Reset(level.Name, level.Blocks, level.Floors.Select(f => f.Clone()), level.Objects.Select(o => o.Clone()),
-                level.Points.Select(p => p.Clone()));
+                level.Points.Select(p => p.Clone()), level.Props.Select(p => p.Clone()));
             var decks = new List<KeyValuePair<Int3, Block?>>();
             foreach (var o in level.Objects)
             {

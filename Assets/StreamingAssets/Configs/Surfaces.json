@@ -1,0 +1,46 @@
+{
+  "grass": {
+    "name": "Трава",
+    "icon": "#6FA84A",
+    "top": "Surfaces/grass_top",
+    "side": "Surfaces/dirt_side",
+    "scatter": {
+      "items": [
+        { "asset": "Scatter/grass_tuft", "weight": 4 },
+        { "asset": "Scatter/flower", "weight": 1 }
+      ],
+      "normal": 2,
+      "dense": 5,
+      "minScale": 0.8,
+      "maxScale": 1.3
+    }
+  },
+  "dirt": {
+    "name": "Земля",
+    "icon": "#8A6A4A",
+    "top": "Surfaces/dirt_top",
+    "side": "Surfaces/dirt_side"
+  },
+  "stone": {
+    "name": "Камень",
+    "icon": "#8E9299",
+    "top": "Surfaces/stone_top",
+    "side": "Surfaces/stone_side",
+    "scatter": {
+      "items": [
+        { "asset": "Scatter/pebble", "weight": 3 },
+        { "asset": "Scatter/rubble", "weight": 1 }
+      ],
+      "normal": 0.5,
+      "dense": 2,
+      "minScale": 0.7,
+      "maxScale": 1.2
+    }
+  },
+  "sand": {
+    "name": "Песок",
+    "icon": "#D9C38A",
+    "top": "Surfaces/sand_top",
+    "side": "Surfaces/sand_side"
+  }
+}

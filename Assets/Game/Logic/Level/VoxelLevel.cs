@@ -5,7 +5,7 @@ using System.Linq;
 namespace ColorsAction.Level
 {
     /// <summary>
-    /// Воксельный уровень: блоки по клеткам, этажи, объекты и точки взаимодействия.
+    /// Воксельный уровень: блоки по клеткам (с раскраской и россыпью), этажи, объекты, точки взаимодействия и реквизит.
     /// Модель без движка: её редактирует редактор уровней, по ней строятся меши и карта пути.
     /// </summary>
     public sealed class VoxelLevel
@@ -14,6 +14,7 @@ namespace ColorsAction.Level
         private readonly List<Floor> floors = new List<Floor>();
         private readonly List<LevelObject> objects = new List<LevelObject>();
         private readonly List<InteractionPoint> points = new List<InteractionPoint>();
+        private readonly List<LevelProp> props = new List<LevelProp>();
 
         public string Name { get; set; } = "Новый уровень";
 
@@ -23,13 +24,16 @@ namespace ColorsAction.Level
         /// <summary>Клетки, в которых поменялись блоки (для частичной пересборки мешей).</summary>
         public event Action<IReadOnlyCollection<Int3>> BlocksChanged;
 
-        /// <summary>Поменялись объекты, точки или этажи.</summary>
+        /// <summary>Поменялись объекты, точки, этажи или реквизит.</summary>
         public event Action MarkupChanged;
 
         public IReadOnlyDictionary<Int3, Block> Blocks => blocks;
         public IReadOnlyList<Floor> Floors => floors;
         public IReadOnlyList<LevelObject> Objects => objects;
         public IReadOnlyList<InteractionPoint> Points => points;
+
+        /// <summary>Реквизит арт-слоя (<see cref="LevelProp"/>).</summary>
+        public IReadOnlyList<LevelProp> Props => props;
         public int BlockCount => blocks.Count;
 
         public VoxelLevel()
@@ -224,6 +228,34 @@ namespace ColorsAction.Level
             return removed;
         }
 
+        // ------------------------------------------------------------------ реквизит
+
+        public LevelProp FindProp(string id) => props.Find(p => p.Id == id);
+
+        /// <summary>Новый id реквизита: тип + номер ("tree_3").</summary>
+        public string NewPropId(string type) => NewId((string.IsNullOrEmpty(type) ? "prop" : type) + "_", props.Select(p => p.Id));
+
+        /// <summary>Вставляет или заменяет реквизит с тем же Id.</summary>
+        public void PutProp(LevelProp prop)
+        {
+            if (string.IsNullOrEmpty(prop.Id))
+                throw new ArgumentException("prop id is required");
+            var i = props.FindIndex(p => p.Id == prop.Id);
+            if (i >= 0)
+                props[i] = prop;
+            else
+                props.Add(prop);
+            Touch();
+        }
+
+        public bool RemoveProp(string id)
+        {
+            var removed = props.RemoveAll(p => p.Id == id) > 0;
+            if (removed)
+                Touch();
+            return removed;
+        }
+
         /// <summary>Барьер или дверь-срезка, закрывающие клетку, или null.</summary>
         public LevelObject BarrierAt(Int3 cell)
         {
@@ -255,7 +287,7 @@ namespace ColorsAction.Level
 
         /// <summary>Полностью заменяет содержимое (загрузка). Историю правок сбрасывает вызывающий.</summary>
         public void Reset(string name, IEnumerable<KeyValuePair<Int3, Block>> newBlocks, IEnumerable<Floor> newFloors,
-            IEnumerable<LevelObject> newObjects, IEnumerable<InteractionPoint> newPoints)
+            IEnumerable<LevelObject> newObjects, IEnumerable<InteractionPoint> newPoints, IEnumerable<LevelProp> newProps = null)
         {
             Name = name;
             blocks.Clear();
@@ -270,6 +302,9 @@ namespace ColorsAction.Level
             objects.AddRange(newObjects);
             points.Clear();
             points.AddRange(newPoints);
+            props.Clear();
+            if (newProps != null)
+                props.AddRange(newProps);
             Version++;
             BlocksChanged?.Invoke(blocks.Keys.ToList());
             MarkupChanged?.Invoke();

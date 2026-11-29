@@ -10,9 +10,11 @@ namespace ColorsAction.Level
 {
     /// <summary>
     /// Файл воксельного уровня: Configs/VoxelLevels/{name}.json. Читается <c>ConfigService</c>, как остальные конфиги.
-    /// <para>Блок — строка <c>"x,y,z,форма,поворот,цвет"</c>, форма — буква:
-    /// F полный, H полублок, S ступенька, L слоп, T верх слопа, X крутой слоп, D декор. Цвет можно опустить.</para>
-    /// Клетки объектов и точек — строки <c>"x,y,z"</c>.
+    /// <para>Блок — строка <c>"x,y,z,форма,поворот[,цвет[,поверхность[,россыпь]]]"</c>, форма — буква:
+    /// F полный, H полублок, S ступенька, L слоп, T верх слопа, X крутой слоп, D декор, Q три четверти.
+    /// Хвостовые пустые поля не пишутся; пустое поле в середине — «нет» (блок без цвета, но с поверхностью: <c>"1,0,2,F,0,,grass"</c>).
+    /// Россыпь: <c>0</c> нет, <c>1</c> или пусто — обычно, <c>2</c> густо (<see cref="ScatterDensity"/>).</para>
+    /// Клетки объектов, точек и реквизита — строки <c>"x,y,z"</c>. Полное описание формата — Docs/LevelFormat.md.
     /// </summary>
     [Preserve]
     public sealed class VoxelLevelData : IConfigPostLoad
@@ -20,17 +22,21 @@ namespace ColorsAction.Level
         /// <summary>
         /// Версия формата. 1 — клетка разводного моста была ближним краем опущенной створки; с 2 — якорь на берегу
         /// за дальним краем (<see cref="DrawBridgeShape"/>). Файлы версии 1 переводятся при чтении (<see cref="Apply"/>).
-        /// Нет поля в файле — 1.
+        /// 3 — у блока поверхность и плотность россыпи (поля 7 и 8 строки блока), раздел <see cref="Props"/>; файлы 1 и 2
+        /// читаются как есть (поверхностей и реквизита в них нет). Нет поля в файле — 1.
         /// </summary>
         public int Format { get; set; } = 1;
 
-        /// <summary>Версия, которую пишет <see cref="From"/> (и веб-редактор).</summary>
-        public const int CurrentFormat = 2;
+        /// <summary>Версия, которую пишет <see cref="From"/>.</summary>
+        public const int CurrentFormat = 3;
         public string Name { get; set; }
         public List<FloorData> Floors { get; set; } = new List<FloorData>();
         public List<string> Blocks { get; set; } = new List<string>();
         public List<ObjectData> Objects { get; set; } = new List<ObjectData>();
         public List<PointData> Points { get; set; } = new List<PointData>();
+
+        /// <summary>Реквизит арт-слоя (с формата 3). Пустой раздел не пишется.</summary>
+        public List<PropData> Props { get; set; } = new List<PropData>();
 
         public void OnConfigLoaded()
         {
@@ -38,6 +44,7 @@ namespace ColorsAction.Level
             Blocks ??= new List<string>();
             Objects ??= new List<ObjectData>();
             Points ??= new List<PointData>();
+            Props ??= new List<PropData>();
             foreach (var b in Blocks)
                 ParseBlock(b);
         }
@@ -86,6 +93,23 @@ namespace ColorsAction.Level
             public bool TwoWay { get; set; }
         }
 
+        /// <summary>
+        /// Реквизит в файле. <see cref="Cell"/> — "x,y,z" клетки, где стоит; <see cref="Offset"/> — "dx,dz" сдвиг центра
+        /// от центра клетки (м, шаг 0.25, нет — "0,0"); <see cref="Size"/> — "w,d,h" (м, шаг 0.25, нет — размер типа);
+        /// <see cref="Variant"/> — номер варианта с 0. Проходимость — из каталога Props.json, в файле её нет.
+        /// </summary>
+        [Preserve]
+        public sealed class PropData
+        {
+            public string Id { get; set; }
+            public string Type { get; set; }
+            public string Cell { get; set; }
+            public string Offset { get; set; }
+            public string Size { get; set; }
+            public float Yaw { get; set; }
+            public int Variant { get; set; }
+        }
+
         // ------------------------------------------------------------------ формат блока
 
         private const string ShapeCodes = "FHSLTXDQ";
@@ -94,24 +118,87 @@ namespace ColorsAction.Level
         {
             var s = string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3},{4}",
                 cell.X, cell.Y, cell.Z, ShapeCodes[(int)block.Shape], block.Rotation);
-            return block.Color == null ? s : s + "," + block.Color;
+            var scatter = ScatterCode(block.Scatter);
+            if (block.Color == null && block.Surface == null && scatter == null)
+                return s;
+            s += "," + block.Color;
+            if (block.Surface == null && scatter == null)
+                return s;
+            s += "," + block.Surface;
+            return scatter == null ? s : s + "," + scatter;
         }
 
         public static KeyValuePair<Int3, Block> ParseBlock(string text)
         {
             var p = text.Split(',');
             if (p.Length < 4)
-                throw new FormatException($"block '{text}' must be 'x,y,z,shape[,rotation[,color]]'");
+                throw new FormatException($"block '{text}' must be 'x,y,z,shape[,rotation[,color[,surface[,scatter]]]]'");
             var cell = new Int3(int.Parse(p[0], CultureInfo.InvariantCulture), int.Parse(p[1], CultureInfo.InvariantCulture),
                 int.Parse(p[2], CultureInfo.InvariantCulture));
             var code = p[3].Trim();
             var shapeIndex = code.Length == 1 ? ShapeCodes.IndexOf(code[0]) : -1;
             if (shapeIndex < 0)
                 throw new FormatException($"block '{text}': unknown shape '{code}'");
-            var rotation = p.Length > 4 ? int.Parse(p[4], CultureInfo.InvariantCulture) : 0;
+            var rotation = p.Length > 4 && p[4].Trim().Length > 0 ? int.Parse(p[4], CultureInfo.InvariantCulture) : 0;
             var color = p.Length > 5 ? p[5].Trim() : null;
-            return new KeyValuePair<Int3, Block>(cell, new Block((BlockShape)shapeIndex, rotation, color));
+            var surface = p.Length > 6 ? p[6].Trim() : null;
+            var scatter = p.Length > 7 ? ParseScatter(p[7].Trim(), text) : ScatterDensity.Normal;
+            return new KeyValuePair<Int3, Block>(cell, new Block((BlockShape)shapeIndex, rotation, color, surface, scatter));
         }
+
+        /// <summary>Код плотности россыпи в строке блока: null (обычно, не пишется), "0" нет, "2" густо.</summary>
+        public static string ScatterCode(ScatterDensity density)
+        {
+            switch (density)
+            {
+                case ScatterDensity.None: return "0";
+                case ScatterDensity.Dense: return "2";
+                default: return null;
+            }
+        }
+
+        private static ScatterDensity ParseScatter(string code, string text)
+        {
+            switch (code)
+            {
+                case "":
+                case "1": return ScatterDensity.Normal;
+                case "0": return ScatterDensity.None;
+                case "2": return ScatterDensity.Dense;
+                default: throw new FormatException($"block '{text}': unknown scatter density '{code}' (0, 1 or 2)");
+            }
+        }
+
+        // ------------------------------------------------------------------ реквизит
+
+        public static LevelProp ReadProp(PropData d)
+        {
+            if (string.IsNullOrEmpty(d.Id))
+                throw new FormatException("prop without id");
+            if (string.IsNullOrEmpty(d.Type))
+                throw new FormatException($"prop '{d.Id}' without type");
+            float ox = 0f, oz = 0f;
+            if (!string.IsNullOrEmpty(d.Offset))
+            {
+                var o = PropRules.SplitFloats(d.Offset, 2, $"prop '{d.Id}' offset", "dx,dz");
+                ox = o[0];
+                oz = o[1];
+            }
+
+            return new LevelProp
+            {
+                Id = d.Id, Type = d.Type, Cell = Int3.Parse(d.Cell), OffsetX = ox, OffsetZ = oz,
+                Size = string.IsNullOrEmpty(d.Size) ? (PropSize?)null : PropSize.Parse(d.Size),
+                Yaw = d.Yaw, Variant = Math.Max(0, d.Variant)
+            };
+        }
+
+        public static PropData WriteProp(LevelProp p) => new PropData
+        {
+            Id = p.Id, Type = p.Type, Cell = p.Cell.ToString(),
+            Offset = p.OffsetX == 0f && p.OffsetZ == 0f ? null : PropRules.Join(p.OffsetX, p.OffsetZ),
+            Size = p.Size?.ToString(), Yaw = p.Yaw, Variant = p.Variant
+        };
 
         // ------------------------------------------------------------------ преобразование
 
@@ -140,7 +227,8 @@ namespace ColorsAction.Level
                     Id = p.Id, Action = p.Action, Cell = Int3.Parse(p.Cell),
                     Condition = new NavCondition { RequiredItem = p.RequiredItem, RequiredOpen = p.RequiredOpen },
                     TargetPoint = p.TargetPoint, TargetObject = p.TargetObject, TargetFloor = p.TargetFloor, TwoWay = p.TwoWay
-                }));
+                }),
+                Props.Select(ReadProp));
         }
 
         /// <summary>Клетка объекта; мост из файла версии 1 — переводится с начала моста на якорь.</summary>
@@ -173,7 +261,8 @@ namespace ColorsAction.Level
                     Id = p.Id, Action = p.Action, Cell = p.Cell.ToString(),
                     RequiredItem = p.Condition?.RequiredItem, RequiredOpen = p.Condition?.RequiredOpen,
                     TargetPoint = p.TargetPoint, TargetObject = p.TargetObject, TargetFloor = p.TargetFloor, TwoWay = p.TwoWay
-                }).ToList()
+                }).ToList(),
+                Props = level.Props.Count == 0 ? null : level.Props.Select(WriteProp).ToList()
             };
         }
 

@@ -31,7 +31,29 @@ namespace ColorsAction.Level
         ThreeQuarter
     }
 
-    /// <summary>Блок в клетке: форма, поворот (0..3, куда поднимается слоп: +Z, +X, −Z, −X) и цвет из палитры.</summary>
+    /// <summary>
+    /// Плотность россыпи на верху блока (трава, камешки). Что именно рассыпается и сколько штук на клетку — правило
+    /// поверхности в Configs/Surfaces.json (<see cref="ColorsAction.Configs.SurfaceConfig.Scatter"/>); на карте только эта
+    /// отметка. По умолчанию — <see cref="Normal"/>: покрашенная поверхность сразу получает свою россыпь.
+    /// </summary>
+    public enum ScatterDensity
+    {
+        /// <summary>Обычно: столько, сколько задано в правиле поверхности. В файле не пишется.</summary>
+        Normal,
+
+        /// <summary>Нет россыпи на этой клетке (дорожка, площадка у костра).</summary>
+        None,
+
+        /// <summary>Густо: плотность «густо» из правила поверхности.</summary>
+        Dense
+    }
+
+    /// <summary>
+    /// Блок в клетке: форма, поворот (0..3, куда поднимается слоп: +Z, +X, −Z, −X), цвет из палитры,
+    /// поверхность (раскраска арт-слоя) и плотность россыпи.
+    /// <para>Цвет и поверхность — разные вещи: цвет — игровая метка (цветной блок, сабмеш в <c>VoxelMesher</c>), поверхность —
+    /// только вид верха и боков из каталога Configs/Surfaces.json, на игру не влияет.</para>
+    /// </summary>
     public readonly struct Block : IEquatable<Block>
     {
         public readonly BlockShape Shape;
@@ -40,21 +62,47 @@ namespace ColorsAction.Level
         /// <summary>Id цвета из Colors.json; null — цвет мира по умолчанию (белый с серым оттенком).</summary>
         public readonly string Color;
 
-        public Block(BlockShape shape, int rotation = 0, string color = null)
+        /// <summary>
+        /// Id поверхности из Surfaces.json; null — не покрашен (грейбокс). Красится верх блока, вид боков задаёт сама
+        /// поверхность (<see cref="ColorsAction.Configs.SurfaceConfig.Side"/>).
+        /// </summary>
+        public readonly string Surface;
+
+        /// <summary>Плотность россыпи поверхности на верху этого блока.</summary>
+        public readonly ScatterDensity Scatter;
+
+        public Block(BlockShape shape, int rotation = 0, string color = null, string surface = null,
+            ScatterDensity scatter = ScatterDensity.Normal)
         {
             Shape = shape;
             Rotation = (byte)(((rotation % 4) + 4) % 4);
             Color = string.IsNullOrEmpty(color) ? null : color;
+            Surface = string.IsNullOrEmpty(surface) ? null : surface;
+            Scatter = scatter;
         }
 
         public static Block Cube(string color = null) => new Block(BlockShape.Full, 0, color);
 
-        public Block WithColor(string color) => new Block(Shape, Rotation, color);
+        /// <summary>Тот же блок с другим цветом; поверхность и россыпь остаются.</summary>
+        public Block WithColor(string color) => new Block(Shape, Rotation, color, Surface, Scatter);
 
-        public bool Equals(Block other) => Shape == other.Shape && Rotation == other.Rotation && Color == other.Color;
+        /// <summary>Тот же блок с другой поверхностью (null — снять раскраску); цвет и россыпь остаются.</summary>
+        public Block WithSurface(string surface) => new Block(Shape, Rotation, Color, surface, Scatter);
+
+        public Block WithScatter(ScatterDensity scatter) => new Block(Shape, Rotation, Color, Surface, scatter);
+
+        /// <summary>Та же форма, цвет, поверхность и россыпь с другим поворотом.</summary>
+        public Block WithRotation(int rotation) => new Block(Shape, rotation, Color, Surface, Scatter);
+
+        public bool Equals(Block other) => Shape == other.Shape && Rotation == other.Rotation && Color == other.Color
+            && Surface == other.Surface && Scatter == other.Scatter;
+
         public override bool Equals(object obj) => obj is Block other && Equals(other);
-        public override int GetHashCode() => ((int)Shape * 397) ^ (Rotation * 31) ^ (Color?.GetHashCode() ?? 0);
-        public override string ToString() => $"{Shape}/{Rotation}/{Color ?? "-"}";
+
+        public override int GetHashCode() => ((int)Shape * 397) ^ (Rotation * 31) ^ (Color?.GetHashCode() ?? 0)
+            ^ ((Surface?.GetHashCode() ?? 0) * 7) ^ ((int)Scatter << 20);
+
+        public override string ToString() => $"{Shape}/{Rotation}/{Color ?? "-"}/{Surface ?? "-"}/{Scatter}";
     }
 
     /// <summary>Геометрия форм: высоты верхней грани относительно низа клетки.</summary>
