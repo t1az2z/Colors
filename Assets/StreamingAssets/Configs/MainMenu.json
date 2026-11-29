@@ -67,10 +67,10 @@
     "dayTilt": 12,
     "dayTwist": 0,
     "nightFacing": -90,
-    "nightForward": 0.5,
-    "nightMuzzleToHead": 0.22,
-    "nightHeight": 0.27,
+    "nightForward": 0.95,
+    "nightMuzzleToHead": 0.68,
+    "nightHeight": 0.105,
     "nightTwist": 0,
-    "nightPitch": 10
+    "nightPitch": 0
   }
 }
