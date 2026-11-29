@@ -123,8 +123,8 @@ namespace ColorsAction.Level
         }
 
         /// <summary>
-        /// Предупреждения для редакторов: повтор id, зона без столбцов, без триггера, триггер — неизвестный объект
-        /// или объект неподходящего вида, столбец в двух зонах.
+        /// Предупреждения для редакторов: повтор id, зона без столбцов, без триггера, триггер — неизвестный объект,
+        /// объект неподходящего вида или постамент/предмет без предмета (в игре не появится), столбец в двух зонах.
         /// </summary>
         public static List<string> Problems(VoxelLevel level)
         {
@@ -147,6 +147,8 @@ namespace ColorsAction.Level
                         problems.Add($"зона {z.Id}: триггер {z.Trigger} не найден на карте");
                     else if (!CanTrigger(o))
                         problems.Add($"зона {z.Id}: {z.Trigger} ({o.Kind}) не может раскрывать зону");
+                    else if ((o.Kind == LevelObjectKind.WeaponPedestal || o.Kind == LevelObjectKind.Item) && string.IsNullOrEmpty(o.Item))
+                        problems.Add($"зона {z.Id}: у {z.Trigger} не выбран предмет — его нет в игре, зона не откроется");
                 }
 
                 foreach (var c in z.Cells)

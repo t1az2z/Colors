@@ -3291,6 +3291,7 @@ function zoneProblems() {
       const o = L.objects.find(x => x.id === z.trigger);
       if (!o) add(`зона ${z.id}: триггер ${z.trigger} не найден на карте`);
       else if (!canTrigger(o)) add(`зона ${z.id}: ${z.trigger} (${o.kind}) не может раскрывать зону`);
+      else if ((o.kind === 'WeaponPedestal' || o.kind === 'Item') && !o.item) add(`зона ${z.id}: у ${z.trigger} не выбран предмет — его нет в игре, зона не откроется`);
     }
     for (const c of z.cells) {
       const first = owner.get(c);

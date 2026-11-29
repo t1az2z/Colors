@@ -104,12 +104,15 @@ namespace ColorsAction.Tests
             level.PutZone(Zone("zone_3", null, (5, 5)));
             level.PutZone(Zone("zone_4", "gone_1"));
             level.PutZone(Zone("zone_5", "start", (7, 7)));
+            level.PutObject(new LevelObject { Id = "pedestal_1", Kind = LevelObjectKind.WeaponPedestal, Cell = new Int3(8, 1, 0) });
+            level.PutZone(Zone("zone_6", "pedestal_1", (8, 8)));
             var problems = RevealTriggers.Problems(level);
             Assert.That(problems, Has.Some.Contains("zone_2").And.Contains("не может"));
             Assert.That(problems, Has.Some.Contains("zone_3").And.Contains("нет триггера"));
             Assert.That(problems, Has.Some.Contains("zone_4").And.Contains("не найден"));
             Assert.That(problems, Has.Some.Contains("zone_4").And.Contains("нет клеток"));
             Assert.That(problems, Has.Some.Contains("zone_1 и zone_2"));
+            Assert.That(problems, Has.Some.Contains("zone_6").And.Contains("не выбран предмет"));
             Assert.That(problems.Any(p => p.Contains("zone_5")), Is.False, "start — без предупреждений");
         }
 
