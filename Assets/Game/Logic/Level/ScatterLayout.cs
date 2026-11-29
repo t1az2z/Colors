@@ -82,7 +82,7 @@ namespace ColorsAction.Level
                     var scale = rule.MinScale + (rule.MaxScale - rule.MinScale) * Next(ref seed);
                     var x = cell.X + u;
                     var z = cell.Z + v;
-                    var top = smooth ? SurfaceSmoothing.HeightAt(corners, u, v) : cell.Y + BlockShapes.TopAt(block.Shape, block.Rotation, u, v);
+                    var top = smooth ? SurfaceSmoothing.MeshHeightAt(corners, u, v) : cell.Y + BlockShapes.TopAt(block.Shape, block.Rotation, u, v);
                     if (UnderProp(props, x, top, z, config.PropPadding) || Cleared(clear, x, top, z, config.ClearanceHeight))
                         continue;
                     result.Add(new ScatterInstance(Pick(rule, pick), cell, x, top, z, yaw, scale));

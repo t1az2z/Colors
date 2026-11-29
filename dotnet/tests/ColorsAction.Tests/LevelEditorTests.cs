@@ -283,6 +283,21 @@ namespace ColorsAction.Tests
         }
     
         [Test]
+        public void MeshHeightAt_FollowsMesherTriangles()
+        {
+            // Поднят один угол x1z1: меш режет по диагонали x0z1–x1z0 (перепад вдоль неё 0), центр — на базе.
+            var c = new SurfaceSmoothing.Corners(1f, 1f, 1.3f, 1f);
+            Assert.That(SurfaceSmoothing.MeshHeightAt(c, 0.5f, 0.5f), Is.EqualTo(1f).Within(1e-4));
+            Assert.That(SurfaceSmoothing.MeshHeightAt(c, 0.75f, 0.75f), Is.EqualTo(1.15f).Within(1e-4));
+            Assert.That(SurfaceSmoothing.HeightAt(c, 0.5f, 0.5f), Is.EqualTo(1.075f).Within(1e-4));
+            // В углах совпадает с углами при любой диагонали.
+            var d = new SurfaceSmoothing.Corners(1.3f, 1f, 1f, 1f);
+            Assert.That(SurfaceSmoothing.MeshHeightAt(d, 0f, 0f), Is.EqualTo(1.3f).Within(1e-4));
+            Assert.That(SurfaceSmoothing.MeshHeightAt(d, 1f, 1f), Is.EqualTo(1f).Within(1e-4));
+            Assert.That(SurfaceSmoothing.MeshHeightAt(d, 0f, 1f), Is.EqualTo(1f).Within(1e-4));
+        }
+
+        [Test]
         public void SmallSteps_BecomeSlopes_BigOnesStayWalls()
         {
             var level = Flat(4);

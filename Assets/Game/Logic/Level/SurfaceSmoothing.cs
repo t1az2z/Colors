@@ -99,5 +99,24 @@ namespace ColorsAction.Level
             var b = c.X0Z1 + (c.X1Z1 - c.X0Z1) * u;
             return a + (b - a) * v;
         }
+
+        /// <summary>
+        /// Высота верха в точке (u, v) так, как его строит меш (VoxelMesher.AddSmoothBox): два треугольника, диагональ —
+        /// та, вдоль которой перепад меньше (|x0z0 − x1z1| ≤ |x0z1 − x1z0| — диагональ x0z0–x1z1). Билинейная
+        /// <see cref="HeightAt"/> на складке отходит от меша до четверти перепада — штука висела бы или тонула.
+        /// </summary>
+        public static float MeshHeightAt(in Corners c, float u, float v)
+        {
+            if (Math.Abs(c.X0Z0 - c.X1Z1) <= Math.Abs(c.X0Z1 - c.X1Z0))
+            {
+                return v >= u
+                    ? c.X0Z0 + (c.X0Z1 - c.X0Z0) * v + (c.X1Z1 - c.X0Z1) * u
+                    : c.X0Z0 + (c.X1Z0 - c.X0Z0) * u + (c.X1Z1 - c.X1Z0) * v;
+            }
+
+            return u + v <= 1f
+                ? c.X0Z0 + (c.X1Z0 - c.X0Z0) * u + (c.X0Z1 - c.X0Z0) * v
+                : c.X1Z1 + (c.X0Z1 - c.X1Z1) * (1f - u) + (c.X1Z0 - c.X1Z1) * (1f - v);
+        }
     }
 }
