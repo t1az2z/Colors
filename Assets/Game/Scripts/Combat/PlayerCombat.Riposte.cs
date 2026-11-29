@@ -22,7 +22,6 @@ namespace ColorsAction.Unity
         private ItemConfig riposteWeapon;
         private Vector3 riposteFrom;
         private Vector3 riposteSpot;
-        private Vector3 riposteMoved;
         private float riposteShoveMoved;
         private bool riposteCoiled;
         private Vector3 riposteForward;
@@ -71,7 +70,6 @@ namespace ColorsAction.Unity
             var standOff = config.StandOff + Mathf.Max(0f, target.Size - 1f) * 0.5f;
             riposteSpot = target.transform.position - riposteForward * standOff;
             riposteSpot.y = transform.position.y;
-            riposteMoved = Vector3.zero;
             ClearRiposteSpace(target, config);
             riposteShoveMoved = 0f;
             riposteCoiled = false;
@@ -259,7 +257,6 @@ namespace ColorsAction.Unity
                 var k = riposte.Phase == RipostePhase.Align ? EaseOut(riposte.PhaseProgress) : 1f;
                 var target = riposteFrom + Flat(riposteSpot - riposteFrom) * k;
                 delta = Vector3.ClampMagnitude(Flat(target - transform.position), RiposteAlignMaxSpeed * Mathf.Max(Time.deltaTime, 0.001f));
-                riposteMoved = target - riposteFrom;
             }
 
             // Толчок щитом — шаг вперёд всем телом: до контакта — до щита во враге, остальное — доводкой, когда враг
