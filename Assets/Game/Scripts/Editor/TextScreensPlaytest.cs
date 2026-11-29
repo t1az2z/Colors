@@ -226,6 +226,14 @@ namespace ColorsAction.Unity.Editor
             Shot("04_inventory");
             yield return 2;
             CountTexts("inventory");
+            // Те же подсказки под геймпад (без подключённого геймпада — переключаем режим ввода напрямую).
+            var setPad = typeof(GameInput).GetMethod("SetGamepad", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            setPad?.Invoke(input, new object[] { true });
+            yield return 20;
+            Shot("04b_inventory_gamepad");
+            yield return 2;
+            setPad?.Invoke(input, new object[] { false });
+            yield return 10;
             fsm.SetState<PlayState>();
             yield return 20;
 

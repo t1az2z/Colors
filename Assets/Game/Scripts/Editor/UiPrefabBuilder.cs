@@ -668,7 +668,6 @@ namespace ColorsAction.Unity.Editor
 
             var topLeft = UiFactory.Rect(panel, "Content", new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, Vector2.zero);
 
-            TitlePlate(topLeft, "Персонаж", new Vector2(67, -43));
             TitlePlate(topLeft, "Инвентарь", new Vector2(923, -43));
 
             // Портрет: рамка, внутри 3D-превью персонажа (RenderTexture создаёт CharacterPreview в игре).

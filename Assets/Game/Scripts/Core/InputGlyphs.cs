@@ -73,6 +73,13 @@ namespace ColorsAction.Unity
             }
 
             var family = gamepad ? Input.GamepadFamily : null;
+            // Предметы 1–4 на геймпаде — одна крестовина целиком, а не четыре её стрелки.
+            if (gamepad && actionId == "items" && Dpad != null)
+            {
+                result.Add(new InputGlyph(Label("items", true), Dpad, GlyphShape.PadButton, null));
+                return result;
+            }
+
             foreach (var action in Input.ActionsFor(actionId))
                 foreach (var path in Input.ControlPaths(action, gamepad))
                     result.Add(Glyph(path, family));
@@ -103,9 +110,17 @@ namespace ColorsAction.Unity
         public Sprite Dpad => Icon("xbox/dpad");
 
         /// <summary>Подпись действия одной строкой ("F", "Q / E", "LB / RB") — для мест без иконок.</summary>
-        public string Label(string actionId)
+        public string Label(string actionId) => Label(actionId, UsingGamepad);
+
+        private string Label(string actionId, bool gamepad)
         {
-            var glyphs = Resolve(actionId);
+            var glyphs = new List<InputGlyph>();
+            if (Input != null)
+                foreach (var action in Input.ActionsFor(actionId))
+                    foreach (var path in Input.ControlPaths(action, gamepad))
+                        glyphs.Add(Glyph(path, gamepad ? Input.GamepadFamily : null));
+            if (glyphs.Count == 0)
+                glyphs = Resolve(actionId, gamepad);
             var parts = new string[glyphs.Count];
             for (int i = 0; i < glyphs.Count; i++)
                 parts[i] = glyphs[i].Label;
@@ -121,7 +136,8 @@ namespace ColorsAction.Unity
                         ?? InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice);
             var device = path.StartsWith("<Keyboard>") ? "keyboard" : path.StartsWith("<Mouse>") ? "mouse" : family ?? "xbox";
             var control = path.Substring(path.IndexOf('/') + 1).Replace('/', '_');
-            var icon = Icon(device + "/" + control);
+            // Цифры 1–4 — пустая клавиша с цифрой: на спрайтах атласа ещё и символ верхнего регистра («1 !»).
+            var icon = device == "keyboard" && control.Length == 1 && char.IsDigit(control[0]) ? null : Icon(device + "/" + control);
 
             if (device == "keyboard")
                 return new InputGlyph(label, icon, GlyphShape.Key, null);
