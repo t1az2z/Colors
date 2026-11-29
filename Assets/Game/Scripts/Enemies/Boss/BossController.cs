@@ -94,6 +94,9 @@ namespace ColorsAction.Unity
         /// <summary>Центр ромба в мире (сюда летят отражённые лучи).</summary>
         public Vector3 CrystalCenter => crystal != null ? crystal.position : transform.position + Vector3.up * 2f;
 
+        /// <summary>Куда смотрит босс (поворот тела вокруг вертикали).</summary>
+        public Quaternion FacingRotation => Facing;
+
         /// <summary>Рука в мире (0 — левая, 1 — правая), для автотестов.</summary>
         public Transform HandTransform(int hand) => hands[hand]?.T;
 
@@ -454,19 +457,22 @@ namespace ColorsAction.Unity
             return new Vector3(p.x, transform.position.y, p.z);
         }
 
-        /// <summary>Куда опустится кулак: к игроку, но не дальше <see cref="BossSlamConfig.Reach"/> и не вплотную к телу.</summary>
-        private Vector3 SlamPoint(Vector3 target)
+        /// <summary>
+        /// Куда опустится кулак: к игроку, со смещением вбок к своей стороне (<see cref="BossSlamConfig.SideOffset"/>:
+        /// левая бьёт левее линии перед боссом, правая — правее), не дальше <see cref="BossSlamConfig.Reach"/> и не вплотную к телу.
+        /// </summary>
+        private Vector3 SlamPoint(Vector3 target, float side)
         {
             var v = target - transform.position;
             v.y = 0f;
             var min = B * 0.5f + H * 0.5f + 0.2f;
             var len = v.magnitude;
-            if (len < 0.001f)
-                v = Facing * Vector3.forward * min;
-            else if (len > config.Slam.Reach)
+            var forward = len > 0.001f ? v / len : Facing * Vector3.forward;
+            var right = Vector3.Cross(Vector3.up, forward);
+            v = forward * Mathf.Max(len, min) + right * (side * config.Slam.SideOffset);
+            len = v.magnitude;
+            if (len > config.Slam.Reach)
                 v = v / len * config.Slam.Reach;
-            else if (len < min)
-                v = v / len * min;
             return transform.position + v;
         }
 
@@ -591,9 +597,12 @@ namespace ColorsAction.Unity
                     break;
                 case BossState.Slam when mine:
                     target = SlamPose(h, dt, out sharp);
+                    // Кулак в атаке чуть повёрнут к центру.
+                    tilt = Quaternion.Euler(0f, -h.Side * config.HandInwardYaw, 0f);
                     break;
                 case BossState.Punch when mine:
                     target = PunchPose(h, out sharp);
+                    tilt = Quaternion.Euler(0f, -h.Side * config.HandInwardYaw, 0f);
                     break;
                 case BossState.Slam:
                 case BossState.Punch:
@@ -624,7 +633,7 @@ namespace ColorsAction.Unity
                 case BossStepPhase.Windup:
                     if (p < 0.7f)
                     {
-                        h.SlamTarget = Vector3.MoveTowards(h.SlamTarget, SlamPoint(PlayerFoot), 9f * dt);
+                        h.SlamTarget = Vector3.MoveTowards(h.SlamTarget, SlamPoint(PlayerFoot, h.Side), 9f * dt);
                         h.SlamGround = GroundAt(h.SlamTarget);
                     }
 
@@ -645,7 +654,8 @@ namespace ColorsAction.Unity
         {
             var p = brain.StepProgress;
             var pulled = Local(h.Side * (B * 0.5f + H * 0.5f + 0.15f), H * 0.5f + 0.7f, -0.7f);
-            var thrust = Local(h.Side * 0.45f, 0.95f, config.Punch.Range - H * 0.5f);
+            // Кулак приходит не в центр перед боссом, а ближе к своей стороне.
+            var thrust = Local(h.Side * config.Punch.SideOffset, 0.95f, config.Punch.Range - H * 0.5f);
             switch (brain.StepPhase)
             {
                 case BossStepPhase.Windup:
@@ -815,7 +825,7 @@ namespace ColorsAction.Unity
             h.From = h.T.position;
             if (attack == BossAttack.Slam)
             {
-                h.SlamTarget = SlamPoint(PlayerFoot);
+                h.SlamTarget = SlamPoint(PlayerFoot, h.Side);
                 h.SlamGround = GroundAt(h.SlamTarget);
             }
 

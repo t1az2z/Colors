@@ -108,6 +108,9 @@ namespace ColorsAction.Unity.Editor
                 return;
             }
 
+            // Окно Unity потеряло фокус посреди прогона — без степпера Play Mode встал бы.
+            if (!UnityEditorInternal.InternalEditorUtility.isApplicationActive && !PlayModeStepper.Enabled)
+                PlayModeStepper.Enable();
             if (Time.frameCount == lastFrame || Time.frameCount < waitUntil || Time.time < waitUntilTime)
                 return;
             lastFrame = Time.frameCount;
@@ -326,8 +329,6 @@ namespace ColorsAction.Unity.Editor
                     input.ScriptHold(GameAction.Secondary, true);
                     if (brain.StepPhase == BossStepPhase.Hold && session.Vitals.Health.Current.Value < session.Vitals.Health.Max - 0.01f)
                         hitBySlam = true;
-                    if (brain.StepIndex == 1 && brain.StepPhase == BossStepPhase.Windup && f % 20 == 0)
-                        Shot("2_slam_windup");
                 }
 
                 yield return 1;
@@ -336,15 +337,60 @@ namespace ColorsAction.Unity.Editor
             input.ScriptHold(GameAction.Secondary, false);
             Check(telegraph, "unblockable sign during the slam combo");
             Check(hitBySlam, $"slam goes through the block: health {session.Vitals.Health.Current.Value:F0}/{session.Vitals.Health.Max:F0}", "damaged while blocking");
+
+            // Кулаки бьют не в центр, а со смещением к своей стороне, и повёрнуты к центру; кадр каждого кулака на земле.
+            var slamShots = new bool[2];
+            var sideOk = new bool[2];
+            for (float iEnd = Time.time + 12f, i = 0; Time.time < iEnd && !(slamShots[0] && slamShots[1]); i++)
+            {
+                Heal();
+                if (brain.State == BossState.Rest)
+                    Place(3f);
+                if (brain.State == BossState.Slam && brain.StepPhase == BossStepPhase.Hold && !slamShots[brain.StepHand])
+                {
+                    var hand = brain.StepHand;
+                    var fist = boss.HandTransform(hand);
+                    var local = Quaternion.Inverse(boss.FacingRotation) * (fist.position - boss.transform.position);
+                    var turn = Mathf.DeltaAngle(boss.FacingRotation.eulerAngles.y, fist.eulerAngles.y);
+                    sideOk[hand] = (hand == 0 ? local.x < -0.3f : local.x > 0.3f) && (hand == 0 ? turn > 5f : turn < -5f);
+                    slamShots[hand] = true;
+                    Shot(hand == 0 ? "2_slam_left" : "2_slam_right");
+                }
+
+                yield return 1;
+            }
+
+            Check(sideOk[0] && sideOk[1], "slams land off-centre on their own side, fists turned to the centre");
             for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && brain.State == BossState.Slam; i++)
             {
                 Heal();
                 yield return 1;
             }
 
-            // 4. Удар кулаком парируется: урона нет, шкала копится.
+            // 4. Удар кулаком парируется: урона нет, шкала копится. Сначала кадр удара кулаком без блока.
             config.SlamWeight = 0f;
             config.PunchWeight = 1f;
+            var punchShot = false;
+            for (float iEnd = Time.time + 12f, i = 0; Time.time < iEnd && !punchShot; i++)
+            {
+                Heal();
+                if (brain.State == BossState.Rest || brain.State == BossState.Approach)
+                    Place(2.3f);
+                if (brain.State == BossState.Punch && brain.StepPhase == BossStepPhase.Hold)
+                {
+                    punchShot = true;
+                    Shot(brain.StepHand == 0 ? "3_punch_left" : "3_punch_right");
+                }
+
+                yield return 1;
+            }
+
+            for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && brain.State == BossState.Punch; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+
             var parried = false;
             var poiseBefore = 0f;
             for (float fEnd = Time.time + 20f, f = 0; Time.time < fEnd && !parried; f++)

@@ -25,6 +25,7 @@
     "deflectDuration": 0.45,
     "handBreakPause": 1.2,
     "oneHandTempo": 1,
+    "handInwardYaw": 18,
     "slamWeight": 1,
     "punchWeight": 1,
     "slam": {
@@ -37,7 +38,8 @@
       "damage": 25,
       "knockback": 3,
       "advance": 1,
-      "liftHeight": 3
+      "liftHeight": 3,
+      "sideOffset": 0.9
     },
     "punch": {
       "steps": 3,
@@ -46,6 +48,7 @@
       "hold": 0.3,
       "range": 3.3,
       "arc": 70,
+      "sideOffset": 0.95,
       "damage": 18,
       "knockback": 1.2,
       "parryFrom": -0.08,

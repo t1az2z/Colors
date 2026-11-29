@@ -75,6 +75,9 @@ namespace ColorsAction.Configs
         /// <summary>Рука сломана: босс вздрагивает и стоит столько, потом отдыхает как после атаки.</summary>
         public float HandBreakPause { get; set; } = 1.2f;
 
+        /// <summary>Кулак в атаке повёрнут к центру (к линии перед боссом), градусы.</summary>
+        public float HandInwardYaw { get; set; } = 18f;
+
         /// <summary>Темп атак одной рукой: множитель времён замаха (больше 1 — медленнее).</summary>
         public float OneHandTempo { get; set; } = 1f;
 
@@ -138,6 +141,12 @@ namespace ColorsAction.Configs
 
         /// <summary>Высота руки над землёй в верхней точке замаха.</summary>
         public float LiftHeight { get; set; } = 3f;
+
+        /// <summary>
+        /// Удар не по центру перед боссом, а со смещением вбок к своей стороне (левая — левее, правая — правее), м.
+        /// Меньше радиуса удара — игрок на линии перед боссом всё равно попадает под удар.
+        /// </summary>
+        public float SideOffset { get; set; } = 0.9f;
     }
 
     /// <summary>Комбо 2: удары кулаками левой, правой, левой, как боксёр. Блокируются и парируются, отбрасывают меньше.</summary>
@@ -154,6 +163,9 @@ namespace ColorsAction.Configs
 
         /// <summary>Ширина сектора удара, градусы.</summary>
         public float Arc { get; set; } = 70f;
+
+        /// <summary>Куда приходит кулак: смещение от центра к своей стороне (левая — левее, правая — правее), м.</summary>
+        public float SideOffset { get; set; } = 0.95f;
 
         public float Damage { get; set; } = 18f;
         public float Knockback { get; set; } = 1.2f;
