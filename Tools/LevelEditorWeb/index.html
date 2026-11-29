@@ -95,6 +95,13 @@
   .list button .mk { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; flex: none; }
   .note { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
   .warn { background: #fdecea; color: #a12a25; border-color: #f3c2bf; }
+  .warn-row { cursor: pointer; padding: 2px 0; }
+  .grp-t { font-size: 11.5px; color: var(--faint); margin: 8px 0 3px; }
+  .list button .mk.sq { border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+  .list button small { color: var(--muted); font-size: 11.5px; }
+  .offpad { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; margin: 2px 0 6px; }
+  .offpad button { width: 44px; height: 40px; min-height: 0; padding: 0; font-size: 17px; }
+  .yawval { min-width: 54px; text-align: center; font-size: 20px; font-weight: 700; align-self: center; }
 
   .modal-back { position: fixed; inset: 0; background: rgba(20,22,26,.35); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
   .modal { background: var(--panel); border-radius: 14px; padding: 18px 20px; width: min(460px, 100%); max-height: 90vh; overflow-y: auto; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
@@ -277,8 +284,13 @@ let SURFACES = {
   stone: { name: 'Камень', icon: '#8E9299', top: 'Surfaces/stone_top', side: 'Surfaces/stone_side', scatter: {} },
   sand:  { name: 'Песок', icon: '#D9C38A', top: 'Surfaces/sand_top', side: 'Surfaces/sand_side' },
 };
-// Типы реквизита (Configs/Props.json): в режиме «Реквизит» (пока заглушка) — только имена для списка.
-let PROP_TYPES = {};
+// Типы реквизита (Configs/Props.json): name, category, icon (hex коробки-заглушки), blocking, size "w,d,h", variants, asset.
+// Запасная копия стартовых — на случай, если конфиг не загрузился.
+let PROP_TYPES = {
+  tree:     { name: 'Дерево', category: 'Растения', icon: '#4F8A3A', blocking: true, size: '1,1,3', variants: 3, asset: 'Props/tree' },
+  rock_big: { name: 'Большой камень', category: 'Камни', icon: '#8E9299', blocking: true, size: '2,2,1.5', variants: 3, asset: 'Props/rock_big' },
+  fence:    { name: 'Ограда', category: 'Постройки', icon: '#A07850', blocking: true, size: '1,0.25,1', variants: 2, asset: 'Props/fence' },
+};
 const UNKNOWN_SURFACE = '#d04fd0';
 function surfaceName(id) { return id ? SURFACES[id]?.name || id + ' (нет в Surfaces.json)' : 'грейбокс'; }
 function surfaceHex(id) { return SURFACES[id]?.icon || UNKNOWN_SURFACE; }
@@ -366,6 +378,8 @@ function keyWarnings() {
 }
 function warningsBox() {
   const w = keyWarnings();
+  const pn = propProblems().length;
+  if (pn) w.push(`Реквизит: предупреждений ${pn} (без опоры, в блоке, наложение) — список в режиме «Реквизит».`);
   return w.length ? h('div', { class: 'note warn' }, w.map(t => h('div', {}, '⚠ ' + t))) : null;
 }
 // Разводной мост 8×3 (DrawBridgeShape в Unity). Клетка объекта — якорь: клетка на берегу сразу за дальним краем моста
@@ -442,7 +456,7 @@ const L = {
   floors: [{ id: 'f0', name: 'Этаж 0', baseY: 0 }],
   blocks: new Map(), // "x,y,z" -> {s, r, c, su, sc}: форма, поворот, игровой цвет, поверхность (Surfaces.json), россыпь 0/1/2
   objects: [], points: [],
-  props: [], // реквизит (Props.json): режим «Реквизит» пока не правит, но файл сохраняет как есть
+  props: [], // реквизит (Props.json): {id, type, cell: [x,y,z], off: [dx,dz], size: [w,d,h] | null — размер типа, yaw, variant}
 };
 
 function floorIndexOf(y) { let i = 0; L.floors.forEach((f, n) => { if (f.baseY <= y) i = n; }); return i; }
@@ -520,7 +534,12 @@ function setBlock(x, y, z, v) {
   if (!old && !v) return;
   if (old && v && sameBlock(old, v)) return;
   if (!tx.blocks.has(k)) tx.blocks.set(k, old);
-  if (v) L.blocks.set(k, normBlock(v)); else L.blocks.delete(k);
+  if (v) {
+    L.blocks.set(k, normBlock(v));
+    // границы растут сразу: columnTop/standCell внутри той же правки (restandMarkup) должны видеть новый верх
+    const b = bounds;
+    if (y > b.maxY) b.maxY = y; if (y < b.minY) b.minY = y; if (x > b.maxX) b.maxX = x; if (x < b.minX) b.minX = x; if (z > b.maxZ) b.maxZ = z; if (z < b.minZ) b.minZ = z;
+  } else L.blocks.delete(k);
   markDirty(x, y, z);
 }
 /** Маркер раскраски блока (поверхность и россыпь): переносится на новый верх при правке высот. */
@@ -561,6 +580,7 @@ function redo() { if (tx) return; const e = redoStack.pop(); if (!e) return; app
 function fixSelection() {
   if (sel.obj && !L.objects.find(o => o.id === sel.obj)) sel.obj = null;
   if (sel.point && !L.points.find(p => p.id === sel.point)) sel.point = null;
+  if (sel.prop && !L.props.find(p => p.id === sel.prop)) sel.prop = null;
   if (activeFloor >= L.floors.length) activeFloor = L.floors.length - 1;
 }
 
@@ -603,10 +623,10 @@ function toJSON() {
       id: p.id, action: p.action, cell: cellStr(p.cell), requiredItem: p.requiredItem, requiredOpen: p.requiredOpen,
       targetPoint: p.targetPoint, targetObject: p.targetObject, targetFloor: p.targetFloor, twoWay: p.twoWay,
     })),
-    // пустой props не пишется (как VoxelLevelData.From)
+    // пустой props не пишется (как VoxelLevelData.From); сдвиг 0,0, размер типа, yaw 0 и вариант 0 — тоже
     props: L.props.length ? L.props.map(p => clean({
-      id: p.id, type: p.type, cell: cellStr(p.cell), offset: p.offset && p.offset !== '0,0' ? p.offset : undefined,
-      size: p.size || undefined, yaw: p.yaw || undefined, variant: p.variant || undefined,
+      id: p.id, type: p.type, cell: cellStr(p.cell), offset: p.off[0] || p.off[1] ? numList(p.off) : undefined,
+      size: p.size ? numList(p.size) : undefined, yaw: p.yaw ? fmtNum(p.yaw) * 1 : undefined, variant: p.variant || undefined,
     })) : undefined,
   };
 }
@@ -667,13 +687,17 @@ function fromJSON(d, file) {
     targetPoint: get(p, 'targetPoint') || null, targetObject: get(p, 'targetObject') || null,
     targetFloor: get(p, 'targetFloor') || null, twoWay: !!get(p, 'twoWay'),
   }));
-  // Реквизит (формат 3): хранится как есть, сдвиг и размер — строками "dx,dz" и "w,d,h".
-  L.props = (get(d, 'props') || []).map(p => ({
-    id: get(p, 'id'), type: get(p, 'type'), cell: parseCell(get(p, 'cell')),
-    offset: get(p, 'offset') || null, size: get(p, 'size') || null, yaw: +(get(p, 'yaw') || 0), variant: Math.max(0, +(get(p, 'variant') || 0) | 0),
-  }));
+  // Реквизит (формат 3): сдвиг "dx,dz" и размер "w,d,h" — числами; к шагам не приводится, пока его не правят.
+  L.props = (get(d, 'props') || []).map(p => {
+    const off = get(p, 'offset'), size = get(p, 'size');
+    const o = off ? parseNums(off, 2) : [0, 0], sz = size ? parseNums(size, 3) : null;
+    if (!o) throw new Error('сдвиг реквизита «' + off + '» должен быть "dx,dz" (' + get(p, 'id') + ')');
+    if (size && !sz) throw new Error('размер реквизита «' + size + '» должен быть "w,d,h" (' + get(p, 'id') + ')');
+    return { id: String(get(p, 'id') ?? ''), type: get(p, 'type') || '', cell: parseCell(get(p, 'cell')), off: o, size: sz,
+      yaw: +(get(p, 'yaw') || 0), variant: Math.max(0, +(get(p, 'variant') || 0) | 0) };
+  });
   undoStack.length = redoStack.length = 0; tx = null;
-  sel.obj = sel.point = null; activeFloor = 0;
+  sel.obj = sel.point = sel.prop = null; activeFloor = 0;
   computeBounds(); needMesh = true;
   changed(); fitView(); renderName(); renderPanel();
 }
@@ -685,7 +709,7 @@ function newLevel(w, l, name) {
   L.file = fileNameFrom(L.name);
   L.floors = [{ id: 'f0', name: 'Этаж 0', baseY: 0 }];
   L.blocks = blocks; L.objects = [{ id: 'spawn', kind: 'PlayerSpawn', cell: [Math.floor(w / 2), 0, 1], yaw: 0, height: 2 }]; L.points = []; L.props = [];
-  undoStack.length = redoStack.length = 0; tx = null; sel.obj = sel.point = null; activeFloor = 0;
+  undoStack.length = redoStack.length = 0; tx = null; sel.obj = sel.point = sel.prop = null; activeFloor = 0;
   computeBounds(); needMesh = true; changed(); fitView(); renderName(); renderPanel(); unlinkFile();
 }
 function fileNameFrom(s) {
@@ -943,7 +967,8 @@ async function loadSiteData() {
   }
   const surfaces = await tryJson('configs/Surfaces.json');
   if (surfaces && Object.keys(surfaces).length) { SURFACES = surfaces; if (st.surface && !SURFACES[st.surface]) st.surface = Object.keys(SURFACES)[0]; }
-  const props = await tryJson('configs/Props.json'); if (props) PROP_TYPES = props;
+  const props = await tryJson('configs/Props.json');
+  if (props && Object.keys(props).length) { PROP_TYPES = props; fixPropTypes(); }
   const bridges = await tryJson('configs/Bridges.json');
   if (bridges) { if (bridges.gearRadius > 0) BRIDGE_GEAR_R = bridges.gearRadius; if (bridges.gantryHeight > 0) BRIDGE_GANTRY_H = bridges.gantryHeight; }
   const idx = await tryJson('levels/index.json'); if (Array.isArray(idx)) siteLevels = idx;
@@ -969,11 +994,17 @@ const st = {
   action: 'ShieldSlide',
   heightTint: true, smoothing: true, upper: 'ghost', darkBelow: true, labels: true,
   selAll: false, selCopy: false, selGround: true,
-  // режим: geo — геометрия и объекты, paint — раскраска арт-слоя (геометрию не трогает), props — реквизит (заглушка)
-  mode: 'geo', toolBy: { geo: 'column', paint: 'sBrush', props: 'pan' }, prevPitch: null,
+  // режим: geo — геометрия и объекты, paint — раскраска арт-слоя, props — реквизит (оба геометрию не трогают)
+  mode: 'geo', toolBy: { geo: 'column', paint: 'sBrush', props: 'prPlace' }, prevPitch: null,
+  // реквизит: новый — тип, свой размер (null — из каталога), сдвиг, поворот, вариант, случайные вариант и поворот;
+  // ограда линией — тип, толщина и высота (null — из каталога), сдвиг поперёк, к обрыву, вариант (−1 — случайный);
+  // роща — тип, кисть, плотность; ластик — кисть
+  propType: 'tree', propSize: null, propOff: [0, 0], propYaw: 0, propVariant: 0, propRandom: false,
+  lineType: 'fence', lineThick: null, lineH: null, lineSide: 0, lineEdge: true, lineVariant: -1,
+  groveType: 'tree', groveBrush: 5, groveDensity: 0.25, prEraseBrush: 1,
   surface: 'grass', surfColumn: false, sBrush: 1, fillAny: false, aboveN: 3, aboveCmp: 'gt', scatter: 0,
 };
-const sel = { obj: null, point: null, linking: false };
+const sel = { obj: null, point: null, prop: null, linking: false };
 let activeFloor = 0;
 
 const MODES = [['geo', '▥', 'Геометрия'], ['paint', '◐', 'Раскраска'], ['props', '♣', 'Реквизит']];
@@ -989,6 +1020,11 @@ const PAINT_TOOLS = [
   { id: 'view', ic: '⚙', name: 'Вид' },
 ];
 const PROP_TOOLS = [
+  { id: 'prPlace', ic: '♣', name: 'Поста­вить' },
+  { id: 'prLine', ic: '┅', name: 'Ограда линией' },
+  { id: 'prGrove', ic: '♠', name: 'Роща' },
+  { id: 'prErase', ic: '⌫', name: 'Стереть' },
+  'sep',
   { id: 'pan', ic: '✥', name: 'Рука' },
   { id: 'view', ic: '⚙', name: 'Вид' },
 ];
@@ -1018,8 +1054,8 @@ function setMode(m) {
   else if (st.mode === 'paint' && st.prevPitch != null && cam.pitchT > 89) cam.pitchT = st.prevPitch;
   st.mode = m;
   st.tool = modeTools().some(t => t.id === st.toolBy[m]) ? st.toolBy[m] : modeTools()[0].id;
-  sel.linking = false; dragObj = null; cursor.visible = false; hoverInfo = '';
-  needMesh = true;
+  sel.linking = false; dragObj = null; cursor.visible = false; hoverInfo = ''; lineDrag = null; clearGhosts();
+  needMesh = true; needMarkers = true;
   renderModes(); renderTools(); renderPanel(); hud(); requestRender();
 }
 function renderModes() {
@@ -1034,7 +1070,7 @@ function renderTools() {
     const b = document.createElement('button');
     b.innerHTML = `<span class="ic">${t.ic}</span>${t.name}`;
     if (st.tool === t.id) b.classList.add('on');
-    b.onclick = () => { st.tool = t.id; sel.linking = false; renderTools(); renderPanel(); hud(); requestRender(); };
+    b.onclick = () => { st.tool = t.id; sel.linking = false; clearGhosts(); renderTools(); renderPanel(); hud(); requestRender(); };
     el.appendChild(b);
   }
 }
@@ -1178,13 +1214,13 @@ function renderPanel() {
         h('div', { class: 'note' }, 'Поверхности с россыпью: ' + (Object.entries(SURFACES).filter(([, v]) => v.scatter).map(([, v]) => v.name).join(', ') || 'нет') +
           '. У остальных отметка ничего не делает. По умолчанию — «обычно»: покрашенная трава сразу с травой.'));
       break;
-    case 'props': break;
+    case 'prPlace': case 'prLine': case 'prGrove': case 'prErase': add(propToolPanel()); break;
   }
   if (st.mode === 'props') add(propsPanel());
   if (st.mode === 'paint' && st.tool !== 'view') add(paintStats());
   if (st.mode === 'geo') add(H3('Этаж'), floorPanel());
 }
-function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'point' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || st.mode === 'paint' && !stroke) renderPanel(); }
+function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'point' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || (st.mode === 'paint' || st.mode === 'props') && !stroke) renderPanel(); }
 
 // ------------------------------------------------------------------ панели раскраски
 /** Палитра поверхностей из Surfaces.json (цвет — только значок) и что красить. */
@@ -1221,12 +1257,131 @@ function paintStats() {
   return [h('div', { class: 'note' }, 'Верх клеток этажа: ' + (parts.join(', ') || 'пусто') + '.'),
     unknown.size ? h('div', { class: 'note warn' }, 'Нет в Surfaces.json: ' + [...unknown].join(', ') + '. Такие клетки — лиловые; в файле остаются как есть.') : null];
 }
+// ------------------------------------------------------------------ панели реквизита
+/** Кнопки − значение + с шагом и пределами (в обе стороны от нуля). */
+function numStepper(val, set, min, max, step, fmt) {
+  const go = v => { v = Math.round(v / step) * step; set(Math.max(min, Math.min(max, v))); };
+  return h('div', { class: 'stepper' },
+    h('button', { disabled: val <= min + 1e-6 ? 'disabled' : null, on: { click: () => go(val - step) } }, '−'),
+    h('span', { class: 'val' }, fmt ? fmt(val) : fmtNum(val)),
+    h('button', { disabled: val >= max - 1e-6 ? 'disabled' : null, on: { click: () => go(val + step) } }, '+'));
+}
+const fmtM = v => fmtNum(v).replace(/^(-?)0\./, '$1.');
+/** Список типов из Props.json по группам: коробка цвета значка, имя, размер, блокирующий или декор. */
+function propTypeList(cur, set) {
+  const groups = new Map();
+  for (const [id, t] of Object.entries(PROP_TYPES)) { const g = t.category || 'Прочее'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([id, t]); }
+  const out = [];
+  for (const [g, list] of groups) {
+    out.push(h('div', { class: 'grp-t' }, g));
+    out.push(h('div', { class: 'list' }, list.map(([id, t]) =>
+      h('button', { class: cur === id ? 'on' : '', title: id, on: { click: () => { set(id); renderPanel(); hud(); requestRender(); } } },
+        h('span', { class: 'mk sq', style: `background:${t.icon || UNKNOWN_SURFACE}` }, t.blocking ? '■' : '·'),
+        h('span', {}, t.name || id, h('small', {}, ` ${typeSize(id).map(fmtM).join('×')} · ${t.blocking ? 'блокирует' : 'декор'}${propVariants(id) > 1 ? ` · ${propVariants(id)} вар.` : ''}`))))));
+  }
+  return out;
+}
+/**
+ * Правка реквизита: размер, сдвиг в клетке, поворот, вариант. get() — реквизит (выбранный или «новый» из настроек),
+ * apply(fn) — меняет его (fn получает реквизит, шаги приводятся после).
+ */
+function propControls(get, apply) {
+  const p = get(), T = propType(p.type), blocking = isBlockingType(p.type), size = propSize(p), def = typeSize(p.type);
+  const n = propVariants(p.type), yawStep = blocking ? 90 : 15;
+  const sizeRow = (label, i) => row(label, numStepper(size[i], v => apply(q => { const s = propSize(q).slice(); s[i] = v; setPropSize(q, s); }), PROP_STEP, 16, PROP_STEP, fmtM));
+  const offBtn = (dx, dz, label) => h('button', { class: p.off[0] === dx && p.off[1] === dz ? 'on' : '', on: { click: () => apply(q => { q.off = [dx, dz]; }) } }, label);
+  return [
+    H3('Размер, м'),
+    sizeRow('Ширина (X)', 0), sizeRow('Глубина (Z)', 1), sizeRow('Высота', 2),
+    h('div', { class: 'chips' }, h('button', { disabled: p.size ? null : 'disabled', on: { click: () => apply(q => { q.size = null; }) } }, `↺ как в каталоге ${def.map(fmtM).join('×')}`)),
+    desc('Шаг 0.25. Ширина и глубина — до поворота: при 90° они меняются местами на карте.'),
+    H3('Сдвиг в клетке, м'),
+    h('div', { class: 'offpad' },
+      offBtn(-.5, .5, '↖'), offBtn(0, .5, '↑'), offBtn(.5, .5, '↗'),
+      offBtn(-.5, 0, '←'), offBtn(0, 0, '•'), offBtn(.5, 0, '→'),
+      offBtn(-.5, -.5, '↙'), offBtn(0, -.5, '↓'), offBtn(.5, -.5, '↘')),
+    row('по X', numStepper(p.off[0], v => apply(q => { q.off = [v, q.off[1]]; }), -PROP_MAX_OFF, PROP_MAX_OFF, PROP_STEP, fmtM)),
+    row('по Z', numStepper(p.off[1], v => apply(q => { q.off = [q.off[0], v]; }), -PROP_MAX_OFF, PROP_MAX_OFF, PROP_STEP, fmtM)),
+    desc('Центр от центра клетки, шаг 0.25, до ±0.5 — на границу клетки. ↑ — к +Z, → — к +X. Тонкую ограду по краю обрыва: глубина 0.25–0.5 и сдвиг к краю.'),
+    H3(`Поворот · по ${yawStep}°${blocking ? ' (блокирующий)' : ' (декор)'}`),
+    h('div', { class: 'chips big' },
+      h('button', { title: 'Против часовой', on: { click: () => apply(q => { q.yaw -= yawStep; }) } }, '⟲'),
+      h('span', { class: 'yawval' }, fmtNum(p.yaw) + '°'),
+      h('button', { title: 'По часовой (R)', on: { click: () => apply(q => { q.yaw += yawStep; }) } }, '⟳'),
+      h('button', { title: 'Случайный поворот с шагом типа', on: { click: () => apply(q => { q.yaw = randomYaw(q.type, q.yaw); }) } }, '🎲 случайно')),
+    H3('Вариант ассета'),
+    n > 1 ? h('div', { class: 'chips' },
+      Array.from({ length: n }, (_, v) => h('button', { class: p.variant === v ? 'on' : '', title: T ? `${T.asset}_${v}` : '', on: { click: () => apply(q => { q.variant = v; }) } }, String(v))),
+      h('button', { title: 'Другой случайный вариант (V)', on: { click: () => apply(q => { q.variant = otherVariant(q); }) } }, '↻ другой вариант'))
+      : desc('У типа один вариант.'),
+  ];
+}
+/** Реквизит из настроек «нового»: для превью и правки настроек. */
+function settingsProp(cell) {
+  return normalizeProp({ id: '', type: st.propType, cell: cell || [0, 0, 0], off: [...st.propOff], size: st.propSize ? [...st.propSize] : null, yaw: st.propYaw, variant: st.propVariant });
+}
+function editSelectedProp(fn) {
+  const p = L.props.find(q => q.id === sel.prop); if (!p) return;
+  touchMarkup(); fn(p); normalizeProp(p); commit(); needMarkers = true; renderPanel(); hud(); requestRender();
+}
+function propToolPanel() {
+  const out = [];
+  const none = !Object.keys(PROP_TYPES).length;
+  if (none) return [h('div', { class: 'note warn' }, 'В Props.json нет типов реквизита.')];
+  if (st.tool === 'prPlace') {
+    const p = sel.prop && L.props.find(q => q.id === sel.prop);
+    out.push(desc('Тап по клетке ставит реквизит, тап по реквизиту выбирает его, выбранный можно перетащить в другую клетку. Геометрия в этом режиме не меняется. Двумя пальцами — камера.'));
+    if (p) {
+      const T = propType(p.type);
+      out.push(H3('Выбран: ' + p.id),
+        h('div', { class: 'note' + (T ? '' : ' warn') }, `${T ? T.name : 'тип «' + p.type + '» нет в Props.json'} · клетка ${cellStr(p.cell)} · опора ${fmtNum(standHeight(p.cell))}`),
+        row('Тип', selectInput(p.type, [...new Set([...Object.keys(PROP_TYPES), p.type])].map(id => [id, (PROP_TYPES[id]?.name || id) + (PROP_TYPES[id] ? '' : ' — нет в Props.json')]),
+          v => v && editSelectedProp(q => { if (q.type !== v) { q.type = v; q.size = null; } }))),
+        propControls(() => p, editSelectedProp),
+        h('div', { class: 'chips', style: 'margin-top:12px' },
+          h('button', { title: 'Копия в соседней клетке (Ctrl+D)', on: { click: duplicateSelectedProp } }, '⧉ Дублировать'),
+          h('button', { class: 'danger', title: 'Delete', on: { click: deleteSelectedProp } }, 'Удалить'),
+          h('button', { title: 'Esc', on: { click: () => { sel.prop = null; needMarkers = true; renderPanel(); requestRender(); } } }, 'Снять выбор')),
+        desc('Клавиши: стрелки — сдвиг на 0.25 (через границу — в соседнюю клетку), R — поворот, V — другой вариант, Ctrl+D — дубликат, Delete — удалить, Esc — снять выбор.'));
+    } else {
+      out.push(H3('Тип'), propTypeList(st.propType, v => { if (st.propType !== v) { st.propType = v; st.propSize = null; st.propVariant = 0; st.propYaw = snapPropYaw(st.propYaw, isBlockingType(v)); } }),
+        H3('Новый: ' + (PROP_TYPES[st.propType]?.name || st.propType)),
+        propControls(() => settingsProp(), fn => { const q = settingsProp(); fn(q); normalizeProp(q); st.propOff = q.off; st.propSize = q.size; st.propYaw = q.yaw; st.propVariant = q.variant; renderPanel(); requestRender(); }),
+        H3('При установке'), chips([[false, 'как задано'], [true, 'случайные вариант и поворот']], st.propRandom, v => st.propRandom = v));
+    }
+  } else if (st.tool === 'prLine') {
+    const def = typeSize(st.lineType);
+    out.push(desc('Протяни линию по клеткам — в каждой встанет по секции, повёрнутой вдоль линии (линия идёт по X или по Z, по большей стороне). Клетки, занятые блокирующим реквизитом, пропускаются.'),
+      H3('Тип'), propTypeList(st.lineType, v => { st.lineType = v; st.lineThick = st.lineH = null; }),
+      H3('Толщина, м'), chips([[null, `по каталогу ${fmtM(def[1])}`], [0.25, '.25'], [0.5, '.5'], [0.75, '.75'], [1, '1']], st.lineThick, v => st.lineThick = v),
+      H3('Высота, м'), numStepper(st.lineH ?? def[2], v => { st.lineH = Math.abs(v - def[2]) < 1e-6 ? null : v; renderPanel(); }, PROP_STEP, 8, PROP_STEP, fmtM),
+      H3('Где в клетке'), chips([[true, 'к краю обрыва'], [false, 'вручную']], st.lineEdge, v => st.lineEdge = v),
+      st.lineEdge ? desc('Если с одной стороны линии обрыв (ниже на 1 и больше) или пропасть, секция прижимается к этому краю; где обрыва нет — сдвиг ниже.') : null,
+      row('Сдвиг поперёк', numStepper(st.lineSide, v => { st.lineSide = v; renderPanel(); }, -PROP_MAX_OFF, PROP_MAX_OFF, PROP_STEP, fmtM)),
+      desc('Поперёк линии: у линии по X — по Z, у линии по Z — по X.'),
+      H3('Вариант'), chips([[-1, 'случайный'], ...Array.from({ length: propVariants(st.lineType) }, (_, v) => [v, String(v)])], st.lineVariant, v => st.lineVariant = v));
+  } else if (st.tool === 'prGrove') {
+    out.push(desc('Кисть: проведи по клеткам — в части из них вырастет реквизит со случайным вариантом и поворотом. Только на клетках с опорой, без блоков и не поверх другого реквизита.'),
+      H3('Тип'), propTypeList(st.groveType, v => st.groveType = v),
+      H3('Кисть'), chips([[3, '3'], [5, '5'], [7, '7'], [9, '9']], st.groveBrush, v => st.groveBrush = v),
+      H3('Плотность'), chips([[0.12, 'редко'], [0.25, 'средне'], [0.45, 'густо']], st.groveDensity, v => st.groveDensity = v),
+      desc('Плотность — доля клеток под кистью за один проход. Ещё проход по тому же месту — гуще.'));
+  } else if (st.tool === 'prErase') {
+    out.push(desc('Проведи по клеткам — реквизит в них (на этом этаже) удалится.'),
+      H3('Кисть'), chips([[1, '1×1'], [3, '3×3'], [5, '5×5']], st.prEraseBrush, v => st.prEraseBrush = v));
+  }
+  return out;
+}
+/** Под любым инструментом режима: что стоит на карте и предупреждения (тап — к реквизиту). */
 function propsPanel() {
   const byType = new Map(); for (const p of L.props) byType.set(p.type, (byType.get(p.type) || 0) + 1);
+  const probs = propProblems();
   return [
-    H3('Реквизит'),
-    desc('Расстановка реквизита (деревья, камни, ограды из Props.json) появится здесь в следующем обновлении. Уже поставленный реквизит сохраняется в файле как есть.'),
-    h('div', { class: 'note' }, L.props.length ? 'На карте: ' + [...byType].map(([t, n]) => `${PROP_TYPES[t]?.name || t} ${n}`).join(', ') + '.' : 'На карте реквизита нет.'),
+    H3('На карте'),
+    h('div', { class: 'note' }, L.props.length ? `Реквизита: ${L.props.length} — ` + [...byType].map(([t, n]) => `${PROP_TYPES[t]?.name || t} ${n}`).join(', ') + '.' : 'Реквизита нет.'),
+    probs.length ? h('div', { class: 'note warn' }, probs.slice(0, 40).map(w =>
+      h('div', { class: 'warn-row', on: { click: () => { const p = L.props.find(q => q.id === w.id); if (!p) return; st.tool = 'prPlace'; sel.prop = p.id; focusCell(p.cell); needMarkers = true; renderTools(); renderPanel(); hud(); } } }, '⚠ ' + w.text)),
+      probs.length > 40 ? h('div', {}, `…и ещё ${probs.length - 40}`) : null) : null,
   ];
 }
 
@@ -1422,7 +1577,7 @@ function pointPanel() {
 }
 
 function selectPanel() {
-  const out = [desc('Протяни рамку — выделятся блоки этажа и всё, что на них стоит: враги (с радиусом агро и ключом), оружие, двери, ящики, мосты, сундуки, костры, подсказки, точки. Потяни выделение пальцем — оно переедет целиком, связи (ключ → дверь, точки, цели рычагов) сохранятся. Двумя пальцами — камера.'),
+  const out = [desc('Протяни рамку — выделятся блоки этажа и всё, что на них стоит: враги (с радиусом агро и ключом), оружие, двери, ящики, мосты, сундуки, костры, подсказки, точки. Реквизит едет вместе с клетками. Потяни выделение пальцем — оно переедет целиком, связи (ключ → дверь, точки, цели рычагов) сохранятся. Двумя пальцами — камера.'),
     row('Высота', chips([[false, 'этаж'], [true, 'все этажи']], st.selAll, v => { st.selAll = v; if (selBox) selBox = makeSelBox([selBox.x0, selBox.z0], [selBox.x1, selBox.z1]); requestRender(); })),
     row('Перетаскивание', chips([[false, 'переносит'], [true, 'копирует']], st.selCopy, v => st.selCopy = v)),
     row('При переносе', chips([[true, 'оставить пол'], [false, 'яма']], st.selGround, v => st.selGround = v)),
@@ -1431,7 +1586,7 @@ function selectPanel() {
     const c = selContent(selBox), w = selBox.x1 - selBox.x0 + 1, d = selBox.z1 - selBox.z0 + 1;
     const op = o => () => { transformSelection(o); commit(); renderPanel(); requestRender(); };
     out.push(H3(`Выделено ${w}×${d}`),
-      h('div', { class: 'note' }, `Блоков: ${c.blocks.length}, объектов: ${c.objects.length}, точек: ${c.points.length}.` +
+      h('div', { class: 'note' }, `Блоков: ${c.blocks.length}, объектов: ${c.objects.length}, точек: ${c.points.length}, реквизита: ${c.props.length}.` +
         (c.objects.length ? ' ' + c.objects.map(o => o.id).join(', ') : '')),
       H3('Сдвинуть на 1'),
       h('div', { class: 'chips big' },
@@ -1468,7 +1623,7 @@ function viewPanel() {
     row('Название', textInput(L.name, v => setLevelName(v, L.file === fileNameFrom(L.name) ? null : L.file))),
     row('Имя файла', textInput(L.file, v => setLevelName(L.name, v || 'Level'))),
     warningsBox(),
-    h('div', { class: 'note' }, `Блоков: ${L.blocks.size}, объектов: ${L.objects.length}, точек: ${L.points.length}. Размер: ${bounds.maxX - bounds.minX + 1}×${bounds.maxZ - bounds.minZ + 1}, высота ${bounds.minY}…${bounds.maxY}.`),
+    h('div', { class: 'note' }, `Блоков: ${L.blocks.size}, объектов: ${L.objects.length}, точек: ${L.points.length}, реквизита: ${L.props.length}. Размер: ${bounds.maxX - bounds.minX + 1}×${bounds.maxZ - bounds.minZ + 1}, высота ${bounds.minY}…${bounds.maxY}.`),
   ];
 }
 
@@ -1732,6 +1887,7 @@ function buildMarkers() {
   needMarkers = false;
   markerGroup.children.forEach(c => { c.geometry.dispose(); c.material.map?.dispose(); c.material.dispose(); });
   markerGroup.clear();
+  buildProps();
   for (const g of shortcutDoorGroups()) addDoorMesh(g);
   for (const g of keyDoorGroups()) addKeyDoorMesh(g);
   for (const o of L.objects) {
@@ -2321,6 +2477,7 @@ function drawOverlay() {
     octx.fillStyle = sc ? '#0b6f6f' : '#1b46b8'; octx.font = '700 14px system-ui'; octx.textAlign = 'center';
     octx.fillText(`${x1 - x0}×${z1 - z0}`, (pts[0][0] + pts[2][0]) / 2, (pts[0][1] + pts[2][1]) / 2);
   }
+  if (st.mode === 'props') drawPropOverlay();
   lastMarkers = markers;
   drawAxes(W, Hh);
 }
@@ -2435,6 +2592,8 @@ function hud() {
   let s = `<b>${f.name}</b> · ${t ? t.name.replace('­', '') : ''}`;
   if (st.tool === 'column' || st.tool === 'rect') s += st.top ? ` · поверх блока: <b>${SHAPES[st.top].name.toLowerCase()}</b>` : ` · высота <b>${fmtHeight(st.height)}</b>`;
   if (isPaintTool(st.tool) && st.tool !== 'sPick') s += st.tool === 'sScatter' ? ` · россыпь <b>${SCATTERS.find(v => v[0] === st.scatter)[1]}</b>` : ` · <b>${surfaceName(st.surface)}</b>`;
+  const pt = st.tool === 'prPlace' ? st.propType : st.tool === 'prLine' ? st.lineType : st.tool === 'prGrove' ? st.groveType : null;
+  if (pt && !(st.tool === 'prPlace' && sel.prop)) s += ` · <b>${PROP_TYPES[pt]?.name || pt}</b>`;
   if (hoverInfo) s += ' · ' + hoverInfo;
   $('#hud').innerHTML = s;
 }
@@ -2535,6 +2694,7 @@ function restandMarkup(x, z, fi) {
   // объекты над новой поверхностью: переставляем на неё
   for (const o of L.objects) if (o.cell[0] === x && o.cell[2] === z && floorIndexOf(o.cell[1]) === fi) { const nc = standCell(x, z, fi); if (nc[1] !== o.cell[1]) { touchMarkup(); o.cell = nc; } }
   for (const p of L.points) if (p.cell[0] === x && p.cell[2] === z && floorIndexOf(p.cell[1]) === fi) { const nc = standCell(x, z, fi); if (nc[1] !== p.cell[1]) { touchMarkup(); p.cell = nc; } }
+  for (const p of L.props) if (p.cell[0] === x && p.cell[2] === z && floorIndexOf(p.cell[1]) === fi) { const nc = standCell(x, z, fi); if (nc[1] !== p.cell[1]) { touchMarkup(); p.cell = nc; } }
 }
 function eraseColumn(x, z) {
   const fi = activeFloor;
@@ -2726,6 +2886,317 @@ function pointTap(px, py) {
   L.points.push(p); commit();
   sel.point = p.id; sel.obj = null; sel.linking = true; renderPanel();
 }
+// ------------------------------------------------------------------ реквизит (props, Docs/LevelFormat.md, PropRules в Unity)
+// Коробки-заглушки цвета значка из Props.json, к сетке 1 не привязаны: клетка + сдвиг, размер и сдвиг — шаг 0.25,
+// поворот — 90° у блокирующих (они занимают целые клетки), 15° у декоративных. Низ — опора клетки (standHeight).
+const PROP_STEP = 0.25, PROP_MAX_OFF = 0.5, PROP_EPS = 1e-3;
+/** Число для файла: до 3 знаков, без «-0» (PropRules.Join). */
+function fmtNum(v) { const r = Math.round(v * 1000) / 1000; return String(r || 0); }
+const numList = a => a.map(fmtNum).join(',');
+/** "a,b,c" → числа; не то количество или не число — null. */
+function parseNums(s, n) {
+  const p = String(s ?? '').split(',').map(v => v.trim());
+  if (p.length !== n || p.some(v => v === '' || !Number.isFinite(+v))) return null;
+  return p.map(Number);
+}
+/** Округление к шагу, середина — от нуля (Math.Round AwayFromZero). */
+function propSnap(v, step) { const r = Math.sign(v) * Math.round(Math.abs(v) / step) * step; return r || 0; }
+const snapPropSize = v => Math.max(PROP_STEP, propSnap(v, PROP_STEP));
+const snapPropOff = v => Math.max(-PROP_MAX_OFF, Math.min(PROP_MAX_OFF, propSnap(v, PROP_STEP)));
+function snapPropYaw(yaw, blocking) { let s = propSnap(yaw || 0, blocking ? 90 : 15) % 360; if (s < 0) s += 360; return s || 0; }
+const propType = t => PROP_TYPES[t] || null;
+const isBlockingType = t => !!propType(t)?.blocking;
+function typeSize(t) { return parseNums(propType(t)?.size, 3) || [1, 1, 1]; }
+function propSize(p) { return p.size || typeSize(p.type); }
+function propVariants(t) { return Math.max(1, (propType(t)?.variants | 0) || 1); }
+const newPropId = (type, list = L.props) => newId((type || 'prop') + '_', list);
+const randInt = n => Math.floor(Math.random() * n);
+/** Случайный поворот с шагом типа (по возможности не тот же). */
+function randomYaw(type, cur) {
+  const step = isBlockingType(type) ? 90 : 15, n = 360 / step;
+  let y; for (let i = 0; i < 8; i++) { y = randInt(n) * step; if (y !== cur) break; }
+  return y;
+}
+function otherVariant(p) {
+  const n = propVariants(p.type); if (n < 2) return p.variant;
+  let v; do v = randInt(n); while (v === p.variant); return v;
+}
+/** Шаги типа (PropRules.Normalize): сдвиг, размер, поворот, вариант. Тип не найден — шаги как у декоративного. */
+function normalizeProp(p) {
+  p.off = [snapPropOff(p.off[0]), snapPropOff(p.off[1])];
+  if (p.size) p.size = p.size.map(snapPropSize);
+  p.yaw = snapPropYaw(p.yaw, isBlockingType(p.type));
+  p.variant = Math.max(0, Math.min(propVariants(p.type) - 1, p.variant | 0));
+  return p;
+}
+/** Свой размер; совпал с размером типа — null (в файл не пишется). */
+function setPropSize(p, s) { s = s.map(snapPropSize); const d = typeSize(p.type); p.size = s.every((v, i) => Math.abs(v - d[i]) < 1e-6) ? null : s; }
+/** Если типы из каталога сменились — выбранные в инструментах типы должны в нём быть. */
+function fixPropTypes() {
+  const ids = Object.keys(PROP_TYPES), pick = (cur, pref) => PROP_TYPES[cur] ? cur : PROP_TYPES[pref] ? pref : ids[0];
+  st.propType = pick(st.propType, 'tree'); st.lineType = pick(st.lineType, 'fence'); st.groveType = pick(st.groveType, 'tree');
+}
+/** Клетки блокирующего реквизита (PropRules.Cells): основание w×d (при 90/270 — d×w) от центра клетки + сдвиг, в высоту ⌈h⌉. */
+function propCells(p) {
+  if (!isBlockingType(p.type)) return [];
+  const [w, d, hgt] = propSize(p);
+  const q = Math.round(snapPropYaw(p.yaw, true) / 90) & 1, ex = q ? d : w, ez = q ? w : d;
+  const cx = p.cell[0] + .5 + p.off[0], cz = p.cell[2] + .5 + p.off[1];
+  const x0 = Math.floor(cx - ex / 2 + PROP_EPS), x1 = Math.floor(cx + ex / 2 - PROP_EPS);
+  const z0 = Math.floor(cz - ez / 2 + PROP_EPS), z1 = Math.floor(cz + ez / 2 - PROP_EPS);
+  const n = Math.max(1, Math.ceil(hgt - PROP_EPS)), out = [];
+  for (let y = 0; y < n; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) out.push([x, p.cell[1] + y, z]);
+  return out;
+}
+/** Есть ли на чём стоять: неполный блок в своей клетке или твёрдый блок под ней (как standHeight). */
+function propSupported(p) {
+  const [x, y, z] = p.cell, own = getB(x, y, z);
+  if (own && isSolid(own.s) && own.s !== 'F') return true;
+  const b = getB(x, y - 1, z); return !!b && isSolid(b.s);
+}
+/**
+ * Предупреждения (PropRules.Problems + опора): повторный id, неизвестный тип, вариант вне каталога, блокирующий в блоке
+ * или поверх другого блокирующего, декоративный внутри куба, реквизит без опоры. [{id, text}]
+ */
+function propProblems() {
+  const out = [], ids = new Set(), taken = new Map();
+  for (const p of L.props) {
+    const add = t => out.push({ id: p.id, text: `${p.id}: ${t}` });
+    if (ids.has(p.id)) add('повторный id'); ids.add(p.id);
+    if (!propSupported(p)) add(`без опоры — под клеткой ${cellStr(p.cell)} пусто`);
+    const T = propType(p.type);
+    if (!T) { add(`типа «${p.type}» нет в Props.json`); continue; }
+    if (p.variant >= propVariants(p.type)) add(`варианта ${p.variant} нет (у «${p.type}» их ${propVariants(p.type)})`);
+    if (!T.blocking && fullAt(...p.cell)) add('внутри блока');
+    for (const c of propCells(p)) {
+      if (solidAt(...c)) { add(`клетка ${cellStr(c)} занята блоком`); break; }
+      const other = taken.get(K(...c));
+      if (other) { add(`клетка ${cellStr(c)} занята реквизитом ${other}`); break; }
+      taken.set(K(...c), p.id);
+    }
+  }
+  return out;
+}
+/** Влезает ли новый реквизит: не в блоке, не на занятых блокирующим клетках и не в клетке, где уже что-то стоит. */
+function propFits(p, others = L.props) {
+  if (!propSupported(p) || fullAt(...p.cell)) return false;
+  if (others.some(o => o.cell[0] === p.cell[0] && o.cell[1] === p.cell[1] && o.cell[2] === p.cell[2] && o.off[0] === p.off[0] && o.off[1] === p.off[1])) return false;
+  const mine = propCells(p); if (!mine.length) return true;
+  if (mine.some(c => solidAt(...c))) return false;
+  const busy = new Set(); for (const o of others) for (const c of propCells(o)) busy.add(K(...c));
+  return !mine.some(c => busy.has(K(...c)));
+}
+function propInfo(p) {
+  const T = propType(p.type);
+  return `<b>${p.id}</b> · ${T ? T.name : p.type + ' (нет в Props.json)'} · ${propSize(p).map(fmtM).join('×')} · ${fmtNum(p.yaw)}° · вар. ${p.variant}`;
+}
+
+// ---- коробки в 3D
+const propGroup = new THREE.Group(); root.add(propGroup);
+const ghostGroup = new THREE.Group(); root.add(ghostGroup);
+function disposeGroup(g) {
+  g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  g.clear();
+}
+/** Цвет коробки: значок типа, варианты чуть светлее/темнее; неизвестный тип — лиловый. */
+function propColor(p) {
+  const c = new THREE.Color(propType(p.type)?.icon || UNKNOWN_SURFACE);
+  return c.offsetHSL(0, 0, [0, .08, -.07, .14, -.12][p.variant % 5]);
+}
+function addPropMesh(group, p, { ghost = false, selected = false, bad = false } = {}) {
+  const [w, d, hgt] = propSize(p);
+  const fi = floorIndexOf(p.cell[1]), faded = !ghost && fi > activeFloor;
+  const color = propColor(p), op = ghost ? 0.5 : faded ? 0.2 : 0.92;
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(w, hgt, d), new THREE.MeshLambertMaterial({ color, transparent: true, opacity: op, depthWrite: !ghost && !faded }));
+  box.position.y = hgt / 2; box.userData.propId = ghost ? null : p.id; box.renderOrder = ghost ? 6 : 3;
+  const edgeCol = selected ? '#ffcc00' : bad ? '#e8413c' : '#' + color.clone().multiplyScalar(0.55).getHexString();
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: edgeCol, transparent: true, opacity: faded ? 0.3 : 1, depthTest: !selected }));
+  edges.position.copy(box.position); edges.renderOrder = selected ? 7 : 4;
+  // перёд (+Z модели) — тёмная полоска у верха, чтобы был виден поворот
+  const notch = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w * 0.5, 0.5), Math.min(hgt * 0.12, 0.14), 0.03),
+    new THREE.MeshLambertMaterial({ color: color.clone().multiplyScalar(0.45), transparent: true, opacity: op }));
+  notch.position.set(0, hgt * 0.82, d / 2 + 0.016);
+  g.add(box, edges, notch);
+  g.position.set(p.cell[0] + .5 + p.off[0], standHeight(p.cell), p.cell[2] + .5 + p.off[1]);
+  g.rotation.y = (p.yaw || 0) * Math.PI / 180;
+  g.visible = !(faded && st.upper === 'hide');
+  group.add(g);
+}
+function buildProps() {
+  disposeGroup(propGroup);
+  const bad = new Set(st.mode === 'props' ? propProblems().map(w => w.id) : []);
+  for (const p of L.props) addPropMesh(propGroup, p, { selected: st.mode === 'props' && sel.prop === p.id, bad: bad.has(p.id) });
+}
+let ghostSig = '';
+/** Превью того, что встанет (полупрозрачные коробки). */
+function setGhosts(list) {
+  const sig = JSON.stringify(list);
+  if (sig === ghostSig) return;
+  ghostSig = sig; disposeGroup(ghostGroup);
+  for (const p of list) addPropMesh(ghostGroup, p, { ghost: true });
+  requestRender();
+}
+function clearGhosts() { if (ghostSig !== '[]') setGhosts([]); }
+/** Реквизит под пальцем (этажи не выше активного), если его не загораживает блок. */
+function pickProp(px, py) {
+  if (needMarkers) buildMarkers();
+  const b = pickBlock(px, py); // заодно ставит луч
+  const ray = rayAt(px, py);
+  const hits = raycaster.intersectObjects(propGroup.children, true).filter(x => x.object.userData.propId && x.object.parent.visible);
+  const blockDist = b ? ray.origin.distanceTo(b.point) : Infinity;
+  for (const x of hits) {
+    if (x.distance > blockDist + 0.05) break;
+    const p = L.props.find(q => q.id === x.object.userData.propId);
+    if (p && floorIndexOf(p.cell[1]) <= activeFloor) return p;
+  }
+  return null;
+}
+
+// ---- правки (геометрию не трогают; история — через touchMarkup/commit, как у объектов)
+function newPropAt(cell) {
+  const p = settingsProp(cell); p.id = newPropId(p.type);
+  if (st.propRandom) { p.variant = randInt(propVariants(p.type)); p.yaw = randomYaw(p.type); }
+  return normalizeProp(p);
+}
+function propTap(px, py) {
+  const hit = pickProp(px, py);
+  if (hit) { sel.prop = hit.id; needMarkers = true; renderPanel(); requestRender(); return hit; }
+  const c = pickColumn(px, py); if (!c) return null;
+  if (!propType(st.propType)) { toast('Выбери тип реквизита'); return null; }
+  touchMarkup();
+  const p = newPropAt(standCell(c.xz[0], c.xz[1], activeFloor));
+  L.props.push(p); commit();
+  sel.prop = p.id; clearGhosts(); renderPanel();
+  return null;
+}
+/** Сдвиг выбранного на dx/dz метров (шаг 0.25): за ±0.5 — в соседнюю клетку, высота — по новой опоре. */
+function nudgeProp(p, dx, dz) {
+  const cx = p.cell[0] + .5 + p.off[0] + dx, cz = p.cell[2] + .5 + p.off[1] + dz;
+  const nx = p.off[0] + dx > PROP_MAX_OFF + 1e-6 || p.off[0] + dx < -PROP_MAX_OFF - 1e-6 ? Math.round(cx - .5) : p.cell[0];
+  const nz = p.off[1] + dz > PROP_MAX_OFF + 1e-6 || p.off[1] + dz < -PROP_MAX_OFF - 1e-6 ? Math.round(cz - .5) : p.cell[2];
+  if (nx !== p.cell[0] || nz !== p.cell[2]) p.cell = standCell(nx, nz, floorIndexOf(p.cell[1]));
+  p.off = [cx - (nx + .5), cz - (nz + .5)];
+}
+function duplicateSelectedProp() {
+  const p = L.props.find(q => q.id === sel.prop); if (!p) return;
+  touchMarkup();
+  const n = JSON.parse(JSON.stringify(p)); n.id = newPropId(p.type);
+  const step = Math.max(1, Math.ceil(propSize(p)[p.yaw % 180 ? 1 : 0] - 1e-6));
+  n.cell = standCell(p.cell[0] + step, p.cell[2], floorIndexOf(p.cell[1]));
+  L.props.push(n); commit(); sel.prop = n.id; needMarkers = true; renderPanel(); requestRender();
+}
+function deleteSelectedProp() {
+  if (!sel.prop) return;
+  touchMarkup(); L.props = L.props.filter(q => q.id !== sel.prop); sel.prop = null; commit(); renderPanel(); requestRender();
+}
+
+// ---- ограда линией
+let lineDrag = null; // {a: [x,z], b: [x,z]}
+/** Клетки линии от a к b по большей стороне (по X или по Z). */
+function lineCells(a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], alongX = Math.abs(dx) >= Math.abs(dz);
+  const n = Math.abs(alongX ? dx : dz), s = Math.sign(alongX ? dx : dz) || 1, cells = [];
+  for (let i = 0; i <= n; i++) cells.push(alongX ? [a[0] + s * i, a[1]] : [a[0], a[1] + s * i]);
+  return { cells, alongX };
+}
+/** Верх опоры колонки на этаже; нет блоков — −∞ (пропасть). */
+function columnStand(x, z, fi) { const t = columnTop(x, z, fi); return t ? standHeight(standCell(x, z, fi)) : -Infinity; }
+/** С какой стороны поперёк линии обрыв (ниже на 1 и больше): +1 / −1, с обеих или ни с одной — null. */
+function cliffSide(cell, alongX, fi) {
+  const h0 = standHeight(cell), [x, , z] = cell;
+  const lowAt = s => columnStand(alongX ? x : x + s, alongX ? z + s : z, fi) <= h0 - 1 + 1e-6;
+  const plus = lowAt(1), minus = lowAt(-1);
+  return plus === minus ? null : plus ? 1 : -1;
+}
+function lineProps(drag) {
+  const { cells, alongX } = lineCells(drag.a, drag.b), type = st.lineType, def = typeSize(type), out = [];
+  const thick = st.lineThick ?? def[1], size = [def[0], thick, st.lineH ?? def[2]];
+  for (const [x, z] of cells) {
+    const cell = standCell(x, z, activeFloor);
+    let side = st.lineSide;
+    if (st.lineEdge) { const s = cliffSide(cell, alongX, activeFloor); if (s) side = s * snapPropOff(0.5 - thick / 2); }
+    const p = { id: '', type, cell, off: alongX ? [0, side] : [side, 0], size: null, yaw: alongX ? 0 : 90,
+      variant: st.lineVariant >= 0 ? st.lineVariant : 0 };
+    setPropSize(p, size);
+    out.push(normalizeProp(p));
+  }
+  return out;
+}
+function placeLine() {
+  const list = lineProps(lineDrag); let n = 0, skipped = 0;
+  touchMarkup();
+  for (const p of list) {
+    if (!propFits(p)) { skipped++; continue; }
+    p.id = newPropId(p.type);
+    if (st.lineVariant < 0) p.variant = randInt(propVariants(p.type));
+    L.props.push(p); n++;
+  }
+  commit();
+  toast(`Поставлено секций: ${n}` + (skipped ? `, пропущено (занято или без опоры): ${skipped}` : ''), 2500);
+}
+
+// ---- роща и ластик (кисти)
+function inRoundBrush(dx, dz, n) { return n < 3 || dx * dx + dz * dz <= (n / 2 - 0.25) ** 2; }
+function groveCell(x, z) {
+  if (Math.random() >= st.groveDensity) return;
+  const type = st.groveType; if (!propType(type)) return;
+  const p = { id: '', type, cell: standCell(x, z, activeFloor), off: [0, 0], size: null, yaw: randomYaw(type), variant: randInt(propVariants(type)) };
+  if (!isBlockingType(type)) p.off = [(randInt(3) - 1) * PROP_STEP, (randInt(3) - 1) * PROP_STEP];
+  normalizeProp(p);
+  if (!propFits(p) || L.props.some(o => o.cell[0] === x && o.cell[2] === z && o.cell[1] === p.cell[1])) return;
+  touchMarkup(); p.id = newPropId(type); L.props.push(p); needMarkers = true;
+}
+function erasePropsAt(x, z) {
+  const gone = L.props.filter(p => p.cell[0] === x && p.cell[2] === z && floorIndexOf(p.cell[1]) === activeFloor);
+  if (!gone.length) return;
+  touchMarkup(); const ids = new Set(gone.map(p => p.id));
+  L.props = L.props.filter(p => !ids.has(p.id)); if (ids.has(sel.prop)) sel.prop = null; needMarkers = true;
+}
+/** Поворот реквизита с выделением на 90° по часовой (+Z → +X): сдвиг поворачивается вместе с клеткой. */
+function rotatePropCW(p) { p.off = [p.off[1], -p.off[0]].map(v => v || 0); p.yaw = snapPropYaw((p.yaw || 0) + 90, isBlockingType(p.type)); }
+
+/** Наведение в режиме «Реквизит»: рамка клетки или кисти, превью нового реквизита, подпись реквизита под пальцем. */
+function propHover(px, py) {
+  const t = st.tool;
+  if (!['prPlace', 'prLine', 'prGrove', 'prErase'].includes(t)) { cursor.visible = false; clearGhosts(); hoverInfo = ''; hud(); requestRender(); return; }
+  if (t === 'prLine' && lineDrag) return;
+  if (t === 'prPlace' && !dragObj) {
+    const p = pickProp(px, py);
+    if (p) { cursor.visible = false; clearGhosts(); hoverInfo = propInfo(p); hud(); requestRender(); return; }
+  }
+  const c = pickColumn(px, py);
+  if (!c) { cursor.visible = false; clearGhosts(); hoverInfo = ''; hud(); requestRender(); return; }
+  const [x, z] = c.xz, cell = standCell(x, z, activeFloor), y = standHeight(cell);
+  const n = t === 'prGrove' ? st.groveBrush : t === 'prErase' ? st.prEraseBrush : 1, o = Math.floor((n - 1) / 2);
+  cursor.scale.set(n, 0.08, n); cursor.position.set(x - o + n / 2, y + 0.04, z - o + n / 2); cursor.visible = true;
+  if (t === 'prPlace' && !dragObj && propType(st.propType)) setGhosts([settingsProp(cell)]);
+  else if (t === 'prLine' && propType(st.lineType)) setGhosts(lineProps({ a: [x, z], b: [x, z] }));
+  else clearGhosts();
+  const here = L.props.filter(p => p.cell[0] === x && p.cell[2] === z && floorIndexOf(p.cell[1]) === activeFloor).length;
+  hoverInfo = `x ${x}, z ${z}, опора ${fmtNum(y - floorPlaneY())}` + (here ? ` · реквизита: ${here}` : '');
+  hud(); requestRender();
+}
+/** Подпись выбранного и значки предупреждений над реквизитом. */
+function drawPropOverlay() {
+  const probs = new Set(propProblems().map(w => w.id));
+  octx.textAlign = 'center'; octx.textBaseline = 'middle';
+  for (const p of L.props) {
+    const isSel = sel.prop === p.id;
+    if (!isSel && !probs.has(p.id)) continue;
+    if (floorIndexOf(p.cell[1]) > activeFloor && st.upper === 'hide') continue;
+    const [sx, sy] = project(p.cell[0] + .5 + p.off[0], standHeight(p.cell) + propSize(p)[2] + 0.25, p.cell[2] + .5 + p.off[1]);
+    if (probs.has(p.id)) { octx.font = '700 16px system-ui'; octx.fillStyle = '#e8413c'; octx.fillText('⚠', sx, sy - (isSel ? 18 : 0)); }
+    if (isSel) {
+      const t = `${p.id} · ${fmtNum(p.yaw)}° · вар. ${p.variant}`;
+      octx.font = '700 12px system-ui'; const w = octx.measureText(t).width + 12;
+      octx.fillStyle = 'rgba(255,255,255,.94)'; octx.strokeStyle = '#d4a600'; octx.lineWidth = 2;
+      octx.beginPath(); octx.roundRect ? octx.roundRect(sx - w / 2, sy - 9, w, 18, 9) : octx.rect(sx - w / 2, sy - 9, w, 18); octx.fill(); octx.stroke();
+      octx.fillStyle = '#23262b'; octx.fillText(t, sx, sy + 1);
+    }
+  }
+}
+
 // ------------------------------------------------------------------ выделение области: блоки + всё содержимое
 // Рамка по X/Z (включительно) и диапазон Y: этаж или все этажи. base/top — только для рисования рамки.
 let selBox = null, selDrag = null;
@@ -2750,7 +3221,7 @@ function selContent(b) {
   for (let x = b.x0; x <= b.x1; x++) for (let z = b.z0; z <= b.z1; z++) for (let y = ya; y <= yb; y++) {
     const v = getB(x, y, z); if (v) blocks.push([x, y, z, v]);
   }
-  return { blocks, objects: L.objects.filter(o => inSel(o.cell, b)), points: L.points.filter(p => inSel(p.cell, b)) };
+  return { blocks, objects: L.objects.filter(o => inSel(o.cell, b)), points: L.points.filter(p => inSel(p.cell, b)), props: L.props.filter(p => inSel(p.cell, b)) };
 }
 /** Поворот рамки на 90° по часовой (+Z → +X) вокруг центра: куда уходит клетка и новая рамка. */
 function selRotStep(b) {
@@ -2803,6 +3274,7 @@ function transformSelection({ dx = 0, dy = 0, dz = 0, rot = 0, copy = false }) {
   if (!copy) {
     for (const o of c.objects) { o.cell = mapCell(o.cell); for (let i = 0; i < rot; i++) rotateObject(o); moved.add(o); }
     for (const p of c.points) { p.cell = mapCell(p.cell); moved.add(p); }
+    for (const p of c.props) { p.cell = mapCell(p.cell); for (let i = 0; i < rot; i++) rotatePropCW(p); moved.add(p); }
   } else {
     const ids = new Map(), pids = new Map(), clones = [], pclones = [];
     for (const o of c.objects) {
@@ -2822,9 +3294,15 @@ function transformSelection({ dx = 0, dy = 0, dz = 0, rot = 0, copy = false }) {
     }
     L.objects.push(...clones); L.points.push(...pclones);
     clones.forEach(n => moved.add(n)); pclones.forEach(n => moved.add(n));
+    const rclones = [];
+    for (const p of c.props) {
+      const n = JSON.parse(JSON.stringify(p)); n.id = newPropId(p.type, [...L.props, ...rclones]);
+      n.cell = mapCell(p.cell); for (let i = 0; i < rot; i++) rotatePropCW(n); rclones.push(n);
+    }
+    L.props.push(...rclones); rclones.forEach(n => moved.add(n));
   }
   // чужие объекты на новом месте встают на новую поверхность
-  for (const o of [...L.objects, ...L.points]) {
+  for (const o of [...L.objects, ...L.points, ...L.props]) {
     if (moved.has(o) || !inSelXZ(o.cell[0], o.cell[2], dest)) continue;
     const fi = floorIndexOf(o.cell[1]), nc = standCell(o.cell[0], o.cell[2], fi);
     if (nc[1] !== o.cell[1] && floorIndexOf(nc[1]) === fi) o.cell = nc;
@@ -2843,6 +3321,9 @@ function deleteSelection() {
   const gone = new Set(c.points.map(p => p.id));
   L.points = L.points.filter(p => !gone.has(p.id));
   for (const p of L.points) if (gone.has(p.targetPoint)) p.targetPoint = null;
+  const goneProps = new Set(c.props.map(p => p.id));
+  L.props = L.props.filter(p => !goneProps.has(p.id));
+  if (goneProps.has(sel.prop)) sel.prop = null;
   if (sel.obj && !L.objects.some(o => o.id === sel.obj)) sel.obj = null;
   if (sel.point && !L.points.some(p => p.id === sel.point)) sel.point = null;
   computeBounds(); selMeasure(b);
@@ -2878,7 +3359,7 @@ view.addEventListener('pointerdown', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, button: e.button });
   if (pointers.size >= 2) {
     // второй палец: отменяем начатый штрих и переходим к жесту камеры
-    if (stroke) { if (stroke.started) rollback(); stroke = null; rectDrag = null; dragObj = null; if (selDrag) { selBox = selDrag.box0; selDrag = null; } }
+    if (stroke) { if (stroke.started) rollback(); stroke = null; rectDrag = null; dragObj = null; lineDrag = null; clearGhosts(); if (selDrag) { selBox = selDrag.box0; selDrag = null; } }
     startGesture();
     return;
   }
@@ -2934,10 +3415,14 @@ view.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(e.delt
 function startStroke(px, py) {
   stroke.started = true;
   const t = st.tool;
-  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter') {
+  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter' || t === 'prGrove' || t === 'prErase') {
     const c = pickColumn(px, py); if (!c) return;
     stroke.planeY = c.y;
     strokeCells(c.xz);
+  } else if (t === 'prPlace') { const p = propTap(px, py); if (p) dragObj = { prop: p, moved: false }; }
+  else if (t === 'prLine') {
+    const c = pickColumn(px, py); if (!c || !propType(st.lineType)) return;
+    stroke.planeY = c.y; lineDrag = { a: c.xz, b: c.xz }; setGhosts(lineProps(lineDrag));
   } else if (t === 'sFill' || t === 'sAbove' || t === 'sPick') { surfaceTap(px, py); stroke.once = true; }
   else if (t === 'rect' || t === 'sRect') {
     const c = pickColumn(px, py); if (!c) return;
@@ -2959,8 +3444,16 @@ function startStroke(px, py) {
 }
 function continueStroke(px, py) {
   const t = st.tool;
-  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter') {
+  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter' || t === 'prGrove' || t === 'prErase') {
     const xz = planeHit(px, py, stroke.planeY); if (xz) strokeCells(xz);
+  } else if (t === 'prLine' && lineDrag) {
+    const xz = planeHit(px, py, stroke.planeY); if (!xz) return;
+    lineDrag.b = xz; const n = lineCells(lineDrag.a, xz).cells.length;
+    setGhosts(lineProps(lineDrag)); hoverInfo = `секций: ${n}`; hud();
+  } else if (t === 'prPlace' && dragObj && dragObj.prop) {
+    const c = pickColumn(px, py); if (!c) return;
+    const p = dragObj.prop, cell = standCell(c.xz[0], c.xz[1], activeFloor);
+    if (cellStr(cell) !== cellStr(p.cell)) { touchMarkup(); p.cell = cell; dragObj.moved = true; needMarkers = true; hoverInfo = propInfo(p); hud(); }
   } else if (t === 'select' && selDrag) {
     const xz = planeHit(px, py, stroke.planeY); if (!xz) return;
     const dx = xz[0] - selDrag.start[0], dz = xz[1] - selDrag.start[1], off = dx + ',' + dz;
@@ -2987,9 +3480,12 @@ function strokeCells(xz) {
   let err = dx - dz;
   for (let guard = 0; guard < 500; guard++) {
     const paint = st.tool === 'sBrush' || st.tool === 'sScatter';
-    for (const [cx, cz] of brushCells(x0, z0, st.tool === 'column' || st.tool === 'erase' ? st.brush : paint ? st.sBrush : 1)) {
+    const n = st.tool === 'column' || st.tool === 'erase' ? st.brush : paint ? st.sBrush : st.tool === 'prGrove' ? st.groveBrush : st.tool === 'prErase' ? st.prEraseBrush : 1;
+    for (const [cx, cz] of brushCells(x0, z0, n)) {
+      if (st.tool === 'prGrove' && !inRoundBrush(cx - x0, cz - z0, n)) continue;
       const k = cx + ',' + cz; if (stroke.cells.has(k)) continue; stroke.cells.add(k);
-      if (st.tool === 'erase') eraseColumn(cx, cz); else if (st.tool === 'sBrush') surfaceColumn(cx, cz); else if (st.tool === 'sScatter') scatterColumn(cx, cz); else applyColumn(cx, cz);
+      if (st.tool === 'prGrove') groveCell(cx, cz); else if (st.tool === 'prErase') erasePropsAt(cx, cz);
+      else if (st.tool === 'erase') eraseColumn(cx, cz); else if (st.tool === 'sBrush') surfaceColumn(cx, cz); else if (st.tool === 'sScatter') scatterColumn(cx, cz); else applyColumn(cx, cz);
     }
     if (x0 === x1 && z0 === z1) break;
     const e2 = 2 * err;
@@ -3000,7 +3496,8 @@ function strokeCells(xz) {
   computeBounds();
 }
 function finishStroke(cancel) {
-  if (cancel) { rollback(); stroke = null; rectDrag = null; dragObj = null; if (selDrag) { selBox = selDrag.box0; selDrag = null; } requestRender(); return; }
+  if (cancel) { rollback(); stroke = null; rectDrag = null; dragObj = null; lineDrag = null; clearGhosts(); if (selDrag) { selBox = selDrag.box0; selDrag = null; } requestRender(); return; }
+  if (lineDrag) { placeLine(); lineDrag = null; clearGhosts(); }
   if (rectDrag && rectDrag.select) { selBox = makeSelBox(rectDrag.a, rectDrag.b); rectDrag = null; renderPanel(); }
   selDrag = null;
   if ((st.tool === 'rect' || st.tool === 'sRect') && rectDrag) {
@@ -3017,6 +3514,7 @@ function finishStroke(cancel) {
 }
 function hover(px, py) {
   if (pointers.size > 0 && !stroke) return;
+  if (st.mode === 'props') { propHover(px, py); return; }
   if (!['column', 'rect', 'erase', 'paint', 'pick', 'block', 'object', 'point', 'select'].includes(st.tool) && !isPaintTool(st.tool)) { cursor.visible = false; hoverInfo = ''; hud(); return; }
   cursor.scale.set(1, 1, 1);
   if (st.tool === 'block' || (st.tool === 'paint' && !st.paintColumn)) {
@@ -3119,6 +3617,20 @@ window.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && (k.toLowerCase() === 'd' || k.toLowerCase() === 'в')) return op({ dx: selBox.x1 - selBox.x0 + 1, copy: true });
     if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelection(); commit(); renderPanel(); requestRender(); return; }
     if (k === 'Escape') { selBox = null; renderPanel(); requestRender(); return; }
+  }
+  if (st.mode === 'props' && sel.prop && !stroke) {
+    const k = e.key, p = L.props.find(q => q.id === sel.prop);
+    const edit = fn => { e.preventDefault(); editSelectedProp(fn); };
+    if (p) {
+      if (k === 'ArrowLeft') return edit(q => nudgeProp(q, -PROP_STEP, 0)); if (k === 'ArrowRight') return edit(q => nudgeProp(q, PROP_STEP, 0));
+      if (k === 'ArrowDown') return edit(q => nudgeProp(q, 0, -PROP_STEP)); if (k === 'ArrowUp') return edit(q => nudgeProp(q, 0, PROP_STEP));
+      const step = isBlockingType(p.type) ? 90 : 15;
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (k === 'r' || k === 'R' || k === 'к' || k === 'К')) return edit(q => { q.yaw += e.shiftKey ? -step : step; });
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (k === 'v' || k === 'V' || k === 'м' || k === 'М')) return edit(q => { q.variant = otherVariant(q); });
+      if ((e.ctrlKey || e.metaKey) && (k.toLowerCase() === 'd' || k.toLowerCase() === 'в')) { e.preventDefault(); duplicateSelectedProp(); return; }
+      if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelectedProp(); return; }
+    }
+    if (k === 'Escape') { sel.prop = null; needMarkers = true; renderPanel(); requestRender(); return; }
   }
   if (e.key === 'Delete' && sel.obj && st.mode === 'geo') { touchMarkup(); removeObject(sel.obj); sel.obj = null; commit(); renderPanel(); }
 });
