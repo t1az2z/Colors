@@ -848,6 +848,20 @@ namespace ColorsAction.Unity
             return true;
         }
 
+        /// <summary>
+        /// Отодвинуть врага на <paramref name="distance"/> метров по <paramref name="direction"/> (толчок гаснет сам):
+        /// бэкстаб расчищает место у цели, чтобы игрок не упёрся в соседа.
+        /// </summary>
+        public void Nudge(Vector3 direction, float distance)
+        {
+            if (brain == null || Dead || brain.Riposted || distance <= 0f)
+                return;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f)
+                return;
+            push = direction.normalized * Mathf.Sqrt(12f * distance);
+        }
+
         /// <summary>Клинок вошёл во врага: дёрнулся и сжался на мече, трещины по здоровью.</summary>
         public void RiposteStab(Vector3 direction)
         {

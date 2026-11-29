@@ -290,10 +290,15 @@ namespace ColorsAction.Unity.Editor
             input.ScriptPress(GameAction.Primary);
             yield return 2;
             Check(!combat.Riposting && !foe.Brain.Riposted, $"attack from the front is a normal hit, not a backstab: riposting={combat.Riposting}", "no riposte from the front");
-            var frontEnd = Time.time + 1.5f;
-            while (combat.IsBusy && Time.time < frontEnd)
+            // Обычный удар может начаться на кадр позже нажатия: ждём его начала, конца и пару спокойных кадров.
+            for (int f = 0; f < 10 && !combat.IsBusy; f++)
                 yield return 1;
-            yield return 3;
+            var calmFrames = 0;
+            for (int f = 0; f < 240 && calmFrames < 6; f++)
+            {
+                calmFrames = combat.IsBusy ? 0 : calmFrames + 1;
+                yield return 1;
+            }
             Check(foe != null && foe.CanBeRiposted(false), $"the enemy is still stunned after the front hit: {(foe != null ? foe.Brain.State.ToString() : "gone")}", "Parried");
             if (foe == null || !foe.CanBeRiposted(false))
                 yield break;
@@ -309,7 +314,9 @@ namespace ColorsAction.Unity.Editor
             toTarget.y = 0f;
             // Взгляд в схеме FixedAngles ведёт мышь: разворачиваем к врагу прямо перед нажатием, как игрок, целящийся в него.
             player.Teleport(player.transform.position, Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg);
-            var before = $"dist {toTarget.magnitude:F2}, angle {Vector3.Angle(player.Forward, toTarget):F0}, canRiposte {foe.CanBeRiposted(false)}, " +
+            string F(string n) => typeof(PlayerCombat).GetField(n, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(combat)?.ToString();
+            var attackInfo = $"attackTime {F("attackTime")}, combo {F("comboIndex")}, queued {F("queued")}/{F("queuedRestart")}, timeScale {Time.timeScale}";
+            var before = $"{attackInfo}, dist {toTarget.magnitude:F2}, angle {Vector3.Angle(player.Forward, toTarget):F0}, canRiposte {foe.CanBeRiposted(false)}, " +
                          $"grounded {player.Grounded}, control {player.HasControl}, busy {combat.IsBusy}, blocking {combat.Blocking}";
             sideForward = toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : player.Forward;
             sideFocus = player.transform.position + toTarget * 0.5f + Vector3.up * 0.5f;
@@ -330,6 +337,9 @@ namespace ColorsAction.Unity.Editor
             var cameraCloser = false;
             var gap = 0f;
             var backTurned = false;
+            var coilPosition = player.transform.position;
+            var shoveStep = 0f;
+            var blockInfo = "";
             while (combat.Riposting)
             {
                 foreach (var e in EnemyController.All)
@@ -345,12 +355,19 @@ namespace ColorsAction.Unity.Editor
                     Shot("2_stab");
                 }
 
-                if (phase == RipostePhase.Impale && progress > config.Align + config.Windup + config.Thrust + config.Impale * 0.6f && shots.Add("3"))
+                if (phase == RipostePhase.Impale && progress > config.Align + config.Windup + config.Thrust + config.Impale * 0.45f && shots.Add("3"))
                 {
                     Shot("3_impaled");
                     var to = foe.transform.position - player.transform.position;
                     to.y = 0f;
                     gap = to.magnitude;
+                    // Что стоит между игроком и целью (если не дотянулся): коллайдеры по пути, как их видит мотор игрока.
+                    var motorMask = ~((1 << player.gameObject.layer) | (1 << 2));
+                    var names = new System.Collections.Generic.List<string>();
+                    foreach (var h in Physics.BoxCastAll(player.transform.position + Vector3.up * 0.5f, new Vector3(0.385f, 0.485f, 0.385f),
+                                 to.normalized, Quaternion.identity, to.magnitude, motorMask, QueryTriggerInteraction.Ignore))
+                        names.Add($"{h.collider.transform.parent?.name ?? h.collider.name}@{h.distance:F2}");
+                    blockInfo = "on the way: " + string.Join(", ", names);
                     var back = foe.transform.Find("Body");
                     var bodyForward = back != null ? back.forward : foe.transform.forward;
                     bodyForward.y = 0f;
@@ -359,16 +376,26 @@ namespace ColorsAction.Unity.Editor
                     cameraCloser = Vector3.Distance(cam.position, player.transform.position) < camDistance * 0.92f;
                 }
 
+                if (phase == RipostePhase.Impale && progress > config.Align + config.Windup + config.Thrust + config.Impale * 0.95f && shots.Add("3b"))
+                {
+                    Shot("3b_coil");
+                    coilPosition = player.transform.position;
+                }
+
                 if (phase == RipostePhase.Recovery && shots.Add("4"))
                 {
                     aliveAtShove = foe != null;
+                    Shot("4_contact");
                     yield return 4;
-                    Shot("4_shove");
+                    Shot("4b_shove");
                     continue;
                 }
 
                 if (phase == RipostePhase.Recovery && progress > config.Duration - config.Recovery * 0.4f && shots.Add("5"))
+                {
                     Shot("5_thrown");
+                    shoveStep = Vector3.Dot(player.transform.position - coilPosition, sideForward);
+                }
                 yield return 1;
             }
 
@@ -376,7 +403,8 @@ namespace ColorsAction.Unity.Editor
             Check(dealt >= expected * 0.99f, $"riposte damage {dealt:F0} = base step × {config.DamageMultiplier} (expected ≥ {expected:F0}), enemy hp was {hpBefore:F0}", $">= {expected:F0}");
             Check(attacksSeen == 0, $"no other enemy winds up or strikes during the riposte: {attacksSeen} frames", "0");
             Check(Mathf.Approximately(session.Vitals.Health.Current.Value, playerHp), $"player took no damage: {playerHp:F0} → {session.Vitals.Health.Current.Value:F0}", "unchanged");
-            Check(gap < config.StandOff + 0.35f, $"player stood close for the stab: {gap:F2} m", $"< {config.StandOff + 0.35f:F2}");
+            Check(gap < config.StandOff + 0.35f, $"player stood close for the stab: {gap:F2} m ({blockInfo})", $"< {config.StandOff + 0.35f:F2}");
+            Check(shoveStep >= config.ShoveLunge * 0.7f, $"the shield shove throws the whole body forward: {shoveStep:F2} m", $">= {config.ShoveLunge * 0.7f:F2}");
             Check(backTurned, "the enemy stands with its back to the player while on the sword", "enemy forward points away from the player");
             Check(cameraCloser, "camera moved in during the riposte", "closer than normal");
             if (hpBefore <= expected)

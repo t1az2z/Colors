@@ -23,6 +23,8 @@ namespace ColorsAction.Unity
         private Vector3 riposteFrom;
         private Vector3 riposteSpot;
         private Vector3 riposteMoved;
+        private float riposteShoveMoved;
+        private bool riposteCoiled;
         private Vector3 riposteForward;
         private Pose riposteSwordFrom;
         private Pose riposteShieldFrom;
@@ -70,6 +72,9 @@ namespace ColorsAction.Unity
             riposteSpot = target.transform.position - riposteForward * standOff;
             riposteSpot.y = transform.position.y;
             riposteMoved = Vector3.zero;
+            ClearRiposteSpace(target, config);
+            riposteShoveMoved = 0f;
+            riposteCoiled = false;
             riposteSwordFrom = hand.Current;
             var shield = ShieldHand;
             riposteShieldFrom = shield != null ? shield.Current : default;
@@ -141,6 +146,12 @@ namespace ColorsAction.Unity
                 RiposteStab(config);
             if (riposte.Phase == RipostePhase.Impale)
                 riposteTarget.RiposteLift = config.Lift * EaseInOut(riposte.PhaseProgress);
+            // Замах щитом: куб приседает и отклоняется назад перед толчком.
+            if (!riposteCoiled && riposte.Time >= ShoveWindupStart(config))
+            {
+                riposteCoiled = true;
+                controller.Deformer.SetSquash(-0.2f, -1.2f);
+            }
             if (riposte.Shoved)
                 RiposteShove(config);
             if (riposte.Finished)
@@ -182,7 +193,9 @@ namespace ColorsAction.Unity
         {
             riposteTarget.ThrowOff(riposteForward, config.ThrowDistance, config.ThrowHop, config.ThrowTime);
             GameAudio.Play("riposte.shove", riposteTarget.HitPoint);
-            controller.Deformer.Impulse(-1.2f, new Vector2(0f, 2.5f));
+            // Удар всем телом: куб выстреливает вперёд, вытягивается и с отдачей сжимается.
+            controller.Deformer.SetSquash(0.22f, 4f);
+            controller.Deformer.Impulse(-2.4f, new Vector2(0f, 6f));
             if (impulse != null && config.ShoveShake > 0f)
                 impulse.GenerateImpulseWithVelocity(riposteForward * config.ShoveShake);
             if (config.ShoveHitStop > 0f)
@@ -205,16 +218,87 @@ namespace ColorsAction.Unity
             riposteWeapon = null;
         }
 
+        /// <summary>
+        /// Соседи, стоящие на пути игрока к месту бэкстаба или вплотную к нему, отодвигаются вбок — подтяжка и шаг на
+        /// толчке щитом не упираются в чужое тело.
+        /// </summary>
+        private void ClearRiposteSpace(EnemyController target, RiposteConfig config)
+        {
+            const float clearance = 1.3f;
+            var from = Flat(riposteFrom);
+            var to = Flat(riposteSpot) + riposteForward * config.ShoveLunge;
+            var path = to - from;
+            var length = path.magnitude;
+            foreach (var enemy in EnemyController.All)
+            {
+                if (enemy == null || enemy == target || enemy.Dead)
+                    continue;
+                var p = Flat(enemy.transform.position);
+                var t = length > 0.0001f ? Mathf.Clamp01(Vector3.Dot(p - from, path) / (length * length)) : 0f;
+                var closest = from + path * t;
+                var away = p - closest;
+                var gap = away.magnitude;
+                if (gap >= clearance)
+                    continue;
+                if (gap < 0.05f)
+                    away = Vector3.Cross(Vector3.up, riposteForward);
+                enemy.Nudge(away, clearance - gap + 0.15f);
+            }
+        }
+
         /// <summary>Подтяжка к врагу за кадр (только в фазе <see cref="RipostePhase.Align"/>), добавляется к выпаду.</summary>
         private Vector3 ConsumeRiposteMove()
         {
             if (!Riposting)
                 return Vector3.zero;
-            var k = riposte.Phase == RipostePhase.Align ? EaseOut(riposte.PhaseProgress) : 1f;
-            var target = Flat(riposteSpot - riposteFrom) * k;
-            var delta = target - riposteMoved;
-            riposteMoved = target;
+            // Подтяжка: цель — точка на пути к месту бэкстаба по времени подтяжки; двигаемся от фактической позиции,
+            // так что если сосед на миг загородил путь (его как раз отодвигает ClearRiposteSpace), куб догоняет до удара.
+            var delta = Vector3.zero;
+            if (riposte.Phase == RipostePhase.Align || riposte.Phase == RipostePhase.Windup || riposte.Phase == RipostePhase.Thrust)
+            {
+                var k = riposte.Phase == RipostePhase.Align ? EaseOut(riposte.PhaseProgress) : 1f;
+                var target = riposteFrom + Flat(riposteSpot - riposteFrom) * k;
+                delta = Vector3.ClampMagnitude(Flat(target - transform.position), RiposteAlignMaxSpeed * Mathf.Max(Time.deltaTime, 0.001f));
+                riposteMoved = target - riposteFrom;
+            }
+
+            // Толчок щитом — шаг вперёд всем телом: до контакта — до щита во враге, остальное — доводкой, когда враг
+            // уже слетел с клинка и место впереди свободно.
+            var c = riposte.Config;
+            var shove = 0f;
+            if (riposte.Phase == RipostePhase.Shove)
+                shove = RiposteShoveContactShare * EaseOutCubic(riposte.PhaseProgress);
+            else if (riposte.Time >= riposte.ShoveTime)
+            {
+                var follow = c.ShoveFollow > 0f ? Mathf.Clamp01((riposte.Time - riposte.ShoveTime) / c.ShoveFollow) : 1f;
+                shove = Mathf.Lerp(RiposteShoveContactShare, 1f, EaseOut(follow));
+            }
+
+            var lunge = c.ShoveLunge * shove;
+            delta += riposteForward * (lunge - riposteShoveMoved);
+            riposteShoveMoved = lunge;
             return delta;
+        }
+
+        /// <summary>Доля шага на толчке щитом, пройденная до контакта (остальное — доводкой после отброса врага).</summary>
+        private const float RiposteShoveContactShare = 0.4f;
+
+        /// <summary>Наибольшая скорость подтяжки к месту бэкстаба, м/с (догоняет, если путь был загорожен).</summary>
+        private const float RiposteAlignMaxSpeed = 12f;
+
+        /// <summary>Начало замаха щитом (конец фазы на мече), секунды от начала бэкстаба.</summary>
+        private float ShoveWindupStart(RiposteConfig config) => riposte.ShoveTime - config.Shove - config.ShoveWindup;
+
+        /// <summary>Доля замаха щитом 0..1 (0 — ещё не начался).</summary>
+        private float ShoveCoil
+        {
+            get
+            {
+                var c = riposte.Config;
+                if (c == null || c.ShoveWindup <= 0f)
+                    return riposte.Phase == RipostePhase.Impale ? 0f : 1f;
+                return Mathf.Clamp01((riposte.Time - ShoveWindupStart(c)) / c.ShoveWindup);
+            }
         }
 
         /// <summary>Поза руки на бэкстабе: меч — укол во врага и обратно, щит — наготове и толчок вперёд.</summary>
@@ -283,8 +367,10 @@ namespace ColorsAction.Unity
             var s = hand.Side;
             var u = riposte.PhaseProgress;
             var guard = new Pose(new Vector3(0.64f * s, 0.6f, 0.38f), Quaternion.Euler(0f, 30f * s, 0f));
-            var back = new Pose(new Vector3(0.42f * s, 0.58f, 0.36f), Quaternion.Euler(0f, 12f * s, 0f));
-            var hit = new Pose(new Vector3(0.08f * s, 0.62f, 1.1f), Quaternion.identity);
+            // Замах: щит прижат к телу и отведён назад, плечом вперёд.
+            var back = new Pose(new Vector3(0.62f * s, 0.56f, 0.02f), Quaternion.Euler(0f, 40f * s, 0f));
+            var hit = new Pose(new Vector3(0.06f * s, 0.62f, 0.9f), Quaternion.identity);
+            var follow = new Pose(new Vector3(0.04f * s, 0.64f, 1.15f), Quaternion.Euler(-6f, 0f, 0f));
             switch (riposte.Phase)
             {
                 case RipostePhase.Align:
@@ -295,12 +381,27 @@ namespace ColorsAction.Unity
                     return AroundBody(riposteShieldFrom, guard, EaseOut(Mathf.Clamp01(riposte.Time / total)));
                 }
                 case RipostePhase.Impale:
-                    // Под конец — щит подтягивается для толчка.
-                    return Blend(guard, back, EaseInOut(Mathf.Clamp01((u - 0.55f) / 0.45f)));
+                {
+                    // Под конец — замах щитом: отводится к телу, в конце дрожит от напряжения.
+                    var coil = ShoveCoil;
+                    var pose = AroundBody(guard, back, EaseOut(coil));
+                    if (coil > 0.8f)
+                        pose.position += Random.insideUnitSphere * 0.01f;
+                    return pose;
+                }
                 case RipostePhase.Shove:
-                    return Blend(back, hit, EaseOutCubic(u));
+                    // Резкий толчок: щит выстреливает вперёд почти сразу.
+                    return Blend(back, hit, EaseOutCubic(EaseOutCubic(u)));
                 default:
-                    return AroundBody(hit, RestPose(hand), EaseInOut(u));
+                {
+                    // Доводка после контакта, потом возврат в стойку.
+                    var c = riposte.Config;
+                    var since = riposte.Time - riposte.ShoveTime;
+                    if (c.ShoveFollow > 0f && since < c.ShoveFollow)
+                        return Blend(hit, follow, EaseOut(since / c.ShoveFollow));
+                    var rest = Mathf.Max(0.001f, c.Recovery - c.ShoveFollow);
+                    return AroundBody(follow, RestPose(hand), EaseInOut(Mathf.Clamp01((since - c.ShoveFollow) / rest)));
+                }
             }
         }
 
@@ -339,16 +440,24 @@ namespace ColorsAction.Unity
                 }
                 case RipostePhase.Thrust:
                 case RipostePhase.Impale:
-                    twist = -s * d.AttackTwist * 0.6f;
-                    pitch = d.SwingPitchForward * 1.3f;
+                {
+                    // На мече — подан вперёд; в замахе щитом закручивается сильнее и отклоняется назад.
+                    var coil = riposte.Phase == RipostePhase.Impale ? EaseOut(ShoveCoil) : 0f;
+                    twist = Mathf.Lerp(-s * d.AttackTwist * 0.6f, -s * d.AttackTwist * 1.1f, coil);
+                    pitch = Mathf.Lerp(d.SwingPitchForward * 1.3f, -d.SwingPitchBack * 1.2f, coil);
                     break;
+                }
                 case RipostePhase.Shove:
-                    twist = Mathf.Lerp(-s * d.AttackTwist * 0.6f, s * d.AttackTwist * 0.5f, EaseOut(u));
-                    pitch = d.SwingPitchForward;
+                {
+                    // Толчок: резко раскручивается плечом щита вперёд и бросается вперёд.
+                    var k = EaseOutCubic(u);
+                    twist = Mathf.Lerp(-s * d.AttackTwist * 1.1f, s * d.AttackTwist * 0.9f, k);
+                    pitch = Mathf.Lerp(-d.SwingPitchBack * 1.2f, d.SwingPitchForward * 1.8f, k);
                     break;
+                }
                 default:
-                    twist = s * d.AttackTwist * 0.5f * (1f - EaseInOut(u));
-                    pitch = d.SwingPitchForward * (1f - EaseInOut(u));
+                    twist = s * d.AttackTwist * 0.9f * (1f - EaseInOut(u));
+                    pitch = d.SwingPitchForward * 1.8f * (1f - EaseInOut(u));
                     break;
             }
 

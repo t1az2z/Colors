@@ -248,8 +248,20 @@ namespace ColorsAction.Configs
         /// <summary>Враг висит на мече, секунды.</summary>
         public float Impale { get; set; } = 0.75f;
 
-        /// <summary>Удар щитом до контакта (меч выходит), в конце — отброс врага, секунды.</summary>
-        public float Shove { get; set; } = 0.22f;
+        /// <summary>Удар щитом до контакта (меч выходит), в конце — отброс врага, секунды. Короче — резче.</summary>
+        public float Shove { get; set; } = 0.1f;
+
+        /// <summary>
+        /// Замах щитом перед толчком — конец фазы <see cref="Impale"/>: куб отклоняется назад и закручивается,
+        /// щит отводится к телу, секунды.
+        /// </summary>
+        public float ShoveWindup { get; set; } = 0.3f;
+
+        /// <summary>Шаг вперёд всем телом на толчке щитом, м.</summary>
+        public float ShoveLunge { get; set; } = 0.3f;
+
+        /// <summary>Доводка после контакта: щит ещё уходит вперёд, пока враг летит (начало возврата), секунды.</summary>
+        public float ShoveFollow { get; set; } = 0.14f;
 
         /// <summary>Возврат в стойку, секунды.</summary>
         public float Recovery { get; set; } = 0.5f;
@@ -261,21 +273,21 @@ namespace ColorsAction.Configs
         public float Lift { get; set; } = 0.12f;
 
         /// <summary>Как далеко щит отбрасывает врага по земле, м.</summary>
-        public float ThrowDistance { get; set; } = 2.5f;
+        public float ThrowDistance { get; set; } = 3.5f;
 
         /// <summary>Подскок отброшенного врага, м/с вверх.</summary>
-        public float ThrowHop { get; set; } = 5f;
+        public float ThrowHop { get; set; } = 6f;
 
         /// <summary>Сколько секунд после толчка враг ещё летит, прежде чем встать или расколоться (ждёт и приземления).</summary>
         public float ThrowTime { get; set; } = 0.45f;
 
         /// <summary>Фриз-кадры в момент удара клинком и в момент толчка щитом, секунды.</summary>
         public float HitStop { get; set; } = 0.14f;
-        public float ShoveHitStop { get; set; } = 0.06f;
+        public float ShoveHitStop { get; set; } = 0.1f;
 
         /// <summary>Толчок камеры при ударе клинком и при толчке щитом.</summary>
         public float Shake { get; set; } = 0.35f;
-        public float ShoveShake { get; set; } = 0.2f;
+        public float ShoveShake { get; set; } = 0.45f;
 
         /// <summary>Насколько камера подъезжает к игроку на время бэкстаба (доля расстояния, 0 — не подъезжает).</summary>
         public float CameraZoom { get; set; } = 0.22f;
@@ -293,6 +305,8 @@ namespace ColorsAction.Configs
                 BaseStep = 0;
             CameraZoom = Math.Max(0f, Math.Min(0.8f, CameraZoom));
             BehindAngle = Math.Max(1f, Math.Min(360f, BehindAngle));
+            ShoveWindup = Math.Max(0f, Math.Min(Impale, ShoveWindup));
+            ShoveFollow = Math.Max(0f, Math.Min(Recovery, ShoveFollow));
         }
     }
 }
