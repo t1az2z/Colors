@@ -17,6 +17,10 @@ namespace ColorsAction.Unity.Voxel
     /// <summary>
     /// Показывает <see cref="VoxelLevel"/>: куски 16×16 клеток отдельно для каждого этажа, перестраиваются только
     /// изменённые куски. В редакторе активный этаж обычный, этажи выше полупрозрачные или скрыты, ниже — затемнены.
+    /// С раскраской (<see cref="SurfaceArt"/> в <see cref="Bind"/>, на карте есть покрашенные блоки) обычные куски рисуются
+    /// шейдером ColorsAction/Terrain: у каждого этажа своя карта поверхностей (<see cref="SurfaceMap"/>), весь этаж —
+    /// на раскраске, чтобы переход к серым клеткам был плавным и на границе кусков. Поверхность главнее игрового цвета:
+    /// покрашенный цветной блок показывает поверхность, непокрашенный — свой цвет.
     /// </summary>
     [ExecuteAlways]
     public sealed class VoxelLevelView : MonoBehaviour
@@ -33,6 +37,15 @@ namespace ColorsAction.Unity.Voxel
         private readonly HashSet<(int cx, int cz, int floor)> dirty = new HashSet<(int, int, int)>();
         private readonly Dictionary<(string color, int mode), Material> materials = new Dictionary<(string, int), Material>();
         private bool fullRebuild;
+
+        private SurfaceArt art;
+        private bool painted;
+        private bool mapsDirty;
+        private readonly Dictionary<int, (SurfaceMap map, Texture2D texture)> floorMaps = new Dictionary<int, (SurfaceMap, Texture2D)>();
+        private readonly Dictionary<(string color, int floor), Material> terrainMaterials = new Dictionary<(string, int), Material>();
+
+        /// <summary>Рисуется ли мир раскраской (есть ассеты и покрашенные блоки).</summary>
+        public bool Painted => painted;
 
         private int activeFloor = -1;
         private UpperFloorsMode upperMode = UpperFloorsMode.Visible;
@@ -53,8 +66,11 @@ namespace ColorsAction.Unity.Voxel
             set => colliders = value;
         }
 
-        /// <summary>Привязывает уровень; <paramref name="colorOf"/> переводит id цвета палитры в цвет.</summary>
-        public void Bind(VoxelLevel newLevel, Func<string, Color> colorOf)
+        /// <summary>
+        /// Привязывает уровень; <paramref name="colorOf"/> переводит id цвета палитры в цвет;
+        /// <paramref name="surfaceArt"/> — раскраска (null — серый мир).
+        /// </summary>
+        public void Bind(VoxelLevel newLevel, Func<string, Color> colorOf, SurfaceArt surfaceArt = null)
         {
             if (level != null)
             {
@@ -64,7 +80,11 @@ namespace ColorsAction.Unity.Voxel
 
             level = newLevel;
             palette = colorOf;
+            art = surfaceArt;
             ClearMaterials();
+            ClearMaps();
+            painted = art != null && level != null && art.Layers.AnyPainted(level);
+            mapsDirty = painted;
             if (level != null)
             {
                 level.BlocksChanged += OnBlocksChanged;
@@ -95,6 +115,9 @@ namespace ColorsAction.Unity.Voxel
                 ClearChunks();
                 return;
             }
+
+            if (painted && (mapsDirty || fullRebuild || dirty.Count > 0))
+                RebuildMaps();
 
             if (fullRebuild)
             {
@@ -139,6 +162,7 @@ namespace ColorsAction.Unity.Voxel
 
             ClearChunks();
             ClearMaterials();
+            ClearMaps();
         }
 
         // ------------------------------------------------------------------ куски
@@ -205,7 +229,10 @@ namespace ColorsAction.Unity.Voxel
 
             if (cells.Count == 0)
                 return;
-            var result = VoxelMesher.Build(level, cells, c => c.Y >= from && c.Y < to, $"Voxel_{key.cx}_{key.cz}_f{key.floor}");
+            Func<string, SurfaceLayers.Pair> layersOf = null;
+            if (painted)
+                layersOf = art.Layers.Of;
+            var result = VoxelMesher.Build(level, cells, c => c.Y >= from && c.Y < to, $"Voxel_{key.cx}_{key.cz}_f{key.floor}", layersOf);
             if (result == null)
                 return;
 
@@ -245,7 +272,7 @@ namespace ColorsAction.Unity.Voxel
             var colors = chunkColors[key];
             var mats = new Material[colors.Count];
             for (int i = 0; i < colors.Count; i++)
-                mats[i] = MaterialFor(colors[i], mode);
+                mats[i] = painted && mode == 0 ? TerrainMaterialFor(colors[i], key.floor) : MaterialFor(colors[i], mode);
             r.sharedMaterials = mats;
         }
 
@@ -271,6 +298,61 @@ namespace ColorsAction.Unity.Voxel
             m.color = c;
             materials[(color, mode)] = m;
             return m;
+        }
+
+        /// <summary>Материал раскраски этажа: грейбокс этого цвета + карта поверхностей этажа.</summary>
+        private Material TerrainMaterialFor(string color, int floor)
+        {
+            if (terrainMaterials.TryGetValue((color, floor), out var m) && m != null)
+                return m;
+            var source = baseMaterial;
+            var baseColor = source != null && source.HasProperty("_BaseColor") ? source.GetColor("_BaseColor") : Color.white;
+            var c = color == null || palette == null ? baseColor : palette(color);
+            var maps = MapOf(floor);
+            m = art.CreateMaterial(source, c, maps.texture, maps.map, $"Terrain_{color ?? "world"}_f{floor}");
+            terrainMaterials[(color, floor)] = m;
+            return m;
+        }
+
+        private (SurfaceMap map, Texture2D texture) MapOf(int floor)
+        {
+            if (floorMaps.TryGetValue(floor, out var entry))
+                return entry;
+            var map = SurfaceMap.Build(level, floor, art.Layers);
+            entry = (map, SurfaceArt.CreateMapTexture(map));
+            floorMaps[floor] = entry;
+            return entry;
+        }
+
+        /// <summary>Пересобирает карты поверхностей этажей (дёшево: пиксель на столбец) и обновляет материалы.</summary>
+        private void RebuildMaps()
+        {
+            mapsDirty = false;
+            var floors = Math.Max(1, level.Floors.Count);
+            for (int f = 0; f < floors; f++)
+            {
+                var map = SurfaceMap.Build(level, f, art.Layers);
+                floorMaps.TryGetValue(f, out var old);
+                var tex = SurfaceArt.CreateMapTexture(map, old.texture);
+                floorMaps[f] = (map, tex);
+                foreach (var kv in terrainMaterials)
+                {
+                    if (kv.Key.floor != f || kv.Value == null)
+                        continue;
+                    kv.Value.SetTexture("_SurfaceMap", tex);
+                    kv.Value.SetVector("_SurfaceMapInfo", new Vector4(map.MinX, map.MinZ, map.Width, map.Height));
+                }
+            }
+        }
+
+        private void ClearMaps()
+        {
+            foreach (var m in terrainMaterials.Values)
+                DestroySafe(m);
+            terrainMaterials.Clear();
+            foreach (var entry in floorMaps.Values)
+                DestroySafe(entry.texture);
+            floorMaps.Clear();
         }
 
         private static void MakeTransparent(Material m)

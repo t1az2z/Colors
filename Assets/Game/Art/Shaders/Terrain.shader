@@ -1,0 +1,148 @@
+// Раскраска воксельного мира поверхностями из Configs/Surfaces.json (см. TerrainForwardPass.hlsl).
+// Материал создаёт VoxelLevelView из материала мира (World.mat: _BaseMap/_BaseColor/_Smoothness — грейбокс),
+// массив текстур — Resources/Surfaces/SurfaceArray (Tools/Art/make_surface_textures.py), карту этажа — SurfaceMap.
+// Без deferred-прохода: игра на Forward/Forward+ (веб-сборка — Mobile, Forward).
+Shader "ColorsAction/Terrain"
+{
+    Properties
+    {
+        [MainTexture] _BaseMap("Greybox Albedo", 2D) = "white" {}
+        [MainColor] _BaseColor("Greybox Color", Color) = (1,1,1,1)
+        _Cutoff("Alpha Cutoff", Range(0.0, 1.0)) = 0.5
+        _Smoothness("Smoothness", Range(0.0, 1.0)) = 0.15
+        _Metallic("Metallic", Range(0.0, 1.0)) = 0.0
+
+        [NoScaleOffset] _SurfaceArray("Surface Array", 2DArray) = "" {}
+        [NoScaleOffset] _SurfaceMap("Surface Map (per floor)", 2D) = "black" {}
+        _SurfaceMapInfo("Surface Map Origin (xy) Size (zw)", Vector) = (0, 0, 1, 1)
+        _SurfaceTiling("Surface Tiling (1/m)", Float) = 0.5
+        _BlendWidth("Blend Width", Range(0.01, 1.0)) = 0.18
+        _BlendNoise("Blend Edge Noise (m)", Range(0.0, 0.45)) = 0.18
+        _LipWidth("Top Lip on Sides (m)", Range(0.0, 0.5)) = 0.12
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "RenderType" = "Opaque"
+            "RenderPipeline" = "UniversalPipeline"
+            "UniversalMaterialType" = "Lit"
+            "IgnoreProjector" = "True"
+        }
+        LOD 300
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex TerrainVertex
+            #pragma fragment TerrainFragment
+
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            #pragma multi_compile _ _LIGHT_LAYERS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #pragma multi_compile_instancing
+
+            #include "Assets/Game/Art/Shaders/TerrainForwardPass.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex TerrainShadowVertex
+            #pragma fragment ShadowPassFragment
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+
+            #include "Assets/Game/Art/Shaders/TerrainInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
+            #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+            Varyings TerrainShadowVertex(Attributes input)
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                input.positionOS.xyz = CurvedWorldBendOS(input.positionOS.xyz);
+                return ShadowPassVertex(input);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            ZWrite On
+            ColorMask R
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex TerrainDepthVertex
+            #pragma fragment DepthOnlyFragment
+            #pragma multi_compile_instancing
+
+            #include "Assets/Game/Art/Shaders/TerrainInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+            Varyings TerrainDepthVertex(Attributes input)
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                input.position.xyz = CurvedWorldBendOS(input.position.xyz);
+                return DepthOnlyVertex(input);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex TerrainDepthNormalsVertex
+            #pragma fragment DepthNormalsFragment
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #pragma multi_compile_instancing
+
+            #include "Assets/Game/Art/Shaders/TerrainInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthNormalsPass.hlsl"
+            #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+            Varyings TerrainDepthNormalsVertex(Attributes input)
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                input.positionOS.xyz = CurvedWorldBendOS(input.positionOS.xyz);
+                return DepthNormalsVertex(input);
+            }
+            ENDHLSL
+        }
+    }
+
+    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+}

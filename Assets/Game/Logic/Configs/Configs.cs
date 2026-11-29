@@ -27,6 +27,9 @@ namespace ColorsAction.Configs
 
         /// <summary>Каталог типов реквизита (<see cref="PropConfig"/>), таблица.</summary>
         public const string Props = "Props";
+
+        /// <summary>Правила раскладки россыпи (<see cref="ScatterConfig"/>): расчистка у объектов, отступы.</summary>
+        public const string Scatter = "Scatter";
     }
 
     /// <summary>Configs/Game.json — что загружать при старте.</summary>

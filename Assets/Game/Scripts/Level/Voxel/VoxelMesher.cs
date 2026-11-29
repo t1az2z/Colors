@@ -9,6 +9,9 @@ namespace ColorsAction.Unity.Voxel
     /// <summary>
     /// Собирает меш куска воксельного уровня: грани, закрытые соседним полным кубом того же этажа, отбрасываются.
     /// Каждому цвету — свой сабмеш (порядок в <see cref="Result.Colors"/>). UV в мировых метрах, как у LevelBuilder.
+    /// С раскраской (<paramref name="layersOf"/> в <see cref="Build"/>) — ещё UV1 для шейдера ColorsAction/Terrain:
+    /// x — слой верха блока (у бока — 0, если верх блока закрыт: травяной кромки нет), y — слой боков,
+    /// z — высота верхней кромки над вершиной, w — зона раскрытия мира (пока 0). См. TerrainForwardPass.hlsl.
     /// </summary>
     public static class VoxelMesher
     {
@@ -28,14 +31,23 @@ namespace ColorsAction.Unity.Voxel
         private static readonly List<Vector3> Verts = new List<Vector3>();
         private static readonly List<Vector3> Normals = new List<Vector3>();
         private static readonly List<Vector2> Uvs = new List<Vector2>();
+        private static readonly List<Vector4> Terrain = new List<Vector4>();
+
+        // Слои текущего блока для UV1; writeTerrain — писать ли UV1 вообще.
+        private static bool writeTerrain;
+        private static float curTop, curSide, curLip;
 
         /// <param name="cells">Клетки куска.</param>
         /// <param name="sameBand">Лежит ли соседняя клетка в том же этаже (грани между этажами не отсекаются).</param>
-        public static Result Build(VoxelLevel level, IEnumerable<Int3> cells, Func<Int3, bool> sameBand, string name)
+        /// <param name="layersOf">Слои раскраски по id поверхности; null — без UV1 (мир не раскрашен).</param>
+        public static Result Build(VoxelLevel level, IEnumerable<Int3> cells, Func<Int3, bool> sameBand, string name,
+            Func<string, SurfaceLayers.Pair> layersOf = null)
         {
             Verts.Clear();
             Normals.Clear();
             Uvs.Clear();
+            Terrain.Clear();
+            writeTerrain = layersOf != null;
             var buffers = new Dictionary<string, Buffer>();
             var order = new List<string>();
 
@@ -50,6 +62,14 @@ namespace ColorsAction.Unity.Voxel
                     order.Add(key);
                 }
 
+                if (writeTerrain)
+                {
+                    var pair = layersOf(block.Surface);
+                    curTop = pair.Top;
+                    curSide = pair.Side;
+                    curLip = pair.Top;
+                }
+
                 AddBlock(level, cell, block, sameBand, buffer.Triangles);
             }
 
@@ -60,6 +80,8 @@ namespace ColorsAction.Unity.Voxel
             mesh.SetVertices(Verts);
             mesh.SetNormals(Normals);
             mesh.SetUVs(0, Uvs);
+            if (writeTerrain)
+                mesh.SetUVs(1, Terrain);
             mesh.subMeshCount = order.Count;
             var result = new Result { Mesh = mesh };
             for (int i = 0; i < order.Count; i++)
@@ -105,6 +127,8 @@ namespace ColorsAction.Unity.Voxel
                         return;
                     }
 
+                    if (writeTerrain && h >= 1f && Hides(level, c.Above, sameBand, 1f))
+                        curLip = 0f;
                     AddBox(o, new Vector3(1, h, 1), dir =>
                     {
                         if (dir == Vector3Int.up)
@@ -194,6 +218,12 @@ namespace ColorsAction.Unity.Voxel
             Uvs.Add(new Vector2(a.x, a.z));
             Uvs.Add(new Vector2(b.x, b.z));
             Uvs.Add(new Vector2(c.x, c.z));
+            if (writeTerrain)
+            {
+                Terrain.Add(new Vector4(curTop, curSide, a.y, 0f));
+                Terrain.Add(new Vector4(curTop, curSide, b.y, 0f));
+                Terrain.Add(new Vector4(curTop, curSide, c.y, 0f));
+            }
             tris.Add(i);
             tris.Add(i + 1);
             tris.Add(i + 2);
@@ -293,6 +323,21 @@ namespace ColorsAction.Unity.Voxel
                 var p = k == 0 ? a : k == 1 ? b : k == 2 ? c : d;
                 var an = new Vector3(Mathf.Abs(normal.x), Mathf.Abs(normal.y), Mathf.Abs(normal.z));
                 Uvs.Add(an.y >= an.x && an.y >= an.z ? new Vector2(p.x, p.z) : an.x >= an.z ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y));
+                if (writeTerrain)
+                {
+                    // Верх — свой слой; бок — кромка своего верха (если он открыт) и высота кромки над вершиной.
+                    var up = normal.y > 0.5f;
+                    var edge = p.y;
+                    if (!up)
+                    {
+                        if (SameColumn(p, a)) edge = Mathf.Max(edge, a.y);
+                        if (SameColumn(p, b)) edge = Mathf.Max(edge, b.y);
+                        if (SameColumn(p, c)) edge = Mathf.Max(edge, c.y);
+                        if (SameColumn(p, d)) edge = Mathf.Max(edge, d.y);
+                    }
+
+                    Terrain.Add(new Vector4(up ? curTop : curLip, curSide, edge, 0f));
+                }
             }
 
             tris.Add(i);
@@ -302,5 +347,7 @@ namespace ColorsAction.Unity.Voxel
             tris.Add(i + 2);
             tris.Add(i + 3);
         }
+
+        private static bool SameColumn(Vector3 p, Vector3 q) => Mathf.Abs(p.x - q.x) < 1e-4f && Mathf.Abs(p.z - q.z) < 1e-4f;
     }
 }

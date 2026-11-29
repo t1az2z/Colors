@@ -140,4 +140,52 @@ namespace ColorsAction.Configs
         /// <summary>Ключ ассета варианта.</summary>
         public string AssetFor(int variant) => $"{Asset}_{Math.Max(0, Math.Min(Variants - 1, variant))}";
     }
+
+    /// <summary>
+    /// Configs/Scatter.json — общие правила раскладки россыпи (<see cref="ScatterLayout"/>). Что и сколько рассыпать,
+    /// задаёт поверхность (<see cref="SurfaceConfig.Scatter"/>), здесь — где россыпи быть не должно.
+    /// </summary>
+    [Preserve]
+    public sealed class ScatterConfig : IConfigPostLoad
+    {
+        /// <summary>Отступ от края клетки, м: штука не ложится вплотную к обрыву.</summary>
+        public float Margin { get; set; } = 0.1f;
+
+        /// <summary>Насколько дальше пятна реквизита убирается россыпь, м.</summary>
+        public float PropPadding { get; set; } = 0.15f;
+
+        /// <summary>
+        /// Радиус расчистки вокруг объекта карты по его виду (имя <see cref="LevelObjectKind"/>), м, по горизонтали
+        /// от центра клетки объекта. Вида нет в списке — вокруг него россыпь не убирается.
+        /// </summary>
+        public Dictionary<string, float> Clearance { get; set; } = new Dictionary<string, float>();
+
+        /// <summary>Расчистка действует, если объект не дальше по высоте, м.</summary>
+        public float ClearanceHeight { get; set; } = 2.5f;
+
+        private readonly Dictionary<LevelObjectKind, float> byKind = new Dictionary<LevelObjectKind, float>();
+
+        public void OnConfigLoaded()
+        {
+            byKind.Clear();
+            Clearance ??= new Dictionary<string, float>();
+            foreach (var kv in Clearance)
+            {
+                if (Enum.TryParse<LevelObjectKind>(kv.Key, true, out var kind))
+                    byKind[kind] = Math.Max(0f, kv.Value);
+                else
+                    throw new InvalidOperationException($"Scatter.json: unknown object kind '{kv.Key}' in clearance");
+            }
+
+            Margin = Math.Max(0f, Math.Min(0.45f, Margin));
+        }
+
+        /// <summary>Радиус расчистки вида объекта, 0 — не расчищать.</summary>
+        public float ClearanceOf(LevelObjectKind kind)
+        {
+            if (byKind.Count == 0 && Clearance != null && Clearance.Count > 0)
+                OnConfigLoaded();
+            return byKind.TryGetValue(kind, out var r) ? r : 0f;
+        }
+    }
 }

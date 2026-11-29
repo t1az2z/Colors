@@ -1,0 +1,19 @@
+{
+  "margin": 0.1,
+  "propPadding": 0.15,
+  "clearanceHeight": 2.5,
+  "clearance": {
+    "PlayerSpawn": 1.0,
+    "Bonfire": 1.8,
+    "Hint": 1.6,
+    "ShortcutDoor": 1.3,
+    "KeyDoor": 1.3,
+    "Chest": 1.2,
+    "WeaponPedestal": 1.3,
+    "Item": 1.0,
+    "CrateStack": 1.6,
+    "DrawBridge": 2.0,
+    "Barrier": 1.0,
+    "Npc": 1.0
+  }
+}

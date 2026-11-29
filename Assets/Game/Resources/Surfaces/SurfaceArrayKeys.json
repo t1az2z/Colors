@@ -1,0 +1,12 @@
+{
+  "size": 256,
+  "keys": [
+    "Surfaces/grass_top",
+    "Surfaces/dirt_side",
+    "Surfaces/dirt_top",
+    "Surfaces/stone_top",
+    "Surfaces/stone_side",
+    "Surfaces/sand_top",
+    "Surfaces/sand_side"
+  ]
+}

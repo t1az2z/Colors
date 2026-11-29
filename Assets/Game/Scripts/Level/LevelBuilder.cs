@@ -39,6 +39,10 @@ namespace ColorsAction.Unity
         /// <summary>Каталог реквизита (Configs/Props.json) для серых блоков и карты пути врагов (только воксельные уровни).</summary>
         private IReadOnlyDictionary<string, PropConfig> props;
 
+        /// <summary>Каталог поверхностей (Configs/Surfaces.json) и правила россыпи — только если на карте есть раскраска.</summary>
+        private IReadOnlyDictionary<string, SurfaceConfig> surfaces;
+        private ScatterConfig scatter;
+
         /// <summary>Может ли враг дойти до игрока (только воксельные уровни).</summary>
         private EnemyReach reach;
         private Palette palette;
@@ -69,6 +73,11 @@ namespace ColorsAction.Unity
                 voxel = configs.Load<VoxelLevelData>(key).ToLevel();
                 if (voxel.Props.Count > 0)
                     props = configs.LoadTable<PropConfig>(ConfigKeys.Props);
+                if (HasSurfaces(voxel))
+                {
+                    surfaces = configs.LoadTable<SurfaceConfig>(ConfigKeys.Surfaces);
+                    scatter = configs.Load<ScatterConfig>(ConfigKeys.Scatter);
+                }
                 var skipped = new List<string>();
                 level = VoxelPlayLayout.ToLevelConfig(voxel, skipped);
                 if (skipped.Count > 0)
@@ -163,8 +172,22 @@ namespace ColorsAction.Unity
             var view = go.AddComponent<VoxelLevelView>();
             view.BaseMaterial = worldMaterial;
             view.Colliders = true;
-            view.Bind(source, id => palette != null ? palette.Get(id) : Color.white);
+            var art = surfaces != null ? SurfaceArt.Load(surfaces) : null;
+            view.Bind(source, id => palette != null ? palette.Get(id) : Color.white, art);
             BuildPropBlocks(source);
+            if (surfaces != null)
+                ScatterView.Build(source, surfaces, PropBoxes.Build(source, props), scatter, root);
+        }
+
+        private static bool HasSurfaces(VoxelLevel level)
+        {
+            foreach (var b in level.Blocks.Values)
+            {
+                if (b.Surface != null)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>
