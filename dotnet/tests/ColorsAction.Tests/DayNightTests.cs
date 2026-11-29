@@ -19,11 +19,11 @@ namespace ColorsAction.Tests
                 new ColorsActionInstaller());
 
         [Test]
-        public void Config_Loads_FifteenMinuteCycle()
+        public void Config_Loads_TwentyMinuteCycle()
         {
             var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
             var config = configs.Load<DayNightConfig>(DayNightConfig.Key);
-            Assert.That(config.CycleMinutes, Is.EqualTo(15f));
+            Assert.That(config.CycleMinutes, Is.EqualTo(20f));
             Assert.That(config.BonfireSkipHours, Is.EqualTo(6f));
             Assert.That(config.BonfireMenuFadeSeconds, Is.EqualTo(1f));
         }
