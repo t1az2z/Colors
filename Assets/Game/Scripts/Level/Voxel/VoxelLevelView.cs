@@ -92,6 +92,7 @@ namespace ColorsAction.Unity.Voxel
             {
                 level.BlocksChanged += OnBlocksChanged;
                 level.MarkupChanged += OnMarkupChanged;
+                zonesSignature = ZonesSignature(level);
             }
 
             fullRebuild = true;
@@ -197,6 +198,7 @@ namespace ColorsAction.Unity.Voxel
         }
 
         private int floorsSignature;
+        private int zonesSignature;
 
         private void OnMarkupChanged()
         {
@@ -204,10 +206,31 @@ namespace ColorsAction.Unity.Voxel
             var sig = 17;
             foreach (var f in level.Floors)
                 sig = sig * 31 + f.BaseY;
-            if (sig != floorsSignature)
+            // Номер зоны запечён в вершины куска (UV1.w): сменились зоны — куски со старыми номерами пересобрать.
+            var zonesSig = ZonesSignature(level);
+            if (sig != floorsSignature || zonesSig != zonesSignature)
             {
                 floorsSignature = sig;
+                zonesSignature = zonesSig;
                 fullRebuild = true;
+            }
+        }
+
+        /// <summary>Отпечаток зон: порядок (он же номер зоны в меше) и столбцы каждой, без учёта порядка столбцов.</summary>
+        private static int ZonesSignature(VoxelLevel level)
+        {
+            unchecked
+            {
+                var sig = 23;
+                foreach (var z in level.Zones)
+                {
+                    var cells = 0;
+                    foreach (var c in z.Cells)
+                        cells += (c.X * 73856093) ^ (c.Z * 19349663);
+                    sig = (sig * 31 + (z.Id?.GetHashCode() ?? 0)) * 31 + cells * 7 + z.Cells.Count;
+                }
+
+                return sig;
             }
         }
 
