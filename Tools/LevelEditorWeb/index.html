@@ -35,6 +35,13 @@
   header .name { cursor: pointer; }
   .modal textarea { width: 100%; height: 90px; font: 12px ui-monospace, monospace; border: 1px solid var(--line2); border-radius: 7px; padding: 6px; resize: vertical; }
   header .grp { display: flex; gap: 6px; flex: none; }
+  .seg { display: flex; flex: none; border: 1px solid var(--line2); border-radius: 9px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; min-height: 34px; padding: 6px 11px; }
+  .seg button + button { border-left: 1px solid var(--line2); }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .seg button .ic { font-size: 15px; }
+  .swatch.surf { width: auto; min-width: 74px; height: 38px; padding: 0 8px 0 30px; position: relative; text-align: left; font-size: 12.5px; background: #fff; color: var(--text); }
+  .swatch.surf i { position: absolute; left: 6px; top: 8px; width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
   #saved { font-size: 12px; color: var(--faint); white-space: nowrap; }
 
   #tools { grid-row: 2; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; overflow-y: auto; }
@@ -104,6 +111,12 @@
     #tools { grid-row: 2 / 4; }
     #panel { grid-row: 3; grid-column: 2; border-left: 0; border-top: 1px solid var(--line); }
     header h1 span.t { display: none; }
+    .seg button .t { display: none; }
+  }
+  @media (max-width: 480px) {
+    #saved { display: none; }
+    header { gap: 5px; padding: 0 6px; }
+    header button, .seg button { padding: 6px 8px; }
   }
 </style>
 </head>
@@ -116,6 +129,7 @@
       <button id="bUndo" title="Отменить">↶</button>
       <button id="bRedo" title="Повторить">↷</button>
     </div>
+    <div class="seg" id="modes"></div>
     <div class="name" id="levelName" title="Переименовать уровень"></div>
     <span id="saved"></span>
     <div class="grp"><button id="bSave" class="primary">⤓ Сохранить</button></div>
@@ -255,6 +269,28 @@ let LOC = null;
 /** Объекты, которых нет в палитре «Новый объект» (цветной барьер больше не ставится; старые на картах остаются). */
 const HIDDEN_KINDS = new Set(['Barrier']);
 const WORLD_COLOR = '#e4e5e9';
+// Поверхности арт-слоя (Configs/Surfaces.json): id → name, icon (hex значка — только в редакторе), top/side (ключи вида), scatter.
+// Запасная копия стартовых — на случай, если конфиг не загрузился.
+let SURFACES = {
+  grass: { name: 'Трава', icon: '#6FA84A', top: 'Surfaces/grass_top', side: 'Surfaces/dirt_side', scatter: {} },
+  dirt:  { name: 'Земля', icon: '#8A6A4A', top: 'Surfaces/dirt_top', side: 'Surfaces/dirt_side' },
+  stone: { name: 'Камень', icon: '#8E9299', top: 'Surfaces/stone_top', side: 'Surfaces/stone_side', scatter: {} },
+  sand:  { name: 'Песок', icon: '#D9C38A', top: 'Surfaces/sand_top', side: 'Surfaces/sand_side' },
+};
+// Типы реквизита (Configs/Props.json): в режиме «Реквизит» (пока заглушка) — только имена для списка.
+let PROP_TYPES = {};
+const UNKNOWN_SURFACE = '#d04fd0';
+function surfaceName(id) { return id ? SURFACES[id]?.name || id + ' (нет в Surfaces.json)' : 'грейбокс'; }
+function surfaceHex(id) { return SURFACES[id]?.icon || UNKNOWN_SURFACE; }
+/** Цвет боков покрашенного блока: поверхность, у которой такой же вид (у травы бока — земля), иначе свой значок темнее. */
+function surfaceSideHex(id) {
+  const s = SURFACES[id]; if (!s) return UNKNOWN_SURFACE;
+  const key = s.side || s.top;
+  const other = Object.entries(SURFACES).find(([k, v]) => k !== id && v.top === key) || Object.entries(SURFACES).find(([k, v]) => k !== id && v.side === key);
+  return other ? other[1].icon : '#' + new THREE.Color(s.icon).multiplyScalar(0.8).getHexString();
+}
+const hasScatter = id => !!SURFACES[id]?.scatter;
+const SCATTERS = [[0, 'нет'], [1, 'обычно'], [2, 'густо']];
 
 const SHAPES = {
   F: { name: 'Куб' }, Q: { name: '¾ блока' }, H: { name: 'Полублок' }, S: { name: 'Ступенька' },
@@ -404,8 +440,9 @@ const P = k => k.split(',').map(Number);
 const L = {
   name: 'Новый уровень', file: 'NewLevel',
   floors: [{ id: 'f0', name: 'Этаж 0', baseY: 0 }],
-  blocks: new Map(), // "x,y,z" -> {s, r, c}
+  blocks: new Map(), // "x,y,z" -> {s, r, c, su, sc}: форма, поворот, игровой цвет, поверхность (Surfaces.json), россыпь 0/1/2
   objects: [], points: [],
+  props: [], // реквизит (Props.json): режим «Реквизит» пока не правит, но файл сохраняет как есть
 };
 
 function floorIndexOf(y) { let i = 0; L.floors.forEach((f, n) => { if (f.baseY <= y) i = n; }); return i; }
@@ -472,17 +509,24 @@ function smoothCorners(x, y, z, b) {
 const undoStack = [], redoStack = [];
 let tx = null;
 function begin() { if (!tx) tx = { blocks: new Map(), markup: null }; }
+/** Россыпь блока: 0 нет, 1 обычно (по умолчанию), 2 густо (ScatterDensity). */
+const normScatter = v => v === 0 || v === 2 ? v : 1;
+/** Блок в модели: форма, поворот, игровой цвет c, поверхность su (только вид) и россыпь sc — независимые поля. */
+function normBlock(v) { return { s: v.s, r: v.r | 0, c: v.c || null, su: v.su || null, sc: normScatter(v.sc) }; }
+function sameBlock(a, b) { return a.s === b.s && (a.r | 0) === (b.r | 0) && (a.c || null) === (b.c || null) && (a.su || null) === (b.su || null) && normScatter(a.sc) === normScatter(b.sc); }
 function setBlock(x, y, z, v) {
   begin();
   const k = K(x, y, z), old = L.blocks.get(k) || null;
   if (!old && !v) return;
-  if (old && v && old.s === v.s && (old.r | 0) === (v.r | 0) && (old.c || null) === (v.c || null)) return;
+  if (old && v && sameBlock(old, v)) return;
   if (!tx.blocks.has(k)) tx.blocks.set(k, old);
-  if (v) L.blocks.set(k, { s: v.s, r: v.r | 0, c: v.c || null }); else L.blocks.delete(k);
+  if (v) L.blocks.set(k, normBlock(v)); else L.blocks.delete(k);
   markDirty(x, y, z);
 }
-function snapMarkup() { return JSON.stringify({ floors: L.floors, objects: L.objects, points: L.points }); }
-function loadMarkup(s) { const m = JSON.parse(s); L.floors = m.floors; L.objects = m.objects; L.points = m.points; }
+/** Маркер раскраски блока (поверхность и россыпь): переносится на новый верх при правке высот. */
+const markerOf = b => b && b.su ? { su: b.su, sc: normScatter(b.sc) } : { su: null, sc: 1 };
+function snapMarkup() { return JSON.stringify({ floors: L.floors, objects: L.objects, points: L.points, props: L.props }); }
+function loadMarkup(s) { const m = JSON.parse(s); L.floors = m.floors; L.objects = m.objects; L.points = m.points; L.props = m.props || []; }
 function touchMarkup() { begin(); if (tx.markup == null) tx.markup = snapMarkup(); }
 function commit() {
   if (!tx) return;
@@ -544,10 +588,10 @@ function toJSON() {
   keys.sort((a, b) => a[1][1] - b[1][1] || a[1][2] - b[1][2] || a[1][0] - b[1][0]);
   const clean = o => { const r = {}; for (const [k, v] of Object.entries(o)) if (v !== null && v !== undefined && v !== '' && v !== false) r[k] = v; return r; };
   return {
-    format: 2, // 2 — клетка моста = якорь за дальним краем (VoxelLevelData.CurrentFormat); файлы версии 1 переводятся в fromJSON
+    format: 3, // VoxelLevelData.CurrentFormat, описание — Docs/LevelFormat.md; файлы 1 и 2 читаются в fromJSON
     name: L.name,
     floors: L.floors.map(f => clean({ id: f.id, name: f.name, baseY: f.baseY || undefined })),
-    blocks: keys.map(([k, [x, y, z]]) => { const b = L.blocks.get(k); return `${x},${y},${z},${b.s},${b.r | 0}` + (b.c ? ',' + b.c : ''); }),
+    blocks: keys.map(([k, [x, y, z]]) => formatBlock(x, y, z, L.blocks.get(k))),
     objects: L.objects.map(o => clean({
       id: o.id, kind: o.kind, cell: cellStr(o.cell), yaw: o.yaw || undefined, color: o.kind === 'EnemySpawn' && !isEnemy(o) ? undefined : o.color,
       barrier: o.kind === 'Barrier' && o.barrier && o.barrier !== 'Wall' ? o.barrier : undefined,
@@ -559,7 +603,31 @@ function toJSON() {
       id: p.id, action: p.action, cell: cellStr(p.cell), requiredItem: p.requiredItem, requiredOpen: p.requiredOpen,
       targetPoint: p.targetPoint, targetObject: p.targetObject, targetFloor: p.targetFloor, twoWay: p.twoWay,
     })),
+    // пустой props не пишется (как VoxelLevelData.From)
+    props: L.props.length ? L.props.map(p => clean({
+      id: p.id, type: p.type, cell: cellStr(p.cell), offset: p.offset && p.offset !== '0,0' ? p.offset : undefined,
+      size: p.size || undefined, yaw: p.yaw || undefined, variant: p.variant || undefined,
+    })) : undefined,
   };
+}
+/**
+ * Строка блока `x,y,z,форма,поворот[,цвет[,поверхность[,россыпь]]]` (VoxelLevelData.FormatBlock): хвостовые пустые поля
+ * не пишутся, пустое поле в середине — «нет», россыпь «обычно» не пишется.
+ */
+function formatBlock(x, y, z, b) {
+  let s = `${x},${y},${z},${b.s},${b.r | 0}`;
+  const sc = normScatter(b.sc), scatter = sc === 1 ? null : String(sc);
+  if (!b.c && !b.su && scatter == null) return s;
+  s += ',' + (b.c || '');
+  if (!b.su && scatter == null) return s;
+  s += ',' + (b.su || '');
+  return scatter == null ? s : s + ',' + scatter;
+}
+function parseScatter(code, text) {
+  if (code === '' || code === '1') return 1;
+  if (code === '0') return 0;
+  if (code === '2') return 2;
+  throw new Error('неизвестная плотность россыпи «' + code + '» в блоке ' + text + ' (0, 1 или 2)');
 }
 function fromJSON(d, file) {
   const get = (o, k) => o[k] ?? o[k[0].toUpperCase() + k.slice(1)];
@@ -569,7 +637,10 @@ function fromJSON(d, file) {
     if (p.length < 4) continue;
     const code = p[3].trim();
     if (!SHAPES[code]) throw new Error('неизвестная форма блока: ' + s);
-    blocks.set(K(+p[0], +p[1], +p[2]), { s: code, r: ((+(p[4] || 0) % 4) + 4) % 4, c: p[5] ? p[5].trim() : null });
+    blocks.set(K(+p[0], +p[1], +p[2]), {
+      s: code, r: ((+(p[4] || 0) % 4) + 4) % 4, c: p[5] && p[5].trim() ? p[5].trim() : null,
+      su: p[6] && p[6].trim() ? p[6].trim() : null, sc: p.length > 7 ? parseScatter(p[7].trim(), s) : 1,
+    });
   }
   const enumOf = (v, list, def) => typeof v === 'number' ? (Object.keys(list)[v] || def) : (v || def);
   const floors = (get(d, 'floors') || []).map((f, i) => ({ id: get(f, 'id') || 'f' + i, name: get(f, 'name') || 'Этаж ' + i, baseY: get(f, 'baseY') | 0 }));
@@ -596,6 +667,11 @@ function fromJSON(d, file) {
     targetPoint: get(p, 'targetPoint') || null, targetObject: get(p, 'targetObject') || null,
     targetFloor: get(p, 'targetFloor') || null, twoWay: !!get(p, 'twoWay'),
   }));
+  // Реквизит (формат 3): хранится как есть, сдвиг и размер — строками "dx,dz" и "w,d,h".
+  L.props = (get(d, 'props') || []).map(p => ({
+    id: get(p, 'id'), type: get(p, 'type'), cell: parseCell(get(p, 'cell')),
+    offset: get(p, 'offset') || null, size: get(p, 'size') || null, yaw: +(get(p, 'yaw') || 0), variant: Math.max(0, +(get(p, 'variant') || 0) | 0),
+  }));
   undoStack.length = redoStack.length = 0; tx = null;
   sel.obj = sel.point = null; activeFloor = 0;
   computeBounds(); needMesh = true;
@@ -604,11 +680,11 @@ function fromJSON(d, file) {
 
 function newLevel(w, l, name) {
   const blocks = new Map();
-  for (let z = 0; z < l; z++) for (let x = 0; x < w; x++) blocks.set(K(x, -1, z), { s: 'F', r: 0, c: null });
+  for (let z = 0; z < l; z++) for (let x = 0; x < w; x++) blocks.set(K(x, -1, z), normBlock({ s: 'F' }));
   L.name = name || 'Новый уровень';
   L.file = fileNameFrom(L.name);
   L.floors = [{ id: 'f0', name: 'Этаж 0', baseY: 0 }];
-  L.blocks = blocks; L.objects = [{ id: 'spawn', kind: 'PlayerSpawn', cell: [Math.floor(w / 2), 0, 1], yaw: 0, height: 2 }]; L.points = [];
+  L.blocks = blocks; L.objects = [{ id: 'spawn', kind: 'PlayerSpawn', cell: [Math.floor(w / 2), 0, 1], yaw: 0, height: 2 }]; L.points = []; L.props = [];
   undoStack.length = redoStack.length = 0; tx = null; sel.obj = sel.point = null; activeFloor = 0;
   computeBounds(); needMesh = true; changed(); fitView(); renderName(); renderPanel(); unlinkFile();
 }
@@ -865,6 +941,9 @@ async function loadSiteData() {
     ENEMY_INFO = info; ENEMIES = Object.keys(info);
     if (!info[st.objEnemy]) st.objEnemy = ENEMIES[0];
   }
+  const surfaces = await tryJson('configs/Surfaces.json');
+  if (surfaces && Object.keys(surfaces).length) { SURFACES = surfaces; if (st.surface && !SURFACES[st.surface]) st.surface = Object.keys(SURFACES)[0]; }
+  const props = await tryJson('configs/Props.json'); if (props) PROP_TYPES = props;
   const bridges = await tryJson('configs/Bridges.json');
   if (bridges) { if (bridges.gearRadius > 0) BRIDGE_GEAR_R = bridges.gearRadius; if (bridges.gantryHeight > 0) BRIDGE_GANTRY_H = bridges.gantryHeight; }
   const idx = await tryJson('levels/index.json'); if (Array.isArray(idx)) siteLevels = idx;
@@ -890,10 +969,29 @@ const st = {
   action: 'ShieldSlide',
   heightTint: true, smoothing: true, upper: 'ghost', darkBelow: true, labels: true,
   selAll: false, selCopy: false, selGround: true,
+  // режим: geo — геометрия и объекты, paint — раскраска арт-слоя (геометрию не трогает), props — реквизит (заглушка)
+  mode: 'geo', toolBy: { geo: 'column', paint: 'sBrush', props: 'pan' }, prevPitch: null,
+  surface: 'grass', surfColumn: false, sBrush: 1, fillAny: false, aboveN: 3, aboveCmp: 'gt', scatter: 0,
 };
 const sel = { obj: null, point: null, linking: false };
 let activeFloor = 0;
 
+const MODES = [['geo', '▥', 'Геометрия'], ['paint', '◐', 'Раскраска'], ['props', '♣', 'Реквизит']];
+const PAINT_TOOLS = [
+  { id: 'sBrush', ic: '✎', name: 'Кисть' },
+  { id: 'sFill', ic: '◍', name: 'Заливка' },
+  { id: 'sRect', ic: '▭', name: 'Прямо­угольник' },
+  { id: 'sAbove', ic: '⇡', name: 'Выше N' },
+  { id: 'sPick', ic: '⊙', name: 'Пипетка' },
+  { id: 'sScatter', ic: '⁘', name: 'Россыпь' },
+  'sep',
+  { id: 'pan', ic: '✥', name: 'Рука' },
+  { id: 'view', ic: '⚙', name: 'Вид' },
+];
+const PROP_TOOLS = [
+  { id: 'pan', ic: '✥', name: 'Рука' },
+  { id: 'view', ic: '⚙', name: 'Вид' },
+];
 const TOOLS = [
   { id: 'column', ic: '▥', name: 'Высота' },
   { id: 'rect', ic: '▭', name: 'Прямо­угольник' },
@@ -909,14 +1007,34 @@ const TOOLS = [
   { id: 'pan', ic: '✥', name: 'Рука' },
   { id: 'view', ic: '⚙', name: 'Вид' },
 ];
+function modeTools(m = st.mode) { return m === 'paint' ? PAINT_TOOLS : m === 'props' ? PROP_TOOLS : TOOLS; }
+const isPaintTool = t => t === 'sBrush' || t === 'sFill' || t === 'sRect' || t === 'sAbove' || t === 'sPick' || t === 'sScatter';
+/** Переключает режим. Инструмент у каждого режима свой и запоминается; при входе в раскраску камера смотрит сверху. */
+function setMode(m) {
+  if (m === st.mode) return;
+  if (stroke) return; // посреди штриха не переключаем
+  st.toolBy[st.mode] = st.tool;
+  if (m === 'paint') { st.prevPitch = cam.pitchT; cam.pitchT = 90; }
+  else if (st.mode === 'paint' && st.prevPitch != null && cam.pitchT > 89) cam.pitchT = st.prevPitch;
+  st.mode = m;
+  st.tool = modeTools().some(t => t.id === st.toolBy[m]) ? st.toolBy[m] : modeTools()[0].id;
+  sel.linking = false; dragObj = null; cursor.visible = false; hoverInfo = '';
+  needMesh = true;
+  renderModes(); renderTools(); renderPanel(); hud(); requestRender();
+}
+function renderModes() {
+  const el = $('#modes'); el.innerHTML = '';
+  for (const [id, ic, name] of MODES)
+    el.appendChild(h('button', { class: st.mode === id ? 'on' : '', title: name, on: { click: () => setMode(id) } }, h('span', { class: 'ic' }, ic), h('span', { class: 't' }, ' ' + name)));
+}
 function renderTools() {
   const el = $('#tools'); el.innerHTML = '';
-  for (const t of TOOLS) {
+  for (const t of modeTools()) {
     if (t === 'sep') { const d = document.createElement('div'); d.className = 'sep'; el.appendChild(d); continue; }
     const b = document.createElement('button');
     b.innerHTML = `<span class="ic">${t.ic}</span>${t.name}`;
     if (st.tool === t.id) b.classList.add('on');
-    b.onclick = () => { st.tool = t.id; sel.linking = false; renderTools(); renderPanel(); requestRender(); };
+    b.onclick = () => { st.tool = t.id; sel.linking = false; renderTools(); renderPanel(); hud(); requestRender(); };
     el.appendChild(b);
   }
 }
@@ -1037,10 +1155,80 @@ function renderPanel() {
       add(desc('Одним пальцем двигать карту, двумя — масштаб и поворот. Удобно, если рисуешь стилусом: при работе стилусом касание пальцем всегда двигает карту.'));
       break;
     case 'view': add(viewPanel()); break;
+    case 'sBrush':
+      add(desc('Проведи по клеткам — их верх покрасится выбранной поверхностью. Геометрия и объекты не меняются. Двумя пальцами — камера.'),
+        surfacePanel(), H3('Кисть'), chips([[1, '1×1'], [3, '3×3'], [5, '5×5']], st.sBrush, v => st.sBrush = v));
+      break;
+    case 'sFill':
+      add(desc('Тап красит связную область: соседние клетки с той же поверхностью, что под пальцем.'),
+        surfacePanel(), H3('Граница области'), chips([[false, 'та же высота'], [true, 'любая высота']], st.fillAny, v => st.fillAny = v),
+        desc(st.fillAny ? 'Заливка идёт по всем соседям той же поверхности, через склоны и обрывы.' : 'Заливка не переходит на клетки другой высоты: красится одна площадка.'));
+      break;
+    case 'sRect':
+      add(desc('Протяни прямоугольник — верх всех клеток внутри покрасится.'), surfacePanel());
+      break;
+    case 'sAbove': add(abovePanel()); break;
+    case 'sPick':
+      add(desc('Тап по клетке берёт её поверхность и плотность россыпи и возвращает к кисти.'));
+      break;
+    case 'sScatter':
+      add(desc('Плотность россыпи — отметка на верху покрашенного блока. Что рассыпать и сколько, задаёт поверхность в Surfaces.json. Блоки без раскраски кисть пропускает.'),
+        H3('Плотность'), chips(SCATTERS, st.scatter, v => st.scatter = v, true),
+        H3('Кисть'), chips([[1, '1×1'], [3, '3×3'], [5, '5×5']], st.sBrush, v => st.sBrush = v),
+        h('div', { class: 'note' }, 'Поверхности с россыпью: ' + (Object.entries(SURFACES).filter(([, v]) => v.scatter).map(([, v]) => v.name).join(', ') || 'нет') +
+          '. У остальных отметка ничего не делает. По умолчанию — «обычно»: покрашенная трава сразу с травой.'));
+      break;
+    case 'props': break;
   }
-  add(H3('Этаж'), floorPanel());
+  if (st.mode === 'props') add(propsPanel());
+  if (st.mode === 'paint' && st.tool !== 'view') add(paintStats());
+  if (st.mode === 'geo') add(H3('Этаж'), floorPanel());
 }
-function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'point' || st.tool === 'view' || st.tool === 'select') renderPanel(); }
+function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'point' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || st.mode === 'paint' && !stroke) renderPanel(); }
+
+// ------------------------------------------------------------------ панели раскраски
+/** Палитра поверхностей из Surfaces.json (цвет — только значок) и что красить. */
+function surfacePanel() {
+  const list = [[null, null, 'Грейбокс']].concat(Object.entries(SURFACES).map(([k, v]) => [k, v.icon, v.name || k]));
+  const cur = SURFACES[st.surface] || !st.surface ? st.surface : null;
+  const s = SURFACES[cur];
+  return [
+    H3('Поверхность'),
+    h('div', { class: 'chips' }, list.map(([k, hex, name]) =>
+      h('button', { class: 'swatch surf' + (cur === k ? ' on' : ''), title: k ? name + ' (' + k + ')' : 'Снять раскраску', on: { click: () => { st.surface = k; renderPanel(); hud(); } } },
+        h('i', { style: hex ? `background:${hex}` : `background:${WORLD_COLOR}` }), name))),
+    desc(s ? `Цвет — только значок в редакторе: в игре верх — «${s.top}», бока покрашенного блока — «${s.side || s.top}»${hasScatter(cur) ? ', с россыпью' : ''}.` : 'Грейбокс снимает раскраску: блок снова белый, отметка россыпи сбрасывается.'),
+    H3('Что красить'), chips([[false, 'верх столбца'], [true, 'весь столбец']], st.surfColumn, v => st.surfColumn = v),
+    desc(st.surfColumn ? 'Все блоки столбца этажа получают поверхность: бока по всей высоте — как у поверхности (для скал и обрывов).' : 'Красится только верхний блок: его верх и бока. Ниже остаётся грейбокс.'),
+  ];
+}
+function abovePanel() {
+  const n = aboveCells().length;
+  const go = () => { begin(); for (const [x, z] of aboveCells()) surfaceColumn(x, z); commit(); toast('Покрашено клеток: ' + n); renderPanel(); };
+  return [
+    desc('Красит верх всех клеток этажа выше заданной высоты (от низа этажа, как в инструменте «Высота»). Тап по клетке берёт её высоту как N. Подходящие клетки подсвечены.'),
+    H3('Высота N'), stepper(st.aboveN, v => { st.aboveN = v; requestRender(); }, 0, 60, fmtH, 0.25),
+    H3('Условие'), chips([['gt', 'выше N'], ['ge', 'N и выше'], ['lt', 'ниже N']], st.aboveCmp, v => st.aboveCmp = v),
+    surfacePanel(),
+    h('div', { class: 'chips', style: 'margin-top:10px' }, h('button', { class: 'primary', disabled: n ? null : 'disabled', on: { click: go } }, `Покрасить ${n} клет${n % 10 === 1 && n % 100 !== 11 ? 'ку' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'ки' : 'ок'}`)),
+  ];
+}
+/** Сколько верхов чем покрашено на этаже и неизвестные поверхности. */
+function paintStats() {
+  const count = new Map(); let unknown = new Set();
+  forEachTop(activeFloor, (x, z, t) => { const k = t.b.su || ''; count.set(k, (count.get(k) || 0) + 1); if (t.b.su && !SURFACES[t.b.su]) unknown.add(t.b.su); });
+  const parts = [...count].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k ? surfaceName(k) : 'грейбокс'} ${n}`);
+  return [h('div', { class: 'note' }, 'Верх клеток этажа: ' + (parts.join(', ') || 'пусто') + '.'),
+    unknown.size ? h('div', { class: 'note warn' }, 'Нет в Surfaces.json: ' + [...unknown].join(', ') + '. Такие клетки — лиловые; в файле остаются как есть.') : null];
+}
+function propsPanel() {
+  const byType = new Map(); for (const p of L.props) byType.set(p.type, (byType.get(p.type) || 0) + 1);
+  return [
+    H3('Реквизит'),
+    desc('Расстановка реквизита (деревья, камни, ограды из Props.json) появится здесь в следующем обновлении. Уже поставленный реквизит сохраняется в файле как есть.'),
+    h('div', { class: 'note' }, L.props.length ? 'На карте: ' + [...byType].map(([t, n]) => `${PROP_TYPES[t]?.name || t} ${n}`).join(', ') + '.' : 'На карте реквизита нет.'),
+  ];
+}
 
 function objectPanel() {
   const out = [];
@@ -1464,6 +1652,10 @@ function buildMeshes() {
   const world = new THREE.Color(WORLD_COLOR);
   const pal = {}; for (const [k, v] of Object.entries(PALETTE)) pal[k] = new THREE.Color(v.hex);
   const tmp = new THREE.Color();
+  // Раскраска арт-слоя: в режиме «Раскраска» всегда, в геометрии — когда выключена раскраска по высоте.
+  const surfView = st.mode === 'paint' || !st.heightTint, surf = {};
+  const surfCol = id => surf[id] || (surf[id] = { top: new THREE.Color(surfaceHex(id)), side: new THREE.Color(surfaceSideHex(id)) });
+  const floorBase = activeFloor === 0 ? 0 : L.floors[activeFloor].baseY;
   for (const g of per.values()) for (const [k, b, x, y, z] of g.list) {
     const fi = g.floor, labelCols = g.labels;
     const same = (xx, yy, zz) => floorIndexOf(yy) === fi;
@@ -1474,9 +1666,14 @@ function buildMeshes() {
     if (b.s === 'D') c = null;
     else if (isSlope(b.s)) c = [topAt(b.s, b.r, 0, 0), topAt(b.s, b.r, 0, 1), topAt(b.s, b.r, 1, 1), topAt(b.s, b.r, 1, 0)];
     else c = (st.smoothing && smoothCorners(x, y, z, b)) || [centerTop(b.s), centerTop(b.s), centerTop(b.s), centerTop(b.s)];
-    let topCol = base;
+    let topCol = base, side = base;
     const visibleTop = !solidAt(x, y + 1, z) || !same(x, y + 1, z);
-    if (st.heightTint && !b.c && fi === activeFloor) topCol = heightColor(y + centerTop(b.s));
+    if (surfView && b.su) { const sc = surfCol(b.su); topCol = sc.top; side = sc.side; }
+    if (st.mode === 'paint') {
+      // вид сверху: высоту выдаёт яркость верха (выше — светлее)
+      const t = Math.max(0, Math.min(1, (y + centerTop(b.s) - floorBase) / 8));
+      topCol = topCol.clone().multiplyScalar(0.84 + 0.16 * t);
+    } else if (st.heightTint && !b.c && fi === activeFloor) topCol = heightColor(y + centerTop(b.s));
     if (fi === activeFloor && b.s !== 'D') {
       const ck = x + ',' + z, prev = labelCols.get(ck);
       if (!prev || prev.y < y) labelCols.set(ck, { y, b, top: y + (c ? Math.max(...c) : 0) });
@@ -1503,7 +1700,6 @@ function buildMeshes() {
       // верх: (x0,z0) (x0,z1) (x1,z1) (x1,z0) против часовой сверху
       quad([X0, Y + c00, Z0], [X0, Y + c01, Z1], [X1, Y + c11, Z1], [X1, Y + c10, Z0], topCol);
     }
-    const side = base;
     if (!occl(x - 1, y, z) && (c00 > 0 || c01 > 0)) quad([X0, Y, Z0], [X0, Y, Z1], [X0, Y + c01, Z1], [X0, Y + c00, Z0], side);
     if (!occl(x + 1, y, z) && (c10 > 0 || c11 > 0)) quad([X1, Y, Z1], [X1, Y, Z0], [X1, Y + c10, Z0], [X1, Y + c11, Z1], side);
     if (!occl(x, y, z - 1) && (c00 > 0 || c10 > 0)) quad([X1, Y, Z0], [X0, Y, Z0], [X0, Y + c00, Z0], [X1, Y + c10, Z0], side);
@@ -1998,8 +2194,9 @@ function drawOverlay() {
   octx.clearRect(0, 0, W, Hh);
   const ppu = pxPerUnit();
   const base = activeFloor === 0 ? 0 : L.floors[activeFloor].baseY;
+  if (st.mode === 'paint') drawPaintOverlay(ppu, W, Hh);
   // цифры высоты
-  if (st.labels && ppu >= 20) {
+  if (st.labels && ppu >= 20 && st.mode !== 'paint') {
     octx.font = `600 ${Math.min(15, Math.round(ppu * 0.38))}px system-ui, sans-serif`;
     octx.textAlign = 'center'; octx.textBaseline = 'middle';
     for (const ch of chunks.values()) if (ch.floor === activeFloor) for (const [ck, v] of ch.labels) {
@@ -2042,7 +2239,7 @@ function drawOverlay() {
   octx.setLineDash([]);
   // зоны агро врагов: круг на полу; у выбранного — ярче и с заливкой
   for (const o of L.objects) {
-    if (!isEnemy(o) || aggroOf(o) <= 0) continue;
+    if (!isEnemy(o) || aggroOf(o) <= 0 || st.mode !== 'geo') continue;
     const fi = floorIndexOf(o.cell[1]);
     if (fi > activeFloor && st.upper === 'hide') continue;
     const selected = sel.obj === o.id, R = aggroOf(o), y = surfaceOf(o.cell) + .05, cx = o.cell[0] + .5, cz = o.cell[2] + .5;
@@ -2067,7 +2264,8 @@ function drawOverlay() {
     if (fi > activeFloor && st.upper === 'hide') continue;
     // Значок подсказки висит повыше, чтобы не закрывать её превью на полу.
     const [sx, sy] = project(m.cell[0] + .5, surfaceOf(m.cell) + (m.kind === 'pt' ? .05 : m.hint ? 1.1 : .45), m.cell[2] + .5);
-    octx.globalAlpha = fi === activeFloor ? 1 : 0.45;
+    // в раскраске объекты — только ориентир, приглушены
+    octx.globalAlpha = (fi === activeFloor ? 1 : 0.45) * (st.mode === 'geo' ? 1 : 0.45);
     if (m.yaw !== null && m.yaw !== undefined && m.kind === 'obj') {
       // стрелка направления
       const yawR = m.yaw * Math.PI / 180;
@@ -2129,6 +2327,70 @@ function drawOverlay() {
 let lastMarkers = [];
 
 /**
+ * Раскраска, вид сверху: линии перепадов высоты между клетками, отметки россыпи на покрашенном верху
+ * (густо — 4 точки, нет — крестик; «обычно» — по умолчанию, точкой только с инструментом «Россыпь») и подсветка для «Выше N».
+ */
+function drawPaintOverlay(ppu, W, Hh) {
+  const tops = new Map();
+  for (const ch of chunks.values()) if (ch.floor === activeFloor) for (const [ck, v] of ch.labels) tops.set(ck, v);
+  const hOf = v => v.y + centerTop(v.b.s);
+  const vis = (x, z, y) => { const [sx, sy] = project(x + .5, y, z + .5); return sx > -40 && sy > -40 && sx < W + 40 && sy < Hh + 40; };
+  // подсветка «Выше N»
+  if (st.tool === 'sAbove') {
+    const n = st.aboveN, cmp = st.aboveCmp, e = 1e-6, base = floorPlaneY();
+    octx.fillStyle = st.surface ? surfaceHex(st.surface) : '#2F6BFF'; octx.globalAlpha = 0.45;
+    octx.strokeStyle = '#1b46b8'; octx.lineWidth = 1;
+    octx.beginPath();
+    for (const [ck, v] of tops) {
+      const hv = hOf(v) - base;
+      if (!(cmp === 'gt' ? hv > n + e : cmp === 'ge' ? hv > n - e : hv < n - e)) continue;
+      const [x, z] = ck.split(',').map(Number), y = hOf(v) + .01;
+      const pts = [[x, z], [x, z + 1], [x + 1, z + 1], [x + 1, z]].map(([a, b]) => project(a, y, b));
+      pts.forEach((p, i) => i ? octx.lineTo(p[0], p[1]) : octx.moveTo(p[0], p[1])); octx.closePath();
+    }
+    octx.fill(); octx.globalAlpha = 1;
+  }
+  // перепады высоты: тёмная линия по общей грани соседних клеток разной высоты (только сверху: в изометрии их видно и так)
+  if (ppu >= 4 && cam.pitch > 70) {
+    octx.strokeStyle = 'rgba(35,38,43,.7)'; octx.lineWidth = Math.max(1.5, Math.min(3, ppu * 0.09));
+    octx.beginPath();
+    for (const [ck, v] of tops) {
+      const [x, z] = ck.split(',').map(Number), y = hOf(v);
+      for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const nb = tops.get((x + dx) + ',' + (z + dz)), ny = nb ? hOf(nb) : -Infinity;
+        // линию рисует более высокая клетка (на своей высоте), у равных — никто; край карты тоже обводится
+        if (ny >= y - 1e-6) continue;
+        const a = dx === 1 ? [x + 1, z] : dx === -1 ? [x, z] : dz === 1 ? [x, z + 1] : [x, z];
+        const b = dx !== 0 ? [a[0], a[1] + 1] : [a[0] + 1, a[1]];
+        const p = project(a[0], y + .01, a[1]), q = project(b[0], y + .01, b[1]);
+        octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]);
+      }
+    }
+    octx.stroke();
+  }
+  // отметки россыпи
+  if (ppu >= 10) {
+    const r = Math.max(1.2, Math.min(3, ppu * 0.05));
+    for (const [ck, v] of tops) {
+      if (!v.b.su || !hasScatter(v.b.su)) continue;
+      const [x, z] = ck.split(',').map(Number), y = hOf(v) + .01;
+      if (!vis(x, z, y)) continue;
+      const sc = normScatter(v.b.sc);
+      if (sc === 0) {
+        const p = project(x + .38, y, z + .38), q = project(x + .62, y, z + .62), p2 = project(x + .38, y, z + .62), q2 = project(x + .62, y, z + .38);
+        octx.strokeStyle = 'rgba(35,38,43,.6)'; octx.lineWidth = 1.5;
+        octx.beginPath(); octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]); octx.moveTo(p2[0], p2[1]); octx.lineTo(q2[0], q2[1]); octx.stroke();
+        continue;
+      }
+      if (sc === 1 && st.tool !== 'sScatter') continue;
+      const pts = sc === 2 ? [[.28, .28], [.72, .28], [.28, .72], [.72, .72]] : [[.5, .5]];
+      octx.fillStyle = 'rgba(255,255,255,.9)'; octx.strokeStyle = 'rgba(35,38,43,.55)'; octx.lineWidth = 1;
+      for (const [u, w] of pts) { const [sx, sy] = project(x + u, y, z + w); octx.beginPath(); octx.arc(sx, sy, r, 0, Math.PI * 2); octx.fill(); octx.stroke(); }
+    }
+  }
+}
+
+/**
  * Оси координат справа внизу, над кнопками камеры (слева внизу — этажи): куда смотрят +X, +Z (и вверх Y) при текущем
  * повороте камеры. Поворот объектов: 0° — +Z, 90° — +X.
  */
@@ -2169,9 +2431,10 @@ function drawAxes(W, Hh) {
 
 function hud() {
   const f = L.floors[activeFloor];
-  const t = TOOLS.find(x => x.id === st.tool);
+  const t = modeTools().find(x => x.id === st.tool);
   let s = `<b>${f.name}</b> · ${t ? t.name.replace('­', '') : ''}`;
   if (st.tool === 'column' || st.tool === 'rect') s += st.top ? ` · поверх блока: <b>${SHAPES[st.top].name.toLowerCase()}</b>` : ` · высота <b>${fmtHeight(st.height)}</b>`;
+  if (isPaintTool(st.tool) && st.tool !== 'sPick') s += st.tool === 'sScatter' ? ` · россыпь <b>${SCATTERS.find(v => v[0] === st.scatter)[1]}</b>` : ` · <b>${surfaceName(st.surface)}</b>`;
   if (hoverInfo) s += ' · ' + hoverInfo;
   $('#hud').innerHTML = s;
 }
@@ -2235,8 +2498,26 @@ function applyColumn(x, z) {
     for (let y = from; y <= fullTop; y++) if (y < hi) want.set(y, { s: 'F', r: 0, c: st.color });
     if (part > 0 && base + full < hi) want.set(base + full, { s: PART_SHAPE[part], r: 0, c: st.color });
   }
+  inheritMarkers(x, z, fi, want);
   for (let y = lo; y <= topY; y++) setBlock(x, y, z, want.get(y) || null);
   restandMarkup(x, z, fi);
+}
+/**
+ * Раскраска переживает правку высоты: новый верх столбца получает маркер прежнего верха, блоки, что были, сохраняют
+ * свой, новые промежуточные красятся, только если столбец был покрашен целиком (блок под верхом той же поверхности).
+ * want — новые блоки столбца по y (меняется на месте).
+ */
+function inheritMarkers(x, z, fi, want) {
+  const old = paintTop(x, z, fi); if (!want.size) return;
+  const ys = [...want.keys()].filter(y => want.get(y).s !== 'D'), newTop = ys.length ? Math.max(...ys) : null;
+  const top = markerOf(old && old.b), below = old && getB(x, old.y - 1, z);
+  const whole = !!(top.su && below && below.su === top.su);
+  for (const [y, v] of want) {
+    const was = getB(x, y, z);
+    // прежний верх, ставший серединой, теряет раскраску (иначе на боках вылезла бы полоса), если столбец не крашен целиком
+    const m = y === newTop ? top : old && y === old.y ? (whole ? top : null) : was ? markerOf(was) : whole ? top : null;
+    if (m) { v.su = m.su; v.sc = m.sc; }
+  }
 }
 /** Ставит выбранную форму (слоп, декор) поверх верхнего блока клетки, не трогая столбец под ним. */
 function placeOnTop(x, z, fi, base, hi) {
@@ -2246,7 +2527,8 @@ function placeOnTop(x, z, fi, base, hi) {
   else if (t.b.s === 'F') y = t.y + 1;               // на полный куб — в клетку над ним
   else y = t.y;                                      // неполный верх или прежний слоп — заменяем
   if (y >= hi) return;
-  setBlock(x, y, z, { s: st.top, r: st.rot, c: st.color });
+  // форма становится новым верхом: забирает его раскраску
+  setBlock(x, y, z, { s: st.top, r: st.rot, c: st.color, ...(st.top === 'D' ? {} : markerOf(t && t.b)) });
   restandMarkup(x, z, fi);
 }
 function restandMarkup(x, z, fi) {
@@ -2283,7 +2565,15 @@ function paintCells(px, py) {
 }
 function blockAt(px, py) {
   const t = blockTarget(px, py); if (!t) return;
-  setBlock(...t.cell, t.remove ? null : { s: st.blockShape, r: st.rot, c: st.color });
+  const [x, y, z] = t.cell, here = getB(x, y, z), below = getB(x, y - 1, z);
+  if (t.remove) {
+    // убрали верх: его раскраска переходит на блок под ним, если тот не покрашен
+    if (here && here.su && below && !below.su && !solidAt(x, y + 1, z) && below.s !== 'D') setBlock(x, y - 1, z, { ...below, ...markerOf(here) });
+    setBlock(x, y, z, null); return;
+  }
+  // блок поверх покрашенного верха — новый верх с той же раскраской; заменённый блок сохраняет свою
+  const m = here ? markerOf(here) : below && below.su && !solidAt(x, y + 1, z) && st.blockShape !== 'D' ? markerOf(below) : {};
+  setBlock(x, y, z, { s: st.blockShape, r: st.rot, c: st.color, ...m });
 }
 /** Клетка, которую изменит инструмент «Блок»: при удалении — сам блок под пальцем, иначе соседняя клетка со стороны грани. */
 function blockTarget(px, py) {
@@ -2314,6 +2604,76 @@ function pickAt(px, py) {
   else { st.height = t.y + centerTop(t.b.s) - base; st.top = ''; st.color = t.b.c; }
   st.tool = 'column'; renderTools(); renderPanel();
   toast(st.top ? 'Взята форма поверх блока: ' + SHAPES[st.top].name.toLowerCase() : 'Взята высота ' + fmtHeight(st.height));
+}
+// ------------------------------------------------------------------ раскраска: только поверхность и россыпь блоков
+/** Верхний блок столбца, который красится (декор пропускается): { y, b } или null. */
+function paintTop(x, z, fi) {
+  const [lo, hi] = floorRange(fi);
+  const top = Math.min(hi - 1, bounds.maxY + 1), bottom = Math.max(lo, bounds.minY - 1);
+  for (let y = top; y >= bottom; y--) { const b = getB(x, y, z); if (b && b.s !== 'D') return { y, b }; }
+  return null;
+}
+/** Обход верхов всех столбцов этажа. */
+function forEachTop(fi, fn) {
+  const [lo, hi] = floorRange(fi), cols = new Map();
+  for (const [k, b] of L.blocks) {
+    if (b.s === 'D') continue;
+    const [x, y, z] = P(k); if (y < lo || y >= hi) continue;
+    const ck = x + ',' + z, prev = cols.get(ck);
+    if (!prev || prev.y < y) cols.set(ck, { x, z, y, b });
+  }
+  for (const t of cols.values()) fn(t.x, t.z, t);
+}
+/** Высота верха клетки от низа этажа (как в инструменте «Высота»). */
+const topHeight = t => t.y + centerTop(t.b.s) - floorPlaneY();
+function withSurface(b, su) { return su ? { ...b, su } : { ...b, su: null, sc: 1 }; }
+/** Красит столбец выбранной поверхностью: верхний блок или (опция «весь столбец») все блоки этажа. */
+function surfaceColumn(x, z) {
+  const fi = activeFloor;
+  if (!st.surfColumn) { const t = paintTop(x, z, fi); if (t) setBlock(x, t.y, z, withSurface(t.b, st.surface)); return; }
+  const [lo, hi] = floorRange(fi);
+  for (let y = Math.max(lo, bounds.minY); y <= Math.min(hi - 1, bounds.maxY); y++) { const b = getB(x, y, z); if (b && b.s !== 'D') setBlock(x, y, z, withSurface(b, st.surface)); }
+}
+/** Отметка плотности россыпи на покрашенном верху. */
+function scatterColumn(x, z) {
+  const t = paintTop(x, z, activeFloor);
+  if (t && t.b.su) setBlock(x, t.y, z, { ...t.b, sc: st.scatter });
+}
+/** Заливка: связная (по 4 соседям) область клеток с той же поверхностью верха, что под пальцем; «та же высота» — не уходит на другой уровень. */
+function fillFrom(x0, z0) {
+  const fi = activeFloor, t0 = paintTop(x0, z0, fi); if (!t0) return 0;
+  const su0 = t0.b.su || null, h0 = topHeight(t0);
+  const ok = t => t && (t.b.su || null) === su0 && (st.fillAny || Math.abs(topHeight(t) - h0) < 1e-6);
+  const seen = new Set([x0 + ',' + z0]), queue = [[x0, z0]], cells = [];
+  while (queue.length && cells.length < 200000) {
+    const [x, z] = queue.pop(); cells.push([x, z]);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, nz = z + dz, k = nx + ',' + nz;
+      if (seen.has(k) || nx < bounds.minX || nx > bounds.maxX || nz < bounds.minZ || nz > bounds.maxZ) continue;
+      seen.add(k);
+      if (ok(paintTop(nx, nz, fi))) queue.push([nx, nz]);
+    }
+  }
+  for (const [x, z] of cells) surfaceColumn(x, z);
+  return cells.length;
+}
+/** Клетки этажа, подходящие под «выше N». */
+function aboveCells() {
+  const out = [], n = st.aboveN, cmp = st.aboveCmp, e = 1e-6;
+  forEachTop(activeFloor, (x, z, t) => { const v = topHeight(t); if (cmp === 'gt' ? v > n + e : cmp === 'ge' ? v > n - e : v < n - e) out.push([x, z]); });
+  return out;
+}
+function surfaceTap(px, py) {
+  const c = pickColumn(px, py); if (!c) return;
+  const [x, z] = c.xz, t = paintTop(x, z, activeFloor);
+  if (st.tool === 'sFill') { const n = fillFrom(x, z); if (n > 1) toast('Залито клеток: ' + n); return; }
+  if (st.tool === 'sAbove') { if (t) { st.aboveN = Math.max(0, topHeight(t)); renderPanel(); requestRender(); toast('N = ' + fmtH(st.aboveN)); } return; }
+  if (st.tool === 'sPick') {
+    if (!t) return;
+    st.surface = t.b.su || null; st.scatter = normScatter(t.b.sc);
+    st.tool = 'sBrush'; renderTools(); renderPanel();
+    toast('Взята поверхность: ' + surfaceName(st.surface) + (t.b.su ? ', россыпь ' + SCATTERS.find(v => v[0] === st.scatter)[1] : ''));
+  }
 }
 function markerAt(px, py) {
   const r = glCanvas.getBoundingClientRect(); const x = px - r.left, y = py - r.top;
@@ -2430,7 +2790,7 @@ function transformSelection({ dx = 0, dy = 0, dz = 0, rot = 0, copy = false }) {
   if (!copy) for (const [x, y, z] of c.blocks) setBlock(x, y, z, null);
   for (let x = dest.x0; x <= dest.x1; x++) for (let z = dest.z0; z <= dest.z1; z++)
     for (let y = ya + dy; y <= yb + dy; y++) setBlock(x, y, z, null);
-  for (const [x, y, z, v] of c.blocks) { const [nx, nz] = mapXZ(x, z); setBlock(nx, y + dy, nz, { s: v.s, r: (v.r + rot) % 4, c: v.c }); }
+  for (const [x, y, z, v] of c.blocks) { const [nx, nz] = mapXZ(x, z); setBlock(nx, y + dy, nz, { ...v, r: (v.r + rot) % 4 }); } // раскраска едет вместе с блоком
   // ровная земля на старом месте (первый этаж): столбец, оставшийся без блоков
   if (!copy && st.selGround && b0.y0 === -Infinity)
     for (let x = b0.x0; x <= b0.x1; x++) for (let z = b0.z0; z <= b0.z1; z++) {
@@ -2574,11 +2934,12 @@ view.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(e.delt
 function startStroke(px, py) {
   stroke.started = true;
   const t = st.tool;
-  if (t === 'column' || t === 'erase') {
+  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter') {
     const c = pickColumn(px, py); if (!c) return;
     stroke.planeY = c.y;
     strokeCells(c.xz);
-  } else if (t === 'rect') {
+  } else if (t === 'sFill' || t === 'sAbove' || t === 'sPick') { surfaceTap(px, py); stroke.once = true; }
+  else if (t === 'rect' || t === 'sRect') {
     const c = pickColumn(px, py); if (!c) return;
     stroke.planeY = c.y;
     rectDrag = { a: c.xz, b: c.xz, y: c.y + 0.02 };
@@ -2598,7 +2959,7 @@ function startStroke(px, py) {
 }
 function continueStroke(px, py) {
   const t = st.tool;
-  if (t === 'column' || t === 'erase') {
+  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter') {
     const xz = planeHit(px, py, stroke.planeY); if (xz) strokeCells(xz);
   } else if (t === 'select' && selDrag) {
     const xz = planeHit(px, py, stroke.planeY); if (!xz) return;
@@ -2608,7 +2969,7 @@ function continueStroke(px, py) {
     selDrag.off = off; rollback(); selBox = selDrag.box0;
     if (dx || dz) transformSelection({ dx, dz, copy: st.selCopy });
     hoverInfo = `сдвиг ${dx >= 0 ? '+' : ''}${dx} по X, ${dz >= 0 ? '+' : ''}${dz} по Z`; hud();
-  } else if (t === 'rect' || t === 'select') {
+  } else if (t === 'rect' || t === 'sRect' || t === 'select') {
     if (!rectDrag) return; const xz = planeHit(px, py, stroke.planeY); if (xz) { rectDrag.b = xz; requestRender(); }
   } else if (t === 'paint') paintAt(px, py);
   else if ((t === 'object' || t === 'point') && dragObj) {
@@ -2625,9 +2986,10 @@ function strokeCells(xz) {
   const dx = Math.abs(x1 - x0), dz = Math.abs(z1 - z0), sx = x0 < x1 ? 1 : -1, sz = z0 < z1 ? 1 : -1;
   let err = dx - dz;
   for (let guard = 0; guard < 500; guard++) {
-    for (const [cx, cz] of brushCells(x0, z0, st.tool === 'column' || st.tool === 'erase' ? st.brush : 1)) {
+    const paint = st.tool === 'sBrush' || st.tool === 'sScatter';
+    for (const [cx, cz] of brushCells(x0, z0, st.tool === 'column' || st.tool === 'erase' ? st.brush : paint ? st.sBrush : 1)) {
       const k = cx + ',' + cz; if (stroke.cells.has(k)) continue; stroke.cells.add(k);
-      if (st.tool === 'erase') eraseColumn(cx, cz); else applyColumn(cx, cz);
+      if (st.tool === 'erase') eraseColumn(cx, cz); else if (st.tool === 'sBrush') surfaceColumn(cx, cz); else if (st.tool === 'sScatter') scatterColumn(cx, cz); else applyColumn(cx, cz);
     }
     if (x0 === x1 && z0 === z1) break;
     const e2 = 2 * err;
@@ -2641,10 +3003,10 @@ function finishStroke(cancel) {
   if (cancel) { rollback(); stroke = null; rectDrag = null; dragObj = null; if (selDrag) { selBox = selDrag.box0; selDrag = null; } requestRender(); return; }
   if (rectDrag && rectDrag.select) { selBox = makeSelBox(rectDrag.a, rectDrag.b); rectDrag = null; renderPanel(); }
   selDrag = null;
-  if (st.tool === 'rect' && rectDrag) {
+  if ((st.tool === 'rect' || st.tool === 'sRect') && rectDrag) {
     const [ax, az] = rectDrag.a, [bx, bz] = rectDrag.b;
-    const n = (Math.abs(ax - bx) + 1) * (Math.abs(az - bz) + 1);
-    if (n <= 65536) for (let z = Math.min(az, bz); z <= Math.max(az, bz); z++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) applyColumn(x, z);
+    const n = (Math.abs(ax - bx) + 1) * (Math.abs(az - bz) + 1), fn = st.tool === 'sRect' ? surfaceColumn : applyColumn;
+    if (n <= 65536) for (let z = Math.min(az, bz); z <= Math.max(az, bz); z++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) fn(x, z);
     rectDrag = null;
   }
   if (dragObj && dragObj.moved && dragObj.point === undefined) { /* объект перенесён */ }
@@ -2655,7 +3017,7 @@ function finishStroke(cancel) {
 }
 function hover(px, py) {
   if (pointers.size > 0 && !stroke) return;
-  if (!['column', 'rect', 'erase', 'paint', 'pick', 'block', 'object', 'point', 'select'].includes(st.tool)) { cursor.visible = false; hoverInfo = ''; hud(); return; }
+  if (!['column', 'rect', 'erase', 'paint', 'pick', 'block', 'object', 'point', 'select'].includes(st.tool) && !isPaintTool(st.tool)) { cursor.visible = false; hoverInfo = ''; hud(); return; }
   cursor.scale.set(1, 1, 1);
   if (st.tool === 'block' || (st.tool === 'paint' && !st.paintColumn)) {
     // подсветка там, где реально появится, исчезнет или перекрасится блок
@@ -2673,7 +3035,7 @@ function hover(px, py) {
   const base = floorPlaneY();
   const top = t ? t.y + centerTop(t.b.s) : base;
   // кисть больше 1: рамка на всю область кисти (те же клетки, что в brushCells)
-  const n = (st.tool === 'column' || st.tool === 'erase') ? st.brush : 1, o = Math.floor((n - 1) / 2);
+  const n = (st.tool === 'column' || st.tool === 'erase') ? st.brush : (st.tool === 'sBrush' || st.tool === 'sScatter') ? st.sBrush : 1, o = Math.floor((n - 1) / 2);
   cursor.scale.set(n, 1, n);
   // «поверх блока»: рамка в клетке, куда встанет форма (над полным кубом)
   const cy = t ? (st.top && (st.tool === 'column' || st.tool === 'rect') && t.b.s === 'F' ? t.y + 1 : t.y) : base;
@@ -2683,6 +3045,7 @@ function hover(px, py) {
   cursor.scale.set(n, height, n);
   cursor.position.set(x - o + n / 2, bottom + height / 2, z - o + n / 2); cursor.visible = true;
   hoverInfo = `x ${x}, z ${z}, верх ${t ? fmtH(top - base) : '—'}`;
+  if (st.mode === 'paint') { const pt = paintTop(x, z, activeFloor); if (pt) hoverInfo += ` · ${surfaceName(pt.b.su)}` + (pt.b.su && hasScatter(pt.b.su) ? `, россыпь ${SCATTERS.find(v => v[0] === normScatter(pt.b.sc))[1]}` : ''); }
   hud(); requestRender();
 }
 
@@ -2745,7 +3108,7 @@ window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); e.shiftKey ? saveAs() : save(); return; }
   if (e.key === 'q' || e.key === 'Q' || e.key === 'й') rotateCam(-1);
   if (e.key === 'e' || e.key === 'E' || e.key === 'у') rotateCam(1);
-  if (e.key >= '0' && e.key <= '9') { st.height = +e.key; renderPanel(); hud(); }
+  if (e.key >= '0' && e.key <= '9' && st.mode === 'geo') { st.height = +e.key; renderPanel(); hud(); }
   if (st.tool === 'select' && selBox && !stroke) {
     const op = o => { e.preventDefault(); transformSelection(o); commit(); renderPanel(); requestRender(); };
     const k = e.key;
@@ -2757,7 +3120,7 @@ window.addEventListener('keydown', e => {
     if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); deleteSelection(); commit(); renderPanel(); requestRender(); return; }
     if (k === 'Escape') { selBox = null; renderPanel(); requestRender(); return; }
   }
-  if (e.key === 'Delete' && sel.obj) { touchMarkup(); removeObject(sel.obj); sel.obj = null; commit(); renderPanel(); }
+  if (e.key === 'Delete' && sel.obj && st.mode === 'geo') { touchMarkup(); removeObject(sel.obj); sel.obj = null; commit(); renderPanel(); }
 });
 function rotateCam(dir) { dir *= YAW_SIGN; cam.yawT = cam.snap ? Math.round((cam.yawT - 45) / 90) * 90 + 45 + dir * 90 : cam.yawT + dir * 45; requestRender(); }
 
@@ -2824,13 +3187,14 @@ function updateTilt() {
 
 // ============================================================================ старт
 
-renderTools();
+renderModes(); renderTools();
 if (!restore()) newLevel(32, 32, 'Новый уровень');
 renderName(); renderFloors(); renderPanel(); updateUndoButtons(); hud(); renderSaveButton(); restoreHandle();
 resize(); fitView();
 loadSiteData();
 if (/[#&]lvl=/.test(location.hash)) openFromHash();
 window.__editor = { L, st, cam, toJSON, fromJSON, undo, redo, project, buildMeshes, updateCamera, sel, commit, transformSelection, deleteSelection,
+  setMode, applyColumn, surfaceColumn, scatterColumn, fillFrom, aboveCells, paintTop, begin, setBlock, getB,
   select: (a, b) => { selBox = a ? makeSelBox(a, b || a) : null; renderPanel(); requestRender(); return selBox; }, selBox: () => selBox,
   forceFull: () => { needMesh = true; }, dirtyOne: () => markDirty(20, 0, 20) }; // для отладки и тестов
 </script>
