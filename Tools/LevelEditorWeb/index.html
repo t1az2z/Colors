@@ -380,6 +380,10 @@ function warningsBox() {
   const w = keyWarnings();
   const pn = propProblems().length;
   if (pn) w.push(`Реквизит: предупреждений ${pn} (без опоры, в блоке, наложение) — список в режиме «Реквизит».`);
+  // зоны раскрытия (RevealTriggers.Problems): их немного — каждая строкой
+  const zp = zoneTexts();
+  for (const p of zp.slice(0, 8)) w.push(p.text[0].toUpperCase() + p.text.slice(1) + '.');
+  if (zp.length > 8) w.push(`Зоны: ещё предупреждений ${zp.length - 8} — список в режиме «Зоны».`);
   return w.length ? h('div', { class: 'note warn' }, w.map(t => h('div', {}, '⚠ ' + t))) : null;
 }
 // Разводной мост 8×3 (DrawBridgeShape в Unity). Клетка объекта — якорь: клетка на берегу сразу за дальним краем моста
@@ -455,6 +459,7 @@ const L = {
   blocks: new Map(), // "x,y,z" -> {s, r, c, su, sc}: форма, поворот, игровой цвет, поверхность (Surfaces.json), россыпь 0/1/2
   objects: [], points: [],
   props: [], // реквизит (Props.json): {id, type, cell: [x,y,z], off: [dx,dz], size: [w,d,h] | null — размер типа, yaw, variant}
+  zones: [], // зоны раскрытия (формат 4, RevealZone): {id, trigger: id объекта | 'start' | null, cells: Set "x,z" — столбцы на всю высоту}
 };
 
 function floorIndexOf(y) { let i = 0; L.floors.forEach((f, n) => { if (f.baseY <= y) i = n; }); return i; }
@@ -542,8 +547,8 @@ function setBlock(x, y, z, v) {
 }
 /** Маркер раскраски блока (поверхность и россыпь): переносится на новый верх при правке высот. */
 const markerOf = b => b && b.su ? { su: b.su, sc: normScatter(b.sc) } : { su: null, sc: 1 };
-function snapMarkup() { return JSON.stringify({ floors: L.floors, objects: L.objects, points: L.points, props: L.props }); }
-function loadMarkup(s) { const m = JSON.parse(s); L.floors = m.floors; L.objects = m.objects; L.points = m.points; L.props = m.props || []; }
+function snapMarkup() { return JSON.stringify({ floors: L.floors, objects: L.objects, points: L.points, props: L.props, zones: L.zones.map(z => ({ id: z.id, trigger: z.trigger, cells: [...z.cells] })) }); }
+function loadMarkup(s) { const m = JSON.parse(s); L.floors = m.floors; L.objects = m.objects; L.points = m.points; L.props = m.props || []; L.zones = (m.zones || []).map(z => ({ id: z.id, trigger: z.trigger, cells: new Set(z.cells) })); }
 function touchMarkup() { begin(); if (tx.markup == null) tx.markup = snapMarkup(); }
 function commit() {
   if (!tx) return;
@@ -578,6 +583,7 @@ function redo() { if (tx) return; const e = redoStack.pop(); if (!e) return; app
 function fixSelection() {
   if (sel.obj && !L.objects.find(o => o.id === sel.obj)) sel.obj = null;
   if (sel.prop && !L.props.find(p => p.id === sel.prop)) sel.prop = null;
+  if (!L.zones.some(z => z.id === st.zone)) st.zone = L.zones[0]?.id ?? null;
   if (activeFloor >= L.floors.length) activeFloor = L.floors.length - 1;
 }
 
@@ -605,7 +611,7 @@ function toJSON() {
   keys.sort((a, b) => a[1][1] - b[1][1] || a[1][2] - b[1][2] || a[1][0] - b[1][0]);
   const clean = o => { const r = {}; for (const [k, v] of Object.entries(o)) if (v !== null && v !== undefined && v !== '' && v !== false) r[k] = v; return r; };
   return {
-    format: 3, // VoxelLevelData.CurrentFormat, описание — Docs/LevelFormat.md; файлы 1 и 2 читаются в fromJSON
+    format: 4, // VoxelLevelData.CurrentFormat, описание — Docs/LevelFormat.md; файлы 1–3 читаются в fromJSON
     name: L.name,
     floors: L.floors.map(f => clean({ id: f.id, name: f.name, baseY: f.baseY || undefined })),
     blocks: keys.map(([k, [x, y, z]]) => formatBlock(x, y, z, L.blocks.get(k))),
@@ -625,6 +631,8 @@ function toJSON() {
       id: p.id, type: p.type, cell: cellStr(p.cell), offset: p.off[0] || p.off[1] ? numList(p.off) : undefined,
       size: p.size ? numList(p.size) : undefined, yaw: p.yaw ? fmtNum(p.yaw) * 1 : undefined, variant: p.variant || undefined,
     })) : undefined,
+    // зоны раскрытия (формат 4): пустой раздел не пишется, нет триггера — поля нет, столбцы — отрезками по X (RevealZone.ToRuns)
+    zones: L.zones.length ? L.zones.map(z => ({ ...clean({ id: z.id, trigger: z.trigger }), cells: zoneRuns(z.cells) })) : undefined,
   };
 }
 /**
@@ -693,8 +701,14 @@ function fromJSON(d, file) {
     return { id: String(get(p, 'id') ?? ''), type: get(p, 'type') || '', cell: parseCell(get(p, 'cell')), off: o, size: sz,
       yaw: +(get(p, 'yaw') || 0), variant: Math.max(0, +(get(p, 'variant') || 0) | 0) };
   });
+  // Зоны раскрытия (формат 4): в файлах 1–3 их нет — весь мир серый.
+  L.zones = (get(d, 'zones') || []).map(z => {
+    const id = String(get(z, 'id') ?? ''), t = get(z, 'trigger');
+    return { id, trigger: t ? String(t) : null, cells: parseZoneRuns(get(z, 'cells'), id) };
+  });
+  colCache = null;
   undoStack.length = redoStack.length = 0; tx = null;
-  sel.obj = sel.prop = null; activeFloor = 0;
+  sel.obj = sel.prop = null; activeFloor = 0; st.zone = L.zones[0]?.id ?? null;
   computeBounds(); needMesh = true;
   changed(); fitView(); renderName(); renderPanel();
 }
@@ -705,7 +719,8 @@ function newLevel(w, l, name) {
   L.name = name || 'Новый уровень';
   L.file = fileNameFrom(L.name);
   L.floors = [{ id: 'f0', name: 'Этаж 0', baseY: 0 }];
-  L.blocks = blocks; L.objects = [{ id: 'spawn', kind: 'PlayerSpawn', cell: [Math.floor(w / 2), 0, 1], yaw: 0, height: 2 }]; L.points = []; L.props = [];
+  L.blocks = blocks; L.objects = [{ id: 'spawn', kind: 'PlayerSpawn', cell: [Math.floor(w / 2), 0, 1], yaw: 0, height: 2 }]; L.points = []; L.props = []; L.zones = [];
+  colCache = null; st.zone = null;
   undoStack.length = redoStack.length = 0; tx = null; sel.obj = sel.prop = null; activeFloor = 0;
   computeBounds(); needMesh = true; changed(); fitView(); renderName(); renderPanel(); unlinkFile();
 }
@@ -991,7 +1006,7 @@ const st = {
   heightTint: true, smoothing: true, upper: 'ghost', darkBelow: true, labels: true,
   selAll: false, selCopy: false, selGround: true,
   // режим: geo — геометрия и объекты, paint — раскраска арт-слоя, props — реквизит (оба геометрию не трогают)
-  mode: 'geo', toolBy: { geo: 'column', paint: 'sBrush', props: 'prPlace' }, prevPitch: null,
+  mode: 'geo', toolBy: { geo: 'column', paint: 'sBrush', props: 'prPlace', zones: 'zBrush' }, prevPitch: null,
   // реквизит: новый — тип, свой размер (null — из каталога), сдвиг, поворот, вариант, случайные вариант и поворот;
   // ограда линией — тип, толщина и высота (null — из каталога), сдвиг поперёк, к обрыву, вариант (−1 — случайный);
   // роща — тип, кисть, плотность; ластик — кисть
@@ -999,11 +1014,23 @@ const st = {
   lineType: 'fence', lineThick: null, lineH: null, lineSide: 0, lineEdge: true, lineVariant: -1,
   groveType: 'tree', groveBrush: 5, groveDensity: 0.25, prEraseBrush: 1,
   surface: 'grass', surfColumn: false, sBrush: 1, fillAny: false, aboveN: 3, aboveCmp: 'gt', scatter: 0,
+  // зоны раскрытия: активная зона (id), кисть, забирать ли чужие клетки, заливка через перепады, ластик по всем зонам
+  zone: null, zBrush: 3, zTake: true, zFillAny: false, zEraseAll: false,
 };
 const sel = { obj: null, prop: null };
 let activeFloor = 0;
 
-const MODES = [['geo', '▥', 'Геометрия'], ['paint', '◐', 'Раскраска'], ['props', '♣', 'Реквизит']];
+const MODES = [['geo', '▥', 'Геометрия'], ['paint', '◐', 'Раскраска'], ['props', '♣', 'Реквизит'], ['zones', '◎', 'Зоны']];
+const ZONE_TOOLS = [
+  { id: 'zBrush', ic: '✎', name: 'Кисть' },
+  { id: 'zRect', ic: '▭', name: 'Прямо­угольник' },
+  { id: 'zFill', ic: '◍', name: 'Заливка' },
+  { id: 'zErase', ic: '⌫', name: 'Ластик' },
+  { id: 'zTrigger', ic: '⚑', name: 'Триггер' },
+  'sep',
+  { id: 'pan', ic: '✥', name: 'Рука' },
+  { id: 'view', ic: '⚙', name: 'Вид' },
+];
 const PAINT_TOOLS = [
   { id: 'sBrush', ic: '✎', name: 'Кисть' },
   { id: 'sFill', ic: '◍', name: 'Заливка' },
@@ -1038,16 +1065,20 @@ const TOOLS = [
   { id: 'pan', ic: '✥', name: 'Рука' },
   { id: 'view', ic: '⚙', name: 'Вид' },
 ];
-function modeTools(m = st.mode) { return m === 'paint' ? PAINT_TOOLS : m === 'props' ? PROP_TOOLS : TOOLS; }
+function modeTools(m = st.mode) { return m === 'paint' ? PAINT_TOOLS : m === 'props' ? PROP_TOOLS : m === 'zones' ? ZONE_TOOLS : TOOLS; }
+const isZoneTool = t => t === 'zBrush' || t === 'zRect' || t === 'zFill' || t === 'zErase' || t === 'zTrigger';
+/** Режимы с видом сверху: камера встаёт сверху при входе и возвращается при выходе. */
+const topDownMode = m => m === 'paint' || m === 'zones';
 const isPaintTool = t => t === 'sBrush' || t === 'sFill' || t === 'sRect' || t === 'sAbove' || t === 'sPick' || t === 'sScatter';
-/** Переключает режим. Инструмент у каждого режима свой и запоминается; при входе в раскраску камера смотрит сверху. */
+/** Переключает режим. Инструмент у каждого режима свой и запоминается; при входе в раскраску и зоны камера смотрит сверху. */
 function setMode(m) {
   if (m === st.mode) return;
   if (stroke) return; // посреди штриха не переключаем
   st.toolBy[st.mode] = st.tool;
-  if (m === 'paint') { st.prevPitch = cam.pitchT; cam.pitchT = 90; }
-  else if (st.mode === 'paint' && st.prevPitch != null && cam.pitchT > 89) cam.pitchT = st.prevPitch;
+  if (topDownMode(m) && !topDownMode(st.mode)) { st.prevPitch = cam.pitchT; cam.pitchT = 90; }
+  else if (!topDownMode(m) && topDownMode(st.mode) && st.prevPitch != null && cam.pitchT > 89) cam.pitchT = st.prevPitch;
   st.mode = m;
+  if (m === 'zones') fixSelection();
   st.tool = modeTools().some(t => t.id === st.toolBy[m]) ? st.toolBy[m] : modeTools()[0].id;
   dragObj = null; cursor.visible = false; hoverInfo = ''; lineDrag = null; clearGhosts();
   needMesh = true; needMarkers = true;
@@ -1209,12 +1240,14 @@ function renderPanel() {
           '. У остальных отметка ничего не делает. По умолчанию — «обычно»: покрашенная трава сразу с травой.'));
       break;
     case 'prPlace': case 'prLine': case 'prGrove': case 'prErase': add(propToolPanel()); break;
+    case 'zBrush': case 'zRect': case 'zFill': case 'zErase': case 'zTrigger': add(zoneToolPanel()); break;
   }
   if (st.mode === 'props') add(propsPanel());
+  if (st.mode === 'zones') add(zonesPanel());
   if (st.mode === 'paint' && st.tool !== 'view') add(paintStats());
   if (st.mode === 'geo') add(H3('Этаж'), floorPanel());
 }
-function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || (st.mode === 'paint' || st.mode === 'props') && !stroke) renderPanel(); }
+function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || (st.mode === 'paint' || st.mode === 'props' || st.mode === 'zones') && !stroke) renderPanel(); }
 
 // ------------------------------------------------------------------ панели раскраски
 /** Палитра поверхностей из Surfaces.json (цвет — только значок) и что красить. */
@@ -1525,6 +1558,9 @@ function norm180(a) { a = ((a + 180) % 360 + 360) % 360 - 180; return a; }
 // Удаляет объект и обнуляет ссылки точек на него (цель рычага, «нужен открытый»), чтобы в JSON не оставались висячие id.
 function removeObject(id) {
   L.objects = L.objects.filter(o => o.id !== id);
+  // зона остаётся: без триггера она даёт предупреждение, а не исчезает молча
+  const orphans = L.zones.filter(z => z.trigger === id).map(z => z.id);
+  if (orphans.length) toast(`${orphans.length > 1 ? 'Зоны' : 'Зона'} ${orphans.join(', ')} ${orphans.length > 1 ? 'остались' : 'осталась'} без триггера ${id} — выбери новый в режиме «Зоны»`, 3500);
   for (const o of L.objects) if (o.key === id) o.key = null;
   for (const p of L.points) {
     if (p.targetObject === id) p.targetObject = null;
@@ -1533,6 +1569,7 @@ function removeObject(id) {
 }
 function renameRefs(oldId, newIdv, kind) {
   if (kind === 'obj') for (const o of L.objects) if (o.key === oldId) o.key = newIdv;
+  if (kind === 'obj') for (const z of L.zones) if (z.trigger === oldId) z.trigger = newIdv;
   for (const p of L.points) {
     if (kind === 'obj') { if (p.targetObject === oldId) p.targetObject = newIdv; if (p.requiredOpen === oldId) p.requiredOpen = newIdv; }
     else if (p.targetPoint === oldId) p.targetPoint = newIdv;
@@ -1540,7 +1577,7 @@ function renameRefs(oldId, newIdv, kind) {
 }
 
 function selectPanel() {
-  const out = [desc('Протяни рамку — выделятся блоки этажа и всё, что на них стоит: враги (с радиусом агро и ключом), оружие, двери, ящики, мосты, сундуки, костры, подсказки, реквизит. Потяни выделение пальцем — оно переедет целиком, связь «ключ → дверь» сохранится. Двумя пальцами — камера.'),
+  const out = [desc('Протяни рамку — выделятся блоки этажа и всё, что на них стоит: враги (с радиусом агро и ключом), оружие, двери, ящики, мосты, сундуки, костры, подсказки, реквизит, а также столбцы зон раскрытия (на всю высоту). Потяни выделение пальцем — оно переедет целиком, связь «ключ → дверь» и триггеры зон сохранятся. Двумя пальцами — камера.'),
     row('Высота', chips([[false, 'этаж'], [true, 'все этажи']], st.selAll, v => { st.selAll = v; if (selBox) selBox = makeSelBox([selBox.x0, selBox.z0], [selBox.x1, selBox.z1]); requestRender(); })),
     row('Перетаскивание', chips([[false, 'переносит'], [true, 'копирует']], st.selCopy, v => st.selCopy = v)),
     row('При переносе', chips([[true, 'оставить пол'], [false, 'яма']], st.selGround, v => st.selGround = v)),
@@ -1549,7 +1586,7 @@ function selectPanel() {
     const c = selContent(selBox), w = selBox.x1 - selBox.x0 + 1, d = selBox.z1 - selBox.z0 + 1;
     const op = o => () => { transformSelection(o); commit(); renderPanel(); requestRender(); };
     out.push(H3(`Выделено ${w}×${d}`),
-      h('div', { class: 'note' }, `Блоков: ${c.blocks.length}, объектов: ${c.objects.length}, реквизита: ${c.props.length}.` +
+      h('div', { class: 'note' }, `Блоков: ${c.blocks.length}, объектов: ${c.objects.length}, реквизита: ${c.props.length}, столбцов зон: ${c.zoneCols}.` +
         (c.objects.length ? ' ' + c.objects.map(o => o.id).join(', ') : '')),
       H3('Сдвинуть на 1'),
       h('div', { class: 'chips big' },
@@ -1586,7 +1623,7 @@ function viewPanel() {
     row('Название', textInput(L.name, v => setLevelName(v, L.file === fileNameFrom(L.name) ? null : L.file))),
     row('Имя файла', textInput(L.file, v => setLevelName(L.name, v || 'Level'))),
     warningsBox(),
-    h('div', { class: 'note' }, `Блоков: ${L.blocks.size}, объектов: ${L.objects.length}, реквизита: ${L.props.length}${L.points.length ? `, старых точек взаимодействия: ${L.points.length} (редактор их не правит, сохраняет как есть)` : ''}. Размер: ${bounds.maxX - bounds.minX + 1}×${bounds.maxZ - bounds.minZ + 1}, высота ${bounds.minY}…${bounds.maxY}.`),
+    h('div', { class: 'note' }, `Блоков: ${L.blocks.size}, объектов: ${L.objects.length}, реквизита: ${L.props.length}, зон: ${L.zones.length}${L.points.length ? `, старых точек взаимодействия: ${L.points.length} (редактор их не правит, сохраняет как есть)` : ''}. Размер: ${bounds.maxX - bounds.minX + 1}×${bounds.maxZ - bounds.minZ + 1}, высота ${bounds.minY}…${bounds.maxY}.`),
   ];
 }
 
@@ -1750,6 +1787,7 @@ function heightCss(absTop) { return '#' + heightColor(absTop).getHexString(); }
 
 function chunkKey(x, y, z) { return Math.floor(x / CH) + ',' + Math.floor(z / CH) + ',' + floorIndexOf(y); }
 function markDirty(x, y, z) {
+  colCache = null;
   if (needMesh) return;
   for (let dy = -2; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) dirtyChunks.add(chunkKey(x + dx, y + dy, z + dz));
 }
@@ -1771,7 +1809,7 @@ function buildMeshes() {
   const pal = {}; for (const [k, v] of Object.entries(PALETTE)) pal[k] = new THREE.Color(v.hex);
   const tmp = new THREE.Color();
   // Раскраска арт-слоя: в режиме «Раскраска» всегда, в геометрии — когда выключена раскраска по высоте.
-  const surfView = st.mode === 'paint' || !st.heightTint, surf = {};
+  const surfView = st.mode === 'paint' || st.mode !== 'zones' && !st.heightTint, surf = {};
   const surfCol = id => surf[id] || (surf[id] = { top: new THREE.Color(surfaceHex(id)), side: new THREE.Color(surfaceSideHex(id)) });
   const floorBase = activeFloor === 0 ? 0 : L.floors[activeFloor].baseY;
   for (const g of per.values()) for (const [k, b, x, y, z] of g.list) {
@@ -1787,8 +1825,8 @@ function buildMeshes() {
     let topCol = base, side = base;
     const visibleTop = !solidAt(x, y + 1, z) || !same(x, y + 1, z);
     if (surfView && b.su) { const sc = surfCol(b.su); topCol = sc.top; side = sc.side; }
-    if (st.mode === 'paint') {
-      // вид сверху: высоту выдаёт яркость верха (выше — светлее)
+    if (st.mode === 'paint' || st.mode === 'zones') {
+      // вид сверху: высоту выдаёт яркость верха (выше — светлее); в зонах — грейбокс, поверх рисуются цвета зон
       const t = Math.max(0, Math.min(1, (y + centerTop(b.s) - floorBase) / 8));
       topCol = topCol.clone().multiplyScalar(0.84 + 0.16 * t);
     } else if (st.heightTint && !b.c && fi === activeFloor) topCol = heightColor(y + centerTop(b.s));
@@ -2314,8 +2352,9 @@ function drawOverlay() {
   const ppu = pxPerUnit();
   const base = activeFloor === 0 ? 0 : L.floors[activeFloor].baseY;
   if (st.mode === 'paint') drawPaintOverlay(ppu, W, Hh);
+  if (st.mode === 'zones') drawZoneOverlay(ppu, W, Hh);
   // цифры высоты
-  if (st.labels && ppu >= 20 && st.mode !== 'paint') {
+  if (st.labels && ppu >= 20 && st.mode !== 'paint' && st.mode !== 'zones') {
     octx.font = `600 ${Math.min(15, Math.round(ppu * 0.38))}px system-ui, sans-serif`;
     octx.textAlign = 'center'; octx.textBaseline = 'middle';
     for (const ch of chunks.values()) if (ch.floor === activeFloor) for (const [ck, v] of ch.labels) {
@@ -2358,14 +2397,16 @@ function drawOverlay() {
   // объекты
   const r = Math.max(9, Math.min(17, ppu * 0.36));
   const markers = [];
-  for (const o of L.objects) markers.push({ id: o.id, cell: o.cell, col: objColor(o), mk: OBJECT_KINDS[o.kind]?.mk || '?', sel: sel.obj === o.id, yaw: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' || o.kind === 'KeyDoor' ? null : o.yaw || 0, label: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' ? '' : o.kind === 'KeyDoor' ? (keyGroupHolders(o).some(isEnemy) ? 'на ключ' : '⚠ нет ключа') : o.kind === 'EnemySpawn' ? enemyName(o.item) + (o.key ? ' · ключ' : '') : o.kind === 'Chest' ? chestLabel(o) : o.kind === 'Hint' ? '' : o.item, badge: o.kind === 'Chest', kind: 'obj', hint: o.kind === 'Hint' });
+  const zTrig = st.mode === 'zones' ? activeZone()?.trigger : null;
+  for (const o of L.objects) markers.push({ id: o.id, cell: o.cell, col: objColor(o), mk: OBJECT_KINDS[o.kind]?.mk || '?', sel: st.mode === 'zones' ? zTrig === o.id : sel.obj === o.id, trig: canTrigger(o), yaw: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' || o.kind === 'KeyDoor' ? null : o.yaw || 0, label: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' ? '' : o.kind === 'KeyDoor' ? (keyGroupHolders(o).some(isEnemy) ? 'на ключ' : '⚠ нет ключа') : o.kind === 'EnemySpawn' ? enemyName(o.item) + (o.key ? ' · ключ' : '') : o.kind === 'Chest' ? chestLabel(o) : o.kind === 'Hint' ? '' : o.item, badge: o.kind === 'Chest', kind: 'obj', hint: o.kind === 'Hint' });
   for (const m of markers) {
     const fi = floorIndexOf(m.cell[1]);
     if (fi > activeFloor && st.upper === 'hide') continue;
     // Значок подсказки висит повыше, чтобы не закрывать её превью на полу.
     const [sx, sy] = project(m.cell[0] + .5, surfaceOf(m.cell) + (m.hint ? 1.1 : .45), m.cell[2] + .5);
     // в раскраске объекты — только ориентир, приглушены
-    octx.globalAlpha = (fi === activeFloor ? 1 : 0.45) * (st.mode === 'geo' ? 1 : 0.45);
+    // в зонах ярко — только объекты, которые могут быть триггером
+    octx.globalAlpha = (fi === activeFloor ? 1 : 0.45) * (st.mode === 'geo' || st.mode === 'zones' && m.trig ? 1 : st.mode === 'zones' ? 0.3 : 0.45);
     if (m.yaw !== null && m.yaw !== undefined && m.kind === 'obj') {
       // стрелка направления
       const yawR = m.yaw * Math.PI / 180;
@@ -2422,6 +2463,7 @@ function drawOverlay() {
     octx.fillText(`${x1 - x0}×${z1 - z0}`, (pts[0][0] + pts[2][0]) / 2, (pts[0][1] + pts[2][1]) / 2);
   }
   if (st.mode === 'props') drawPropOverlay();
+  if (st.mode === 'zones') drawZoneLinks();
   lastMarkers = markers;
   drawAxes(W, Hh);
 }
@@ -2538,6 +2580,7 @@ function hud() {
   if (isPaintTool(st.tool) && st.tool !== 'sPick') s += st.tool === 'sScatter' ? ` · россыпь <b>${SCATTERS.find(v => v[0] === st.scatter)[1]}</b>` : ` · <b>${surfaceName(st.surface)}</b>`;
   const pt = st.tool === 'prPlace' ? st.propType : st.tool === 'prLine' ? st.lineType : st.tool === 'prGrove' ? st.groveType : null;
   if (pt && !(st.tool === 'prPlace' && sel.prop)) s += ` · <b>${PROP_TYPES[pt]?.name || pt}</b>`;
+  if (isZoneTool(st.tool)) { const zn = activeZone(); s += zn ? ` · зона <b>${zn.id}</b> (${triggerText(zn)})` : ' · <b>новая зона</b>'; }
   if (hoverInfo) s += ' · ' + hoverInfo;
   $('#hud').innerHTML = s;
 }
@@ -3118,6 +3161,365 @@ function drawPropOverlay() {
   }
 }
 
+// ------------------------------------------------------------------ зоны раскрытия (формат 4, Docs/LevelFormat.md, RevealZones.cs в Unity)
+// Зона — столбцы карты (x, z) на всю высоту и триггер: id объекта, событие которого раскрывает зону, или 'start'.
+// Вне зон мир в игре серый всегда. Геометрию режим не трогает; история — через touchMarkup/commit, как у объектов.
+const ZONE_START = 'start';
+/** Виды объектов-триггеров и их событие (RevealTriggers.CanTrigger): враг — только настоящий, не манекен. */
+const TRIGGER_EVENTS = {
+  Bonfire: 'первый отдых у костра', WeaponPedestal: 'подбор оружия', Item: 'подбор предмета', Chest: 'открытие сундука',
+  ShortcutDoor: 'открытие двери-срезки', EnemySpawn: 'смерть врага',
+};
+function canTrigger(o) { return !!o && (o.kind === 'EnemySpawn' ? isEnemy(o) : Object.prototype.hasOwnProperty.call(TRIGGER_EVENTS, o.kind)); }
+const colKey = (x, z) => x + ',' + z;
+/** Столбцы с блоками на любом этаже (кэш, сбрасывается правкой блоков — markDirty). */
+let colCache = null;
+function blockColumns() {
+  if (colCache) return colCache;
+  colCache = new Set();
+  for (const k of L.blocks.keys()) { const i = k.indexOf(','), j = k.lastIndexOf(','); colCache.add(k.slice(0, i) + ',' + k.slice(j + 1)); }
+  return colCache;
+}
+/** Столбцы зоны отрезками по X: "x,z,длина", по возрастанию z, затем x (RevealZone.ToRuns). */
+function zoneRuns(cells) {
+  const rows = new Map();
+  for (const k of cells) { const [x, z] = k.split(',').map(Number); if (!rows.has(z)) rows.set(z, []); rows.get(z).push(x); }
+  const out = [];
+  for (const z of [...rows.keys()].sort((a, b) => a - b)) {
+    const xs = rows.get(z).sort((a, b) => a - b);
+    let start = xs[0], prev = xs[0];
+    for (let i = 1; i <= xs.length; i++) {
+      if (i < xs.length && xs[i] === prev + 1) { prev = xs[i]; continue; }
+      out.push(`${start},${z},${prev - start + 1}`);
+      if (i < xs.length) start = prev = xs[i];
+    }
+  }
+  return out;
+}
+/** Отрезки "x,z[,длина]" → столбцы (RevealZone.AddRuns): длина не задана — 1, меньше 1 — ошибка. */
+function parseZoneRuns(list, id) {
+  const cells = new Set();
+  for (const run of list || []) {
+    const p = String(run).split(',').map(v => v.trim());
+    const int = v => /^[-+]?\d+$/.test(v) ? parseInt(v, 10) : NaN;
+    const x = int(p[0]), z = int(p[1] ?? ''), len = p.length > 2 ? int(p[2]) : 1;
+    if (p.length < 2 || !Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(len)) throw new Error(`зона ${id}: отрезок «${run}» должен быть "x,z,длина"`);
+    if (len < 1) throw new Error(`зона ${id}: у отрезка «${run}» длина меньше 1`);
+    for (let i = 0; i < len; i++) cells.add(colKey(x + i, z));
+  }
+  return cells;
+}
+function activeZone() { return L.zones.find(z => z.id === st.zone) || null; }
+/** Новая зона в конце списка (VoxelLevel.NewZoneId: zone_<n>), становится активной. */
+function addZone(trigger = null) {
+  touchMarkup();
+  const z = { id: newId('zone_', L.zones), trigger, cells: new Set() };
+  L.zones.push(z); st.zone = z.id;
+  return z;
+}
+/** Активная зона; зон нет — создаётся первая (кисть сразу рисует). */
+function ensureZone() { fixSelection(); return activeZone() || addZone(); }
+/** Цвет зоны по месту в списке: золотой угол, чтобы соседние номера различались. */
+function zoneHue(i) { return (205 + i * 137.508) % 360; }
+function zoneCss(i, a = 1, l = 50) { return `hsla(${zoneHue(i).toFixed(1)},72%,${l}%,${a})`; }
+function zoneIndexOf(id) { return L.zones.findIndex(z => z.id === id); }
+/** Чья клетка: номер первой зоны со столбцом (при пересечении побеждает первая, RevealTriggers.IndexByColumn) и сколько зон её держат. */
+function zoneOwners() {
+  const owner = new Map(), multi = new Set();
+  L.zones.forEach((z, i) => { for (const k of z.cells) { if (owner.has(k)) multi.add(k); else owner.set(k, i); } });
+  return { owner, multi };
+}
+function zoneOwnerAt(x, z) { const k = colKey(x, z); return L.zones.findIndex(zn => zn.cells.has(k)); }
+/**
+ * Предупреждения — те же, что RevealTriggers.Problems в Unity: повтор id, зона без клеток, без триггера, триггер не найден,
+ * триггер неподходящего вида, пересечение зон (сколько клеток). [{zone, text}]
+ */
+function zoneProblems() {
+  const out = [], ids = new Set(), owner = new Map(), overlaps = new Map();
+  for (const z of L.zones) {
+    const add = t => out.push({ zone: z.id, text: t });
+    if (ids.has(z.id ?? '')) add(`зона ${z.id}: повторный id`); ids.add(z.id ?? '');
+    if (!z.cells.size) add(`зона ${z.id}: нет клеток`);
+    if (!z.trigger) add(`зона ${z.id}: нет триггера — не откроется`);
+    else if (z.trigger !== ZONE_START) {
+      const o = L.objects.find(x => x.id === z.trigger);
+      if (!o) add(`зона ${z.id}: триггер ${z.trigger} не найден на карте`);
+      else if (!canTrigger(o)) add(`зона ${z.id}: ${z.trigger} (${o.kind}) не может раскрывать зону`);
+    }
+    for (const c of z.cells) {
+      const first = owner.get(c);
+      if (first === undefined) { owner.set(c, z.id); continue; }
+      const key = first + '\u0000' + z.id, v = overlaps.get(key);
+      if (v) v.n++; else overlaps.set(key, { a: first, b: z.id, n: 1 });
+    }
+  }
+  for (const v of overlaps.values()) { out.push({ zone: v.a, text: `зоны ${v.a} и ${v.b} пересекаются: ${v.n} клеток` }); out.push({ zone: v.b, text: null }); }
+  return out;
+}
+/** Зоны с предупреждениями (для значка ⚠ в списке и на карте). */
+function zoneBad() { return new Set(zoneProblems().map(p => p.zone)); }
+const zoneTexts = () => zoneProblems().filter(p => p.text);
+function objLabel(o) {
+  const k = OBJECT_KINDS[o.kind];
+  const extra = o.kind === 'EnemySpawn' ? ' · ' + enemyName(o.item) : o.kind === 'Chest' ? ' · ' + chestLabel(o) : o.item && o.kind !== 'Hint' ? ' · ' + (ITEM_NAMES[o.item] || o.item) : '';
+  return `${k?.mk || '?'} ${o.id}${extra}`;
+}
+/** Подпись триггера зоны: «с начала», объект или чего не хватает. */
+function triggerText(z) {
+  if (!z.trigger) return 'нет триггера';
+  if (z.trigger === ZONE_START) return '▶ с начала';
+  const o = L.objects.find(x => x.id === z.trigger);
+  return o ? objLabel(o) : z.trigger + ' — нет на карте';
+}
+/** Добавляет столбец в активную зону; у чужой зоны забирает (st.zTake) или пропускает. */
+function zonePaint(x, z) {
+  const zn = activeZone(); if (!zn) return false;
+  const k = colKey(x, z); if (zn.cells.has(k)) return false;
+  const others = L.zones.filter(o => o !== zn && o.cells.has(k));
+  if (others.length && !st.zTake) return false;
+  touchMarkup();
+  for (const o of others) o.cells.delete(k);
+  zn.cells.add(k);
+  return true;
+}
+/** Убирает столбец из активной зоны или (st.zEraseAll) из всех. */
+function zoneErase(x, z) {
+  const k = colKey(x, z), list = (st.zEraseAll ? L.zones : [activeZone()]).filter(zn => zn && zn.cells.has(k));
+  if (!list.length) return;
+  touchMarkup(); for (const zn of list) zn.cells.delete(k);
+}
+/**
+ * Заливка: связная (по 4 соседям) область столбцов этажа с блоками и той же принадлежностью, что под пальцем (вне зон или
+ * та же зона); «та же высота» не переходит на другую высоту верха. Возвращает, сколько клеток вошло в активную зону.
+ */
+function zoneFill(x0, z0) {
+  const fi = activeFloor, t0 = paintTop(x0, z0, fi); if (!t0) return 0;
+  const zn = ensureZone(), own0 = zoneOwnerAt(x0, z0), h0 = topHeight(t0);
+  if (L.zones[own0] === zn) { toast('Эта клетка уже в зоне ' + zn.id); return 0; }
+  const ok = (x, z) => { const t = paintTop(x, z, fi); return t && zoneOwnerAt(x, z) === own0 && (st.zFillAny || Math.abs(topHeight(t) - h0) < 1e-6); };
+  const seen = new Set([colKey(x0, z0)]), queue = [[x0, z0]], cells = [];
+  while (queue.length && cells.length < 200000) {
+    const [x, z] = queue.pop(); cells.push([x, z]);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, nz = z + dz, k = colKey(nx, nz);
+      if (seen.has(k) || nx < bounds.minX || nx > bounds.maxX || nz < bounds.minZ || nz > bounds.maxZ) continue;
+      seen.add(k); if (ok(nx, nz)) queue.push([nx, nz]);
+    }
+  }
+  let n = 0; for (const [x, z] of cells) if (zonePaint(x, z)) n++;
+  if (!n && own0 >= 0 && !st.zTake) toast('Это клетки зоны ' + L.zones[own0].id + ': включи «Чужие клетки — забирать»', 2600);
+  return n;
+}
+/** Тап по объекту: он становится триггером активной зоны (если подходит по виду). */
+function zoneTriggerTap(px, py) {
+  const m = markerAt(px, py), o = m && m.kind === 'obj' && L.objects.find(x => x.id === m.id);
+  if (!o) { toast('Тапни по объекту: костёр, оружие, предмет, сундук, дверь-срезка или враг', 2600); return; }
+  if (!canTrigger(o)) { toast(`${o.id}: ${(OBJECT_KINDS[o.kind]?.name || o.kind).toLowerCase()}${o.kind === 'EnemySpawn' ? ' (манекен)' : ''} не может раскрывать зону`, 2600); return; }
+  const zn = ensureZone(); touchMarkup(); zn.trigger = o.id;
+  toast(`Зона ${zn.id} раскроется: ${TRIGGER_EVENTS[o.kind]} ${o.id}`, 2400);
+}
+/** Правка зон из панели: одна запись истории. */
+function editZones(fn) { touchMarkup(); fn(); commit(); fixSelection(); renderPanel(); hud(); requestRender(); }
+/** Клетка-подпись зоны: столбец зоны, ближайший к её центру (центр вогнутой зоны может быть вне её). */
+function zoneLabelCell(z) {
+  let sx = 0, sz = 0, n = 0; const list = [];
+  for (const k of z.cells) { const [x, y] = k.split(',').map(Number); sx += x; sz += y; n++; list.push([x, y]); }
+  if (!n) return null;
+  const cx = sx / n - .5, cz = sz / n - .5; let best = list[0], bd = Infinity;
+  for (const c of list) { const d = (c[0] - cx) ** 2 + (c[1] - cz) ** 2; if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+function focusZone(z) {
+  const c = zoneLabelCell(z); if (!c) return;
+  cam.tx = c[0] + .5; cam.tz = c[1] + .5; requestRender();
+}
+
+/** Под инструментами режима «Зоны»: список зон, активная зона и её триггер, предупреждения. */
+function zonesPanel() {
+  const probs = zoneTexts(), bad = zoneBad(), zn = activeZone(), out = [];
+  out.push(H3(`Зоны (${L.zones.length})`));
+  if (L.zones.length) out.push(h('div', { class: 'list' }, L.zones.map((z, i) =>
+    h('button', { class: z.id === st.zone ? 'on' : '', title: z.id, on: { click: () => { st.zone = z.id; renderPanel(); hud(); requestRender(); } } },
+      h('span', { class: 'mk sq', style: `background:${zoneCss(i)}` }, String(i + 1)),
+      h('span', {}, z.id + (bad.has(z.id) ? ' ⚠' : ''), h('small', {}, ` ${triggerText(z)} · ${z.cells.size} кл.`))))));
+  else out.push(desc('Зон нет — в игре весь мир серый. Создай зону и закрась её клетки кистью (первая зона появится и сама).'));
+  out.push(h('div', { class: 'chips', style: 'margin-top:6px' },
+    h('button', { on: { click: () => editZones(() => addZone()) } }, '＋ Новая зона')));
+  if (zn) {
+    const i = zoneIndexOf(zn.id), cur = zn.trigger, curObj = cur && cur !== ZONE_START ? L.objects.find(o => o.id === cur) : null;
+    const eligible = L.objects.filter(canTrigger);
+    const opts = [[null, '— нет триггера —'], [ZONE_START, '▶ Открыта с начала'], ...eligible.map(o => [o.id, objLabel(o)])];
+    if (cur && cur !== ZONE_START && !eligible.includes(curObj)) opts.push([cur, cur + (curObj ? ` (${OBJECT_KINDS[curObj.kind]?.name || curObj.kind} — не подходит)` : ' (нет на карте)')]);
+    out.push(H3('Зона ' + zn.id),
+      row('Id', textInput(zn.id, v => { if (v && !L.zones.some(o => o !== zn && o.id === v)) editZones(() => { zn.id = v; st.zone = v; }); else renderPanel(); })),
+      row('Клеток', h('span', {}, String(zn.cells.size))),
+      H3('Триггер'),
+      selectInput(cur, opts, v => editZones(() => { zn.trigger = v || null; })),
+      h('div', { class: 'chips', style: 'margin-top:6px' },
+        h('button', { class: cur === ZONE_START ? 'on' : '', title: 'Зона открыта с начала игры (trigger "start")', on: { click: () => editZones(() => { zn.trigger = ZONE_START; }) } }, '▶ Открыта с начала')),
+      desc(cur === ZONE_START ? 'Зона раскрашена с начала игры, без анимации.'
+        : curObj && canTrigger(curObj) ? `Раскроется: ${TRIGGER_EVENTS[curObj.kind]} ${curObj.id}. Кольцо пойдёт от объекта к самому дальнему столбцу зоны.`
+        : 'Выбери объект в списке или инструментом «Триггер» ⚑ тапни по нему на карте. Подходят: костёр, оружие на постаменте, предмет, сундук, дверь-срезка, враг (не манекен).'),
+      h('div', { class: 'chips', style: 'margin-top:8px' },
+        h('button', { title: 'Выше по списку', disabled: i > 0 ? null : 'disabled', on: { click: () => editZones(() => { L.zones.splice(i, 1); L.zones.splice(i - 1, 0, zn); }) } }, '▲'),
+        h('button', { title: 'Ниже по списку', disabled: i < L.zones.length - 1 ? null : 'disabled', on: { click: () => editZones(() => { L.zones.splice(i, 1); L.zones.splice(i + 1, 0, zn); }) } }, '▼'),
+        h('button', { disabled: zn.cells.size ? null : 'disabled', on: { click: () => focusZone(zn) } }, '⌖ Показать'),
+        h('button', { class: 'danger', on: { click: () => editZones(() => { L.zones = L.zones.filter(z => z !== zn); }) } }, 'Удалить зону')),
+      desc('Номер в списке — номер зоны в игре. Если клетка попала в две зоны, она достаётся той, что выше по списку.'));
+  }
+  if (probs.length) out.push(h('div', { class: 'note warn' }, probs.slice(0, 40).map(w =>
+    h('div', { class: 'warn-row', on: { click: () => { st.zone = w.zone; const z = activeZone(); if (z) focusZone(z); renderPanel(); hud(); } } }, '⚠ ' + w.text)),
+    probs.length > 40 ? h('div', {}, `…и ещё ${probs.length - 40}`) : null));
+  out.push(h('div', { class: 'note' }, 'Зона — столбцы на всю высоту: раскрывается всё, что в них, на всех этажах. Вне зон мир в игре серый всегда — на карте это штриховка.'));
+  return out;
+}
+/** Настройки инструментов режима «Зоны». */
+function zoneToolPanel() {
+  const zn = activeZone(), who = zn ? `зону ${zn.id}` : 'новую зону';
+  const take = [H3('Чужие клетки'), chips([[true, 'забирать'], [false, 'не трогать']], st.zTake, v => st.zTake = v),
+    desc(st.zTake ? 'Клетки другой зоны переходят в активную — зоны не пересекаются.' : 'Клетки другой зоны пропускаются.')];
+  const brush = [H3('Кисть'), chips([[1, '1×1'], [3, '3×3'], [5, '5×5']], st.zBrush, v => st.zBrush = v)];
+  switch (st.tool) {
+    case 'zBrush': return [desc(`Проведи по клеткам — столбцы войдут в ${who}. Геометрия не меняется. Двумя пальцами — камера.`), brush, take];
+    case 'zRect': return [desc(`Протяни прямоугольник — все столбцы внутри войдут в ${who}.`), take];
+    case 'zFill': return [desc(`Тап заливает связную область: соседние клетки с блоками, которые принадлежат той же зоне (или тоже вне зон), что и клетка под пальцем, — в ${who}.`),
+      H3('Граница области'), chips([[false, 'та же высота'], [true, 'любая высота']], st.zFillAny, v => st.zFillAny = v),
+      desc(st.zFillAny ? 'Заливка идёт через склоны и обрывы; останавливают её другие зоны и пустота.' : 'Заливка не переходит на клетки другой высоты: одна площадка.'), take];
+    case 'zErase': return [desc('Проведи по клеткам — столбцы уйдут из зоны и в игре останутся серыми.'), brush,
+      H3('Из какой зоны'), chips([[false, 'активной'], [true, 'всех']], st.zEraseAll, v => st.zEraseAll = v)];
+    case 'zTrigger': return [desc(`Тап по объекту на карте — он станет триггером: ${zn ? 'зона ' + zn.id : 'новая зона'} раскроется по его событию.`),
+      h('div', { class: 'list' }, Object.entries(TRIGGER_EVENTS).map(([k, ev]) => h('div', { class: 'row', style: 'margin:2px 0' },
+        h('span', { class: 'mk', style: `background:${OBJECT_KINDS[k].col};width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700` }, OBJECT_KINDS[k].mk),
+        h('label', {}, OBJECT_KINDS[k].name + (k === 'EnemySpawn' ? ' (не манекен)' : '') + ' — ' + ev)))),
+      desc('Остальные объекты приглушены. Несколько зон могут иметь один триггер — откроются разом.')];
+  }
+  return [];
+}
+/** Наведение в режиме «Зоны»: рамка кисти и чья клетка; у «Триггера» — объект под пальцем. */
+function zoneHover(px, py) {
+  const t = st.tool;
+  if (!isZoneTool(t)) { cursor.visible = false; hoverInfo = ''; hud(); requestRender(); return; }
+  if (t === 'zTrigger') {
+    cursor.visible = false;
+    const m = markerAt(px, py), o = m && m.kind === 'obj' && L.objects.find(x => x.id === m.id);
+    hoverInfo = o ? `<b>${o.id}</b> · ${canTrigger(o) ? 'подходит: ' + TRIGGER_EVENTS[o.kind] : 'не может раскрывать зону'}` : '';
+    hud(); requestRender(); return;
+  }
+  const c = pickColumn(px, py);
+  if (!c) { cursor.visible = false; hoverInfo = ''; hud(); requestRender(); return; }
+  const [x, z] = c.xz, top = paintTop(x, z, activeFloor), y = top ? top.y + centerTop(top.b.s) : floorPlaneY();
+  const n = t === 'zBrush' || t === 'zErase' ? st.zBrush : 1, o = Math.floor((n - 1) / 2);
+  cursor.scale.set(n, 0.08, n); cursor.position.set(x - o + n / 2, y + 0.04, z - o + n / 2); cursor.visible = true;
+  const own = L.zones.filter(zn => zn.cells.has(colKey(x, z))).map(zn => zn.id);
+  hoverInfo = `x ${x}, z ${z} · ` + (own.length ? 'зона <b>' + own.join('</b> и <b>') + '</b>' : 'вне зон (серо)');
+  hud(); requestRender();
+}
+
+/** Быстрая проекция для тысяч клеток: матрица камеры один раз на кадр (камера ортографическая, w = 1). */
+function fastProjector(W, Hh) {
+  const e = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, W2 = W / 2, H2 = Hh / 2;
+  return (x, y, z) => [(e[0] * x + e[4] * y + e[8] * z + e[12]) * W2 + W2, (1 - (e[1] * x + e[5] * y + e[9] * z + e[13])) * H2];
+}
+/** Верхи столбцов активного этажа: "x,z" → высота верха. */
+function floorTops() {
+  const tops = new Map();
+  for (const ch of chunks.values()) if (ch.floor === activeFloor) for (const [ck, v] of ch.labels) tops.set(ck, v.y + centerTop(v.b.s));
+  return tops;
+}
+/** Перепады высоты: тёмная линия по общей грани соседних клеток разной высоты (рисует более высокая; только сверху). */
+function drawHeightEdges(tops, ppu, pr) {
+  if (ppu < 4 || cam.pitch <= 70) return;
+  octx.strokeStyle = 'rgba(35,38,43,.7)'; octx.lineWidth = Math.max(1.5, Math.min(3, ppu * 0.09));
+  octx.beginPath();
+  for (const [ck, y] of tops) {
+    const [x, z] = ck.split(',').map(Number);
+    for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const ny = tops.get((x + dx) + ',' + (z + dz)) ?? -Infinity;
+      if (ny >= y - 1e-6) continue;
+      const a = dx === 1 ? [x + 1, z] : dx === -1 ? [x, z] : dz === 1 ? [x, z + 1] : [x, z];
+      const b = dx !== 0 ? [a[0], a[1] + 1] : [a[0] + 1, a[1]];
+      const p = pr(a[0], y + .01, a[1]), q = pr(b[0], y + .01, b[1]);
+      octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]);
+    }
+  }
+  octx.stroke();
+}
+let hatchPat = null;
+function hatchPattern() {
+  if (hatchPat) return hatchPat;
+  const c = document.createElement('canvas'); c.width = c.height = 9;
+  const g = c.getContext('2d'); g.strokeStyle = 'rgba(35,38,43,.26)'; g.lineWidth = 1.1;
+  g.beginPath(); g.moveTo(-1, 10); g.lineTo(10, -1); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(8, 10); g.lineTo(10, 8); g.stroke();
+  return hatchPat = octx.createPattern(c, 'repeat');
+}
+/** Зоны на карте: заливка цветом зоны, контур, пересечения красным крестом; вне зон — штриховка. */
+function drawZoneOverlay(ppu, W, Hh) {
+  const pr = fastProjector(W, Hh), tops = floorTops(), base = floorPlaneY(), { owner, multi } = zoneOwners();
+  const yOf = k => tops.get(k) ?? base;
+  const visible = (x, z, y) => { const [sx, sy] = pr(x + .5, y, z + .5); return sx > -60 && sy > -60 && sx < W + 60 && sy < Hh + 60; };
+  const quad = (x, z, y) => { const a = pr(x, y, z), b = pr(x, y, z + 1), c = pr(x + 1, y, z + 1), d = pr(x + 1, y, z); octx.moveTo(a[0], a[1]); octx.lineTo(b[0], b[1]); octx.lineTo(c[0], c[1]); octx.lineTo(d[0], d[1]); octx.closePath(); };
+  // вне зон: штриховка по верхам клеток этажа
+  octx.beginPath();
+  for (const [k, y] of tops) { if (owner.has(k)) continue; const [x, z] = k.split(',').map(Number); if (visible(x, z, y)) quad(x, z, y + .01); }
+  octx.fillStyle = hatchPattern(); octx.fill();
+  // заливка зон (столбцы без блоков на этаже — на уровне пола этажа)
+  const act = zoneIndexOf(st.zone);
+  L.zones.forEach((zn, i) => {
+    octx.beginPath(); let any = false;
+    for (const k of zn.cells) { if (owner.get(k) !== i) continue; const [x, z] = k.split(',').map(Number), y = yOf(k); if (visible(x, z, y)) { quad(x, z, y + .01); any = true; } }
+    if (any) { octx.fillStyle = zoneCss(i, i === act ? .5 : .34); octx.fill(); }
+  });
+  drawHeightEdges(tops, ppu, pr);
+  // контур зоны по границе с чужими клетками
+  L.zones.forEach((zn, i) => {
+    octx.beginPath();
+    for (const k of zn.cells) {
+      if (owner.get(k) !== i) continue;
+      const [x, z] = k.split(',').map(Number), y = yOf(k) + .02; if (!visible(x, z, y)) continue;
+      if (owner.get(colKey(x - 1, z)) !== i) { const p = pr(x, y, z), q = pr(x, y, z + 1); octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]); }
+      if (owner.get(colKey(x + 1, z)) !== i) { const p = pr(x + 1, y, z), q = pr(x + 1, y, z + 1); octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]); }
+      if (owner.get(colKey(x, z - 1)) !== i) { const p = pr(x, y, z), q = pr(x + 1, y, z); octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]); }
+      if (owner.get(colKey(x, z + 1)) !== i) { const p = pr(x, y, z + 1), q = pr(x + 1, y, z + 1); octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]); }
+    }
+    octx.strokeStyle = zoneCss(i, 1, 34); octx.lineWidth = i === act ? 3 : 1.8; octx.stroke();
+  });
+  // пересечения: клетка в двух зонах — красный крест
+  if (multi.size) {
+    octx.beginPath();
+    for (const k of multi) {
+      const [x, z] = k.split(',').map(Number), y = yOf(k) + .03; if (!visible(x, z, y)) continue;
+      const a = pr(x + .2, y, z + .2), b = pr(x + .8, y, z + .8), c = pr(x + .2, y, z + .8), d = pr(x + .8, y, z + .2);
+      octx.moveTo(a[0], a[1]); octx.lineTo(b[0], b[1]); octx.moveTo(c[0], c[1]); octx.lineTo(d[0], d[1]);
+    }
+    octx.strokeStyle = '#e8413c'; octx.lineWidth = 2; octx.stroke();
+  }
+}
+/** Подписи зон и пунктир со стрелкой от объекта-триггера к зоне (поверх значков объектов). */
+function drawZoneLinks() {
+  const bad = zoneBad(), tops = floorTops(), base = floorPlaneY(), act = zoneIndexOf(st.zone);
+  octx.textAlign = 'center'; octx.textBaseline = 'middle';
+  L.zones.forEach((zn, i) => {
+    const c = zoneLabelCell(zn); if (!c) return;
+    const [lx, ly] = project(c[0] + .5, (tops.get(colKey(c[0], c[1])) ?? base) + .05, c[1] + .5);
+    const o = zn.trigger && zn.trigger !== ZONE_START ? L.objects.find(x => x.id === zn.trigger) : null;
+    if (o) {
+      const [ox, oy] = project(o.cell[0] + .5, surfaceOf(o.cell) + .45, o.cell[2] + .5), d = Math.hypot(lx - ox, ly - oy);
+      if (d > 30) {
+        const ux = (lx - ox) / d, uy = (ly - oy) / d, ex = lx - ux * 16, ey = ly - uy * 16;
+        octx.strokeStyle = zoneCss(i, .95, 38); octx.lineWidth = i === act ? 2.5 : 1.8; octx.setLineDash([6, 5]);
+        octx.beginPath(); octx.moveTo(ox + ux * 14, oy + uy * 14); octx.lineTo(ex, ey); octx.stroke(); octx.setLineDash([]);
+        octx.fillStyle = zoneCss(i, .95, 38); octx.beginPath();
+        octx.moveTo(ex + ux * 4, ey + uy * 4); octx.lineTo(ex - ux * 8 - uy * 5, ey - uy * 8 + ux * 5); octx.lineTo(ex - ux * 8 + uy * 5, ey - uy * 8 - ux * 5); octx.closePath(); octx.fill();
+      }
+    }
+    const t = `${i + 1} · ${zn.id}${zn.trigger === ZONE_START ? ' · ▶ с начала' : !zn.trigger ? ' · нет триггера' : ''}${bad.has(zn.id) ? ' ⚠' : ''}`;
+    octx.font = '700 12px system-ui, sans-serif'; const w = octx.measureText(t).width + 14;
+    octx.fillStyle = 'rgba(255,255,255,.94)'; octx.strokeStyle = bad.has(zn.id) ? '#e8413c' : zoneCss(i, 1, 38); octx.lineWidth = i === act ? 2.5 : 1.5;
+    octx.beginPath(); octx.roundRect ? octx.roundRect(lx - w / 2, ly - 10, w, 20, 10) : octx.rect(lx - w / 2, ly - 10, w, 20); octx.fill(); octx.stroke();
+    octx.fillStyle = bad.has(zn.id) ? '#a12a25' : '#23262b'; octx.fillText(t, lx, ly + 1);
+  });
+}
+
 // ------------------------------------------------------------------ выделение области: блоки + всё содержимое
 // Рамка по X/Z (включительно) и диапазон Y: этаж или все этажи. base/top — только для рисования рамки.
 let selBox = null, selDrag = null;
@@ -3142,7 +3544,8 @@ function selContent(b) {
   for (let x = b.x0; x <= b.x1; x++) for (let z = b.z0; z <= b.z1; z++) for (let y = ya; y <= yb; y++) {
     const v = getB(x, y, z); if (v) blocks.push([x, y, z, v]);
   }
-  return { blocks, objects: L.objects.filter(o => inSel(o.cell, b)), points: L.points.filter(p => inSel(p.cell, b)), props: L.props.filter(p => inSel(p.cell, b)) };
+  const zcols = new Set(); for (const z of L.zones) for (const k of z.cells) { const [x, zz] = k.split(',').map(Number); if (inSelXZ(x, zz, b)) zcols.add(k); }
+  return { blocks, objects: L.objects.filter(o => inSel(o.cell, b)), points: L.points.filter(p => inSel(p.cell, b)), props: L.props.filter(p => inSel(p.cell, b)), zoneCols: zcols.size };
 }
 /** Поворот рамки на 90° по часовой (+Z → +X) вокруг центра: куда уходит клетка и новая рамка. */
 function selRotStep(b) {
@@ -3222,6 +3625,13 @@ function transformSelection({ dx = 0, dy = 0, dz = 0, rot = 0, copy = false }) {
     }
     L.props.push(...rclones); rclones.forEach(n => moved.add(n));
   }
+  // Зоны раскрытия: столбцы рамки едут с ней (столбец — на всю высоту, этаж выделения не важен), на новом месте столбцы
+  // заменяются целиком — как блоки; у копии столбцы остаются в тех же зонах (триггер у зоны один).
+  const zmoves = [];
+  for (const zn of L.zones) for (const k of zn.cells) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, b0)) zmoves.push([zn, x, z]); }
+  if (!copy) for (const [zn, x, z] of zmoves) zn.cells.delete(colKey(x, z));
+  for (const zn of L.zones) for (const k of [...zn.cells]) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, dest)) zn.cells.delete(k); }
+  for (const [zn, x, z] of zmoves) { const [nx, nz] = mapXZ(x, z); zn.cells.add(colKey(nx, nz)); }
   // чужие объекты на новом месте встают на новую поверхность
   for (const o of [...L.objects, ...L.points, ...L.props]) {
     if (moved.has(o) || !inSelXZ(o.cell[0], o.cell[2], dest)) continue;
@@ -3246,6 +3656,9 @@ function deleteSelection() {
   L.props = L.props.filter(p => !goneProps.has(p.id));
   if (goneProps.has(sel.prop)) sel.prop = null;
   if (sel.obj && !L.objects.some(o => o.id === sel.obj)) sel.obj = null;
+  // столбец, оставшийся совсем без блоков (на всех этажах), уходит из зон
+  const cols = blockColumns();
+  for (const zn of L.zones) for (const k of [...zn.cells]) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, b) && !cols.has(k)) zn.cells.delete(k); }
   computeBounds(); selMeasure(b);
 }
 
@@ -3335,16 +3748,19 @@ view.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(e.delt
 function startStroke(px, py) {
   stroke.started = true;
   const t = st.tool;
-  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter' || t === 'prGrove' || t === 'prErase') {
+  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter' || t === 'prGrove' || t === 'prErase' || t === 'zBrush' || t === 'zErase') {
     const c = pickColumn(px, py); if (!c) return;
     stroke.planeY = c.y;
+    if (t === 'zBrush') ensureZone();
     strokeCells(c.xz);
-  } else if (t === 'prPlace') { const p = propTap(px, py); if (p) dragObj = { prop: p, moved: false }; }
+  } else if (t === 'zFill') { const c = pickColumn(px, py); if (c) { const n = zoneFill(c.xz[0], c.xz[1]); if (n > 1) toast('Залито клеток: ' + n); } stroke.once = true; }
+  else if (t === 'zTrigger') { zoneTriggerTap(px, py); stroke.once = true; }
+  else if (t === 'prPlace') { const p = propTap(px, py); if (p) dragObj = { prop: p, moved: false }; }
   else if (t === 'prLine') {
     const c = pickColumn(px, py); if (!c || !propType(st.lineType)) return;
     stroke.planeY = c.y; lineDrag = { a: c.xz, b: c.xz }; setGhosts(lineProps(lineDrag));
   } else if (t === 'sFill' || t === 'sAbove' || t === 'sPick') { surfaceTap(px, py); stroke.once = true; }
-  else if (t === 'rect' || t === 'sRect') {
+  else if (t === 'rect' || t === 'sRect' || t === 'zRect') {
     const c = pickColumn(px, py); if (!c) return;
     stroke.planeY = c.y;
     rectDrag = { a: c.xz, b: c.xz, y: c.y + 0.02 };
@@ -3363,7 +3779,7 @@ function startStroke(px, py) {
 }
 function continueStroke(px, py) {
   const t = st.tool;
-  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter' || t === 'prGrove' || t === 'prErase') {
+  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter' || t === 'prGrove' || t === 'prErase' || t === 'zBrush' || t === 'zErase') {
     const xz = planeHit(px, py, stroke.planeY); if (xz) strokeCells(xz);
   } else if (t === 'prLine' && lineDrag) {
     const xz = planeHit(px, py, stroke.planeY); if (!xz) return;
@@ -3381,7 +3797,7 @@ function continueStroke(px, py) {
     selDrag.off = off; rollback(); selBox = selDrag.box0;
     if (dx || dz) transformSelection({ dx, dz, copy: st.selCopy });
     hoverInfo = `сдвиг ${dx >= 0 ? '+' : ''}${dx} по X, ${dz >= 0 ? '+' : ''}${dz} по Z`; hud();
-  } else if (t === 'rect' || t === 'sRect' || t === 'select') {
+  } else if (t === 'rect' || t === 'sRect' || t === 'zRect' || t === 'select') {
     if (!rectDrag) return; const xz = planeHit(px, py, stroke.planeY); if (xz) { rectDrag.b = xz; requestRender(); }
   } else if (t === 'paint') paintAt(px, py);
   else if (t === 'object' && dragObj && dragObj.o) {
@@ -3399,11 +3815,12 @@ function strokeCells(xz) {
   let err = dx - dz;
   for (let guard = 0; guard < 500; guard++) {
     const paint = st.tool === 'sBrush' || st.tool === 'sScatter';
-    const n = st.tool === 'column' || st.tool === 'erase' ? st.brush : paint ? st.sBrush : st.tool === 'prGrove' ? st.groveBrush : st.tool === 'prErase' ? st.prEraseBrush : 1;
+    const n = st.tool === 'column' || st.tool === 'erase' ? st.brush : paint ? st.sBrush : st.tool === 'prGrove' ? st.groveBrush : st.tool === 'prErase' ? st.prEraseBrush : st.tool === 'zBrush' || st.tool === 'zErase' ? st.zBrush : 1;
     for (const [cx, cz] of brushCells(x0, z0, n)) {
       if (st.tool === 'prGrove' && !inRoundBrush(cx - x0, cz - z0, n)) continue;
       const k = cx + ',' + cz; if (stroke.cells.has(k)) continue; stroke.cells.add(k);
-      if (st.tool === 'prGrove') groveCell(cx, cz); else if (st.tool === 'prErase') erasePropsAt(cx, cz);
+      if (st.tool === 'zBrush') zonePaint(cx, cz); else if (st.tool === 'zErase') zoneErase(cx, cz);
+      else if (st.tool === 'prGrove') groveCell(cx, cz); else if (st.tool === 'prErase') erasePropsAt(cx, cz);
       else if (st.tool === 'erase') eraseColumn(cx, cz); else if (st.tool === 'sBrush') surfaceColumn(cx, cz); else if (st.tool === 'sScatter') scatterColumn(cx, cz); else applyColumn(cx, cz);
     }
     if (x0 === x1 && z0 === z1) break;
@@ -3419,9 +3836,10 @@ function finishStroke(cancel) {
   if (lineDrag) { placeLine(); lineDrag = null; clearGhosts(); }
   if (rectDrag && rectDrag.select) { selBox = makeSelBox(rectDrag.a, rectDrag.b); rectDrag = null; renderPanel(); }
   selDrag = null;
-  if ((st.tool === 'rect' || st.tool === 'sRect') && rectDrag) {
+  if ((st.tool === 'rect' || st.tool === 'sRect' || st.tool === 'zRect') && rectDrag) {
     const [ax, az] = rectDrag.a, [bx, bz] = rectDrag.b;
-    const n = (Math.abs(ax - bx) + 1) * (Math.abs(az - bz) + 1), fn = st.tool === 'sRect' ? surfaceColumn : applyColumn;
+    if (st.tool === 'zRect') ensureZone();
+    const n = (Math.abs(ax - bx) + 1) * (Math.abs(az - bz) + 1), fn = st.tool === 'sRect' ? surfaceColumn : st.tool === 'zRect' ? zonePaint : applyColumn;
     if (n <= 65536) for (let z = Math.min(az, bz); z <= Math.max(az, bz); z++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) fn(x, z);
     rectDrag = null;
   }
@@ -3433,6 +3851,7 @@ function finishStroke(cancel) {
 function hover(px, py) {
   if (pointers.size > 0 && !stroke) return;
   if (st.mode === 'props') { propHover(px, py); return; }
+  if (st.mode === 'zones') { zoneHover(px, py); return; }
   if (!['column', 'rect', 'erase', 'paint', 'pick', 'block', 'object', 'select'].includes(st.tool) && !isPaintTool(st.tool)) { cursor.visible = false; hoverInfo = ''; hud(); return; }
   cursor.scale.set(1, 1, 1);
   if (st.tool === 'block' || (st.tool === 'paint' && !st.paintColumn)) {
@@ -3624,6 +4043,7 @@ resize(); fitView();
 loadSiteData();
 if (/[#&]lvl=/.test(location.hash)) openFromHash();
 window.__editor = { L, st, cam, toJSON, fromJSON, undo, redo, project, buildMeshes, updateCamera, sel, commit, transformSelection, deleteSelection,
+  zoneRuns, parseZoneRuns, zoneProblems, zonePaint, zoneErase, zoneFill, ensureZone, addZone, removeObject, renderPanel,
   setMode, applyColumn, surfaceColumn, scatterColumn, fillFrom, aboveCells, paintTop, begin, setBlock, getB,
   select: (a, b) => { selBox = a ? makeSelBox(a, b || a) : null; renderPanel(); requestRender(); return selBox; }, selBox: () => selBox,
   forceFull: () => { needMesh = true; }, dirtyOne: () => markDirty(20, 0, 20) }; // для отладки и тестов
