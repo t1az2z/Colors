@@ -417,6 +417,8 @@ function crateDir(yaw) { return doorSide(yaw) === 270 || doorSide(yaw) === 90 ? 
 const DOOR_SIDES = [[0, '↑ +Z'], [90, '→ +X'], [180, '↓ −Z'], [270, '← −X']];
 function doorSide(yaw) { return (((Math.round((yaw || 0) / 90) % 4) + 4) % 4) * 90; }
 const BARRIERS = { Wall: 'Стена', Crate: 'Ящик', Membrane: 'Мембрана', Grate: 'Решётка' };
+// Действия точек взаимодействия (InteractionAction в Unity). Раздела «Точки» в редакторе нет: точки из файла
+// не показываются и не правятся, но сохраняются как есть и едут с «Выделением» (их читает карта пути врагов).
 const ACTIONS = {
   ShieldSlide:     { name: 'Спуск на щите (синее)', link: true },
   Lift:            { name: 'Лифт',           link: true },
@@ -425,10 +427,6 @@ const ACTIONS = {
   Lever:           { name: 'Рычаг',          link: false },
   ShortcutDoor:    { name: 'Дверь-срезка',   link: true },
   FloorTransition: { name: 'Переход этажа',  link: true },
-};
-const ACTION_DEFAULTS = {
-  ShieldSlide: { requiredItem: 'sword' }, GrappleAnchor: { requiredItem: 'hook' }, FlailRing: { requiredItem: 'flail' },
-  Lift: { twoWay: true }, FloorTransition: { twoWay: true }, ShortcutDoor: { twoWay: true },
 };
 
 // ============================================================================ геометрия блоков (как BlockShapes в Unity)
@@ -579,7 +577,6 @@ function undo() { if (tx) return; const e = undoStack.pop(); if (!e) return; app
 function redo() { if (tx) return; const e = redoStack.pop(); if (!e) return; applyEntry(e, false); undoStack.push(e); fixSelection(); changed(); }
 function fixSelection() {
   if (sel.obj && !L.objects.find(o => o.id === sel.obj)) sel.obj = null;
-  if (sel.point && !L.points.find(p => p.id === sel.point)) sel.point = null;
   if (sel.prop && !L.props.find(p => p.id === sel.prop)) sel.prop = null;
   if (activeFloor >= L.floors.length) activeFloor = L.floors.length - 1;
 }
@@ -697,7 +694,7 @@ function fromJSON(d, file) {
       yaw: +(get(p, 'yaw') || 0), variant: Math.max(0, +(get(p, 'variant') || 0) | 0) };
   });
   undoStack.length = redoStack.length = 0; tx = null;
-  sel.obj = sel.point = sel.prop = null; activeFloor = 0;
+  sel.obj = sel.prop = null; activeFloor = 0;
   computeBounds(); needMesh = true;
   changed(); fitView(); renderName(); renderPanel();
 }
@@ -709,7 +706,7 @@ function newLevel(w, l, name) {
   L.file = fileNameFrom(L.name);
   L.floors = [{ id: 'f0', name: 'Этаж 0', baseY: 0 }];
   L.blocks = blocks; L.objects = [{ id: 'spawn', kind: 'PlayerSpawn', cell: [Math.floor(w / 2), 0, 1], yaw: 0, height: 2 }]; L.points = []; L.props = [];
-  undoStack.length = redoStack.length = 0; tx = null; sel.obj = sel.point = sel.prop = null; activeFloor = 0;
+  undoStack.length = redoStack.length = 0; tx = null; sel.obj = sel.prop = null; activeFloor = 0;
   computeBounds(); needMesh = true; changed(); fitView(); renderName(); renderPanel(); unlinkFile();
 }
 function fileNameFrom(s) {
@@ -991,7 +988,6 @@ const st = {
   paintColumn: false,
   objKind: 'WeaponPedestal', objItem: 'sword', objPickup: 'flask', hintPad: false, objEnemy: 'club_cube', objColor: 'red', barrier: 'Wall', barrierHeight: 2, doorHeight: 3, doorYaw: 0, keyDoorYaw: 0, crateYaw: 0, crateHeight: 2, bridgeYaw: 0, bridgeLift: 0,
   objResource: 'metal', chestCount: 1, enemyAggro: DEFAULT_AGGRO, enemyColor: null,
-  action: 'ShieldSlide',
   heightTint: true, smoothing: true, upper: 'ghost', darkBelow: true, labels: true,
   selAll: false, selCopy: false, selGround: true,
   // режим: geo — геометрия и объекты, paint — раскраска арт-слоя, props — реквизит (оба геометрию не трогают)
@@ -1004,7 +1000,7 @@ const st = {
   groveType: 'tree', groveBrush: 5, groveDensity: 0.25, prEraseBrush: 1,
   surface: 'grass', surfColumn: false, sBrush: 1, fillAny: false, aboveN: 3, aboveCmp: 'gt', scatter: 0,
 };
-const sel = { obj: null, point: null, prop: null, linking: false };
+const sel = { obj: null, prop: null };
 let activeFloor = 0;
 
 const MODES = [['geo', '▥', 'Геометрия'], ['paint', '◐', 'Раскраска'], ['props', '♣', 'Реквизит']];
@@ -1038,7 +1034,6 @@ const TOOLS = [
   'sep',
   { id: 'select', ic: '⬚', name: 'Выде­ление' },
   { id: 'object', ic: '⚑', name: 'Объекты' },
-  { id: 'point', ic: '◆', name: 'Точки' },
   'sep',
   { id: 'pan', ic: '✥', name: 'Рука' },
   { id: 'view', ic: '⚙', name: 'Вид' },
@@ -1054,7 +1049,7 @@ function setMode(m) {
   else if (st.mode === 'paint' && st.prevPitch != null && cam.pitchT > 89) cam.pitchT = st.prevPitch;
   st.mode = m;
   st.tool = modeTools().some(t => t.id === st.toolBy[m]) ? st.toolBy[m] : modeTools()[0].id;
-  sel.linking = false; dragObj = null; cursor.visible = false; hoverInfo = ''; lineDrag = null; clearGhosts();
+  dragObj = null; cursor.visible = false; hoverInfo = ''; lineDrag = null; clearGhosts();
   needMesh = true; needMarkers = true;
   renderModes(); renderTools(); renderPanel(); hud(); requestRender();
 }
@@ -1070,7 +1065,7 @@ function renderTools() {
     const b = document.createElement('button');
     b.innerHTML = `<span class="ic">${t.ic}</span>${t.name}`;
     if (st.tool === t.id) b.classList.add('on');
-    b.onclick = () => { st.tool = t.id; sel.linking = false; clearGhosts(); renderTools(); renderPanel(); hud(); requestRender(); };
+    b.onclick = () => { st.tool = t.id; clearGhosts(); renderTools(); renderPanel(); hud(); requestRender(); };
     el.appendChild(b);
   }
 }
@@ -1186,7 +1181,6 @@ function renderPanel() {
       break;
     case 'select': add(selectPanel()); break;
     case 'object': add(objectPanel()); break;
-    case 'point': add(pointPanel()); break;
     case 'pan':
       add(desc('Одним пальцем двигать карту, двумя — масштаб и поворот. Удобно, если рисуешь стилусом: при работе стилусом касание пальцем всегда двигает карту.'));
       break;
@@ -1220,7 +1214,7 @@ function renderPanel() {
   if (st.mode === 'paint' && st.tool !== 'view') add(paintStats());
   if (st.mode === 'geo') add(H3('Этаж'), floorPanel());
 }
-function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'point' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || (st.mode === 'paint' || st.mode === 'props') && !stroke) renderPanel(); }
+function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || (st.mode === 'paint' || st.mode === 'props') && !stroke) renderPanel(); }
 
 // ------------------------------------------------------------------ панели раскраски
 /** Палитра поверхностей из Surfaces.json (цвет — только значок) и что красить. */
@@ -1492,7 +1486,7 @@ function objectPanel() {
       h('button', { on: { click: () => { sel.obj = null; renderPanel(); requestRender(); } } }, 'Снять выбор')));
   }
   out.push(H3('Объекты уровня (' + L.objects.length + ')'), h('div', { class: 'list' }, L.objects.map(x =>
-    h('button', { class: sel.obj === x.id ? 'on' : '', on: { click: () => { sel.obj = x.id; sel.point = null; focusCell(x.cell); renderPanel(); } } },
+    h('button', { class: sel.obj === x.id ? 'on' : '', on: { click: () => { sel.obj = x.id; focusCell(x.cell); renderPanel(); } } },
       h('span', { class: 'mk', style: `background:${objColor(x)}` }, OBJECT_KINDS[x.kind]?.mk || '?'),
       x.id + (x.kind === 'EnemySpawn' ? ' · ' + enemyName(x.item) + (isEnemy(x) ? ' · ' + (PALETTE[enemyColorOf(x)]?.name || '?').toLowerCase() : '') + (x.key ? ' · ключ от ' + x.key : '') : x.kind === 'KeyDoor' ? (keyGroupHolders(x).some(isEnemy) ? '' : ' · ⚠ нет ключа') : x.kind === 'Chest' ? ' · ' + chestLabel(x) : x.item ? ' · ' + x.item : '')))));
   return out;
@@ -1545,48 +1539,17 @@ function renameRefs(oldId, newIdv, kind) {
   }
 }
 
-function pointPanel() {
-  const out = [];
-  const p = sel.point && L.points.find(x => x.id === sel.point);
-  out.push(desc('Тап ставит точку A. Потом тап по второй клетке ставит точку B и связывает их (для рычага — тап по барьеру).'));
-  out.push(H3('Новая точка'), h('div', { class: 'list' }, Object.entries(ACTIONS).map(([k, v]) =>
-    h('button', { class: st.action === k ? 'on' : '', on: { click: () => { st.action = k; renderPanel(); } } },
-      h('span', { class: 'mk', style: 'background:#8a5cf0' }, '◆'), v.name))));
-  if (p) {
-    const edit = fn => { touchMarkup(); fn(); commit(); renderPanel(); };
-    out.push(H3('Выбрана: ' + p.id));
-    if (sel.linking) out.push(h('div', { class: 'note' }, ACTIONS[p.action]?.link ? 'Тапни клетку точки B (или существующую точку).' : 'Тапни объект-цель (барьер, дверь).'));
-    out.push(row('Id', textInput(p.id, v => { if (v && !L.points.some(x => x !== p && x.id === v)) edit(() => { renameRefs(p.id, v, 'point'); p.id = v; sel.point = v; }); else renderPanel(); })));
-    out.push(row('Действие', selectInput(p.action, Object.entries(ACTIONS).map(([k, v]) => [k, v.name]), v => edit(() => p.action = v))));
-    out.push(row('Клетка', h('span', {}, cellStr(p.cell))));
-    out.push(row('Нужен предмет', itemSelect(p.requiredItem, v => edit(() => p.requiredItem = v), true, ['hook', 'flail'])));
-    out.push(row('Нужен открытый', selectInput(p.requiredOpen, [[null, '—'], ...L.objects.filter(o => o.kind === 'Barrier' || o.kind === 'ShortcutDoor' || o.kind === 'KeyDoor' || o.kind === 'CrateStack' || o.kind === 'DrawBridge').map(o => [o.id, o.id])], v => edit(() => p.requiredOpen = v))));
-    out.push(row('Точка B', selectInput(p.targetPoint, [[null, '—'], ...L.points.filter(x => x !== p).map(x => [x.id, x.id])], v => edit(() => p.targetPoint = v))));
-    out.push(row('Объект-цель', selectInput(p.targetObject, [[null, '—'], ...L.objects.map(o => [o.id, o.id])], v => edit(() => p.targetObject = v))));
-    out.push(row('Этаж-цель', selectInput(p.targetFloor, [[null, '—'], ...L.floors.map(f => [f.id, f.name])], v => edit(() => p.targetFloor = v))));
-    out.push(row('В обе стороны', chips([[false, 'нет'], [true, 'да']], !!p.twoWay, v => edit(() => p.twoWay = v))));
-    out.push(h('div', { class: 'chips', style: 'margin-top:8px' },
-      h('button', { class: sel.linking ? 'on' : '', on: { click: () => { sel.linking = !sel.linking; renderPanel(); } } }, 'Связать тапом'),
-      h('button', { class: 'danger', on: { click: () => { touchMarkup(); L.points = L.points.filter(x => x !== p); for (const q of L.points) if (q.targetPoint === p.id) q.targetPoint = null; sel.point = null; sel.linking = false; commit(); renderPanel(); } } }, 'Удалить'),
-      h('button', { on: { click: () => { sel.point = null; sel.linking = false; renderPanel(); requestRender(); } } }, 'Снять выбор')));
-  }
-  out.push(H3('Точки уровня (' + L.points.length + ')'), h('div', { class: 'list' }, L.points.map(x =>
-    h('button', { class: sel.point === x.id ? 'on' : '', on: { click: () => { sel.point = x.id; sel.obj = null; focusCell(x.cell); renderPanel(); } } },
-      h('span', { class: 'mk', style: 'background:#8a5cf0' }, '◆'), x.id + (x.targetPoint ? ' → ' + x.targetPoint : '')))));
-  return out;
-}
-
 function selectPanel() {
-  const out = [desc('Протяни рамку — выделятся блоки этажа и всё, что на них стоит: враги (с радиусом агро и ключом), оружие, двери, ящики, мосты, сундуки, костры, подсказки, точки. Реквизит едет вместе с клетками. Потяни выделение пальцем — оно переедет целиком, связи (ключ → дверь, точки, цели рычагов) сохранятся. Двумя пальцами — камера.'),
+  const out = [desc('Протяни рамку — выделятся блоки этажа и всё, что на них стоит: враги (с радиусом агро и ключом), оружие, двери, ящики, мосты, сундуки, костры, подсказки, реквизит. Потяни выделение пальцем — оно переедет целиком, связь «ключ → дверь» сохранится. Двумя пальцами — камера.'),
     row('Высота', chips([[false, 'этаж'], [true, 'все этажи']], st.selAll, v => { st.selAll = v; if (selBox) selBox = makeSelBox([selBox.x0, selBox.z0], [selBox.x1, selBox.z1]); requestRender(); })),
     row('Перетаскивание', chips([[false, 'переносит'], [true, 'копирует']], st.selCopy, v => st.selCopy = v)),
     row('При переносе', chips([[true, 'оставить пол'], [false, 'яма']], st.selGround, v => st.selGround = v)),
-    desc('«Оставить пол»: при переносе на первом этаже на старом месте остаётся ровная земля, иначе — пропасть. «Очистить» всегда убирает клетки целиком: блоки, землю, объекты и точки.')];
+    desc('«Оставить пол»: при переносе на первом этаже на старом месте остаётся ровная земля, иначе — пропасть. «Очистить» всегда убирает клетки целиком: блоки, землю, объекты и реквизит.')];
   if (selBox) {
     const c = selContent(selBox), w = selBox.x1 - selBox.x0 + 1, d = selBox.z1 - selBox.z0 + 1;
     const op = o => () => { transformSelection(o); commit(); renderPanel(); requestRender(); };
     out.push(H3(`Выделено ${w}×${d}`),
-      h('div', { class: 'note' }, `Блоков: ${c.blocks.length}, объектов: ${c.objects.length}, точек: ${c.points.length}, реквизита: ${c.props.length}.` +
+      h('div', { class: 'note' }, `Блоков: ${c.blocks.length}, объектов: ${c.objects.length}, реквизита: ${c.props.length}.` +
         (c.objects.length ? ' ' + c.objects.map(o => o.id).join(', ') : '')),
       H3('Сдвинуть на 1'),
       h('div', { class: 'chips big' },
@@ -1623,7 +1586,7 @@ function viewPanel() {
     row('Название', textInput(L.name, v => setLevelName(v, L.file === fileNameFrom(L.name) ? null : L.file))),
     row('Имя файла', textInput(L.file, v => setLevelName(L.name, v || 'Level'))),
     warningsBox(),
-    h('div', { class: 'note' }, `Блоков: ${L.blocks.size}, объектов: ${L.objects.length}, точек: ${L.points.length}, реквизита: ${L.props.length}. Размер: ${bounds.maxX - bounds.minX + 1}×${bounds.maxZ - bounds.minZ + 1}, высота ${bounds.minY}…${bounds.maxY}.`),
+    h('div', { class: 'note' }, `Блоков: ${L.blocks.size}, объектов: ${L.objects.length}, реквизита: ${L.props.length}${L.points.length ? `, старых точек взаимодействия: ${L.points.length} (редактор их не правит, сохраняет как есть)` : ''}. Размер: ${bounds.maxX - bounds.minX + 1}×${bounds.maxZ - bounds.minZ + 1}, высота ${bounds.minY}…${bounds.maxY}.`),
   ];
 }
 
@@ -2366,24 +2329,6 @@ function drawOverlay() {
       octx.fillStyle = 'rgba(35,38,43,.78)'; octx.fillText(t, sx, sy);
     }
   }
-  // связи точек
-  octx.lineWidth = 2; octx.setLineDash([6, 4]);
-  for (const p of L.points) {
-    const a = project(p.cell[0] + .5, surfaceOf(p.cell) + .1, p.cell[2] + .5);
-    const tp = p.targetPoint && L.points.find(q => q.id === p.targetPoint);
-    const to = p.targetObject && L.objects.find(o => o.id === p.targetObject);
-    const target = tp ? tp.cell : to ? to.cell : null;
-    if (!target) continue;
-    const b = project(target[0] + .5, surfaceOf(target) + .1, target[2] + .5);
-    octx.strokeStyle = 'rgba(138,92,240,.85)';
-    octx.beginPath(); octx.moveTo(a[0], a[1]); octx.lineTo(b[0], b[1]); octx.stroke();
-    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    octx.setLineDash([]); octx.beginPath();
-    octx.moveTo(b[0], b[1]); octx.lineTo(b[0] - 11 * Math.cos(ang - .4), b[1] - 11 * Math.sin(ang - .4));
-    octx.moveTo(b[0], b[1]); octx.lineTo(b[0] - 11 * Math.cos(ang + .4), b[1] - 11 * Math.sin(ang + .4));
-    octx.stroke(); octx.setLineDash([6, 4]);
-  }
-  octx.setLineDash([]);
   // ключи: пунктир от врага с ключом к его двери
   octx.lineWidth = 2; octx.setLineDash([3, 4]); octx.strokeStyle = 'rgba(200,150,20,.9)';
   for (const e of L.objects) {
@@ -2410,16 +2355,15 @@ function drawOverlay() {
     octx.lineWidth = selected ? 2.5 : 1.5; octx.setLineDash(selected ? [] : [5, 4]); octx.stroke();
   }
   octx.setLineDash([]);
-  // объекты и точки
+  // объекты
   const r = Math.max(9, Math.min(17, ppu * 0.36));
   const markers = [];
   for (const o of L.objects) markers.push({ id: o.id, cell: o.cell, col: objColor(o), mk: OBJECT_KINDS[o.kind]?.mk || '?', sel: sel.obj === o.id, yaw: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' || o.kind === 'KeyDoor' ? null : o.yaw || 0, label: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' ? '' : o.kind === 'KeyDoor' ? (keyGroupHolders(o).some(isEnemy) ? 'на ключ' : '⚠ нет ключа') : o.kind === 'EnemySpawn' ? enemyName(o.item) + (o.key ? ' · ключ' : '') : o.kind === 'Chest' ? chestLabel(o) : o.kind === 'Hint' ? '' : o.item, badge: o.kind === 'Chest', kind: 'obj', hint: o.kind === 'Hint' });
-  for (const p of L.points) markers.push({ id: p.id, cell: p.cell, col: '#8a5cf0', mk: '◆', sel: sel.point === p.id, diamond: true, label: ACTIONS[p.action]?.name, kind: 'pt' });
   for (const m of markers) {
     const fi = floorIndexOf(m.cell[1]);
     if (fi > activeFloor && st.upper === 'hide') continue;
     // Значок подсказки висит повыше, чтобы не закрывать её превью на полу.
-    const [sx, sy] = project(m.cell[0] + .5, surfaceOf(m.cell) + (m.kind === 'pt' ? .05 : m.hint ? 1.1 : .45), m.cell[2] + .5);
+    const [sx, sy] = project(m.cell[0] + .5, surfaceOf(m.cell) + (m.hint ? 1.1 : .45), m.cell[2] + .5);
     // в раскраске объекты — только ориентир, приглушены
     octx.globalAlpha = (fi === activeFloor ? 1 : 0.45) * (st.mode === 'geo' ? 1 : 0.45);
     if (m.yaw !== null && m.yaw !== undefined && m.kind === 'obj') {
@@ -2843,7 +2787,7 @@ function markerAt(px, py) {
 }
 function objectTap(px, py) {
   const m = markerAt(px, py);
-  if (m && m.kind === 'obj') { const o = L.objects.find(o => o.id === m.id); sel.obj = o.id; sel.point = null; renderPanel(); requestRender(); return o; }
+  if (m && m.kind === 'obj') { const o = L.objects.find(o => o.id === m.id); sel.obj = o.id; renderPanel(); requestRender(); return o; }
   const c = pickColumn(px, py); if (!c) return null;
   const kind = st.objKind;
   const cell = standCell(c.xz[0], c.xz[1], activeFloor);
@@ -2860,31 +2804,8 @@ function objectTap(px, py) {
   };
   if (kind === 'PlayerSpawn') { L.objects = L.objects.filter(x => x.kind !== 'PlayerSpawn'); o.id = 'spawn'; }
   L.objects.push(o); commit();
-  sel.obj = o.id; sel.point = null; renderPanel();
+  sel.obj = o.id; renderPanel();
   return null;
-}
-function pointTap(px, py) {
-  const m = markerAt(px, py);
-  const src = sel.linking && sel.point && L.points.find(p => p.id === sel.point);
-  if (src) {
-    touchMarkup();
-    if (m && m.kind === 'pt') { const t = L.points.find(p => p.id === m.id); if (t && t !== src) src.targetPoint = t.id; }
-    else if (m && m.kind === 'obj') { const t = L.objects.find(o => o.id === m.id); src.targetObject = t.id; }
-    else if (ACTIONS[src.action]?.link) {
-      const c = pickColumn(px, py); if (!c) { rollback(); return; }
-      const fi = activeFloor;
-      const b = { id: newId(src.action.toLowerCase() + '_', L.points), action: src.action, cell: standCell(c.xz[0], c.xz[1], fi), twoWay: src.twoWay, targetFloor: null };
-      L.points.push(b); src.targetPoint = b.id;
-      if (floorIndexOf(src.cell[1]) !== fi) src.targetFloor = L.floors[fi].id;
-    }
-    commit(); sel.linking = false; renderPanel(); return;
-  }
-  if (m && m.kind === 'pt') { const p = L.points.find(p => p.id === m.id); sel.point = p.id; sel.obj = null; renderPanel(); requestRender(); return p; }
-  const c = pickColumn(px, py); if (!c) return;
-  touchMarkup();
-  const p = { id: newId(st.action.toLowerCase() + '_', L.points), action: st.action, cell: standCell(c.xz[0], c.xz[1], activeFloor), ...(ACTION_DEFAULTS[st.action] || {}) };
-  L.points.push(p); commit();
-  sel.point = p.id; sel.obj = null; sel.linking = true; renderPanel();
 }
 // ------------------------------------------------------------------ реквизит (props, Docs/LevelFormat.md, PropRules в Unity)
 // Коробки-заглушки цвета значка из Props.json, к сетке 1 не привязаны: клетка + сдвиг, размер и сдвиг — шаг 0.25,
@@ -3325,7 +3246,6 @@ function deleteSelection() {
   L.props = L.props.filter(p => !goneProps.has(p.id));
   if (goneProps.has(sel.prop)) sel.prop = null;
   if (sel.obj && !L.objects.some(o => o.id === sel.obj)) sel.obj = null;
-  if (sel.point && !L.points.some(p => p.id === sel.point)) sel.point = null;
   computeBounds(); selMeasure(b);
 }
 
@@ -3439,7 +3359,6 @@ function startStroke(px, py) {
     else { selBox = null; rectDrag = { a: c.xz, b: c.xz, y: c.y + 0.02, select: true }; }
   }
   else if (t === 'object') { const o = objectTap(px, py); if (o) dragObj = { o, moved: false }; }
-  else if (t === 'point') { const p = pointTap(px, py); if (p) dragObj = { o: p, moved: false, point: true }; }
   requestRender();
 }
 function continueStroke(px, py) {
@@ -3465,7 +3384,7 @@ function continueStroke(px, py) {
   } else if (t === 'rect' || t === 'sRect' || t === 'select') {
     if (!rectDrag) return; const xz = planeHit(px, py, stroke.planeY); if (xz) { rectDrag.b = xz; requestRender(); }
   } else if (t === 'paint') paintAt(px, py);
-  else if ((t === 'object' || t === 'point') && dragObj) {
+  else if (t === 'object' && dragObj && dragObj.o) {
     const c = pickColumn(px, py); if (!c) return;
     const cell = standCell(c.xz[0], c.xz[1], activeFloor);
     if (cellStr(cell) !== cellStr(dragObj.o.cell)) { touchMarkup(); dragObj.o.cell = cell; dragObj.moved = true; requestRender(); }
@@ -3506,7 +3425,6 @@ function finishStroke(cancel) {
     if (n <= 65536) for (let z = Math.min(az, bz); z <= Math.max(az, bz); z++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) fn(x, z);
     rectDrag = null;
   }
-  if (dragObj && dragObj.moved && dragObj.point === undefined) { /* объект перенесён */ }
   dragObj = null;
   stroke = null;
   commit();
@@ -3515,7 +3433,7 @@ function finishStroke(cancel) {
 function hover(px, py) {
   if (pointers.size > 0 && !stroke) return;
   if (st.mode === 'props') { propHover(px, py); return; }
-  if (!['column', 'rect', 'erase', 'paint', 'pick', 'block', 'object', 'point', 'select'].includes(st.tool) && !isPaintTool(st.tool)) { cursor.visible = false; hoverInfo = ''; hud(); return; }
+  if (!['column', 'rect', 'erase', 'paint', 'pick', 'block', 'object', 'select'].includes(st.tool) && !isPaintTool(st.tool)) { cursor.visible = false; hoverInfo = ''; hud(); return; }
   cursor.scale.set(1, 1, 1);
   if (st.tool === 'block' || (st.tool === 'paint' && !st.paintColumn)) {
     // подсветка там, где реально появится, исчезнет или перекрасится блок
