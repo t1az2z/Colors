@@ -74,12 +74,17 @@ namespace ColorsAction.Configs
         /// <summary>Крупный мировой шум яркости (пятна 10–20 м), доля.</summary>
         public float Macro { get; set; }
 
+        /// <summary>Множитель яркости текстуры (1 — как есть).</summary>
+        public float Brightness { get; set; } = 1f;
+
         internal void Validate(string surface)
         {
             if (Size < 0f)
                 throw new InvalidOperationException($"surface '{surface}': look.size < 0");
             if (Rotate && Size < 1f)
                 throw new InvalidOperationException($"surface '{surface}': look.rotate needs size >= 1 (plates of 1 m)");
+            if (Brightness <= 0f)
+                throw new InvalidOperationException($"surface '{surface}': look.brightness <= 0");
             if (VariantScale <= 0f)
                 throw new InvalidOperationException($"surface '{surface}': look.variantScale <= 0");
         }

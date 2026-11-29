@@ -44,7 +44,8 @@
       "variantScale": 14,
       "hue": 0.02,
       "value": 0.06,
-      "macro": 0.08
+      "macro": 0.08,
+      "brightness": 1.25
     }
   },
   "dirt": {

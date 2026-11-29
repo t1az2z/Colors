@@ -231,7 +231,7 @@ half4 SampleTop(float layer, float2 xz, float2 dx, float2 dy, half4 grey)
     // Оттенок и яркость: у плитки — своя на клетку, у сплошной — плавным шумом (~3 м), без шахматки.
     float2 jitter = plate ? LookHash2(cell + 41.0) : float2(GrainNoise(xz * 0.33 + 3.1), GrainNoise(xz * 0.33 + 19.7));
     c.rgb = HueShift(c.rgb, (jitter.x - 0.5) * 2.0 * lb.x * 6.2831853);
-    c.rgb *= 1.0 + (jitter.y - 0.5) * 2.0 * lb.y + (macro - 0.5) * 2.0 * la.w;
+    c.rgb *= (1.0 + (jitter.y - 0.5) * 2.0 * lb.y + (macro - 0.5) * 2.0 * la.w) * (lb.w > 0.0 ? lb.w : 1.0);
 
     return layer < 0.5 ? grey : c;
 }

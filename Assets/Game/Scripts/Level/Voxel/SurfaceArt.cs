@@ -87,7 +87,7 @@ namespace ColorsAction.Unity.Voxel
 
         /// <summary>
         /// Вид слоёв (Surfaces.json "look") — глобальные массивы шейдера: A — размер текстуры (м), слой варианта,
-        /// флаги, крупный шум; B — разброс оттенка, яркости, размер пятен варианта. Индекс — номер слоя (0 — грейбокс).
+        /// флаги, крупный шум; B — разброс оттенка, яркости, размер пятен варианта, множитель яркости. Индекс — номер слоя (0 — грейбокс).
         /// </summary>
         private static void SetLookGlobals(SurfaceLayers layers, int depth)
         {
@@ -99,7 +99,7 @@ namespace ColorsAction.Unity.Voxel
             {
                 var look = layers.Look(i);
                 a[i] = new Vector4(look.Size, look.Variant, look.Flags, look.Macro);
-                b[i] = new Vector4(look.Hue, look.Value, look.VariantScale, 0f);
+                b[i] = new Vector4(look.Hue, look.Value, look.VariantScale, look.Brightness);
             }
 
             Shader.SetGlobalVectorArray(LookAId, a);

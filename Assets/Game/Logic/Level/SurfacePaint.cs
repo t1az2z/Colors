@@ -88,6 +88,7 @@ namespace ColorsAction.Level
             public readonly float Hue;
             public readonly float Value;
             public readonly float VariantScale;
+            public readonly float Brightness;
 
             public LayerLook(SurfaceLook look, int variant)
             {
@@ -98,6 +99,7 @@ namespace ColorsAction.Level
                 Hue = look.Hue;
                 Value = look.Value;
                 VariantScale = look.VariantScale;
+                Brightness = look.Brightness;
             }
 
             public bool None => Size == 0f && Variant == Grey && Flags == 0 && Macro == 0f && Hue == 0f && Value == 0f;
