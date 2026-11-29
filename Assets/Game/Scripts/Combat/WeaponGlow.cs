@@ -7,7 +7,7 @@ namespace ColorsAction.Unity
     /// Усиленное свечение оружия в руке (заряд атаки): пока его поддерживают <see cref="Hold"/> каждый кадр,
     /// свечение тянется к заданному уровню, без поддержки — гаснет до обычного свечения оружия в руках.
     /// У стрелкового оружия (<see cref="For"/> с длиной дула) цветная часть не светится — раскаляется само дуло:
-    /// раструб ствола (вершины модели в пределах длины дула от переднего края) перекрашивается от металла
+    /// весь ствол (материалы модели, доходящие до зоны длины дула от переднего края) перекрашивается от металла
     /// через красный и оранжевый до белого.
     /// </summary>
     public sealed class WeaponGlow : MonoBehaviour
@@ -105,8 +105,9 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>
-        /// Копия раструба поверх модели: треугольники, все вершины которых не дальше <paramref name="length"/>
-        /// от переднего края, чуть раздутые по нормалям, чтобы не мерцать с оригиналом. Неотображаемая модель
+        /// Копия дула поверх модели: целиком все подмеши (материалы), которые доходят до зоны
+        /// <paramref name="length"/> от переднего края (весь металлический ствол, а не только его конец),
+        /// чуть раздутые по нормалям, чтобы не мерцать с оригиналом. Неотображаемая модель
         /// (меш без Read/Write) — null, тогда светится цветная часть, как у остального оружия.
         /// </summary>
         private static Renderer CreateMuzzle(GameObject weapon, float length)
@@ -122,14 +123,27 @@ namespace ColorsAction.Unity
                 front = Mathf.Max(front, v.z);
             var from = front - length;
 
-            var triangles = mesh.triangles;
+            var triangles = new List<int>();
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                var sub = mesh.GetTriangles(s);
+                var reaches = false;
+                foreach (var index in sub)
+                    if (vertices[index].z >= from)
+                    {
+                        reaches = true;
+                        break;
+                    }
+
+                if (reaches)
+                    triangles.AddRange(sub);
+            }
+
             var heatVertices = new List<Vector3>();
             var heatTriangles = new List<int>();
             var map = new Dictionary<int, int>();
-            for (int i = 0; i + 2 < triangles.Length; i += 3)
+            for (int i = 0; i + 2 < triangles.Count; i += 3)
             {
-                if (vertices[triangles[i]].z < from || vertices[triangles[i + 1]].z < from || vertices[triangles[i + 2]].z < from)
-                    continue;
                 for (int k = 0; k < 3; k++)
                 {
                     var index = triangles[i + k];
