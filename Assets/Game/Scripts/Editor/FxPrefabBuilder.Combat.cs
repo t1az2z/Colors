@@ -25,6 +25,15 @@ namespace ColorsAction.Unity.Editor
             Save(BuildHitSpark(star, shardMuted), "HitSpark");
             Save(BuildSwordTrailPainted(trail, trailRim, glow, shard), "SwordTrail");
             Save(BuildChargeMotes(shard, mote), "ChargeMotes");
+            // Вспышки заряда и парирования — с ядром-звездой под toon-шейдер.
+            var soft = AssetDatabase.LoadAssetAtPath<Material>($"{FxArt}/FxSoft.mat");
+            var solid = AssetDatabase.LoadAssetAtPath<Material>($"{FxArt}/FxSolid.mat");
+            var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            if (soft != null && solid != null)
+            {
+                Save(BuildHitFlash(soft, solid, cube, star), "HitFlash");
+                Save(BuildChargeFlash(soft, solid, cube, star), "ChargeFlash");
+            }
         }
 
         private static void CombatMaterials(out Material star, out Material shard, out Material mote, out Material trail, out Material glow,
@@ -51,12 +60,9 @@ namespace ColorsAction.Unity.Editor
             var shardTex = EnsureTextureRgba("FacetShard", (u, v) =>
             {
                 var d = Mathf.Abs(u) / 0.42f + Mathf.Abs(v) / 0.92f;
-                var edge = Mathf.Clamp01((1f - d) / 0.08f);
                 var shade = d < 0.35f ? 1f : u < 0f ? (v > 0f ? 0.95f : 0.82f) : (v > 0f ? 0.78f : 0.66f);
-                var glowA = 0.4f * Mathf.Pow(Mathf.Clamp01(1f - (d - 1f) / 0.6f), 2f);
-                var a = d <= 1f ? Mathf.Max(edge, glowA) : glowA;
-                var c = d <= 1f ? Mathf.Lerp(1f, shade, edge) : 1f;
-                return new Color(c, c, c, a);
+                // Поле расстояния (в долях полуширины ~0.42): контур на 0.5, к середине — до 1.
+                return new Color(shade, shade, shade, DistanceAlpha((1f - d) * 0.42f, 0.3f));
             });
             // Мягкая точка для мотов и сияния.
             var dot = EnsureTexture("SoftDot", (u, v) =>

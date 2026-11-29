@@ -192,10 +192,10 @@ namespace ColorsAction.Unity.Editor
             flash.transform.localPosition = Vector3.up * 0.35f;
 
             var core = Child(go, "CoreWhite");
-            Setup(core, mote, loop: false, unscaled: true, maxParticles: 1);
+            Setup(core, star, loop: false, unscaled: true, maxParticles: 1);
             main = core.main;
-            main.startLifetime = 0.14f;
-            main.startSize = 0.7f;
+            main.startLifetime = 0.12f;
+            main.startSize = 1.1f;
             main.startSpeed = 0f;
             main.startColor = new Color(1f, 0.97f, 0.9f, 0.85f);
             Burst(core, 1);
@@ -280,7 +280,7 @@ namespace ColorsAction.Unity.Editor
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.3f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.6f, 0.9f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 2.6f);
-            main.startColor = new Color(0.74f, 0.69f, 0.65f, 0.6f);
+            main.startColor = new Color(0.82f, 0.78f, 0.74f, 0.6f);
             RandomRoll(main);
             Burst(dust, 16);
             GroundArc(dust, 0.4f, 360f);

@@ -305,11 +305,11 @@ namespace ColorsAction.Unity.Editor
         // ------------------------------------------------------------------ вспышка заряда
 
         /// <summary>Вспышка на пике заряда: яркое ядро, лучи-штрихи во все стороны, кубики-искры. Время реальное.</summary>
-        private static GameObject BuildChargeFlash(Material soft, Material solid, Mesh cube)
+        private static GameObject BuildChargeFlash(Material soft, Material solid, Mesh cube, Material star = null)
         {
             var go = new GameObject("ChargeFlash");
             var core = go.AddComponent<ParticleSystem>();
-            Setup(core, soft, loop: false, unscaled: true, maxParticles: 4);
+            Setup(core, star != null ? star : soft, loop: false, unscaled: true, maxParticles: 4);
             var main = core.main;
             main.startLifetime = 0.18f;
             main.startSize = 1.7f;
@@ -356,15 +356,16 @@ namespace ColorsAction.Unity.Editor
         /// Тёплая белая вспышка-звезда (парирование, удар по цепи, дуло дробовика, лечение): ядро, короткие лучи, искры.
         /// Цвет задан в префабе (в игре не перекрашивается — tint белый). Время реальное — видна и во время фриз-кадров.
         /// </summary>
-        private static GameObject BuildHitFlash(Material soft, Material solid, Mesh cube)
+        private static GameObject BuildHitFlash(Material soft, Material solid, Mesh cube, Material star = null)
         {
-            var warm = new Color(1f, 0.8f, 0.38f, 1f);
+            var warm = new Color(1f, 0.9f, 0.68f, 1f);
             var go = new GameObject("HitFlash");
             var core = go.AddComponent<ParticleSystem>();
-            Setup(core, soft, loop: false, unscaled: true, maxParticles: 4);
+            // Ядро — чёткая звезда (toon), а не мягкий диск.
+            Setup(core, star != null ? star : soft, loop: false, unscaled: true, maxParticles: 4);
             var main = core.main;
             main.startLifetime = 0.2f;
-            main.startSize = 1.1f;
+            main.startSize = star != null ? 1.5f : 1.1f;
             main.startSpeed = 0f;
             main.startColor = warm;
             Burst(core, 1);
@@ -699,11 +700,12 @@ namespace ColorsAction.Unity.Editor
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null)
             {
-                mat = new Material(Shader.Find("ColorsAction/Particle")) { name = name };
+                mat = new Material(Shader.Find(ToonShader)) { name = name };
                 AssetDatabase.CreateAsset(mat, path);
             }
 
-            mat.shader = Shader.Find("ColorsAction/Particle");
+            mat.shader = Shader.Find(ToonShader);
+            ToonParams(mat);
             mat.renderQueue = 3000;
             mat.SetTexture("_MainTex", texture);
             mat.SetColor("_Color", color);

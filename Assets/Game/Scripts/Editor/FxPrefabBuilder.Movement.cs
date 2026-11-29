@@ -12,10 +12,10 @@ namespace ColorsAction.Unity.Editor
     public static partial class FxPrefabBuilder
     {
         /// <summary>Пыль: тёплый светло-серый (концепт «Dust Mid/Gray»).</summary>
-        private static readonly Color DustColor = new Color(0.8f, 0.76f, 0.72f, 0.9f);
+        private static readonly Color DustColor = new Color(0.88f, 0.84f, 0.8f, 0.9f);
 
         /// <summary>Нижний слой пыли плашмя на полу: темнее и теплее, чтобы облако читалось на светлом полу.</summary>
-        private static readonly Color DustGroundColor = new Color(0.6f, 0.55f, 0.51f, 1f);
+        private static readonly Color DustGroundColor = new Color(0.76f, 0.71f, 0.67f, 1f);
 
         /// <summary>Сколы-квадратики пыли («Chip Gray»).</summary>
         private static readonly Color ChipColor = new Color(0.5f, 0.46f, 0.44f, 1f);
@@ -44,22 +44,21 @@ namespace ColorsAction.Unity.Editor
             EnsureFolder(Root + "/Resources", "Fx");
 
             // Клуб пыли: скруглённый квадрат с мягким краем и «мазками» шума — не круглое облако, а мягкая плашка.
+            // Для toon-шейдера альфа — поле расстояния без «дыр»: шум только гнёт контур, внутри альфа растёт к центру,
+            // поэтому при затухании клуб сжимается целиком, а не протирается насквозь.
             var puffTex = EnsureTexture("DustPuff", (u, v) =>
             {
-                var r = SuperEllipse(u, v, 2.6f) * (0.9f + 0.2f * Mathf.PerlinNoise(u * 1.7f + 4.2f, v * 1.7f + 1.3f));
-                var body = SmoothStep(1f, 0.45f, r);
-                var strokes = 0.7f + 0.3f * Mathf.PerlinNoise(u * 2.6f + 3.1f, v * 2.6f + 7.3f);
-                return body * strokes;
+                var r = SuperEllipse(u, v, 2.6f) * (0.88f + 0.24f * Mathf.PerlinNoise(u * 1.7f + 4.2f, v * 1.7f + 1.3f));
+                return DistanceAlpha(0.8f - r, 0.8f);
             });
             // Скол: ромбик с гранями разной яркости (свет сверху-слева), светлая площадка в центре, чёткий край.
             var chipTex = EnsureTextureRgba("FacetChip", (u, v) => FacetedDiamond(u, v, 0.86f, 0f, 0f));
             // Дым: мягкий скруглённый квадрат, плотнее у одной грани — «гранёная» дымка; края растворяются.
             var smokeTex = EnsureTextureRgba("SmokePuff", (u, v) =>
             {
-                var r = SuperEllipse(u, v, 4f);
-                var a = SmoothStep(0.95f, 0.55f, r) * (0.75f + 0.25f * Mathf.PerlinNoise(u * 2f + 11f, v * 2f + 5f));
+                var r = SuperEllipse(u, v, 4f) * (0.92f + 0.16f * Mathf.PerlinNoise(u * 2f + 11f, v * 2f + 5f));
                 var facet = u + v > 0.1f ? 1f : 0.82f; // светлая и теневая половины по диагонали — «гранёный» клуб
-                return new Color(facet, facet, facet, a * 0.85f);
+                return new Color(facet, facet, facet, DistanceAlpha(0.82f - r, 0.82f));
             });
             var dot = EnsureTexture("SoftDot", (u, v) =>
             {
@@ -136,7 +135,7 @@ namespace ColorsAction.Unity.Editor
         /// </summary>
         private static GameObject BuildLandDust(Material puff, Material chip, Material dustRing)
         {
-            var warm = new Color(0.84f, 0.78f, 0.7f, 0.95f);
+            var warm = new Color(0.9f, 0.85f, 0.78f, 0.95f);
             var go = new GameObject("LandDust");
             var ring = go.AddComponent<ParticleSystem>();
             Setup(ring, dustRing, loop: false, unscaled: false, maxParticles: 2);
@@ -144,7 +143,7 @@ namespace ColorsAction.Unity.Editor
             main.startLifetime = 0.42f;
             main.startSize = 2.5f;
             main.startSpeed = 0f;
-            main.startColor = new Color(0.64f, 0.57f, 0.5f, 0.6f);
+            main.startColor = new Color(0.8f, 0.74f, 0.68f, 0.6f);
             Burst(ring, 1);
             SizeOverLifetime(ring, new AnimationCurve(new Keyframe(0f, 0.35f, 0f, 2.5f), new Keyframe(0.6f, 0.95f), new Keyframe(1f, 1f)));
             ColorOverLifetime(ring, Fade(1f, 0.7f, 0f));
@@ -169,7 +168,7 @@ namespace ColorsAction.Unity.Editor
             SizeOverLifetime(puffs, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.4f, 1f), new Keyframe(1f, 1.3f)));
             ColorOverLifetime(puffs, FadeInOut(0.08f, 0.45f, 0.75f));
             puffs.transform.localPosition = Vector3.up * 0.1f;
-            GroundPuffs(go, puff, new Color(0.64f, 0.57f, 0.5f, 1f), 10, 10, 0.8f, 1.1f, 2f, 2.8f, 0.45f, 360f);
+            GroundPuffs(go, puff, new Color(0.8f, 0.74f, 0.68f, 1f), 10, 10, 0.8f, 1.1f, 2f, 2.8f, 0.45f, 360f);
 
             var chunks = Child(go, "Chunks");
             Setup(chunks, chip, loop: false, unscaled: false, maxParticles: 6);
@@ -429,7 +428,6 @@ namespace ColorsAction.Unity.Editor
         private static Color FacetedDiamond(float u, float v, float size, float glowWidth, float glowAlpha)
         {
             var d = Mathf.Abs(u) + Mathf.Abs(v);
-            var edge = Mathf.Clamp01((size - d) / 0.06f);
             float shade;
             if (d < size * 0.38f)
                 shade = 1f; // площадка
@@ -437,10 +435,77 @@ namespace ColorsAction.Unity.Editor
                 shade = u <= 0f ? 0.97f : 0.86f; // верх: левая грань светлее
             else
                 shade = u <= 0f ? 0.78f : 0.68f;
-            var glow = glowWidth > 0f ? glowAlpha * Mathf.Pow(Mathf.Clamp01(1f - (d - size) / glowWidth), 2f) : 0f;
-            var a = Mathf.Max(edge, d > size ? glow : 0f);
-            var c = edge > 0f ? shade : 1f;
-            return new Color(c, c, c, a);
+            return new Color(shade, shade, shade, DistanceAlpha(size - d, size * 0.7f));
+        }
+
+        /// <summary>
+        /// Альфа-поле расстояния для toon-шейдера (ColorsAction/ParticleToon): ровно 0.5 на контуре формы, к центру растёт
+        /// до 1 (порог выше 0.5 «съедает» форму к центру при затухании), снаружи за пару пикселей падает до 0.
+        /// <paramref name="inside"/> — расстояние внутрь от контура (минус — снаружи).
+        /// </summary>
+        private static float DistanceAlpha(float inside, float depth) =>
+            inside >= 0f ? 0.5f + 0.5f * Mathf.Clamp01(inside / Mathf.Max(0.001f, depth)) : 0.5f * Mathf.Clamp01(1f + inside / 0.05f);
+
+        // ------------------------------------------------------------------ toon-шейдер
+
+        private const string ToonShader = "ColorsAction/ParticleToon";
+
+        /// <summary>
+        /// Настройки toon-шейдера по материалу (имя → порог формы, съедание, ступени и тон ядра). Материалы, которых нет
+        /// в списке, получают значения по умолчанию: порог 0.5, затухание съеданием, светлое ядро.
+        /// </summary>
+        private static void ToonParams(Material m)
+        {
+            float cutoff = 0.5f, dissolve = 1f, opacity = 1f, bands = 0f, coreTint = 1.3f, coreBand = 0.22f, edgeBand = 0f, edgeTone = 0.8f;
+            switch (m.name)
+            {
+                case "FxDust": cutoff = 0.5f; opacity = 0.92f; coreTint = 1.12f; coreBand = 0.25f; edgeBand = 0.07f; edgeTone = 0.82f; break;
+                case "FxSmoke": cutoff = 0.5f; opacity = 0.85f; coreTint = 1.1f; coreBand = 0.2f; break;
+                case "FxDustRing": cutoff = 0.4f; opacity = 0.8f; coreTint = 1f; break;
+                case "FxSoft": bands = 3f; break; // мягкие вспышки и ореолы — тремя чёткими ступенями, а не плоским диском
+                case "FxStar": cutoff = 0.22f; coreTint = 1.45f; coreBand = 0.4f; break;
+                case "FxMote": cutoff = 0.4f; coreTint = 1.4f; coreBand = 0.3f; break;
+                case "FxTrailSoft": cutoff = 0.3f; coreTint = 1f; break; // пятна сливаются в сплошную полосу, к рукояти сужаются
+                case "FxTrailRim": cutoff = 0.5f; dissolve = 0f; coreTint = 1f; break;
+                case "FxTrailGlow": bands = 2f; opacity = 0.8f; break;
+                case "FxRing": case "FxRingSoft": cutoff = 0.35f; coreTint = 1.2f; coreBand = 0.3f; break;
+                case "FxCracks": cutoff = 0.5f; coreTint = 1.3f; coreBand = 0.25f; break;
+                case "FxFloorGlow": bands = 3f; break;
+                case "PickupBeam": case "ChestGlow": bands = 3f; break; // свечения предметов — ступенями
+                case "FxRibbon": cutoff = 0.3f; dissolve = 0f; coreTint = 1.25f; coreBand = 0.35f; break;
+                case "FxChip": case "FxShard": case "FxShardMuted": case "FxEmber": case "FxFlame": coreTint = 1.2f; coreBand = 0.32f; break;
+            }
+
+            m.SetFloat("_Cutoff", cutoff);
+            m.SetFloat("_Dissolve", dissolve);
+            m.SetFloat("_Opacity", opacity);
+            m.SetFloat("_Bands", bands);
+            m.SetFloat("_CoreTint", coreTint);
+            m.SetFloat("_CoreBand", coreBand);
+            m.SetFloat("_EdgeBand", edgeBand);
+            m.SetFloat("_EdgeTone", edgeTone);
+        }
+
+        /// <summary>
+        /// Перевести все материалы эффектов (Art/Fx, шейдер частиц) на toon-шейдер без пересборки префабов — старые
+        /// эффекты (вспышки, лечение, брызги), поправленные руками, не трогаются.
+        /// </summary>
+        [MenuItem("ColorsAction/Build FX Prefabs (Toon materials only)")]
+        public static void ApplyToonMaterials()
+        {
+            var particle = Shader.Find("ColorsAction/Particle");
+            var toon = Shader.Find(ToonShader);
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { FxArt }))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (m == null || (m.shader != particle && m.shader != toon))
+                    continue;
+                m.shader = toon;
+                ToonParams(m);
+                EditorUtility.SetDirty(m);
+            }
+
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>Текстура с цветом и альфой по функции от координат (-1..1).</summary>

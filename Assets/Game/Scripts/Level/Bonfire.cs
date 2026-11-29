@@ -37,6 +37,8 @@ namespace ColorsAction.Unity
         private Transform fireFx;
         private ParticleSystem[] fireSystems;
         private float[] fireRates;
+        private float[] fireSizes;
+        private float[] fireSpeeds;
         private Renderer floorGlow;
         private MaterialPropertyBlock glowBlock;
         private Color glowColor;
@@ -152,9 +154,13 @@ namespace ColorsAction.Unity
                 fireFx.localPosition = Vector3.zero;
                 fireSystems = fx.GetComponentsInChildren<ParticleSystem>(true);
                 fireRates = new float[fireSystems.Length];
+                fireSizes = new float[fireSystems.Length];
+                fireSpeeds = new float[fireSystems.Length];
                 for (int i = 0; i < fireSystems.Length; i++)
                 {
                     fireRates[i] = fireSystems[i].emission.rateOverTimeMultiplier;
+                    fireSizes[i] = fireSystems[i].main.startSizeMultiplier;
+                    fireSpeeds[i] = fireSystems[i].main.startSpeedMultiplier;
                     fireSystems[i].Play(false);
                 }
 
@@ -221,14 +227,18 @@ namespace ColorsAction.Unity
             }
 
             // Пламя «дышит» (≈1.4 с), на отдыхе вспыхивает выше и гуще; пятно на полу мерцает вместе с ним.
+            // Меняется только размер и скорость НОВЫХ лепестков: масштаб всего эффекта качал бы уже летящие частицы
+            // разом, и огонь шёл бы волнами, а не ровным потоком.
             var breath = 1f + 0.08f * Mathf.Sin(t * Mathf.PI * 2f / BreathPeriod);
             if (fireFx != null)
             {
-                fireFx.localScale = Vector3.one * breath * (1f + 0.45f * flare);
                 for (int i = 0; i < fireSystems.Length; i++)
                 {
                     var emission = fireSystems[i].emission;
                     emission.rateOverTimeMultiplier = fireRates[i] * boost;
+                    var main = fireSystems[i].main;
+                    main.startSizeMultiplier = fireSizes[i] * breath * (1f + 0.45f * flare);
+                    main.startSpeedMultiplier = fireSpeeds[i] * (1f + 0.5f * flare);
                 }
             }
 
