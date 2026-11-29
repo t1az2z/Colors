@@ -15,9 +15,9 @@ namespace ColorsAction.Unity
         /// <summary>Частиц поперёк клинка на один шаг дуги.</summary>
         private const int PointsAlongBlade = 6;
         /// <summary>Доля шагов дуги, на которых с острия срывается искра.</summary>
-        private const float SparkChance = 0.18f;
+        private const float SparkChance = 0.3f;
         /// <summary>Перекрытие пятен полосы: диаметр пятна в долях шага между ними.</summary>
-        private const float BandOverlap = 2f;
+        private const float BandOverlap = 2.6f;
         /// <summary>Толщина яркой кромки по острию в долях длины клинка.</summary>
         private const float RimWidth = 0.09f;
         /// <summary>Точек кромки на один шаг дуги.</summary>
@@ -31,6 +31,8 @@ namespace ColorsAction.Unity
         private GameObject view;
         private ParticleSystem band;
         private ParticleSystem sparks;
+        private ParticleSystem glow;
+        private ParticleSystem rim;
         private bool hasLast;
         private Vector3 lastBase;
         private Vector3 lastTip;
@@ -41,6 +43,12 @@ namespace ColorsAction.Unity
         /// <summary>След не дальше этого расстояния от центра куба (дальность эффекта), метры. 0 — без ограничения.</summary>
         public float MaxRadius { get; set; }
         public bool Emitting { get; set; }
+
+        /// <summary>
+        /// Усиление заряженного удара 0..1 (концепт «Charged Attack — Release»): кромка шире и ярче, вторая кромка
+        /// внутри дуги, сияние сильнее, моты срываются чаще — широкая дуга со шлейфом.
+        /// </summary>
+        public float Boost { get; set; }
 
         /// <summary>Добавить след к модели оружия. Клинок — вдоль локальной +Y модели.</summary>
         public static WeaponTrail Attach(GameObject weapon, Transform pivot, Color color)
@@ -69,6 +77,10 @@ namespace ColorsAction.Unity
             band = view.GetComponent<ParticleSystem>();
             var child = view.transform.Find("Sparks");
             sparks = child != null ? child.GetComponent<ParticleSystem>() : null;
+            var rimChild = view.transform.Find("Rim");
+            rim = rimChild != null ? rimChild.GetComponent<ParticleSystem>() : null;
+            var glowChild = view.transform.Find("Glow");
+            glow = glowChild != null ? glowChild.GetComponent<ParticleSystem>() : null;
             if (band != null)
                 band.Play(true);
         }
@@ -137,15 +149,15 @@ namespace ColorsAction.Unity
                     emit.position = Vector3.Lerp(b, end, along);
                     emit.startSize = size;
                     var c = color;
-                    // К рукояти след прозрачнее, но без размытия краёв.
-                    c.a *= Mathf.Lerp(0.35f, 1f, along);
+                    // «Мазок»: у рукояти почти прозрачный, к острию плотный.
+                    c.a *= Mathf.Lerp(0.2f, 1f, along * along);
                     emit.startColor = c;
                     band.Emit(emit, 1);
                 }
 
                 // Кромка: яркая узкая линия по траектории острия, частые точки — контур дуги ровный.
-                var rimSize = Mathf.Max(0.05f, length * RimWidth);
-                var rimColor = Color.Lerp(color, Color.white, 0.55f);
+                var rimSize = Mathf.Max(0.05f, length * RimWidth) * (1f + 0.7f * Boost);
+                var rimColor = Color.Lerp(color, Color.white, 0.55f + 0.2f * Boost);
                 rimColor.a = 1f;
                 for (int r = 0; r < RimPerStep; r++)
                 {
@@ -155,16 +167,43 @@ namespace ColorsAction.Unity
                     emit.position = rt - (rt - rb).normalized * (rimSize * 0.5f);
                     emit.startSize = rimSize;
                     emit.startColor = rimColor;
-                    band.Emit(emit, 1);
+                    (rim != null ? rim : band).Emit(emit, 1);
+                    if (Boost > 0f)
+                    {
+                        // Вторая, тоньше и бледнее, кромка внутри дуги — «двойной край» заряженного удара.
+                        emit.position = Vector3.Lerp(rb, rt, 0.72f);
+                        emit.startSize = rimSize * 0.6f;
+                        var inner = rimColor;
+                        inner.a = 0.75f * Boost;
+                        emit.startColor = inner;
+                        (rim != null ? rim : band).Emit(emit, 1);
+                    }
                 }
 
-                if (sparks != null && Random.value < SparkChance)
+                // Сияние: широкое слабое пятно у внешней половины клинка — мягкий ореол дуги.
+                if (glow != null)
                 {
+                    var g = color;
+                    g.a = 0.22f + 0.2f * Boost;
+                    var glowParams = new ParticleSystem.EmitParams
+                    {
+                        position = Vector3.Lerp(b, t, 0.72f),
+                        startSize = length * (0.75f + 0.35f * Boost),
+                        startColor = g,
+                        startLifetime = Lifetime * 1.2f,
+                        applyShapeToPosition = false
+                    };
+                    glow.Emit(glowParams, 1);
+                }
+
+                if (sparks != null && Random.value < SparkChance * (1f + 2f * Boost))
+                {
+                    // Гранёные моты: срываются с острия наружу и парят, медленно тая.
                     var spark = new ParticleSystem.EmitParams
                     {
-                        position = t,
-                        velocity = (t - center).normalized * Random.Range(0.5f, 1.5f) + Random.insideUnitSphere * 0.8f,
-                        startColor = Color.Lerp(color, Color.white, 0.4f),
+                        position = Vector3.Lerp(b, t, Random.Range(0.75f, 1f)),
+                        velocity = (t - center).normalized * Random.Range(0.6f, 1.6f) + Random.insideUnitSphere * 0.6f,
+                        startColor = Color.Lerp(color, Color.white, 0.35f),
                         applyShapeToPosition = false
                     };
                     sparks.Emit(spark, 1);

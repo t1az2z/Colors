@@ -45,11 +45,27 @@ namespace ColorsAction.Unity
         /// <summary>Дым после выстрела дробовика: гранёные клубы вперёд-вверх, жар у дула, угольки. Поворот — по выстрелу.</summary>
         public const string ShotgunSmoke = "ShotgunSmoke";
 
+        /// <summary>
+        /// Удар по врагу подходящего цвета (бонус урона цветом): мягкая звезда-вспышка с белым ядром, веер гранёных
+        /// осколков по направлению удара (+Z), моты. Цвет — цвет оружия. Без кольца на земле.
+        /// </summary>
+        public const string ColorHit = "ColorHit";
+
+        /// <summary>Обычное попадание: маленькая белая вспышка и 2–3 серых осколка по направлению удара (+Z).</summary>
+        public const string HitSpark = "HitSpark";
+
+        /// <summary>Сбор энергии на заряде: моты стягиваются к клинку (цикл; ставить у острия, гасить <see cref="Stop"/>).</summary>
+        public const string ChargeMotes = "ChargeMotes";
+
         private static readonly Dictionary<string, ComponentPool<ParticleFx>> pools = new Dictionary<string, ComponentPool<ParticleFx>>();
         private static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
 
         private ParticleSystem[] systems;
         private Color[] baseColors;
+        private bool[] keepColor;
+
+        /// <summary>Системы с этим окончанием имени не перекрашиваются в цвет оружия (белое ядро вспышки).</summary>
+        public const string KeepColorSuffix = "White";
         private ComponentPool<ParticleFx> pool;
         private Transform follow;
 
@@ -86,6 +102,13 @@ namespace ColorsAction.Unity
         {
             follow = target;
             return this;
+        }
+
+        /// <summary>Перестать испускать (для зацикленных эффектов): частицы доживают, потом эффект вернётся в пул.</summary>
+        public void Stop()
+        {
+            if (systems != null && systems.Length > 0)
+                systems[0].Stop(true, ParticleSystemStopBehavior.StopEmitting);
         }
 
         /// <summary>Играет ли сейчас хоть один эффект с этим именем (для автопрогонов).</summary>
@@ -130,10 +153,12 @@ namespace ColorsAction.Unity
             if (fx.systems.Length == 0)
                 fx.systems = new[] { go.AddComponent<ParticleSystem>() };
             fx.baseColors = new Color[fx.systems.Length];
+            fx.keepColor = new bool[fx.systems.Length];
             for (int i = 0; i < fx.systems.Length; i++)
             {
                 fx.systems[i].gameObject.layer = Debris.Layer;
                 fx.baseColors[i] = fx.systems[i].main.startColor.color;
+                fx.keepColor[i] = fx.systems[i].name.EndsWith(KeepColorSuffix);
             }
 
             return fx;
@@ -143,7 +168,7 @@ namespace ColorsAction.Unity
         public void Tint(Color tint)
         {
             for (int i = 0; i < systems.Length; i++)
-                TintSystem(systems[i], baseColors[i], tint);
+                TintSystem(systems[i], baseColors[i], keepColor[i] ? Color.white : tint);
         }
 
         public static void TintSystem(ParticleSystem ps, Color baseColor, Color tint)

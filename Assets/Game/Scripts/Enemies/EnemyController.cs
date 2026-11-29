@@ -260,12 +260,34 @@ namespace ColorsAction.Unity
             var tint = StatusTint.Glow(brain?.Status, Time.time);
             bodyRenderer.GetPropertyBlock(block, 0);
             var baseColor = Color.Lerp(color, new Color(tint.r, tint.g, tint.b), Mathf.Clamp01(tint.a) * 0.35f);
-            block.SetColor(BaseColorId, Color.Lerp(baseColor, Color.white, white * 0.85f));
-            block.SetColor(EmissionColorId, Color.white * (white * 1.2f) + new Color(tint.r, tint.g, tint.b) * tint.a);
+            block.SetColor(BaseColorId, Color.Lerp(baseColor, flashColor, white * 0.85f));
+            block.SetColor(EmissionColorId, flashColor * (white * 1.2f) + new Color(tint.r, tint.g, tint.b) * tint.a);
             bodyRenderer.SetPropertyBlock(block, 0);
         }
 
         private bool tinted;
+
+        /// <summary>Цвет вспышки тела от удара: белый, у удара в цвет — цвет оружия.</summary>
+        private Color flashColor = Color.white;
+
+        /// <summary>
+        /// Эффект попадания на стороне удара: в цвет (бонус урона цветом) — звезда и веер осколков цвета оружия,
+        /// обычный — маленькая белая вспышка и пара серых осколков. Осколки летят по направлению удара.
+        /// </summary>
+        private void HitFx(HitInfo hit)
+        {
+            var dir = hit.Direction;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f)
+                dir = transform.forward;
+            dir.Normalize();
+            var point = HitPoint - dir * (0.45f * config.Size);
+            var rotation = Quaternion.LookRotation(dir);
+            if (hit.ColorBonus)
+                ParticleFx.Play(ParticleFx.ColorHit, point, rotation, Color.Lerp(hit.WeaponColor, Color.white, 0.3f), Mathf.Max(0.8f, config.Size));
+            else
+                ParticleFx.Play(ParticleFx.HitSpark, point, rotation, Color.white, Mathf.Max(0.8f, config.Size));
+        }
 
         // ------------------------------------------------------------------ кадр
 
@@ -860,6 +882,7 @@ namespace ColorsAction.Unity
             deformer.SetSquash(-0.35f, -3f);
             deformer.Impulse(-1.6f, new Vector2(local.x, local.z) * 6f);
             flash = 0.12f;
+            flashColor = Color.white;
             ApplyColor();
         }
 
@@ -903,12 +926,15 @@ namespace ColorsAction.Unity
             if (brain == null || Dead)
                 return;
             brain.Health.TakeDamage(hit.Damage);
+            HitFx(hit);
             if (Dead)
                 return;
             var reaction = hit.Reaction ?? HitReactionConfig.Full;
             var interrupted = brain.OnDamaged(hit.Poise, reaction.Stagger, reaction.InterruptWindup);
             idle?.Interrupt();
             flash = 0.12f;
+            // Удар в цвет: по телу пробегает волна цвета оружия вместо белой вспышки.
+            flashColor = hit.ColorBonus ? Color.Lerp(hit.WeaponColor, Color.white, 0.3f) : Color.white;
             ApplyColor();
             var dir = hit.Direction;
             dir.y = 0;

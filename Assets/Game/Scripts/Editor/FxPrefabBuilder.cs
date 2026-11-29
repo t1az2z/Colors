@@ -5,7 +5,8 @@ using UnityEngine;
 namespace ColorsAction.Unity.Editor
 {
     /// <summary>
-    /// Собирает префабы эффектов на Particle System (Resources/Fx): след меча, вспышку заряда, удар по земле, брызги воды.
+    /// Собирает префабы эффектов на Particle System (Resources/Fx): вспышку заряда, удар по земле, брызги воды и др.;
+    /// эффекты движения — <c>FxPrefabBuilder.Movement.cs</c>, боевые (удары, след меча, заряд) — <c>FxPrefabBuilder.Combat.cs</c>.
     /// Префабы потом можно править руками в инспекторе — повторная сборка их перезапишет.
     /// Цвет оружия задаётся в игре через startColor (см. <see cref="ParticleFx"/>): в префабах цвета белые/светлые.
     /// </summary>
@@ -27,12 +28,6 @@ namespace ColorsAction.Unity.Editor
                 var d = Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v));
                 return Mathf.Sqrt(d * d * (3f - 2f * d));
             });
-            var trailDot = EnsureTexture("TrailDot", (u, v) =>
-            {
-                // Сплошной круг с узким сглаженным краем: перекрываясь, пятна дают полосу с чётким контуром.
-                var r = Mathf.Sqrt(u * u + v * v);
-                return Mathf.Clamp01((0.96f - r) / 0.1f);
-            });
             var ring = EnsureTexture("Ring", (u, v) =>
             {
                 var r = Mathf.Sqrt(u * u + v * v);
@@ -45,10 +40,8 @@ namespace ColorsAction.Unity.Editor
             var soft = EnsureMaterial("FxSoft", dot, new Color(1.6f, 1.6f, 1.6f, 1f));
             var ringMat = EnsureMaterial("FxRing", ring, new Color(2.4f, 2.4f, 2.4f, 1f));
             var solid = EnsureMaterial("FxSolid", null, new Color(1.4f, 1.4f, 1.4f, 1f));
-            var trail = EnsureMaterial("FxTrail", trailDot, new Color(1.6f, 1.6f, 1.6f, 1f));
             var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
 
-            Save(BuildSwordTrail(trail, solid, cube), "SwordTrail");
             Save(BuildChargeFlash(soft, solid, cube), "ChargeFlash");
             Save(BuildGroundSlam(soft, ringMat, solid, cube), "GroundSlam");
             Save(BuildHitFlash(soft, solid, cube), "HitFlash");
@@ -56,6 +49,7 @@ namespace ColorsAction.Unity.Editor
             BuildHealOnly();
             BuildPickupOnly();
             BuildMovement();
+            BuildCombat(); // в том числе след меча (SwordTrail)
             AssetDatabase.SaveAssets();
             Debug.Log("ColorsAction: FX prefabs built in " + FxPrefabs);
         }
@@ -305,41 +299,6 @@ namespace ColorsAction.Unity.Editor
         {
             var main = ps.main;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
-        }
-
-        // ------------------------------------------------------------------ след меча
-
-        /// <summary>
-        /// След: частицы испускает <see cref="WeaponTrail"/> вручную (Emit) вдоль клинка, модуль Emission выключен.
-        /// Пятна с чётким краем (TrailDot) — полоса следа и яркая кромка по острию, мелкие кубики — искры с острия.
-        /// </summary>
-        private static GameObject BuildSwordTrail(Material trail, Material solid, Mesh cube)
-        {
-            var go = new GameObject("SwordTrail");
-            var band = go.AddComponent<ParticleSystem>();
-            Setup(band, trail, loop: true, unscaled: false, maxParticles: 2500);
-            var main = band.main;
-            main.startLifetime = 0.2f;
-            main.startSize = 0.22f;
-            main.startSpeed = 0f;
-            Emission(band, 0f);
-            // Пятна почти не сжимаются, след гаснет прозрачностью: контур не «оплывает» к концу жизни.
-            SizeOverLifetime(band, Curve(1f, 0.75f));
-            ColorOverLifetime(band, Fade(1f, 0.85f, 0f));
-
-            var sparks = Child(go, "Sparks");
-            Setup(sparks, solid, loop: true, unscaled: false, maxParticles: 200);
-            main = sparks.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.18f, 0.32f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.07f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 1.8f);
-            main.gravityModifier = 1.2f;
-            main.startRotation3D = true;
-            main.startRotationX = main.startRotationY = main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            Emission(sparks, 0f);
-            SizeOverLifetime(sparks, Curve(1f, 0f));
-            MeshRender(sparks, cube);
-            return go;
         }
 
         // ------------------------------------------------------------------ вспышка заряда

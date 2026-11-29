@@ -29,7 +29,7 @@ namespace ColorsAction.Unity.Editor
                 Weapons = new List<StartWeapon>(),
             };
             if (!string.IsNullOrEmpty(weapon))
-                options.Weapons.Add(new StartWeapon { Item = weapon });
+                options.Weapons.Add(new StartWeapon { Item = weapon, Upgrade = 99 }); // полная прокачка: заряд, добивающие
             LaunchOptionsStore.NextRunOverride = options;
             EditorApplication.EnterPlaymode();
             return "entering play mode with " + (string.IsNullOrEmpty(weapon) ? "no weapon" : weapon);
@@ -92,6 +92,81 @@ namespace ColorsAction.Unity.Editor
             if (dist <= 0f)
                 return BeginMain(frames, every, folder);
             return AnimationCapture.Begin("player", frames, every, folder, sideYaw, dist, pitch);
+        }
+
+        // ------------------------------------------------------------------ стоп-кадры эффекта
+
+        /// <summary>
+        /// Стоп-кадры одного эффекта по времени (без пула и без шага Play Mode): экземпляр Resources/Fx/<paramref name="name"/>
+        /// ставится перед игроком на высоте <paramref name="height"/>, его +Z повёрнут на <paramref name="dirYaw"/> от взгляда
+        /// игрока, цвет — <paramref name="tintHex"/> (как у <see cref="ParticleFx"/>); для каждого времени из
+        /// <paramref name="times"/> («0.05,0.15,0.3») система проматывается Simulate и снимается своей камерой.
+        /// </summary>
+        public static string Stills(string name, string tintHex, string times, string folder, float height = 0.5f, float dirYaw = 90f,
+            float camYaw = 30f, float dist = 3.2f, float pitch = 25f, float scale = 1f, float ahead = 1.2f)
+        {
+            if (!EditorApplication.isPlaying)
+                return "not playing";
+            var player = Object.FindAnyObjectByType<PlayerController>();
+            var prefab = Resources.Load<GameObject>("Fx/" + name);
+            if (player == null || prefab == null)
+                return "no player or prefab " + name;
+            ColorUtility.TryParseHtmlString(tintHex.StartsWith("#") ? tintHex : "#" + tintHex, out var tint);
+            var forward = player.Forward;
+            var at = player.transform.position + forward * ahead + Vector3.up * height;
+            var go = Object.Instantiate(prefab, at, Quaternion.LookRotation(Quaternion.Euler(0f, dirYaw, 0f) * forward));
+            go.transform.localScale = Vector3.one * scale;
+            var systems = go.GetComponentsInChildren<ParticleSystem>(true);
+            foreach (var ps in systems)
+                if (!ps.name.EndsWith(ParticleFx.KeepColorSuffix))
+                    ParticleFx.TintSystem(ps, ps.main.startColor.color, tint);
+
+            var dir = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), folder);
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png"))
+                System.IO.File.Delete(f);
+            var camGo = new GameObject("FxStillsCamera") { hideFlags = HideFlags.DontSave };
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 30f;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 80f;
+            var main = Camera.main;
+            if (main != null)
+            {
+                cam.clearFlags = main.clearFlags;
+                cam.backgroundColor = main.backgroundColor;
+            }
+
+            var urp = cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>() ??
+                      camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            urp.renderPostProcessing = true;
+            var rt = new RenderTexture(640, 640, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var read = new Texture2D(640, 640, TextureFormat.RGB24, false);
+            cam.targetTexture = rt;
+            var rotation = Quaternion.Euler(pitch, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg + 180f + camYaw, 0f);
+            cam.transform.SetPositionAndRotation(at - rotation * Vector3.forward * dist, rotation);
+            cam.ResetCullingMatrix();
+            var index = 0;
+            foreach (var part in times.Split(','))
+            {
+                var t = float.Parse(part, System.Globalization.CultureInfo.InvariantCulture);
+                systems[0].Simulate(t, true, true, false);
+                cam.Render();
+                var previous = RenderTexture.active;
+                RenderTexture.active = rt;
+                read.ReadPixels(new Rect(0, 0, 640, 640), 0, 0);
+                read.Apply();
+                RenderTexture.active = previous;
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, $"frame_{index++:000}.png"), read.EncodeToPNG());
+            }
+
+            Object.DestroyImmediate(go);
+            cam.targetTexture = null;
+            Object.DestroyImmediate(camGo);
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(read);
+            return $"{index} stills of {name} in {dir}";
         }
 
         // ------------------------------------------------------------------ съёмка игровой камерой

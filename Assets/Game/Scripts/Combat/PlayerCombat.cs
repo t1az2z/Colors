@@ -736,6 +736,8 @@ namespace ColorsAction.Unity
         {
             if (playerConfig == null || controller == null)
                 return;
+            if (!charge.Active)
+                StopChargeMotes();
             var deformer = controller.Deformer;
             var dt = UnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
             foreach (var hand in hands)
@@ -776,6 +778,8 @@ namespace ColorsAction.Unity
                 if (hand.Trail != null)
                 {
                     hand.Trail.Emitting = TrailEmitting(hand);
+                    // Заряженный удар после отпускания: широкая дуга с двойной кромкой и шлейфом мотов.
+                    hand.Trail.Boost = attacking == hand && charge.Full && !charge.Active ? Mathf.Max(0.6f, charge.Bonus) : 0f;
                     if (step != null && hand.Item != null)
                         hand.Trail.MaxRadius = hand.Item.TrailRange > 0f ? hand.Item.TrailRange : step.Range;
                 }

@@ -63,6 +63,7 @@ namespace ColorsAction.Unity
         private void OnStepStarted(AttackStepConfig next)
         {
             StopChargeSounds();
+            StopChargeMotes();
             charge.Reset();
             plunge.Reset();
             specialStep = false;
@@ -92,6 +93,7 @@ namespace ColorsAction.Unity
         private void ResetMoves()
         {
             StopChargeSounds();
+            StopChargeMotes();
             leapPending = false;
             charge.Reset();
             plunge.Reset();
@@ -140,6 +142,8 @@ namespace ColorsAction.Unity
                 charge.Begin(chargeConfig);
                 StopChargeSounds();
                 swordChargeSound = GameAudio.Play("sword.charge");
+                StopChargeMotes();
+                chargeMotes = ParticleFx.Play(ParticleFx.ChargeMotes, ChargeMotesPoint(attacking), palette.Get(attacking.Item.Color));
                 return true;
             }
 
@@ -166,6 +170,7 @@ namespace ColorsAction.Unity
                     return true;
                 case ChargeEvent.Released:
                     StopChargeSounds();
+                    StopChargeMotes();
                     // Заряженный удар срывается резче: короткий толчок куба вперёд; во вспышку — ещё одна вспышка.
                     if (charge.Full)
                     {
@@ -183,11 +188,28 @@ namespace ColorsAction.Unity
             }
 
             // Заряд копится: оружие разгорается, куб мелко дрожит; передержанный заряд гаснет вместе с бонусом.
+            // Моты стягиваются к клинку (эффект идёт за ним).
+            if (chargeMotes != null)
+                chargeMotes.transform.position = ChargeMotesPoint(attacking);
             var level = charge.Level;
             glow?.Hold(charge.Full ? 0.5f + 0.5f * charge.Bonus : level * 0.6f);
             controller.Deformer.Impulse(Random.Range(-1f, 1f) * 0.35f * level);
             return true;
         }
+
+        /// <summary>Сбор энергии на заряде (<see cref="ParticleFx.ChargeMotes"/>): гаснет отпусканием, новым ударом, отменой.</summary>
+        private ParticleFx chargeMotes;
+
+        private void StopChargeMotes()
+        {
+            if (chargeMotes != null)
+                chargeMotes.Stop();
+            chargeMotes = null;
+        }
+
+        /// <summary>Середина клинка ближе к острию — туда стягиваются моты заряда.</summary>
+        private Vector3 ChargeMotesPoint(HandState hand) =>
+            hand.Visual != null ? Vector3.Lerp(hand.Visual.transform.position, BladeTip(hand), 0.65f) : BladeTip(hand);
 
         /// <summary>Вспышка на пике заряда (Particle System): всегда белая, не в цвет оружия.</summary>
         private void ChargeFlashFx(Vector3 position, float size) =>
@@ -396,6 +418,8 @@ namespace ColorsAction.Unity
             var color = palette.Get(attacking.Item.Color);
             ParticleFx.Play(ParticleFx.GroundSlam, origin, Quaternion.LookRotation(controller.Forward),
                 Color.Lerp(color, Color.white, 0.3f), radius);
+            // Пыль от удара о землю (добивающий рубящий, удар в прыжке).
+            ParticleFx.Play(ParticleFx.LandDust, origin, Color.white);
             if (impulse != null && combatConfig.HitShake > 0f)
                 impulse.GenerateImpulseWithVelocity((Vector3.down + controller.Forward * 0.3f) * (combatConfig.HitShake * shake));
             if (hits > 0 && combatConfig.HitStop > 0f)
