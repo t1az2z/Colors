@@ -44,8 +44,8 @@ namespace ColorsAction.Unity
         private Color glowColor;
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
-        /// <summary>Период «дыхания» пламени, секунды (концепт: цикл ~1.4 с).</summary>
-        private const float BreathPeriod = 1.4f;
+        /// <summary>Период «дыхания» пламени, секунды (медленнее концептного 1.4 с — спокойный огонь для меню).</summary>
+        private const float BreathPeriod = 2.6f;
         private Material fireMaterial;
         private float flare;
 
@@ -221,7 +221,7 @@ namespace ColorsAction.Unity
             for (int i = 0; i < flames.Length; i++)
             {
                 // Угли тлеют: мягко пульсируют размером, на отдыхе чуть подрастают.
-                var ph = flamePhase[i] + t * (1.6f + i * 0.2f);
+                var ph = flamePhase[i] + t * (0.9f + i * 0.12f);
                 var baseSize = i == 0 ? 0.14f : 0.09f + (i % 3) * 0.02f;
                 flames[i].localScale = Vector3.one * baseSize * (0.92f + Mathf.Sin(ph) * 0.08f) * (1f + flare * 0.2f);
             }
@@ -244,7 +244,7 @@ namespace ColorsAction.Unity
 
             if (floorGlow != null)
             {
-                var flicker = 0.85f + 0.3f * Mathf.PerlinNoise(t * 3f, 0.3f);
+                var flicker = 0.88f + 0.24f * Mathf.PerlinNoise(t * 1.4f, 0.3f);
                 floorGlow.GetPropertyBlock(glowBlock);
                 glowBlock.SetColor(ColorId, glowColor * (flicker * breath * (1f + 0.6f * flare)));
                 floorGlow.SetPropertyBlock(glowBlock);

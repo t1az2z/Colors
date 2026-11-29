@@ -56,6 +56,9 @@ namespace ColorsAction.Unity.Editor
         /// пятно на полу (квад, дешевле настоящего света). Дыхание и вспышку отдыха делает <see cref="Bonfire"/>.
         /// Суффикс «White» — систему не перекрашивает <see cref="ParticleFx"/> (в игре костёр не красится).
         /// </summary>
+        /// <summary>Скорость симуляции частиц костра: меньше 1 — огонь течёт медленнее и плавнее.</summary>
+        private const float CampfireSimulationSpeed = 0.5f;
+
         private static GameObject BuildCampfire(Material flame, Material soft, Material ember, Material smoke, Material floorGlow)
         {
             var go = new GameObject("Campfire");
@@ -151,6 +154,14 @@ namespace ColorsAction.Unity.Editor
                 new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0.6f, 0.55f), new GradientAlphaKey(0f, 1f) });
             ColorOverLifetime(smokeCol, smokeFade);
             smokeCol.transform.localPosition = Vector3.up * 0.65f;
+
+            // Медленный, «ленивый» огонь (атмосфера главного меню): вся симуляция костра идёт медленнее — форма и высота
+            // пламени те же, но лепестки, угольки и дым плывут плавно.
+            foreach (var system in go.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var m = system.main;
+                m.simulationSpeed = CampfireSimulationSpeed;
+            }
 
             // Тёплое пятно на полу: квад плашмя, мерцание и вспышку отдыха задаёт Bonfire (цвет материала через блок свойств).
             var glow = GameObject.CreatePrimitive(PrimitiveType.Quad);
