@@ -130,9 +130,13 @@ namespace ColorsAction.Unity.Voxel
             {
                 var mf = prefab.GetComponentInChildren<MeshFilter>();
                 var mr = prefab.GetComponentInChildren<MeshRenderer>();
-                if (mf != null && mf.sharedMesh != null && mr != null && mr.sharedMaterial != null)
+                // Запекание читает вершины меша: в сборке без Read/Write в импорте их не прочитать — россыпь пропала бы.
+                if (mf != null && mf.sharedMesh != null && !mf.sharedMesh.isReadable)
+                    Debug.LogWarning($"Россыпь: меш префаба {key} без Read/Write (импорт модели) — беру заглушку");
+                else if (mf != null && mf.sharedMesh != null && mr != null && mr.sharedMaterial != null)
                     return new Source { Mesh = mf.sharedMesh, Material = mr.sharedMaterial };
-                Debug.LogWarning($"Россыпь: у префаба {key} нет MeshFilter/MeshRenderer — беру заглушку");
+                else
+                    Debug.LogWarning($"Россыпь: у префаба {key} нет MeshFilter/MeshRenderer — беру заглушку");
             }
 
             return new Source { Mesh = ScatterStubs.MeshFor(key), Material = ScatterStubs.Material };
