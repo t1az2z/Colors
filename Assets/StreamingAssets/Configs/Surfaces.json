@@ -2,7 +2,7 @@
   "grass": {
     "name": "Трава",
     "icon": "#6FA84A",
-    "top": "Surfaces/Grass2",
+    "top": "Surfaces/Grass4",
     "side": "Surfaces/dirt_side",
     "scatter": {
       "items": [
@@ -40,7 +40,7 @@
     "look": {
       "size": 2.5,
       "stochastic": true,
-      "variant": "Surfaces/Grass3",
+      "variant": "Surfaces/Grass5",
       "variantScale": 14,
       "hue": 0.02,
       "value": 0.06,
