@@ -23,12 +23,13 @@ namespace ColorsAction.Level
         /// Версия формата. 1 — клетка разводного моста была ближним краем опущенной створки; с 2 — якорь на берегу
         /// за дальним краем (<see cref="DrawBridgeShape"/>). Файлы версии 1 переводятся при чтении (<see cref="Apply"/>).
         /// 3 — у блока поверхность и плотность россыпи (поля 7 и 8 строки блока), раздел <see cref="Props"/>; файлы 1 и 2
-        /// читаются как есть (поверхностей и реквизита в них нет). Нет поля в файле — 1.
+        /// читаются как есть (поверхностей и реквизита в них нет). 4 — раздел <see cref="Zones"/> (зоны раскрытия мира);
+        /// файлы 1–3 читаются как есть (зон нет — весь мир серый). Нет поля в файле — 1.
         /// </summary>
         public int Format { get; set; } = 1;
 
         /// <summary>Версия, которую пишет <see cref="From"/>.</summary>
-        public const int CurrentFormat = 3;
+        public const int CurrentFormat = 4;
         public string Name { get; set; }
         public List<FloorData> Floors { get; set; } = new List<FloorData>();
         public List<string> Blocks { get; set; } = new List<string>();
@@ -38,6 +39,9 @@ namespace ColorsAction.Level
         /// <summary>Реквизит арт-слоя (с формата 3). Пустой раздел не пишется.</summary>
         public List<PropData> Props { get; set; } = new List<PropData>();
 
+        /// <summary>Зоны раскрытия мира (с формата 4). Пустой раздел не пишется.</summary>
+        public List<ZoneData> Zones { get; set; } = new List<ZoneData>();
+
         public void OnConfigLoaded()
         {
             Floors ??= new List<FloorData>();
@@ -45,6 +49,7 @@ namespace ColorsAction.Level
             Objects ??= new List<ObjectData>();
             Points ??= new List<PointData>();
             Props ??= new List<PropData>();
+            Zones ??= new List<ZoneData>();
             foreach (var b in Blocks)
                 ParseBlock(b);
         }
@@ -109,6 +114,27 @@ namespace ColorsAction.Level
             public float Yaw { get; set; }
             public int Variant { get; set; }
         }
+
+        /// <summary>
+        /// Зона раскрытия в файле. <see cref="Trigger"/> — id объекта карты или "start" (открыта с начала);
+        /// <see cref="Cells"/> — столбцы отрезками по X: "x,z,длина" (<see cref="RevealZone.ToRuns"/>).
+        /// </summary>
+        [Preserve]
+        public sealed class ZoneData
+        {
+            public string Id { get; set; }
+            public string Trigger { get; set; }
+            public List<string> Cells { get; set; } = new List<string>();
+        }
+
+        public static RevealZone ReadZone(ZoneData d)
+        {
+            var zone = new RevealZone { Id = d.Id, Trigger = string.IsNullOrEmpty(d.Trigger) ? null : d.Trigger };
+            zone.AddRuns(d.Cells);
+            return zone;
+        }
+
+        public static ZoneData WriteZone(RevealZone z) => new ZoneData { Id = z.Id, Trigger = z.Trigger, Cells = z.ToRuns() };
 
         // ------------------------------------------------------------------ формат блока
 
@@ -228,7 +254,8 @@ namespace ColorsAction.Level
                     Condition = new NavCondition { RequiredItem = p.RequiredItem, RequiredOpen = p.RequiredOpen },
                     TargetPoint = p.TargetPoint, TargetObject = p.TargetObject, TargetFloor = p.TargetFloor, TwoWay = p.TwoWay
                 }),
-                Props.Select(ReadProp));
+                Props.Select(ReadProp),
+                Zones.Select(ReadZone));
         }
 
         /// <summary>Клетка объекта; мост из файла версии 1 — переводится с начала моста на якорь.</summary>
@@ -262,7 +289,8 @@ namespace ColorsAction.Level
                     RequiredItem = p.Condition?.RequiredItem, RequiredOpen = p.Condition?.RequiredOpen,
                     TargetPoint = p.TargetPoint, TargetObject = p.TargetObject, TargetFloor = p.TargetFloor, TwoWay = p.TwoWay
                 }).ToList(),
-                Props = level.Props.Count == 0 ? null : level.Props.Select(WriteProp).ToList()
+                Props = level.Props.Count == 0 ? null : level.Props.Select(WriteProp).ToList(),
+                Zones = level.Zones.Count == 0 ? null : level.Zones.Select(WriteZone).ToList()
             };
         }
 

@@ -15,6 +15,7 @@ namespace ColorsAction.Level
         private readonly List<LevelObject> objects = new List<LevelObject>();
         private readonly List<InteractionPoint> points = new List<InteractionPoint>();
         private readonly List<LevelProp> props = new List<LevelProp>();
+        private readonly List<RevealZone> zones = new List<RevealZone>();
 
         public string Name { get; set; } = "Новый уровень";
 
@@ -34,6 +35,9 @@ namespace ColorsAction.Level
 
         /// <summary>Реквизит арт-слоя (<see cref="LevelProp"/>).</summary>
         public IReadOnlyList<LevelProp> Props => props;
+
+        /// <summary>Зоны раскрытия мира (<see cref="RevealZone"/>), порядок — номер зоны в шейдере (с 1).</summary>
+        public IReadOnlyList<RevealZone> Zones => zones;
         public int BlockCount => blocks.Count;
 
         public VoxelLevel()
@@ -256,6 +260,34 @@ namespace ColorsAction.Level
             return removed;
         }
 
+        // ------------------------------------------------------------------ зоны раскрытия
+
+        public RevealZone FindZone(string id) => zones.Find(z => z.Id == id);
+
+        /// <summary>Новый id зоны: "zone_3".</summary>
+        public string NewZoneId() => NewId("zone_", zones.Select(z => z.Id));
+
+        /// <summary>Вставляет или заменяет зону с тем же Id (место в списке сохраняется).</summary>
+        public void PutZone(RevealZone zone)
+        {
+            if (string.IsNullOrEmpty(zone.Id))
+                throw new ArgumentException("zone id is required");
+            var i = zones.FindIndex(z => z.Id == zone.Id);
+            if (i >= 0)
+                zones[i] = zone;
+            else
+                zones.Add(zone);
+            Touch();
+        }
+
+        public bool RemoveZone(string id)
+        {
+            var removed = zones.RemoveAll(z => z.Id == id) > 0;
+            if (removed)
+                Touch();
+            return removed;
+        }
+
         /// <summary>Барьер или дверь-срезка, закрывающие клетку, или null.</summary>
         public LevelObject BarrierAt(Int3 cell)
         {
@@ -287,7 +319,8 @@ namespace ColorsAction.Level
 
         /// <summary>Полностью заменяет содержимое (загрузка). Историю правок сбрасывает вызывающий.</summary>
         public void Reset(string name, IEnumerable<KeyValuePair<Int3, Block>> newBlocks, IEnumerable<Floor> newFloors,
-            IEnumerable<LevelObject> newObjects, IEnumerable<InteractionPoint> newPoints, IEnumerable<LevelProp> newProps = null)
+            IEnumerable<LevelObject> newObjects, IEnumerable<InteractionPoint> newPoints, IEnumerable<LevelProp> newProps = null,
+            IEnumerable<RevealZone> newZones = null)
         {
             Name = name;
             blocks.Clear();
@@ -305,6 +338,9 @@ namespace ColorsAction.Level
             props.Clear();
             if (newProps != null)
                 props.AddRange(newProps);
+            zones.Clear();
+            if (newZones != null)
+                zones.AddRange(newZones);
             Version++;
             BlocksChanged?.Invoke(blocks.Keys.ToList());
             MarkupChanged?.Invoke();

@@ -96,7 +96,7 @@ namespace ColorsAction.Tests
             });
 
             var data = VoxelLevelData.From(level);
-            Assert.That(data.Format, Is.EqualTo(3));
+            Assert.That(data.Format, Is.EqualTo(VoxelLevelData.CurrentFormat));
             var loaded = RoundTrip(level);
 
             loaded.TryGet(new Int3(1, 0, 1), out var grass);
@@ -124,7 +124,7 @@ namespace ColorsAction.Tests
         {
             var json = Serializer.Serialize(VoxelLevelData.From(Flat(2)));
             Assert.That(json, Does.Not.Contain("Props"));
-            Assert.That(json, Does.Contain("\"Format\": 3"));
+            Assert.That(json, Does.Contain($"\"Format\": {VoxelLevelData.CurrentFormat}"));
         }
 
         [Test]
@@ -176,7 +176,7 @@ namespace ColorsAction.Tests
             Assert.That(level.Blocks.Values.All(b => b.Surface == null && b.Scatter == ScatterDensity.Normal));
             level.TryGet(new Int3(1, 0, 0), out var red);
             Assert.That(red.Color, Is.EqualTo("red"));
-            Assert.That(VoxelLevelData.From(level).Format, Is.EqualTo(3), "сохраняется уже в формате 3");
+            Assert.That(VoxelLevelData.From(level).Format, Is.EqualTo(VoxelLevelData.CurrentFormat), "сохраняется уже в текущем формате");
         }
 
         /// <summary>Все карты проекта (форматы 2 и 3) переживают чтение и запись без потерь.</summary>
