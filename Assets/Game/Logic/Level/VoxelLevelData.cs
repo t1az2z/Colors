@@ -10,10 +10,11 @@ namespace ColorsAction.Level
 {
     /// <summary>
     /// Файл воксельного уровня: Configs/VoxelLevels/{name}.json. Читается <c>ConfigService</c>, как остальные конфиги.
-    /// <para>Блок — строка <c>"x,y,z,форма,поворот[,цвет[,поверхность[,россыпь]]]"</c>, форма — буква:
+    /// <para>Блок — строка <c>"x,y,z,форма,поворот[,цвет[,поверхность[,россыпь[,тело]]]]"</c>, форма — буква:
     /// F полный, H полублок, S ступенька, L слоп, T верх слопа, X крутой слоп, D декор, Q три четверти.
     /// Хвостовые пустые поля не пишутся; пустое поле в середине — «нет» (блок без цвета, но с поверхностью: <c>"1,0,2,F,0,,grass"</c>).
-    /// Россыпь: <c>0</c> нет, <c>1</c> или пусто — обычно, <c>2</c> густо (<see cref="ScatterDensity"/>).</para>
+    /// Россыпь: <c>0</c> нет, <c>1</c> или пусто — обычно, <c>2</c> густо (<see cref="ScatterDensity"/>). Тело — материал боков
+    /// (<see cref="Block.Body"/>): трава на камне — <c>"1,0,2,F,0,,grass,,stone"</c>.</para>
     /// Клетки объектов, точек и реквизита — строки <c>"x,y,z"</c>. Полное описание формата — Docs/LevelFormat.md.
     /// </summary>
     [Preserve]
@@ -24,12 +25,14 @@ namespace ColorsAction.Level
         /// за дальним краем (<see cref="DrawBridgeShape"/>). Файлы версии 1 переводятся при чтении (<see cref="Apply"/>).
         /// 3 — у блока поверхность и плотность россыпи (поля 7 и 8 строки блока), раздел <see cref="Props"/>; файлы 1 и 2
         /// читаются как есть (поверхностей и реквизита в них нет). 4 — раздел <see cref="Zones"/> (зоны раскрытия мира);
-        /// файлы 1–3 читаются как есть (зон нет — весь мир серый). Нет поля в файле — 1.
+        /// файлы 1–3 читаются как есть (зон нет — весь мир серый). 5 — у блока материал тела (поле 9, <see cref="Block.Body"/>);
+        /// в файлах 3–4 бока задавала поверхность верха, поэтому при чтении блок, под которым лежит блок другой поверхности,
+        /// получает её телом (<see cref="InheritBodies"/>): трава на камне — бока каменные. Нет поля в файле — 1.
         /// </summary>
         public int Format { get; set; } = 1;
 
         /// <summary>Версия, которую пишет <see cref="From"/>.</summary>
-        public const int CurrentFormat = 4;
+        public const int CurrentFormat = 5;
         public string Name { get; set; }
         public List<FloorData> Floors { get; set; } = new List<FloorData>();
         public List<string> Blocks { get; set; } = new List<string>();
@@ -145,20 +148,22 @@ namespace ColorsAction.Level
             var s = string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3},{4}",
                 cell.X, cell.Y, cell.Z, ShapeCodes[(int)block.Shape], block.Rotation);
             var scatter = ScatterCode(block.Scatter);
-            if (block.Color == null && block.Surface == null && scatter == null)
+            if (block.Color == null && block.Surface == null && scatter == null && block.Body == null)
                 return s;
             s += "," + block.Color;
-            if (block.Surface == null && scatter == null)
+            if (block.Surface == null && scatter == null && block.Body == null)
                 return s;
             s += "," + block.Surface;
-            return scatter == null ? s : s + "," + scatter;
+            if (block.Body == null)
+                return scatter == null ? s : s + "," + scatter;
+            return s + "," + scatter + "," + block.Body;
         }
 
         public static KeyValuePair<Int3, Block> ParseBlock(string text)
         {
             var p = text.Split(',');
             if (p.Length < 4)
-                throw new FormatException($"block '{text}' must be 'x,y,z,shape[,rotation[,color[,surface[,scatter]]]]'");
+                throw new FormatException($"block '{text}' must be 'x,y,z,shape[,rotation[,color[,surface[,scatter[,body]]]]]'");
             var cell = new Int3(int.Parse(p[0], CultureInfo.InvariantCulture), int.Parse(p[1], CultureInfo.InvariantCulture),
                 int.Parse(p[2], CultureInfo.InvariantCulture));
             var code = p[3].Trim();
@@ -169,7 +174,8 @@ namespace ColorsAction.Level
             var color = p.Length > 5 ? p[5].Trim() : null;
             var surface = p.Length > 6 ? p[6].Trim() : null;
             var scatter = p.Length > 7 ? ParseScatter(p[7].Trim(), text) : ScatterDensity.Normal;
-            return new KeyValuePair<Int3, Block>(cell, new Block((BlockShape)shapeIndex, rotation, color, surface, scatter));
+            var body = p.Length > 8 ? p[8].Trim() : null;
+            return new KeyValuePair<Int3, Block>(cell, new Block((BlockShape)shapeIndex, rotation, color, surface, scatter, body));
         }
 
         /// <summary>Код плотности россыпи в строке блока: null (обычно, не пишется), "0" нет, "2" густо.</summary>
@@ -238,8 +244,11 @@ namespace ColorsAction.Level
         public void Apply(VoxelLevel level)
         {
             OnConfigLoaded();
+            var blocks = Blocks.Select(ParseBlock);
+            if (Format < 5)
+                blocks = InheritBodies(blocks);
             level.Reset(Name ?? "Уровень",
-                Blocks.Select(ParseBlock),
+                blocks,
                 Floors.Select(f => new Floor { Id = f.Id, Name = f.Name, BaseY = f.BaseY }),
                 Objects.Select(o => new LevelObject
                 {
@@ -256,6 +265,32 @@ namespace ColorsAction.Level
                 }),
                 Props.Select(ReadProp),
                 Zones.Select(ReadZone));
+        }
+
+        /// <summary>
+        /// Перевод файлов до формата 5: блок с поверхностью, под которым лежит блок другой поверхности, получает её телом
+        /// (бока верхнего блока продолжают столбец). Блок без поверхности, с той же поверхностью снизу или без блока снизу
+        /// не меняется. Тело, заданное в строке, остаётся.
+        /// </summary>
+        public static List<KeyValuePair<Int3, Block>> InheritBodies(IEnumerable<KeyValuePair<Int3, Block>> blocks)
+        {
+            var list = blocks.ToList();
+            var surfaces = new Dictionary<Int3, string>();
+            foreach (var kv in list)
+            {
+                if (kv.Value.Surface != null)
+                    surfaces[kv.Key] = kv.Value.Surface;
+            }
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                var b = list[i].Value;
+                if (b.Surface == null || b.Body != null || !surfaces.TryGetValue(list[i].Key.Below, out var below) || below == b.Surface)
+                    continue;
+                list[i] = new KeyValuePair<Int3, Block>(list[i].Key, b.WithBody(below));
+            }
+
+            return list;
         }
 
         /// <summary>Клетка объекта; мост из файла версии 1 — переводится с начала моста на якорь.</summary>

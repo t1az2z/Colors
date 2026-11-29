@@ -201,7 +201,7 @@ namespace ColorsAction.Unity
         {
             foreach (var b in level.Blocks.Values)
             {
-                if (b.Surface != null)
+                if (b.Surface != null || b.Body != null)
                     return true;
             }
 

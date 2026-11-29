@@ -55,7 +55,7 @@ namespace ColorsAction.Tests
             level.PutZone(Zone("zone_2", "chest_1", (3, 3), (4, 3)));
             level.PutZone(Zone("zone_1", "start", (0, 0)));
             var data = VoxelLevelData.From(level);
-            Assert.That(data.Format, Is.EqualTo(4));
+            Assert.That(data.Format, Is.EqualTo(VoxelLevelData.CurrentFormat));
             Assert.That(data.Zones.Select(z => z.Id), Is.EqualTo(new[] { "zone_2", "zone_1" }));
             Assert.That(data.Zones[0].Cells, Is.EqualTo(new[] { "3,3,2" }));
             var loaded = RoundTrip(level);

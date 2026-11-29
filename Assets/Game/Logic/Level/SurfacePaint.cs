@@ -66,12 +66,25 @@ namespace ColorsAction.Level
         public Pair Of(string surface) =>
             surface != null && bySurface.TryGetValue(surface, out var pair) ? pair : default;
 
+        /// <summary>
+        /// Слои блока: верх — поверхность верха (нет — верх тела), бока — тело (нет — бока поверхности верха).
+        /// Трава на камне: верх травы, бока камня; травяная кромка сверху боков — по <see cref="Pair.Top"/>.
+        /// </summary>
+        public Pair Of(Block block)
+        {
+            var cover = Of(block.Surface);
+            if (block.Body == null)
+                return cover;
+            var body = Of(block.Body);
+            return new Pair(block.Surface != null ? cover.Top : body.Top, body.Side);
+        }
+
         /// <summary>Есть ли на уровне хоть один блок с поверхностью, у которой есть вид.</summary>
         public bool AnyPainted(VoxelLevel level)
         {
             foreach (var b in level.Blocks.Values)
             {
-                var p = Of(b.Surface);
+                var p = Of(b);
                 if (p.Top != Grey || p.Side != Grey)
                     return true;
             }
@@ -145,7 +158,7 @@ namespace ColorsAction.Level
                 var cell = kv.Value;
                 level.TryGet(cell, out var block);
                 var i = map.IndexOf(cell.X, cell.Z) * 4;
-                map.Pixels[i] = (byte)Math.Min(255, layers.Of(block.Surface).Top);
+                map.Pixels[i] = (byte)Math.Min(255, layers.Of(block).Top);
                 map.Pixels[i + 1] = HeightCode(TopHeight(level, cell, block));
                 map.Pixels[i + 2] = 255;
             }

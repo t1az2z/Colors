@@ -255,7 +255,7 @@ namespace ColorsAction.Unity.Voxel
 
             if (cells.Count == 0)
                 return;
-            Func<string, SurfaceLayers.Pair> layersOf = null;
+            Func<Block, SurfaceLayers.Pair> layersOf = null;
             Func<Int3, int> zoneOf = null;
             if (painted)
             {

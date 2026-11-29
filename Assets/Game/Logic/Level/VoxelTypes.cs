@@ -50,7 +50,7 @@ namespace ColorsAction.Level
 
     /// <summary>
     /// Блок в клетке: форма, поворот (0..3, куда поднимается слоп: +Z, +X, −Z, −X), цвет из палитры,
-    /// поверхность (раскраска арт-слоя) и плотность россыпи.
+    /// поверхность (раскраска арт-слоя), материал тела и плотность россыпи.
     /// <para>Цвет и поверхность — разные вещи: цвет — игровая метка (цветной блок, сабмеш в <c>VoxelMesher</c>), поверхность —
     /// только вид верха и боков из каталога Configs/Surfaces.json, на игру не влияет.</para>
     /// </summary>
@@ -63,46 +63,56 @@ namespace ColorsAction.Level
         public readonly string Color;
 
         /// <summary>
-        /// Id поверхности из Surfaces.json; null — не покрашен (грейбокс). Красится верх блока, вид боков задаёт сама
-        /// поверхность (<see cref="ColorsAction.Configs.SurfaceConfig.Side"/>).
+        /// Id поверхности верха (крышки) из Surfaces.json; null — верх без своей поверхности: показывает тело, а без тела —
+        /// грейбокс. Без <see cref="Body"/> бока берутся из этой же поверхности (<see cref="ColorsAction.Configs.SurfaceConfig.Side"/>).
         /// </summary>
         public readonly string Surface;
+
+        /// <summary>
+        /// Материал тела блока — id поверхности из Surfaces.json, чьи бока (<c>side</c>) рисуются на боках блока: трава поверх
+        /// камня — <c>Surface = grass</c>, <c>Body = stone</c>. null — бока как у <see cref="Surface"/>.
+        /// </summary>
+        public readonly string Body;
 
         /// <summary>Плотность россыпи поверхности на верху этого блока.</summary>
         public readonly ScatterDensity Scatter;
 
         public Block(BlockShape shape, int rotation = 0, string color = null, string surface = null,
-            ScatterDensity scatter = ScatterDensity.Normal)
+            ScatterDensity scatter = ScatterDensity.Normal, string body = null)
         {
             Shape = shape;
             Rotation = (byte)(((rotation % 4) + 4) % 4);
             Color = string.IsNullOrEmpty(color) ? null : color;
             Surface = string.IsNullOrEmpty(surface) ? null : surface;
             Scatter = scatter;
+            Body = string.IsNullOrEmpty(body) ? null : body;
         }
 
         public static Block Cube(string color = null) => new Block(BlockShape.Full, 0, color);
 
-        /// <summary>Тот же блок с другим цветом; поверхность и россыпь остаются.</summary>
-        public Block WithColor(string color) => new Block(Shape, Rotation, color, Surface, Scatter);
+        /// <summary>Тот же блок с другим цветом; поверхность, тело и россыпь остаются.</summary>
+        public Block WithColor(string color) => new Block(Shape, Rotation, color, Surface, Scatter, Body);
 
-        /// <summary>Тот же блок с другой поверхностью (null — снять раскраску); цвет и россыпь остаются.</summary>
-        public Block WithSurface(string surface) => new Block(Shape, Rotation, Color, surface, Scatter);
+        /// <summary>Тот же блок с другой поверхностью верха (null — снять); цвет, тело и россыпь остаются.</summary>
+        public Block WithSurface(string surface) => new Block(Shape, Rotation, Color, surface, Scatter, Body);
 
-        public Block WithScatter(ScatterDensity scatter) => new Block(Shape, Rotation, Color, Surface, scatter);
+        /// <summary>Тот же блок с другим материалом тела (null — бока как у поверхности верха).</summary>
+        public Block WithBody(string body) => new Block(Shape, Rotation, Color, Surface, Scatter, body);
 
-        /// <summary>Та же форма, цвет, поверхность и россыпь с другим поворотом.</summary>
-        public Block WithRotation(int rotation) => new Block(Shape, rotation, Color, Surface, Scatter);
+        public Block WithScatter(ScatterDensity scatter) => new Block(Shape, Rotation, Color, Surface, scatter, Body);
+
+        /// <summary>Та же форма, цвет, поверхность, тело и россыпь с другим поворотом.</summary>
+        public Block WithRotation(int rotation) => new Block(Shape, rotation, Color, Surface, Scatter, Body);
 
         public bool Equals(Block other) => Shape == other.Shape && Rotation == other.Rotation && Color == other.Color
-            && Surface == other.Surface && Scatter == other.Scatter;
+            && Surface == other.Surface && Scatter == other.Scatter && Body == other.Body;
 
         public override bool Equals(object obj) => obj is Block other && Equals(other);
 
         public override int GetHashCode() => ((int)Shape * 397) ^ (Rotation * 31) ^ (Color?.GetHashCode() ?? 0)
-            ^ ((Surface?.GetHashCode() ?? 0) * 7) ^ ((int)Scatter << 20);
+            ^ ((Surface?.GetHashCode() ?? 0) * 7) ^ ((int)Scatter << 20) ^ ((Body?.GetHashCode() ?? 0) * 13);
 
-        public override string ToString() => $"{Shape}/{Rotation}/{Color ?? "-"}/{Surface ?? "-"}/{Scatter}";
+        public override string ToString() => $"{Shape}/{Rotation}/{Color ?? "-"}/{Surface ?? "-"}/{Scatter}/{Body ?? "-"}";
     }
 
     /// <summary>Геометрия форм: высоты верхней грани относительно низа клетки.</summary>

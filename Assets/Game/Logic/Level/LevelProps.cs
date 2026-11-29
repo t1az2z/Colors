@@ -164,6 +164,8 @@ namespace ColorsAction.Level
                 {
                     if (kv.Value.Surface != null && !surfaces.ContainsKey(kv.Value.Surface))
                         unknown.Add(kv.Value.Surface);
+                    if (kv.Value.Body != null && !surfaces.ContainsKey(kv.Value.Body))
+                        unknown.Add(kv.Value.Body);
                 }
 
                 foreach (var id in unknown)

@@ -39,10 +39,10 @@ namespace ColorsAction.Unity.Voxel
 
         /// <param name="cells">Клетки куска.</param>
         /// <param name="sameBand">Лежит ли соседняя клетка в том же этаже (грани между этажами не отсекаются).</param>
-        /// <param name="layersOf">Слои раскраски по id поверхности; null — без UV1 (мир не раскрашен).</param>
+        /// <param name="layersOf">Слои раскраски блока (верх — поверхность, бока — тело); null — без UV1 (мир не раскрашен).</param>
         /// <param name="zoneOf">Номер зоны раскрытия по клетке (0 — вне зон); null — 0.</param>
         public static Result Build(VoxelLevel level, IEnumerable<Int3> cells, Func<Int3, bool> sameBand, string name,
-            Func<string, SurfaceLayers.Pair> layersOf = null, Func<Int3, int> zoneOf = null)
+            Func<Block, SurfaceLayers.Pair> layersOf = null, Func<Int3, int> zoneOf = null)
         {
             Verts.Clear();
             Normals.Clear();
@@ -65,7 +65,7 @@ namespace ColorsAction.Unity.Voxel
 
                 if (writeTerrain)
                 {
-                    var pair = layersOf(block.Surface);
+                    var pair = layersOf(block);
                     curTop = pair.Top;
                     curSide = pair.Side;
                     curLip = pair.Top;
