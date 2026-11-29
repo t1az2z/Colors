@@ -4156,12 +4156,5 @@
       "aggroRadius": 4.5
     }
   ],
-  "points": [
-    {
-      "id": "shortcutdoor_1",
-      "action": "ShortcutDoor",
-      "cell": "21,2,19",
-      "twoWay": true
-    }
-  ]
+  "points": []
 }
