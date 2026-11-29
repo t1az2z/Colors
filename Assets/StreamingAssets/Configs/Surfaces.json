@@ -39,7 +39,6 @@
     },
     "look": {
       "size": 2.5,
-      "stochastic": true,
       "variant": "Surfaces/Grass5",
       "variantScale": 14,
       "hue": 0.02,
