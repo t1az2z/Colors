@@ -200,9 +200,48 @@ namespace ColorsAction.Unity.Editor
             return "capturing main camera → " + mainFolder;
         }
 
+        private static Camera lookCamera;
+
+        /// <summary>
+        /// Кадры своей камерой, наведённой на точку (x, y, z) мира: камера под углом <paramref name="yaw"/>/<paramref name="pitch"/>
+        /// на расстоянии <paramref name="dist"/>, с пост-эффектами. Ждать <see cref="Done"/>.
+        /// </summary>
+        public static string Look(float x, float y, float z, float yaw, float pitch, float dist, string folder, int frames = 6, int every = 10)
+        {
+            if (!EditorApplication.isPlaying)
+                return "not playing";
+            PlayModeStepper.Enable();
+            if (lookCamera == null)
+            {
+                var go = new GameObject("FxLookCamera") { hideFlags = HideFlags.DontSave };
+                lookCamera = go.AddComponent<Camera>();
+                lookCamera.enabled = false;
+                lookCamera.fieldOfView = 30f;
+                lookCamera.nearClipPlane = 0.05f;
+                lookCamera.farClipPlane = 80f;
+                var urp = go.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>() ??
+                          go.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+                urp.renderPostProcessing = true;
+            }
+
+            if (Camera.main != null)
+            {
+                lookCamera.clearFlags = Camera.main.clearFlags;
+                lookCamera.backgroundColor = Camera.main.backgroundColor;
+            }
+
+            var rotation = Quaternion.Euler(pitch, yaw, 0f);
+            var target = new Vector3(x, y, z);
+            lookCamera.transform.SetPositionAndRotation(target - rotation * Vector3.forward * dist, rotation);
+            useLook = true;
+            return BeginMain(frames, every, folder);
+        }
+
+        private static bool useLook;
+
         private static void MainTick()
         {
-            var cam = Camera.main;
+            var cam = useLook && lookCamera != null ? lookCamera : Camera.main;
             if (!EditorApplication.isPlaying || cam == null)
             {
                 mainLeft = 0;
@@ -215,6 +254,8 @@ namespace ColorsAction.Unity.Editor
             mainLast = Time.frameCount;
             var previousTarget = cam.targetTexture;
             cam.targetTexture = mainTexture;
+            cam.ResetCullingMatrix();
+            cam.aspect = 960f / 540f;
             cam.Render();
             cam.targetTexture = previousTarget;
             var previous = RenderTexture.active;
@@ -225,7 +266,10 @@ namespace ColorsAction.Unity.Editor
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(mainFolder, $"frame_{mainIndex:000}.png"), mainReadback.EncodeToPNG());
             mainIndex++;
             if (--mainLeft <= 0)
+            {
                 EditorApplication.update -= MainTick;
+                useLook = false;
+            }
         }
 
         /// <summary>Отпустить скриптовый ввод через <paramref name="frames"/> кадров.</summary>

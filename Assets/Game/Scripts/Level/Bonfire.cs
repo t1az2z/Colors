@@ -6,7 +6,9 @@ using UnityEngine;
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Костёр (Dark Souls): кольцо серых камней, поленья и огонёк из светящихся кубиков. На F / X игрок садится
+    /// Костёр (Dark Souls): кольцо серых камней, поленья, тлеющие кубики-угли и пламя на частицах (префаб
+    /// Resources/Fx/Campfire: гранёные лепестки огня, угольки, дымок, тёплое пятно на полу вместо настоящего света —
+    /// дешевле на телефоне). Пламя «дышит» (цикл ~1.4 с), на отдыхе вспыхивает выше и ярче. На F / X игрок садится
     /// отдохнуть (<see cref="BonfireRestRequested"/>): игра переходит в меню костра (апгрейды оружия), здоровье и
     /// выносливость восстанавливаются, враги уровня возрождаются, костёр становится точкой возрождения после смерти.
     /// </summary>
@@ -32,7 +34,16 @@ namespace ColorsAction.Unity
         private Transform[] flames;
         private Vector3[] flameBase;
         private float[] flamePhase;
-        private Light glow;
+        private Transform fireFx;
+        private ParticleSystem[] fireSystems;
+        private float[] fireRates;
+        private Renderer floorGlow;
+        private MaterialPropertyBlock glowBlock;
+        private Color glowColor;
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        /// <summary>Период «дыхания» пламени, секунды (концепт: цикл ~1.4 с).</summary>
+        private const float BreathPeriod = 1.4f;
         private Material fireMaterial;
         private float flare;
 
@@ -112,7 +123,7 @@ namespace ColorsAction.Unity
                 log.localRotation = Quaternion.Euler(-8f + i * 8f, i * 60f + 15f, 0f);
             }
 
-            // Огонь: кубики, светящиеся своим цветом.
+            // Угли: невысокие светящиеся кубики в кострище, над ними — пламя на частицах.
             fireMaterial = FireMaterial();
             const int count = 7;
             flames = new Transform[count];
@@ -121,25 +132,40 @@ namespace ColorsAction.Unity
             for (int i = 0; i < count; i++)
             {
                 var a = i * 2.4f;
-                var r = i == 0 ? 0f : 0.1f + (i % 2) * 0.05f;
-                var size = i == 0 ? 0.22f : 0.12f + (i % 3) * 0.025f;
-                var pos = new Vector3(Mathf.Sin(a) * r, 0.2f + (i == 0 ? 0.05f : 0f) + (i % 3) * 0.06f, Mathf.Cos(a) * r);
+                var r = i == 0 ? 0f : 0.11f + (i % 2) * 0.06f;
+                var size = i == 0 ? 0.14f : 0.09f + (i % 3) * 0.02f;
+                var pos = new Vector3(Mathf.Sin(a) * r, 0.09f + (i % 3) * 0.025f, Mathf.Cos(a) * r);
                 var color = FireColors[i % FireColors.Length];
-                var flame = Part($"Flame{i}", pos, Vector3.one * size, color, fireMaterial, color * 2.2f);
+                var flame = Part($"Ember{i}", pos, Vector3.one * size, color, fireMaterial, color * 1.6f);
+                flame.localRotation = Quaternion.Euler(Random.Range(-20f, 20f), Random.Range(0f, 90f), Random.Range(-20f, 20f));
                 flame.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 flames[i] = flame;
                 flameBase[i] = pos;
                 flamePhase[i] = Random.value * 10f;
             }
 
-            glow = new GameObject("Glow").AddComponent<Light>();
-            glow.transform.SetParent(transform, false);
-            glow.transform.localPosition = Vector3.up * 0.7f;
-            glow.type = LightType.Point;
-            glow.color = new Color(1f, 0.6f, 0.25f);
-            glow.range = 5f;
-            glow.intensity = 3f;
-            glow.shadows = LightShadows.None;
+            var fx = ParticleFx.Instantiate(ParticleFx.Campfire);
+            if (fx != null)
+            {
+                fireFx = fx.transform;
+                fireFx.SetParent(transform, false);
+                fireFx.localPosition = Vector3.zero;
+                fireSystems = fx.GetComponentsInChildren<ParticleSystem>(true);
+                fireRates = new float[fireSystems.Length];
+                for (int i = 0; i < fireSystems.Length; i++)
+                {
+                    fireRates[i] = fireSystems[i].emission.rateOverTimeMultiplier;
+                    fireSystems[i].Play(false);
+                }
+
+                var glowTransform = fireFx.Find("FloorGlow");
+                floorGlow = glowTransform != null ? glowTransform.GetComponent<Renderer>() : null;
+                if (floorGlow != null)
+                {
+                    glowColor = floorGlow.sharedMaterial.GetColor(ColorId);
+                    glowBlock = new MaterialPropertyBlock();
+                }
+            }
 
             // Чтобы не заходить в огонь: низкий блок в размер кольца камней.
             var blocker = gameObject.AddComponent<BoxCollider>();
@@ -188,16 +214,31 @@ namespace ColorsAction.Unity
             var boost = 1f + flare * 0.8f;
             for (int i = 0; i < flames.Length; i++)
             {
-                // Кубики пляшут: подпрыгивают, крутятся и пульсируют вразнобой.
-                var ph = flamePhase[i] + t * (3f + i * 0.4f);
-                flames[i].localPosition = flameBase[i] * boost + Vector3.up * (Mathf.Sin(ph) * 0.04f + flare * 0.15f);
-                flames[i].localRotation = Quaternion.Euler(Mathf.Sin(ph * 0.7f) * 25f, t * 90f + i * 40f, Mathf.Cos(ph) * 25f);
-                var baseSize = i == 0 ? 0.22f : 0.12f + (i % 3) * 0.025f;
-                flames[i].localScale = Vector3.one * baseSize * (0.85f + Mathf.Sin(ph * 1.3f) * 0.15f) * boost;
+                // Угли тлеют: мягко пульсируют размером, на отдыхе чуть подрастают.
+                var ph = flamePhase[i] + t * (1.6f + i * 0.2f);
+                var baseSize = i == 0 ? 0.14f : 0.09f + (i % 3) * 0.02f;
+                flames[i].localScale = Vector3.one * baseSize * (0.92f + Mathf.Sin(ph) * 0.08f) * (1f + flare * 0.2f);
             }
 
-            if (glow != null)
-                glow.intensity = (2.6f + Mathf.PerlinNoise(t * 4f, 0.3f) * 1.2f) * boost;
+            // Пламя «дышит» (≈1.4 с), на отдыхе вспыхивает выше и гуще; пятно на полу мерцает вместе с ним.
+            var breath = 1f + 0.08f * Mathf.Sin(t * Mathf.PI * 2f / BreathPeriod);
+            if (fireFx != null)
+            {
+                fireFx.localScale = Vector3.one * breath * (1f + 0.45f * flare);
+                for (int i = 0; i < fireSystems.Length; i++)
+                {
+                    var emission = fireSystems[i].emission;
+                    emission.rateOverTimeMultiplier = fireRates[i] * boost;
+                }
+            }
+
+            if (floorGlow != null)
+            {
+                var flicker = 0.85f + 0.3f * Mathf.PerlinNoise(t * 3f, 0.3f);
+                floorGlow.GetPropertyBlock(glowBlock);
+                glowBlock.SetColor(ColorId, glowColor * (flicker * breath * (1f + 0.6f * flare)));
+                floorGlow.SetPropertyBlock(glowBlock);
+            }
         }
     }
 }

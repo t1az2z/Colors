@@ -1014,7 +1014,7 @@ namespace ColorsAction.Unity
             var point = Physics.Raycast(center + Vector3.up * 1.2f, Vector3.down, out var ground, 2.6f, mask, QueryTriggerInteraction.Ignore)
                 ? ground.point
                 : new Vector3(center.x, transform.position.y, center.z);
-            ParticleFx.Play(ParticleFx.GroundSlam, point, Quaternion.Euler(0, yaw, 0), Color.Lerp(color, Color.white, 0.3f), attack.AreaRadius);
+            ParticleFx.Play(ParticleFx.EliteSlam, point, Quaternion.Euler(0, yaw, 0), Color.Lerp(color, Color.white, 0.2f), attack.AreaRadius);
             GameAudio.Play("elite.aoe_impact", point);
             deformer.SetSquash(-0.4f, -3f);
             // Толчок камеры — тем сильнее, чем ближе игрок к точке удара.

@@ -444,10 +444,9 @@ namespace ColorsAction.Unity.Editor
         }
 
         /// <summary>Текстура с цветом и альфой по функции от координат (-1..1).</summary>
-        private static Texture2D EnsureTextureRgba(string name, System.Func<float, float, Color> color)
+        private static Texture2D EnsureTextureRgba(string name, System.Func<float, float, Color> color, int size = 64)
         {
             var path = $"{FxArt}/{name}.png";
-            const int size = 64;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)

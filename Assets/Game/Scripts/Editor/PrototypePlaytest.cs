@@ -778,13 +778,13 @@ namespace ColorsAction.Unity.Editor
                 }
 
                 slamFx |= brain.State == ColorsAction.Combat.EnemyState.Hold && brain.Attack != null && brain.Attack.IsArea &&
-                          ParticleFx.AnyPlaying(ParticleFx.GroundSlam);
+                          ParticleFx.AnyPlaying(ParticleFx.EliteSlam);
                 secondCrossStrike |= brain.ComboIndex == 1 && brain.State == ColorsAction.Combat.EnemyState.Strike;
                 yield return 1;
             }
 
             Check(hitsBy.Contains(ColorsAction.Configs.EnemyAttackMotion.Slam), $"overhead slam hits the player: hits by {string.Join(", ", hitsBy)}", "hit by Slam");
-            Check(slamFx, "slam shows the ground wave", "GroundSlam playing at the slam");
+            Check(slamFx, "slam shows the ground wave", "EliteSlam playing at the slam");
             Check(secondCrossStrike, "cross combo: the second strike follows the first", "ComboIndex 1 strike seen");
 
             // в) Неблокируемый удар сверху: знак «!» над головой во время замаха, заранее поднятый блок его не держит,

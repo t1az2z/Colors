@@ -50,6 +50,7 @@ namespace ColorsAction.Unity.Editor
             BuildPickupOnly();
             BuildMovement();
             BuildCombat(); // в том числе след меча (SwordTrail)
+            BuildEnvironment();
             AssetDatabase.SaveAssets();
             Debug.Log("ColorsAction: FX prefabs built in " + FxPrefabs);
         }

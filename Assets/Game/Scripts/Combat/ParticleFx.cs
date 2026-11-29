@@ -57,6 +57,18 @@ namespace ColorsAction.Unity
         /// <summary>Сбор энергии на заряде: моты стягиваются к клинку (цикл; ставить у острия, гасить <see cref="Stop"/>).</summary>
         public const string ChargeMotes = "ChargeMotes";
 
+        /// <summary>
+        /// Пламя костра (цикл; ставит <see cref="Bonfire"/> через <see cref="Instantiate"/>): гранёные лепестки огня,
+        /// угольки, дымок, тёплое пятно на полу «FloorGlow» вместо настоящего света.
+        /// </summary>
+        public const string Campfire = "Campfire";
+
+        /// <summary>
+        /// Удар по области сильного врага: вспышка, волна, светящиеся трещины, плиты пола, обломки, оседающая пыль.
+        /// Рассчитан на радиус 1 — масштаб = радиус удара. Цвет — цвет врага.
+        /// </summary>
+        public const string EliteSlam = "EliteSlam";
+
         private static readonly Dictionary<string, ComponentPool<ParticleFx>> pools = new Dictionary<string, ComponentPool<ParticleFx>>();
         private static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
 
