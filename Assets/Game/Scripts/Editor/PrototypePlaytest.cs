@@ -384,11 +384,17 @@ namespace ColorsAction.Unity.Editor
                     if (i == slamStepIndex)
                         slamsBeforeLast = combat.SlamCount;
                     input.ScriptPress(GameAction.Primary);
-                    for (int f = 0; f < 14; f++)
+                    // Следующее нажатие — в окне комбо этого удара: время берётся из Items.json (замах + удар +
+                    // половина удержания), чтобы тест не ломался от правки таймингов.
+                    var st = swordConfig.Combo[i];
+                    var waitFrames = Mathf.CeilToInt((st.Windup + st.Strike + st.Hold * 0.5f) * 60f) + 2;
+                    for (int f = 0; f < waitFrames; f++)
                         yield return 1;
                 }
 
-                for (int f = 0; f < 90; f++)
+                var last = swordConfig.Combo[slamStepIndex];
+                var settleFrames = Mathf.CeilToInt((last.Windup + last.Strike + last.Hold + last.Recovery) * 60f) + 60;
+                for (int f = 0; f < settleFrames; f++)
                     yield return 1;
                 Check(slamsBeforeLast == slams, $"no ground slam on the swings before step {slamStepIndex + 1}: {slamsBeforeLast - slams}", "0");
                 Check(combat.SlamCount == slams + 1, $"step {slamStepIndex + 1} of the sword combo slams the ground once: {combat.SlamCount - slams}", "1 slam");
