@@ -116,29 +116,36 @@ namespace ColorsAction.Unity
             vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
             // Длинное описание переносится внутри панели, а не уходит за её край.
             description.textWrappingMode = TextWrappingModes.Normal;
+            description.alignment = TextAlignmentOptions.Left;
             vm.Description.Subscribe(t => description.text = t).DisposeWith(gameObject);
-            // Опыт, цена и сообщения — строками подсказки: опыт и ресурсы в них значками ({icon:xp}, {icon:metal}).
+            // Опыт, ресурсы и сообщения — строками подсказки: опыт и ресурсы в них значками ({icon:xp}, {icon:metal}).
+            // Цена ступени в панели описания не пишется: она есть на карточке, а свои запасы видны наверху.
             var messageLine = PromptLine.Replace(message, glyphs);
             vm.Message.Subscribe(t => messageLine.SetText(t)).DisposeWith(gameObject);
             var experienceLine = PromptLine.Replace(experience, glyphs);
             vm.Experience.Subscribe(xp => experienceLine.SetText($"{BonfireScreenViewModel.ExperienceIcon} {xp}")).DisposeWith(gameObject);
-            var priceLine = CreatePriceLine();
-            vm.PriceLine.Subscribe(t => priceLine.SetText(t)).DisposeWith(gameObject);
+            var resourcesLine = CreateResourcesLine();
+            vm.Revision.Subscribe(_ => resourcesLine.SetText(vm.OwnedResources())).DisposeWith(gameObject);
         }
 
-        /// <summary>Строка цены в левом нижнем углу панели описания (там же, где сообщение справа).</summary>
-        private PromptLine CreatePriceLine()
+        /// <summary>
+        /// Ресурсы прокачки (только те, что есть) — слева от плашки опыта, тем же шрифтом; плашка ресурсов не рисуется,
+        /// когда их нет.
+        /// </summary>
+        private PromptLine CreateResourcesLine()
         {
-            var style = PromptStyle.From(description);
-            style.Alignment = TextAnchor.LowerLeft;
-            style.FontSize = Mathf.RoundToInt(description.fontSize * 0.9f);
-            var line = PromptLine.Create(description.transform.parent, "Price", Vector2.zero, style, glyphs);
+            var plate = experience.transform.parent as RectTransform;
+            var anchorTo = plate != null && plate != rowsRoot.parent ? plate : experience.rectTransform;
+            var style = PromptStyle.From(experience);
+            style.Alignment = TextAnchor.MiddleRight;
+            var line = PromptLine.Create(anchorTo.parent, "Resources", Vector2.zero, style, glyphs);
             var rect = (RectTransform)line.transform;
-            var src = description.rectTransform;
-            // Левый нижний угол поля описания.
-            rect.anchorMin = rect.anchorMax = new Vector2(src.anchorMin.x, src.anchorMin.y);
-            rect.pivot = Vector2.zero;
-            rect.anchoredPosition = src.offsetMin;
+            rect.anchorMin = rect.anchorMax = anchorTo.anchorMin;
+            rect.pivot = new Vector2(1f, 0.5f);
+            // Правый край строки — левый край плашки опыта с отступом.
+            var left = anchorTo.anchoredPosition.x - anchorTo.pivot.x * anchorTo.rect.width;
+            var middle = anchorTo.anchoredPosition.y + (0.5f - anchorTo.pivot.y) * anchorTo.rect.height;
+            rect.anchoredPosition = new Vector2(left - 24f, middle);
             return line;
         }
 
@@ -257,8 +264,6 @@ namespace ColorsAction.Unity
 
             var title = UiFactory.Text(content, "Title", "Костёр", 40, TextAnchor.UpperLeft, new Color(1f, 0.7f, 0.35f));
             Place(title.rectTransform, new Vector2(40, -24));
-            var subtitle = UiFactory.Text(content, "Subtitle", "Здоровье восстановлено, враги вернулись. Улучшения оружия:", 22, TextAnchor.UpperLeft, UiFactory.MutedText);
-            Place(subtitle.rectTransform, new Vector2(40, -80));
 
             var view = go.AddComponent<BonfireView>();
             view.experience = UiFactory.Text(content, "Experience", "0", 28, TextAnchor.UpperRight, UiFactory.TextColor);

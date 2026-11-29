@@ -237,7 +237,13 @@ namespace ColorsAction.Unity.Editor
             fsm.SetState<PlayState>();
             yield return 20;
 
-            Check(fsm.SetState<BonfireState>(), "bonfire opens");
+            // Ресурсы прокачки — чтобы на костре была видна их плашка рядом с опытом.
+            var session = bootstrap.Resolver.Resolve<GameSession>();
+            var items = bootstrap.Resolver.Resolve<ColorsAction.Inventory.ItemDatabase>();
+            foreach (var res in new[] { "metal", "gears" })
+                if (items.Exists(res))
+                    session.Inventory.TryAddCount(items.Get(res), 2, () => items.Create(res));
+                        Check(fsm.SetState<BonfireState>(), "bonfire opens");
             frames = 0;
             while (fsm.Current is BonfireState b && b.Screen == null && frames < 1200)
             {

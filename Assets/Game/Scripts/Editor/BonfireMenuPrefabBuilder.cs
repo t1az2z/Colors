@@ -51,10 +51,9 @@ namespace ColorsAction.Unity.Editor
 
             var title = UiFactory.Text(content, "Title", "Костёр", 66, TextAnchor.UpperLeft, TitleColor);
             title.fontStyle = FontStyles.Bold;
-            Place(title.rectTransform, new Vector2(96, -24), new Vector2(700, 86));
+            // Ниже верхней рамки окна (с обводкой буквы крупнее, чем у старого шрифта).
+            Place(title.rectTransform, new Vector2(110, -50), new Vector2(700, 86));
             UiFactory.Outline(title);
-            var subtitle = UiFactory.Text(content, "Subtitle", "Здоровье восстановлено, враги вернулись. Улучшения оружия:", 30, TextAnchor.UpperLeft, SoftText);
-            Place(subtitle.rectTransform, new Vector2(96, -104), new Vector2(1400, 44));
 
             // Опыт — плашка справа вверху.
             var xpPlate = Picture(content, "ExperiencePlate", "TitlePlate", new Vector2(0, 1), new Vector2(1580, -66), 0.75f);
@@ -70,7 +69,8 @@ namespace ColorsAction.Unity.Editor
             // Описание — панель в рамке, сообщение (изучено / не хватает) — в её правом нижнем углу.
             var descPanel = Sliced(content, "DescriptionPanel", "Panel", new Vector2(0, 1), new Vector2(0, 1), new Vector2(56, -566), new Vector2(1700, 236), 1.7f);
             Picture(descPanel.transform, "Diamond", "DiamondSmall", new Vector2(0.5f, 1), new Vector2(0, 0), 0.62f);
-            var description = UiFactory.Text(descPanel.transform, "Description", "", 30, TextAnchor.UpperLeft, UiFactory.TextColor);
+            // Описание крупно, по центру панели по высоте, от левого края.
+            var description = UiFactory.Text(descPanel.transform, "Description", "", 38, TextAnchor.MiddleLeft, UiFactory.TextColor);
             UiFactory.Stretch(description.rectTransform);
             description.rectTransform.offsetMin = new Vector2(62, 24);
             description.rectTransform.offsetMax = new Vector2(-62, -30);

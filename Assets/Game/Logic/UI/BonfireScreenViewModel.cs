@@ -134,6 +134,27 @@ namespace ColorsAction.UI
             return string.IsNullOrEmpty(resource) ? string.Empty : $"{ResourceIcon(resource)} {shop.ResourceOwned(id)}";
         }
 
+        /// <summary>
+        /// Ресурсы прокачки, которые есть у игрока, значками для верхней плашки рядом с опытом:
+        /// <c>{icon:metal} 2   {icon:gears} 1</c>; ресурсов нет — пусто.
+        /// </summary>
+        public string OwnedResources()
+        {
+            var parts = new List<string>();
+            var seen = new HashSet<string>();
+            foreach (var row in rows)
+            {
+                var resource = shop.ResourceId(row.ItemId);
+                if (string.IsNullOrEmpty(resource) || !seen.Add(resource))
+                    continue;
+                var owned = shop.ResourceOwned(row.ItemId);
+                if (owned > 0)
+                    parts.Add($"{ResourceIcon(resource)} {owned}");
+            }
+
+            return string.Join("   ", parts);
+        }
+
         // ------------------------------------------------------------------ ввод
 
         /// <summary>Сдвиг курсора: dx — по ступеням, dy > 0 — вниз по списку оружия.</summary>
