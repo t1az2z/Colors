@@ -195,6 +195,11 @@ namespace ColorsAction.Unity
             return s;
         }
 
+#if UNITY_EDITOR
+        /// <summary>Только редактор: последние сыгранные события «кадр событие → клип» (для проверки звука из CLI).</summary>
+        public static readonly List<string> DebugRecent = new List<string>();
+#endif
+
         private AudioClip Clip(string key)
         {
             var clip = library != null ? library.Get(key) : null;
@@ -254,6 +259,12 @@ namespace ColorsAction.Unity
             var clip = Clip(e.Clips[variant]);
             if (clip == null)
                 return default;
+#if UNITY_EDITOR
+            // Отладка из CLI: какие события и клипы реально звучали (последние 64).
+            DebugRecent.Add($"{Time.frameCount} {eventId} → {clip.name}");
+            if (DebugRecent.Count > 64)
+                DebugRecent.RemoveAt(0);
+#endif
             // Далеко — не тратим голос.
             if (at.HasValue && e.MaxDistance > 0f && DistanceGain(at.Value, e) <= 0f)
                 return default;

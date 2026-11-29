@@ -72,6 +72,9 @@ ONLY = sys.argv[1:]
 def finish(x, name, fade_in=0.0005, fade_out=0.01, suffix="_v2"):
     if ONLY and not any(part in name for part in ONLY):
         return
+    # NaN (деление на ноль в огибающей) превращается в int16-нули — файл тишины без ошибки; ловим сразу.
+    if not np.isfinite(x).all() or np.abs(x).max() == 0:
+        raise ValueError(f"{name}: сигнал пустой или содержит NaN")
     x = highpass(x - x.mean(), 30, 2)
     t = t_of(len(x) / SR)
     x = x * np.clip(t / fade_in, 0, 1) * np.clip((t[-1] - t) / fade_out, 0, 1)
@@ -249,33 +252,137 @@ def crunch(rng, dur, count=9, spread=0.12, lo=700, hi=4200):
     return s
 
 
-def riposte_stab():
-    """Клинок входит во врага: короткий скрежет по входу, хруст, тяжёлый удар и низкий хвост."""
-    rng = np.random.default_rng(801)
-    dur = 0.7
+def heavy(x, drive=2.2):
+    """Плотность и вес: мягкое насыщение (tanh) — громче середина и низ, транзиент не размывается."""
+    return np.tanh(drive * x / (np.abs(x).max() + 1e-9))
+
+
+def sub_drop(dur, f0, f1, decay, at=0.0):
+    """Тяжёлый саб-удар: синус, высота сходит с f0 к f1 — «вес» удара (кино-«бум»), начинается в момент at."""
     t = t_of(dur)
-    entry = 0.55 * scrape(rng, dur, 0.0, 0.06) + 0.12 * lowpass(metal_ring(rng, dur, 980, 0.09), 3200)
-    meat = body(rng, dur, 0.07, 180, 1300, [(rng.uniform(420, 520), 6, 0.4)])
-    impact = 1.3 * thump(dur, 57, 0.16, 0.12) + 0.5 * thump(dur, 114, 0.05, 0.05)
-    tail = lowpass(rng.standard_normal(len(t)), 160) * np.exp(-t / 0.22) * np.clip(t / 0.02, 0, 1)
-    s = 0.7 * click(rng, dur, 2.5, 3000) + entry + 0.9 * crunch(rng, dur) + 0.9 * meat + impact + 0.5 * tail
-    return lowpass(s, 7000)
+    tv = np.clip(t - at, 0, None)
+    f = f1 + (f0 - f1) * np.exp(-tv / 0.03)
+    ph = 2 * np.pi * np.cumsum(f * (t >= at)) / SR
+    return np.sin(ph) * np.exp(-tv / decay) * np.clip(tv / 0.002, 0, 1) * (t >= at)
+
+
+def riposte_stab():
+    """
+    Клинок входит во врага (v2, тяжелее): резкий щелчок-транзиент, короткий яркий скрежет по входу,
+    хруст керамики, двойной тяжёлый удар (корпус + саб с падающей высотой) и длинный низкий хвост.
+    """
+    rng = np.random.default_rng(811)
+    dur = 0.9
+    t = t_of(dur)
+    entry = 0.7 * scrape(rng, dur, 0.0, 0.05, 2200, 6500) + 0.2 * lowpass(metal_ring(rng, dur, 900, 0.12), 4000)
+    meat = body(rng, dur, 0.06, 150, 1200, [(rng.uniform(380, 460), 6, 0.5)])
+    # саб даёт вес на наушниках; 150–400 Гц (thump 190 и корпус) — на динамиках планшета/телефона
+    impact = 1.0 * sub_drop(dur, 110, 42, 0.32) + 0.8 * thump(dur, 96, 0.06, 0.1) + 0.7 * thump(dur, 190, 0.05, 0.08)
+    second = 0.6 * body(rng, dur, 0.04, 120, 700) * (t > 0.045) + 0.7 * sub_drop(dur, 80, 45, 0.18, at=0.05)
+    tail = lowpass(rng.standard_normal(len(t)), 130) * np.exp(-t / 0.3) * np.clip(t / 0.02, 0, 1)
+    s = (1.6 * click(rng, dur, 1.5, 2500) + 0.9 * crack(rng, dur, 5, 1800, 5000) + 1.3 * entry
+         + 1.5 * crunch(rng, dur, 11, 0.1) + 1.6 * meat + impact + second + 0.6 * tail)
+    return heavy(lowpass(s, 7500), 2.4)
 
 
 def riposte_shove():
-    """Щит сталкивает врага: глухой плотный удар и шорох выходящего клинка."""
-    rng = np.random.default_rng(802)
-    dur = 0.4
+    """
+    Щит сталкивает врага с меча (v2, резче и тяжелее): хлёсткий щелчок точно в момент контакта,
+    гулкий деревянно-металлический удар щита, тяжёлый саб «бум» и шорох выходящего клинка.
+    """
+    rng = np.random.default_rng(812)
+    dur = 0.7
     t = t_of(dur)
-    board = body(rng, dur, 0.045, 220, 1900, [(rng.uniform(600, 700), 7, 0.45), (rng.uniform(1250, 1400), 10, 0.2)])
-    impact = 1.1 * thump(dur, 86, 0.075, 0.1)
-    out = 0.3 * scrape(rng, dur, 0.0, 0.09, 2400, 6000)
-    s = 0.8 * click(rng, dur, 2.0, 2500) + board + impact + out
-    return lowpass(s, 6500)
+    # удар точно в момент контакта щита (замах щитом теперь видно в анимации — свой воздух перед ударом не нужен)
+    hit_at = 0.0
+    n_at = int(hit_at * SR)
+    pre = (bandpass(rng.standard_normal(len(t)), 400, 2500) * np.clip(t / hit_at, 0, 1) ** 2 * (t < hit_at) * 0.4
+           if hit_at > 0 else np.zeros(len(t)))  # hit_at = 0 давал 0/0 → NaN → файл из тишины
+    board = body(rng, dur, 0.05, 200, 2000, [(rng.uniform(560, 640), 7, 0.6), (rng.uniform(1150, 1300), 10, 0.3)])
+    bonk = 0.25 * lowpass(metal_ring(rng, dur, 420, 0.07), 2500)
+    smack = 1.6 * click(rng, dur, 1.2, 2200) + 1.0 * crack(rng, dur, 4, 1500, 4500)
+    boom = 1.0 * sub_drop(dur, 120, 48, 0.24) + 0.7 * thump(dur, 82, 0.07, 0.1) + 0.7 * thump(dur, 210, 0.045, 0.08)
+    out = 0.35 * scrape(rng, dur, 0.03, 0.12, 2400, 6000)
+    main = smack + 1.6 * board + 1.5 * bonk + boom + out
+    s = pre + np.concatenate([np.zeros(n_at), main[:len(main) - n_at]])
+    return heavy(lowpass(s, 7000), 2.3)
 
 
-finish(riposte_stab(), "SwordShield/riposte_stab", fade_out=0.08, suffix="")
-finish(riposte_shove(), "SwordShield/riposte_shove", fade_out=0.05, suffix="")
+def formant(x, freqs):
+    """Гласная: сумма резонансов (частота, ширина, усиление) поверх источника."""
+    return spectral(x, lambda f: sum(g * np.exp(-0.5 * ((f - fc) / bw) ** 2) for fc, bw, g in freqs))
+
+
+def stagger():
+    """
+    Оглушение врага: глухой тычок «под дых» и короткий выдох «уф» без голоса-слов. Тычок — низкий мягкий удар
+    в плотное тело (без звона); выдох — гудящий источник с падающей высотой через форманты «у», под ним дыхание,
+    в конце мягкий «ф» (верхний шум), всё приглушено.
+    """
+    rng = np.random.default_rng(903)
+    dur = 0.55
+    t = t_of(dur)
+    punch = 1.2 * thump(dur, 68, 0.07, 0.25) + 0.7 * body(rng, dur, 0.03, 120, 900, [(rng.uniform(260, 320), 5, 0.4)])
+    start = 0.03
+    tv = np.clip(t - start, 0, None)
+    pitch = 150 - 45 * (1 - np.exp(-tv / 0.12))
+    phase = 2 * np.pi * np.cumsum(pitch) / SR
+    buzz = sum(np.sin(k * phase) / k ** 1.2 for k in range(1, 18))
+    breath = rng.standard_normal(len(t))
+    src = 0.55 * buzz + 0.6 * lowpass(breath, 2500)
+    vowel = formant(src, [(320, 70, 1.0), (760, 110, 0.55), (2400, 300, 0.08)])
+    env = np.clip(tv / 0.018, 0, 1) * np.exp(-tv / 0.11) * (t >= start)
+    f_tail = highpass(rng.standard_normal(len(t)), 1800) * np.exp(-np.clip(t - 0.14, 0, None) / 0.07) * np.clip((t - 0.1) / 0.06, 0, 1)
+    s = punch + 0.9 * vowel * env / (np.abs(vowel).max() + 1e-9) + 0.12 * lowpass(f_tail, 5000)
+    return lowpass(s, 3800)
+
+
+def riposte_start():
+    """
+    Начало бэкстаба (v2, чётче и тяжелее), по мотивам захвата в спину из «душевных» игр: резкий глухой захват
+    (щелчок + корпус + саб «вумп»), ясный «шинг» клинка (скрежет и звон металла), затем нарастающий низкий гул
+    и воздух замаха; гул обрывается к уколу (~0,45 с), чтобы укол прозвучал на тишине.
+    """
+    rng = np.random.default_rng(914)
+    dur = 0.62
+    t = t_of(dur)
+    grab = (1.2 * sub_drop(dur, 130, 55, 0.12) + 0.7 * thump(dur, 200, 0.045, 0.1)
+            + 1.4 * body(rng, dur, 0.03, 150, 1500, [(rng.uniform(520, 600), 6, 0.5)]))
+    shing = np.zeros(len(t))
+    i = int(0.06 * SR)
+    shing[i:] = (0.8 * scrape(rng, dur, 0.0, 0.09, 3000, 8000)
+                 + 0.55 * lowpass(metal_ring(rng, dur, 1320, 0.2), 6500))[:len(t) - i]
+    swell = np.clip((t - 0.1) / 0.32, 0, 1) ** 2 * np.clip((0.46 - t) / 0.02, 0, 1)
+    air = bandpass(rng.standard_normal(len(t)), 250, 2000) * swell * 0.45
+    drone = (np.sin(2 * np.pi * 44 * t) + 0.6 * np.sin(2 * np.pi * 88 * t) + 0.25 * np.sin(2 * np.pi * 132 * t)
+             + 0.3 * np.sin(2 * np.pi * 176 * t) + 0.15 * np.sin(2 * np.pi * 264 * t)) * swell * 0.8
+    s = click(rng, dur, 1.5, 2500) + grab + shing + air + drone
+    return heavy(lowpass(s, 8000), 2.0)
+
+
+def riposte_shove_v3():
+    """
+    Толчок щитом v3 — акцент именно в момент удара: громкий хлёсткий «шлёп» в середине (300–2500 Гц, его слышно
+    на любом динамике), щелчок кромки щита, плотный удар корпуса 140 Гц и саб «бум» под ним. Насыщение слабое,
+    чтобы пик удара оставался острым (у v2 он размывался).
+    """
+    rng = np.random.default_rng(822)
+    dur = 0.6
+    t = t_of(dur)
+    thwack = 2.2 * body(rng, dur, 0.022, 300, 2500, [(rng.uniform(620, 700), 6, 0.8), (rng.uniform(1300, 1450), 9, 0.4)])
+    rim = 0.35 * lowpass(metal_ring(rng, dur, 520, 0.05), 3500)
+    snap = 2.0 * click(rng, dur, 1.0, 2000) + 1.4 * crack(rng, dur, 3.5, 1500, 5000)
+    punch = 1.2 * thump(dur, 140, 0.05, 0.25) + 1.0 * sub_drop(dur, 110, 46, 0.22)
+    out = 0.3 * scrape(rng, dur, 0.02, 0.12, 2400, 6000)
+    s = snap + thwack + rim + punch + out
+    return heavy(lowpass(s, 8000), 1.3)
+
+
+finish(riposte_shove_v3(), "SwordShield/riposte_shove", fade_out=0.08, suffix="_v3")
+finish(riposte_start(), "SwordShield/riposte_start", fade_out=0.06)
+finish(stagger(), "Enemies/stagger", fade_out=0.08)
+finish(riposte_stab(), "SwordShield/riposte_stab", fade_out=0.1)
+finish(riposte_shove(), "SwordShield/riposte_shove", fade_out=0.08)
 
 
 # ------------------------------------------------------------------ опыт 01–06

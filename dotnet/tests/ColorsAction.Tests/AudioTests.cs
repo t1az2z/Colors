@@ -42,12 +42,15 @@ namespace ColorsAction.Tests
             var root = System.IO.Path.GetFullPath(System.IO.Path.Combine(TestPaths.ConfigsRoot(), "..", "..", "Game", "Sounds"));
             var pack = new HashSet<string>();
             // Ключ клипа — путь в паке без P0/P1 и расширения (как SoundImportPostprocessor.KeyOf); манифест отстаёт от новых файлов.
-            foreach (var file in System.IO.Directory.GetFiles(root, "*.wav", System.IO.SearchOption.AllDirectories))
+            foreach (var file in System.IO.Directory.GetFiles(root, "*.*", System.IO.SearchOption.AllDirectories))
             {
+                var ext = System.IO.Path.GetExtension(file).ToLowerInvariant();
+                if (ext != ".wav" && ext != ".ogg" && ext != ".mp3" && ext != ".aiff" && ext != ".aif")
+                    continue;
                 var key = System.IO.Path.GetRelativePath(root, file).Replace('\\', '/');
                 if (key.StartsWith("P0/") || key.StartsWith("P1/"))
                     key = key.Substring(3);
-                pack.Add(key.Substring(0, key.Length - 4));
+                pack.Add(key.Substring(0, key.Length - ext.Length));
             }
 
             foreach (var pair in config.Events)

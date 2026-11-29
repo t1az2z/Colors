@@ -82,9 +82,15 @@ namespace ColorsAction.Unity.Editor
         private static bool Touches(string[] paths)
         {
             foreach (var p in paths)
-                if (InPack(p) && p.EndsWith(".wav"))
+                if (InPack(p) && IsAudioFile(p))
                     return true;
             return false;
+        }
+
+        private static bool IsAudioFile(string path)
+        {
+            var ext = Path.GetExtension(path).ToLowerInvariant();
+            return ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".aiff" || ext == ".aif";
         }
 
         /// <summary>Ключ клипа: "P0/Player/jump.wav" → "Player/jump".</summary>

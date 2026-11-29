@@ -270,9 +270,8 @@ namespace ColorsAction.Unity
             recoilElapsed = 0f;
             recoilDone = 0f;
             var power = charged ? 1.6f : 1f;
-            // Выстрел после парирования — свой звук; перезарядка (Audio.json: delay) — после любого.
+            // Выстрел после парирования — свой звук.
             GameAudio.Play(target.HasValue ? "shotgun.counter_fire" : "shotgun.fire");
-            GameAudio.Play("shotgun.reload");
             ParticleFx.Flash(muzzle, 0.3f * power);
             // Дым из раструба вперёд-вверх, жар и угольки у дула (остаётся в мире, пока тает).
             ParticleFx.Play(ParticleFx.ShotgunSmoke, muzzle, Quaternion.LookRotation(flat), Color.white);

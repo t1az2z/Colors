@@ -67,6 +67,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 33f3a7a7c4f20a74a83eecb9a75549ca, type: 3}
   - Key: Enemies/stagger
     Clip: {fileID: 8300000, guid: 852c7485a388b2b4fb39c05eae4b13ca, type: 3}
+  - Key: Enemies/stagger_v2
+    Clip: {fileID: 8300000, guid: 7e7913045f5e00e438c488ee5061f074, type: 3}
   - Key: Enemies/windup
     Clip: {fileID: 8300000, guid: 6be201fc6f4acf543afa5cac4ee4d95f, type: 3}
   - Key: Items/coin_pickup_01
@@ -169,10 +171,22 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 900fc565ed0125b49ba57f9abe19ad91, type: 3}
   - Key: SwordShield/parry_v3
     Clip: {fileID: 8300000, guid: 87bfb9485d0eb5b43b21c5f7d3e6fc6b, type: 3}
+  - Key: SwordShield/parry_v4
+    Clip: {fileID: 8300000, guid: cc0353a4c9a9d914dad711a51917a89e, type: 3}
   - Key: SwordShield/riposte_shove
     Clip: {fileID: 8300000, guid: 6d34a88a99de21e4990c9d2d88be386c, type: 3}
+  - Key: SwordShield/riposte_shove_v2
+    Clip: {fileID: 8300000, guid: 465ef07760d99ef44b3f655de6c0edce, type: 3}
+  - Key: SwordShield/riposte_shove_v3
+    Clip: {fileID: 8300000, guid: 6a95754a4eb40f94db10d1c8c58e8545, type: 3}
   - Key: SwordShield/riposte_stab
     Clip: {fileID: 8300000, guid: a0d3b2afcdf51634a93775e0e70348b8, type: 3}
+  - Key: SwordShield/riposte_stab_v2
+    Clip: {fileID: 8300000, guid: ebce38e8b883d6244b4752865fc107fa, type: 3}
+  - Key: SwordShield/riposte_start
+    Clip: {fileID: 8300000, guid: 1207368dce69b464c8a9982e20dab65c, type: 3}
+  - Key: SwordShield/riposte_start_v2
+    Clip: {fileID: 8300000, guid: 9bb35a3699971704caa35b58bf4d548d, type: 3}
   - Key: SwordShield/shield_block
     Clip: {fileID: 8300000, guid: 8760c787c37ddf44e942e459f89b3c2c, type: 3}
   - Key: SwordShield/swing_combo_01
@@ -267,3 +281,5 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 5d52ca2a85887374798c6e4a4021fe03, type: 3}
   - Key: combat_layer_loop_v2
     Clip: {fileID: 8300000, guid: 9d0e0c3b0be036b4eb69b0d063918d37, type: 3}
+  - Key: strong_layer_v3
+    Clip: {fileID: 8300000, guid: dc34f8efea28af9438b0f9dd5ac41dc7, type: 3}

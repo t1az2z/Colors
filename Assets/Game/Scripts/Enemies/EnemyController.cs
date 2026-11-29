@@ -554,6 +554,9 @@ namespace ColorsAction.Unity
                 : 1f;
             if (!brain.Parry())
                 return false;
+            // Оглушение парированием озвучивает сам звук парирования (в момент столкновения); звук ошеломления
+            // раньше него перебивал парирование, поэтому этот переход в оглушение не озвучиваем.
+            wasStaggering |= brain.Staggering;
             parryArcFrom = arcNow;
             parryArcTo = Mathf.Max(arcNow, config.ParryContactArc);
             parryFromPoint = from;

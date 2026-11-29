@@ -77,6 +77,7 @@ namespace ColorsAction.Unity
             var shield = ShieldHand;
             riposteShieldFrom = shield != null ? shield.Current : default;
             riposte.Start(config);
+            GameAudio.Play("riposte.start", target.HitPoint);
             RiposteCount++;
             Blocking = false;
             session.Stamina.Blocking = false;
