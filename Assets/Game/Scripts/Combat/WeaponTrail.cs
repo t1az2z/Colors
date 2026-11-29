@@ -1,27 +1,40 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// След за клинком на Particle System (префаб Resources/Fx/SwordTrail): вдоль клинка между рукоятью и остриём
-    /// испускаются пятна с чётким краем (текстура TrailDot), которые живут доли секунды и тают; по траектории острия
-    /// идёт яркая узкая кромка — она и даёт чёткий контур дуги; с острия срываются кубики-искры.
+    /// След за клинком: лента-меш между рукоятью и остриём (одна динамическая сетка, до <see cref="MaxSamples"/> точек —
+    /// дешевле частиц и TrailRenderer, который ведёт только одну точку, а не полосу клинка). Рисует toon-шейдер
+    /// ColorsAction/WeaponTrailToon (материал — в префабе Resources/Fx/SwordTrail, объект «Ribbon»): сплошная заливка,
+    /// чёткий внутренний край, яркая кромка у острия; возраст точки — в альфе вершины, хвост сужается клином.
+    /// С острия срываются гранёные моты (частицы «Sparks» того же префаба).
     /// Между кадрами точки досэмплируются по дуге вокруг центра персонажа, поэтому быстрый взмах даёт гладкий полукруг.
     /// Время игровое: во время фриз-кадров след замирает вместе с ударом.
     /// </summary>
     [DefaultExecutionOrder(200)]
     public sealed class WeaponTrail : MonoBehaviour
     {
-        /// <summary>Частиц поперёк клинка на один шаг дуги.</summary>
-        private const int PointsAlongBlade = 6;
-        /// <summary>Доля шагов дуги, на которых с острия срывается искра.</summary>
-        private const float SparkChance = 0.3f;
-        /// <summary>Перекрытие пятен полосы: диаметр пятна в долях шага между ними.</summary>
-        private const float BandOverlap = 2.6f;
-        /// <summary>Толщина яркой кромки по острию в долях длины клинка.</summary>
-        private const float RimWidth = 0.09f;
-        /// <summary>Точек кромки на один шаг дуги.</summary>
-        private const int RimPerStep = 3;
+        private const int MaxSamples = 120;
+        /// <summary>Шаг досэмплирования дуги, градусы.</summary>
+        private const float ArcStep = 3f;
+        /// <summary>Доля шагов дуги, на которых с острия срывается мот.</summary>
+        private const float SparkChance = 0.12f;
+
+        private static readonly int BoostId = Shader.PropertyToID("_Boost");
+
+        private struct Sample
+        {
+            public Vector3 Base;
+            public Vector3 Tip;
+            public float Time;
+        }
+
+        private readonly List<Sample> samples = new List<Sample>();
+        private readonly List<Vector3> verts = new List<Vector3>();
+        private readonly List<Color> colors = new List<Color>();
+        private readonly List<Vector2> uvs = new List<Vector2>();
+        private readonly List<int> tris = new List<int>();
 
         private Transform blade;
         private Transform pivot;
@@ -29,15 +42,16 @@ namespace ColorsAction.Unity
         private Vector3 tipLocal;
         private Color color;
         private GameObject view;
-        private ParticleSystem band;
+        private Mesh mesh;
+        private MeshRenderer ribbon;
+        private MaterialPropertyBlock block;
         private ParticleSystem sparks;
-        private ParticleSystem glow;
-        private ParticleSystem rim;
         private bool hasLast;
         private Vector3 lastBase;
         private Vector3 lastTip;
+        private float lastBoost = -1f;
 
-        /// <summary>Время жизни частиц следа, секунды.</summary>
+        /// <summary>Время жизни точки следа, секунды.</summary>
         public float Lifetime { get; set; } = 0.2f;
 
         /// <summary>След не дальше этого расстояния от центра куба (дальность эффекта), метры. 0 — без ограничения.</summary>
@@ -45,10 +59,13 @@ namespace ColorsAction.Unity
         public bool Emitting { get; set; }
 
         /// <summary>
-        /// Усиление заряженного удара 0..1 (концепт «Charged Attack — Release»): кромка шире и ярче, вторая кромка
-        /// внутри дуги, сияние сильнее, моты срываются чаще — широкая дуга со шлейфом.
+        /// Усиление заряженного удара 0..1 (концепт «Charged Attack — Release»): кромка шире, вторая кромка внутри
+        /// дуги, моты срываются чаще.
         /// </summary>
         public float Boost { get; set; }
+
+        /// <summary>Точек в ленте сейчас (для автотестов).</summary>
+        public int SampleCount => samples.Count;
 
         /// <summary>Добавить след к модели оружия. Клинок — вдоль локальной +Y модели.</summary>
         public static WeaponTrail Attach(GameObject weapon, Transform pivot, Color color)
@@ -63,7 +80,7 @@ namespace ColorsAction.Unity
             trail.tipLocal = new Vector3(0f, bounds.max.y, 0f);
             trail.baseLocal = new Vector3(0f, bounds.max.y * 0.22f, 0f);
             trail.color = color;
-            trail.color.a = 0.95f;
+            trail.color.a = 1f;
             return trail;
         }
 
@@ -74,26 +91,39 @@ namespace ColorsAction.Unity
                 return;
             view.name = "WeaponTrail";
             view.layer = Debris.Layer;
-            band = view.GetComponent<ParticleSystem>();
-            var child = view.transform.Find("Sparks");
-            sparks = child != null ? child.GetComponent<ParticleSystem>() : null;
-            var rimChild = view.transform.Find("Rim");
-            rim = rimChild != null ? rimChild.GetComponent<ParticleSystem>() : null;
-            var glowChild = view.transform.Find("Glow");
-            glow = glowChild != null ? glowChild.GetComponent<ParticleSystem>() : null;
-            if (band != null)
-                band.Play(true);
+            var sparksChild = view.transform.Find("Sparks");
+            sparks = sparksChild != null ? sparksChild.GetComponent<ParticleSystem>() : null;
+            if (sparks != null)
+                sparks.Play(false);
+
+            var ribbonChild = view.transform.Find("Ribbon");
+            if (ribbonChild != null)
+            {
+                mesh = new Mesh { name = "WeaponTrail" };
+                mesh.MarkDynamic();
+                ribbonChild.GetComponent<MeshFilter>().sharedMesh = mesh;
+                ribbon = ribbonChild.GetComponent<MeshRenderer>();
+                block = new MaterialPropertyBlock();
+                // Вершины — в мировых координатах: объект ленты стоит в нуле без поворота и масштаба.
+                ribbonChild.SetParent(null, false);
+                ribbonChild.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                ribbonChild.localScale = Vector3.one;
+                ribbonChild.SetParent(view.transform, true);
+            }
         }
 
         private void OnDestroy()
         {
             if (view != null)
                 Destroy(view);
+            if (mesh != null)
+                Destroy(mesh);
         }
 
         private void LateUpdate()
         {
-            if (Emitting && blade != null && band != null)
+            var now = Time.time;
+            if (Emitting && blade != null)
             {
                 var b = blade.TransformPoint(baseLocal);
                 var t = blade.TransformPoint(tipLocal);
@@ -111,7 +141,9 @@ namespace ColorsAction.Unity
                 }
 
                 if (hasLast)
-                    EmitArc(lastBase, lastTip, b, t);
+                    AddArc(lastBase, lastTip, b, t, now);
+                else
+                    Add(b, t, now);
                 lastBase = b;
                 lastTip = t;
                 hasLast = true;
@@ -120,87 +152,40 @@ namespace ColorsAction.Unity
             {
                 hasLast = false;
             }
+
+            var drop = 0;
+            while (drop < samples.Count && now - samples[drop].Time > Lifetime)
+                drop++;
+            if (samples.Count - drop > MaxSamples)
+                drop = samples.Count - MaxSamples;
+            if (drop > 0)
+                samples.RemoveRange(0, drop);
+            Rebuild(now);
         }
 
-        /// <summary>Испустить частицы по дуге от прошлого кадра до текущего вокруг центра персонажа.</summary>
-        private void EmitArc(Vector3 b0, Vector3 t0, Vector3 b1, Vector3 t1)
+        /// <summary>Досэмплировать путь от прошлого кадра до текущего по дуге вокруг центра персонажа.</summary>
+        private void AddArc(Vector3 b0, Vector3 t0, Vector3 b1, Vector3 t1, float now)
         {
             var center = pivot != null ? pivot.position : (b0 + b1) * 0.5f;
             var angle = Vector3.Angle(t0 - center, t1 - center);
-            // Почти неподвижный клинок (фиксация позы) не оставляет следа.
+            // Почти неподвижный клинок (фиксация позы) не удлиняет след.
             if (angle < 0.5f && (t1 - t0).sqrMagnitude < 0.0004f)
                 return;
-            var steps = Mathf.Clamp(Mathf.CeilToInt(angle / 4f), 1, 16);
-            var emit = new ParticleSystem.EmitParams { startColor = color, startLifetime = Lifetime, applyShapeToPosition = false };
+            var steps = Mathf.Clamp(Mathf.CeilToInt(angle / ArcStep), 1, 24);
+            var prevTime = samples.Count > 0 ? samples[samples.Count - 1].Time : now;
             for (int i = 1; i <= steps; i++)
             {
                 var k = i / (float)steps;
                 var b = SlerpAround(center, b0, b1, k);
                 var t = SlerpAround(center, t0, t1, k);
-                var length = Vector3.Distance(b, t);
-                var dir = length > 0.0001f ? (t - b) / length : Vector3.up;
-
-                // Полоса: одинаковые пятна с чётким краем, внешний край последнего ровно на острие — след не выходит за клинок.
-                var size = length / PointsAlongBlade * BandOverlap;
-                var end = t - dir * (size * 0.5f);
-                for (int j = 0; j < PointsAlongBlade; j++)
-                {
-                    var along = j / (float)(PointsAlongBlade - 1);
-                    emit.position = Vector3.Lerp(b, end, along);
-                    // Сплошная непрозрачная полоса (toon): к рукояти не прозрачнее, а тоньше — край дуги ровный,
-                    // без «полутона» из точек.
-                    emit.startSize = size * Mathf.Lerp(0.6f, 1f, along);
-                    emit.startColor = color;
-                    band.Emit(emit, 1);
-                }
-
-                // Кромка: яркая узкая линия по траектории острия, частые точки — контур дуги ровный.
-                var rimSize = Mathf.Max(0.05f, length * RimWidth) * (1f + 0.7f * Boost);
-                var rimColor = Color.Lerp(color, Color.white, 0.55f + 0.2f * Boost);
-                rimColor.a = 1f;
-                for (int r = 0; r < RimPerStep; r++)
-                {
-                    var kr = (i - 1 + (r + 1f) / RimPerStep) / steps;
-                    var rb = SlerpAround(center, b0, b1, kr);
-                    var rt = SlerpAround(center, t0, t1, kr);
-                    emit.position = rt - (rt - rb).normalized * (rimSize * 0.5f);
-                    emit.startSize = rimSize;
-                    emit.startColor = rimColor;
-                    (rim != null ? rim : band).Emit(emit, 1);
-                    if (Boost > 0f)
-                    {
-                        // Вторая, тоньше и бледнее, кромка внутри дуги — «двойной край» заряженного удара.
-                        emit.position = Vector3.Lerp(rb, rt, 0.72f);
-                        emit.startSize = rimSize * 0.6f;
-                        var inner = rimColor;
-                        inner.a = 0.75f * Boost;
-                        emit.startColor = inner;
-                        (rim != null ? rim : band).Emit(emit, 1);
-                    }
-                }
-
-                // Сияние: широкое слабое пятно у внешней половины клинка — мягкий ореол дуги.
-                if (glow != null)
-                {
-                    var g = color;
-                    g.a = 0.22f + 0.2f * Boost;
-                    var glowParams = new ParticleSystem.EmitParams
-                    {
-                        position = Vector3.Lerp(b, t, 0.72f),
-                        startSize = length * (0.75f + 0.35f * Boost),
-                        startColor = g,
-                        startLifetime = Lifetime * 1.2f,
-                        applyShapeToPosition = false
-                    };
-                    glow.Emit(glowParams, 1);
-                }
+                Add(b, t, Mathf.Lerp(prevTime, now, k));
 
                 if (sparks != null && Random.value < SparkChance * (1f + 2f * Boost))
                 {
                     // Гранёные моты: срываются с острия наружу и парят, медленно тая.
                     var spark = new ParticleSystem.EmitParams
                     {
-                        position = Vector3.Lerp(b, t, Random.Range(0.75f, 1f)),
+                        position = Vector3.Lerp(b, t, Random.Range(0.8f, 1f)),
                         velocity = (t - center).normalized * Random.Range(0.6f, 1.6f) + Random.insideUnitSphere * 0.6f,
                         startColor = Color.Lerp(color, Color.white, 0.35f),
                         applyShapeToPosition = false
@@ -216,6 +201,54 @@ namespace ColorsAction.Unity
             var db = b - center;
             var dir = Vector3.Slerp(da.normalized, db.normalized, k);
             return center + dir * Mathf.Lerp(da.magnitude, db.magnitude, k);
+        }
+
+        private void Add(Vector3 b, Vector3 t, float time) => samples.Add(new Sample { Base = b, Tip = t, Time = time });
+
+        private void Rebuild(float now)
+        {
+            if (mesh == null)
+                return;
+            if (ribbon != null && !Mathf.Approximately(lastBoost, Boost))
+            {
+                lastBoost = Boost;
+                ribbon.GetPropertyBlock(block);
+                block.SetFloat(BoostId, Boost);
+                ribbon.SetPropertyBlock(block);
+            }
+
+            mesh.Clear();
+            if (samples.Count < 2)
+                return;
+            verts.Clear();
+            colors.Clear();
+            uvs.Clear();
+            tris.Clear();
+            for (int i = 0; i < samples.Count; i++)
+            {
+                var s = samples[i];
+                // Альфа вершины — «жизнь» точки: шейдер по ней сужает хвост клином (заливка остаётся непрозрачной).
+                var c = color;
+                c.a = 1f - Mathf.Clamp01((now - s.Time) / Lifetime);
+                verts.Add(s.Base);
+                verts.Add(s.Tip);
+                colors.Add(c);
+                colors.Add(c);
+                var u = i / (float)(samples.Count - 1);
+                uvs.Add(new Vector2(u, 0f));
+                uvs.Add(new Vector2(u, 1f));
+                if (i == 0)
+                    continue;
+                var v = i * 2;
+                tris.Add(v - 2); tris.Add(v - 1); tris.Add(v + 1);
+                tris.Add(v - 2); tris.Add(v + 1); tris.Add(v);
+            }
+
+            mesh.SetVertices(verts);
+            mesh.SetColors(colors);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
         }
     }
 }

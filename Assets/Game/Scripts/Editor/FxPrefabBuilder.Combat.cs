@@ -23,7 +23,7 @@ namespace ColorsAction.Unity.Editor
             CombatMaterials(out var star, out var shard, out var mote, out var trail, out var glow, out var shardMuted, out var trailRim);
             Save(BuildColorHit(star, shard, mote), "ColorHit");
             Save(BuildHitSpark(star, shardMuted), "HitSpark");
-            Save(BuildSwordTrailPainted(trail, trailRim, glow, shard), "SwordTrail");
+            Save(BuildSwordTrailRibbon(shard), "SwordTrail");
             Save(BuildChargeMotes(shard, mote), "ChargeMotes");
             // Вспышки заряда и парирования — с ядром-звездой под toon-шейдер.
             var soft = AssetDatabase.LoadAssetAtPath<Material>($"{FxArt}/FxSoft.mat");
@@ -193,50 +193,24 @@ namespace ColorsAction.Unity.Editor
         // ------------------------------------------------------------------ след меча
 
         /// <summary>
-        /// След меча (испускает <see cref="WeaponTrail"/> вручную, Emission выключен): «Band» — мягкие пятна вдоль
-        /// клинка, от рукояти прозрачные, у острия плотные; «Rim» — яркая чёткая кромка по траектории острия; «Glow» — широкое
-        /// слабое сияние у внешней половины дуги; «Sparks» — гранёные моты-кристаллы, срываются с острия и парят.
+        /// След меча: «Ribbon» — лента-меш, которую каждый кадр строит <see cref="WeaponTrail"/> (toon-шейдер
+        /// ColorsAction/WeaponTrailToon: сплошная заливка, чёткий внутренний край, кромка у острия, хвост клином);
+        /// «Sparks» — гранёные моты-кристаллы, срываются с острия и парят (испускаются вручную).
         /// </summary>
-        private static GameObject BuildSwordTrailPainted(Material trail, Material rimMat, Material glow, Material shard)
+        private static GameObject BuildSwordTrailRibbon(Material shard)
         {
             var go = new GameObject("SwordTrail");
-            var band = go.AddComponent<ParticleSystem>();
-            Setup(band, trail, loop: true, unscaled: false, maxParticles: 3000);
-            var main = band.main;
-            main.startLifetime = 0.22f;
-            main.startSize = 0.22f;
-            main.startSpeed = 0f;
-            Emission(band, 0f);
-            SizeOverLifetime(band, Curve(1f, 0.65f));
-            // Хвост держится непрозрачным и сужается, гаснет только в самом конце — сплошная дуга без точек.
-            var bandFade = new Gradient();
-            bandFade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(0f, 1f) });
-            ColorOverLifetime(band, bandFade);
-
-            var rim = Child(go, "Rim");
-            Setup(rim, rimMat, loop: true, unscaled: false, maxParticles: 1500);
-            main = rim.main;
-            main.startLifetime = 0.22f;
-            main.startSize = 0.1f;
-            main.startSpeed = 0f;
-            Emission(rim, 0f);
-            SizeOverLifetime(rim, Curve(1f, 0.75f));
-            ColorOverLifetime(rim, Fade(1f, 0.8f, 0f));
-
-            var halo = Child(go, "Glow");
-            Setup(halo, glow, loop: true, unscaled: false, maxParticles: 400);
-            main = halo.main;
-            main.startLifetime = 0.26f;
-            main.startSize = 0.5f;
-            main.startSpeed = 0f;
-            Emission(halo, 0f);
-            SizeOverLifetime(halo, Curve(1f, 1.2f));
-            ColorOverLifetime(halo, Fade(1f, 0.6f, 0f));
+            var ribbon = new GameObject("Ribbon");
+            ribbon.transform.SetParent(go.transform, false);
+            ribbon.AddComponent<MeshFilter>();
+            var r = ribbon.AddComponent<MeshRenderer>();
+            r.sharedMaterial = EnsureTrailMaterial();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
 
             var sparks = Child(go, "Sparks");
-            Setup(sparks, shard, loop: true, unscaled: false, maxParticles: 200);
-            main = sparks.main;
+            Setup(sparks, shard, loop: true, unscaled: false, maxParticles: 120);
+            var main = sparks.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.12f);
             main.startSpeed = 0f;
@@ -248,6 +222,28 @@ namespace ColorsAction.Unity.Editor
             SizeOverLifetime(sparks, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.6f, 0.9f), new Keyframe(1f, 0f)));
             ColorOverLifetime(sparks, Fade(1f, 1f, 0f));
             return go;
+        }
+
+        private static Material EnsureTrailMaterial()
+        {
+            var path = $"{FxArt}/FxSwordTrail.mat";
+            var shader = Shader.Find("ColorsAction/WeaponTrailToon");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = "FxSwordTrail" };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+
+            mat.shader = shader;
+            mat.renderQueue = 3000;
+            mat.SetColor("_Color", new Color(1.05f, 1.05f, 1.05f, 1f));
+            mat.SetFloat("_Inner", 0.12f);
+            mat.SetFloat("_Rim", 0.16f);
+            mat.SetFloat("_RimLight", 0.55f);
+            mat.SetFloat("_Taper", 0.3f);
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         // ------------------------------------------------------------------ заряд
