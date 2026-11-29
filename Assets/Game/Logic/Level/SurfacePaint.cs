@@ -56,7 +56,51 @@ namespace ColorsAction.Level
                 if (side == Grey && !string.IsNullOrEmpty(s.Side))
                     Missing.Add($"{kv.Key}: {s.Side}");
                 bySurface[kv.Key] = new Pair(top, side);
+
+                var look = s.Look;
+                if (look == null || top == Grey || looks.ContainsKey(top))
+                    continue;
+                var variant = Layer(slices, look.Variant);
+                if (variant == Grey && !string.IsNullOrEmpty(look.Variant))
+                    Missing.Add($"{kv.Key}: {look.Variant}");
+                looks[top] = new LayerLook(look, variant);
             }
+        }
+
+        private readonly Dictionary<int, LayerLook> looks = new Dictionary<int, LayerLook>();
+
+        /// <summary>
+        /// Вариативность слоя верха для шейдера (Surfaces.json "look"); у слоя без неё — пустая (<see cref="LayerLook.None"/>).
+        /// Слой с несколькими поверхностями берёт вид первой.
+        /// </summary>
+        public LayerLook Look(int layer) => looks.TryGetValue(layer, out var look) ? look : default;
+
+        /// <summary>Вид одного слоя массива в числах шейдера.</summary>
+        public readonly struct LayerLook
+        {
+            public const int FlagRotate = 1;
+            public const int FlagStochastic = 2;
+
+            public readonly float Size;
+            public readonly int Variant;
+            public readonly int Flags;
+            public readonly float Macro;
+            public readonly float Hue;
+            public readonly float Value;
+            public readonly float VariantScale;
+
+            public LayerLook(SurfaceLook look, int variant)
+            {
+                Size = look.Size;
+                Variant = variant;
+                Flags = (look.Rotate ? FlagRotate : 0) | (look.Stochastic && !look.Rotate ? FlagStochastic : 0);
+                Macro = look.Macro;
+                Hue = look.Hue;
+                Value = look.Value;
+                VariantScale = look.VariantScale;
+            }
+
+            public bool None => Size == 0f && Variant == Grey && Flags == 0 && Macro == 0f && Hue == 0f && Value == 0f;
         }
 
         private static int Layer(Dictionary<string, int> slices, string key) =>

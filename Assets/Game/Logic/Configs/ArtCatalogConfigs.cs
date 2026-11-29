@@ -28,11 +28,60 @@ namespace ColorsAction.Configs
         /// <summary>Правило россыпи; null — у поверхности россыпи нет.</summary>
         public ScatterRule Scatter { get; set; }
 
+        /// <summary>Вариативность текстуры верха в шейдере (размер, поворот плит, вариант, разброс); null — без неё.</summary>
+        public SurfaceLook Look { get; set; }
+
         public void OnConfigLoaded()
         {
             if (string.IsNullOrEmpty(Name))
                 Name = Id;
             Scatter?.Validate(Id);
+            Look?.Validate(Id);
+        }
+    }
+
+    /// <summary>
+    /// Как шейдер ColorsAction/Terrain разнообразит текстуру верха поверхности, чтобы не было видно повтора.
+    /// Всё считается в шейдере от мировых координат — карта ничего не хранит.
+    /// </summary>
+    [Preserve]
+    public sealed class SurfaceLook
+    {
+        /// <summary>Сколько метров мира покрывает текстура; 0 — общий тайлинг материала.</summary>
+        public float Size { get; set; }
+
+        /// <summary>
+        /// Плитка: текстура — сетка плит по 1 м (Size плит на сторону). Каждая клетка берёт случайную плиту,
+        /// повёрнутую на 0/90/180/270°, и случайный оттенок; вариант выбирается целой клеткой. Швы — по стыкам плит.
+        /// </summary>
+        public bool Rotate { get; set; }
+
+        /// <summary>Стохастический тайлинг (3 выборки, случайные сдвиги по шестиугольной сетке). Только не на телефоне.</summary>
+        public bool Stochastic { get; set; }
+
+        /// <summary>Ключ второй текстуры верха: пятнами по крупному шуму (у плитки — целыми клетками).</summary>
+        public string Variant { get; set; }
+
+        /// <summary>Размер пятен варианта, м.</summary>
+        public float VariantScale { get; set; } = 12f;
+
+        /// <summary>Разброс оттенка, доля оборота (0.02 — ±7°).</summary>
+        public float Hue { get; set; }
+
+        /// <summary>Разброс яркости (0.08 — ±8%).</summary>
+        public float Value { get; set; }
+
+        /// <summary>Крупный мировой шум яркости (пятна 10–20 м), доля.</summary>
+        public float Macro { get; set; }
+
+        internal void Validate(string surface)
+        {
+            if (Size < 0f)
+                throw new InvalidOperationException($"surface '{surface}': look.size < 0");
+            if (Rotate && Size < 1f)
+                throw new InvalidOperationException($"surface '{surface}': look.rotate needs size >= 1 (plates of 1 m)");
+            if (VariantScale <= 0f)
+                throw new InvalidOperationException($"surface '{surface}': look.variantScale <= 0");
         }
     }
 

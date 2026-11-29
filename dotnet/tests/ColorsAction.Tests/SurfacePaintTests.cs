@@ -24,6 +24,15 @@ namespace ColorsAction.Tests
         private static readonly string[] Keys =
             { "Surfaces/grass_top", "Surfaces/dirt_side", "Surfaces/dirt_top", "Surfaces/stone_top", "Surfaces/stone_side", "Surfaces/sand_top", "Surfaces/sand_side" };
 
+        /// <summary>Каталог под <see cref="Keys"/> — номера слоёв не зависят от настоящих текстур в массиве.</summary>
+        private static Dictionary<string, SurfaceConfig> Catalog() => new Dictionary<string, SurfaceConfig>
+        {
+            ["grass"] = new SurfaceConfig { Top = "Surfaces/grass_top", Side = "Surfaces/dirt_side" },
+            ["dirt"] = new SurfaceConfig { Top = "Surfaces/dirt_top", Side = "Surfaces/dirt_side" },
+            ["stone"] = new SurfaceConfig { Top = "Surfaces/stone_top", Side = "Surfaces/stone_side" },
+            ["sand"] = new SurfaceConfig { Top = "Surfaces/sand_top", Side = "Surfaces/sand_side" }
+        };
+
         private static VoxelLevel Flat(int size, string surface, ScatterDensity scatter = ScatterDensity.Normal)
         {
             var level = new VoxelLevel();
@@ -68,9 +77,49 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Look_ByTopLayer_VariantResolved_SidesHaveNone()
+        {
+            var catalog = new Dictionary<string, SurfaceConfig>
+            {
+                ["stone"] = new SurfaceConfig
+                {
+                    Top = "Surfaces/stone_top", Side = "Surfaces/stone_side",
+                    Look = new SurfaceLook { Size = 4, Rotate = true, Stochastic = true, Variant = "Surfaces/dirt_top", Hue = 0.02f }
+                },
+                ["grass"] = new SurfaceConfig
+                {
+                    Top = "Surfaces/grass_top", Side = "Surfaces/dirt_side",
+                    Look = new SurfaceLook { Stochastic = true, Variant = "Surfaces/moss_top" }
+                }
+            };
+            var layers = new SurfaceLayers(catalog, Keys);
+            var stone = layers.Look(layers.Of("stone").Top);
+            Assert.That(stone.Size, Is.EqualTo(4f));
+            Assert.That(stone.Variant, Is.EqualTo(3), "вариант — слой его ключа в массиве");
+            Assert.That(stone.Flags, Is.EqualTo(SurfaceLayers.LayerLook.FlagRotate), "у плитки стохастики нет");
+            Assert.That(layers.Look(layers.Of("stone").Side).None, Is.True, "у бока вида нет");
+            var grass = layers.Look(layers.Of("grass").Top);
+            Assert.That(grass.Flags, Is.EqualTo(SurfaceLayers.LayerLook.FlagStochastic));
+            Assert.That(grass.Variant, Is.EqualTo(SurfaceLayers.Grey));
+            Assert.That(layers.Missing, Has.Some.Contains("moss_top"), "нет варианта в массиве — предупреждение");
+            Assert.That(layers.Look(SurfaceLayers.Grey).None, Is.True);
+        }
+
+        [Test]
+        public void Look_RealCatalog_PlatesAreWholeMetres()
+        {
+            foreach (var kv in Surfaces())
+            {
+                var look = kv.Value.Look;
+                if (look?.Rotate == true)
+                    Assert.That(look.Size, Is.EqualTo((float)System.Math.Round(look.Size)), $"{kv.Key}: плитка — целое число плит по 1 м");
+            }
+        }
+
+        [Test]
         public void Layers_AnyPainted()
         {
-            var layers = new SurfaceLayers(Surfaces(), Keys);
+            var layers = new SurfaceLayers(Catalog(), Keys);
             Assert.That(layers.AnyPainted(Flat(2, null)), Is.False);
             Assert.That(layers.AnyPainted(Flat(2, "grass")), Is.True);
         }
@@ -83,7 +132,7 @@ namespace ColorsAction.Tests
             var level = Flat(3, "grass");
             level.Set(new Int3(1, 1, 1), Block.Cube().WithSurface("stone"));
             level.Set(new Int3(2, 0, 2), Block.Cube()); // не покрашен
-            var layers = new SurfaceLayers(Surfaces(), Keys);
+            var layers = new SurfaceLayers(Catalog(), Keys);
             var map = SurfaceMap.Build(level, 0, layers);
             Assert.That((map.MinX, map.MinZ, map.Width, map.Height), Is.EqualTo((-1, -1, 5, 5)), "рамка в 1 пиксель");
 
@@ -101,7 +150,7 @@ namespace ColorsAction.Tests
             level.Set(new Int3(0, 0, 0), new Block(BlockShape.Half, 0, null, "sand"));
             level.AddFloor("Этаж 1", 5);
             level.Set(new Int3(0, 5, 0), Block.Cube().WithSurface("grass"));
-            var layers = new SurfaceLayers(Surfaces(), Keys);
+            var layers = new SurfaceLayers(Catalog(), Keys);
             var f0 = SurfaceMap.Build(level, 0, layers);
             var f1 = SurfaceMap.Build(level, 1, layers);
             Assert.That(f0.Pixels[f0.IndexOf(0, 0) * 4 + 1], Is.EqualTo(2), "полублок: 0.5 м");

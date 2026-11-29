@@ -56,6 +56,8 @@ Shader "ColorsAction/Terrain"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             #pragma multi_compile_instancing
+            // Стохастический тайлинг верха (Surfaces.json look.stochastic): SurfaceArt включает не на телефоне.
+            #pragma multi_compile_local_fragment _ _TERRAIN_STOCHASTIC
 
             #include "Assets/Game/Art/Shaders/TerrainForwardPass.hlsl"
             ENDHLSL

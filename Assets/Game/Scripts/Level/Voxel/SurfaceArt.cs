@@ -67,7 +67,43 @@ namespace ColorsAction.Unity.Voxel
             var layers = new SurfaceLayers(catalog, keys);
             if (layers.Missing.Count > 0)
                 Debug.LogWarning("Раскраска: нет текстур для\n" + string.Join("\n", layers.Missing));
+            SetLookGlobals(layers, array.depth);
             return new SurfaceArt { Layers = layers, Array = array, Template = template };
+        }
+
+        /// <summary>Сколько слоёв описывают массивы вида в шейдере (TerrainInput.hlsl, SURFACE_LOOK_LAYERS).</summary>
+        public const int MaxLookLayers = 32;
+
+        public const string StochasticKeyword = "_TERRAIN_STOCHASTIC";
+
+        /// <summary>
+        /// Стохастический тайлинг — 3 выборки вместо одной на верх; на телефоне (в том числе мобильный браузер)
+        /// выключен ради 60 FPS.
+        /// </summary>
+        public static bool StochasticEnabled => !Application.isMobilePlatform;
+
+        private static readonly int LookAId = Shader.PropertyToID("_SurfaceLookA");
+        private static readonly int LookBId = Shader.PropertyToID("_SurfaceLookB");
+
+        /// <summary>
+        /// Вид слоёв (Surfaces.json "look") — глобальные массивы шейдера: A — размер текстуры (м), слой варианта,
+        /// флаги, крупный шум; B — разброс оттенка, яркости, размер пятен варианта. Индекс — номер слоя (0 — грейбокс).
+        /// </summary>
+        private static void SetLookGlobals(SurfaceLayers layers, int depth)
+        {
+            if (depth + 1 > MaxLookLayers)
+                Debug.LogWarning($"Раскраска: {depth} кадров, вид задаётся только первым {MaxLookLayers - 1}");
+            var a = new Vector4[MaxLookLayers];
+            var b = new Vector4[MaxLookLayers];
+            for (int i = 1; i < MaxLookLayers; i++)
+            {
+                var look = layers.Look(i);
+                a[i] = new Vector4(look.Size, look.Variant, look.Flags, look.Macro);
+                b[i] = new Vector4(look.Hue, look.Value, look.VariantScale, 0f);
+            }
+
+            Shader.SetGlobalVectorArray(LookAId, a);
+            Shader.SetGlobalVectorArray(LookBId, b);
         }
 
         /// <summary>Текстура карты поверхностей этажа (point, clamp, без мипов).</summary>
@@ -115,6 +151,10 @@ namespace ColorsAction.Unity.Voxel
             m.SetTexture("_SurfaceArray", Array);
             m.SetTexture("_SurfaceMap", map);
             m.SetVector("_SurfaceMapInfo", new Vector4(info.MinX, info.MinZ, info.Width, info.Height));
+            if (StochasticEnabled)
+                m.EnableKeyword(StochasticKeyword);
+            else
+                m.DisableKeyword(StochasticKeyword);
             return m;
         }
 

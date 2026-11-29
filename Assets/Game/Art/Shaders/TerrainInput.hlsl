@@ -21,6 +21,14 @@ float _EdgeGrainScale; // частота мелкого шума, 1/м
 float4 _SurfaceMapInfo; // xy — клетка левого нижнего пикселя карты поверхностей, zw — размер карты в пикселях
 CBUFFER_END
 
+// Вид слоёв верха (Surfaces.json "look", SurfaceArt.SetLookGlobals) — глобальные, индекс — номер слоя (0 — грейбокс):
+// A: x — размер текстуры в м (0 — 1/_SurfaceTiling), y — слой варианта (0 — нет), z — флаги (1 — плитка с поворотом,
+//    2 — стохастический тайлинг), w — крупный шум яркости;
+// B: x — разброс оттенка (доля оборота), y — разброс яркости, z — размер пятен варианта (м).
+#define SURFACE_LOOK_LAYERS 32
+float4 _SurfaceLookA[SURFACE_LOOK_LAYERS];
+float4 _SurfaceLookB[SURFACE_LOOK_LAYERS];
+
 TEXTURE2D_ARRAY(_SurfaceArray);
 SAMPLER(sampler_SurfaceArray);
 TEXTURE2D(_SurfaceMap);

@@ -1,7 +1,7 @@
 """Текстуры поверхностей раскраски (Configs/Surfaces.json): заглушки и упаковка в массив текстур.
 
-Каждый ключ вида из каталога (`top`/`side`, например "Surfaces/grass_top") — картинка
-Assets/Game/Art/Surfaces/<имя>.png: RGB — цвет, альфа — высота рельефа (по ней шейдер ColorsAction/Terrain
+Каждый ключ вида из каталога (`top`/`side`/`look.variant`, например "Surfaces/grass_top") — картинка
+Assets/Game/Art/Surfaces/<имя>.png или Assets/Game/Art/Textures/<имя>.png (настоящие текстуры): RGB — цвет, альфа — высота рельефа (по ней шейдер ColorsAction/Terrain
 делает неровную границу между поверхностями). Все картинки складываются в одну полосу
 Assets/Game/Resources/Surfaces/SurfaceArray.png (кадр под кадром), Unity импортирует её как Texture2DArray
 (Editor/SurfaceArrayPostprocessor), порядок кадров — Resources/Surfaces/SurfaceArrayKeys.json.
@@ -10,8 +10,8 @@ Assets/Game/Resources/Surfaces/SurfaceArray.png (кадр под кадром), 
     python Tools/Art/make_surface_textures.py --force  # перерисовать все заглушки
     python Tools/Art/make_surface_textures.py --pack   # только упаковать (картинки положили руками)
 
-Настоящие текстуры: положить PNG с тем же именем в Art/Surfaces (лучше 256 или 512, бесшовные, высота в альфе;
-без альфы — высота = яркость) и запустить с --pack. Размер кадра — по первой картинке, остальные подгоняются.
+Настоящие текстуры: положить PNG в Art/Textures (бесшовные, высота в альфе; без альфы — высота = яркость),
+указать имя в Surfaces.json и запустить с --pack. Кадр массива — PACK_SIZE (512), картинки подгоняются.
 """
 import json
 import os
@@ -23,8 +23,10 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CATALOG = os.path.join(ROOT, "Assets", "StreamingAssets", "Configs", "Surfaces.json")
 SOURCES = os.path.join(ROOT, "Assets", "Game", "Art", "Surfaces")
+TEXTURES = os.path.join(ROOT, "Assets", "Game", "Art", "Textures")
 OUT_DIR = os.path.join(ROOT, "Assets", "Game", "Resources", "Surfaces")
-SIZE = 256
+SIZE = 256       # заглушки
+PACK_SIZE = 512  # кадр массива
 
 
 # ---------------------------------------------------------------- шум (бесшовный)
@@ -221,8 +223,7 @@ def catalog_keys():
         catalog = json.load(f)
     keys = []
     for sid, s in catalog.items():
-        for field in ("top", "side"):
-            key = s.get(field)
+        for key in (s.get("top"), s.get("side"), (s.get("look") or {}).get("variant")):
             if key and key not in keys:
                 keys.append(key)
     return keys
@@ -230,6 +231,12 @@ def catalog_keys():
 
 def file_name(key):
     return key.split("/")[-1] + ".png"
+
+
+def source_path(key):
+    """Картинка ключа: настоящая текстура из Art/Textures важнее заглушки из Art/Surfaces."""
+    real = os.path.join(TEXTURES, file_name(key))
+    return real if os.path.exists(real) else os.path.join(SOURCES, file_name(key))
 
 
 def write_stub(key):
@@ -257,11 +264,11 @@ def load_tile(path, size):
 
 
 def pack(keys):
-    paths = [os.path.join(SOURCES, file_name(k)) for k in keys]
+    paths = [source_path(k) for k in keys]
     missing = [p for p in paths if not os.path.exists(p)]
     if missing:
         raise SystemExit("нет картинок: " + ", ".join(missing))
-    size = Image.open(paths[0]).size[0]
+    size = PACK_SIZE
     strip = Image.new("RGBA", (size, size * len(keys)))
     for i, p in enumerate(paths):
         strip.paste(load_tile(p, size), (0, i * size))
@@ -279,7 +286,9 @@ def main():
     keys = catalog_keys()
     if "--pack" not in args:
         for key in keys:
-            path = os.path.join(SOURCES, file_name(key))
+            path = source_path(key)
+            if path.startswith(TEXTURES):
+                continue
             if "--force" in args or not os.path.exists(path):
                 write_stub(key)
     pack(keys)

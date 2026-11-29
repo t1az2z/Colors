@@ -10,6 +10,8 @@
 // см. SurfaceMap в логике). Сосед на другой высоте (обрыв) не смешивается (разница больше 0.35 м — больше шага сглаживания). Сетка смешивания чуть сдвинута шумом,
 // а граница выбирается по высоте текстур (альфа) — получается неровная, «нарисованная» кромка. Если все 4 клетки
 // одного слоя (почти везде) — одна выборка текстуры.
+// Вид верха (Surfaces.json "look", SampleTop): свой размер текстуры, плитка с поворотом, стохастика, вариант пятнами,
+// разброс оттенка и яркости, крупный шум.
 // Бок: текстура боков поверхности; у травы сверху бока — неровная травяная кромка (_LipWidth).
 // Свет — как у URP Lit (UniversalFragmentPBR), плюс изгиб мира и атмосферный туман.
 #ifndef COLORSACTION_TERRAIN_FORWARD_INCLUDED
@@ -127,7 +129,114 @@ float2 BlendWarp(float2 p)
     return (a * 0.7 + b * 0.3) * _BlendNoise;
 }
 
-half4 TopAlbedo(float3 flatWS, float own, float2 uv, float2 dx, float2 dy, half4 grey)
+// ---------------------------------------------------------------------------- вид верха (Surfaces.json "look")
+
+// Хеш 2→2 без синусов (одинаков на телефоне и ПК).
+float2 LookHash2(float2 p)
+{
+    float3 p3 = frac(p.xyx * float3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return frac((p3.xx + p3.yz) * p3.zy);
+}
+
+// Поворот цвета вокруг серой оси (сдвиг оттенка без перевода в HSV).
+half3 HueShift(half3 c, half angle)
+{
+    const half3 k = half3(0.57735, 0.57735, 0.57735);
+    half ca = cos(angle);
+    return c * ca + cross(k, c) * sin(angle) + k * dot(k, c) * (1.0 - ca);
+}
+
+#ifdef _TERRAIN_STOCHASTIC
+// Стохастический тайлинг: три выборки со случайными сдвигами по треугольной сетке, смешивание по весам вершин,
+// усиленным высотой (альфа), чтобы не было мыла. Сетка — примерно 2 шестиугольника на текстуру.
+half4 SampleStochastic(float slice, float2 uv, float2 dx, float2 dy)
+{
+    float2 skew = mul(float2x2(1.0, 0.0, -0.57735027, 1.15470054), uv * 3.4641016);
+    float2 base = floor(skew);
+    float3 t = float3(frac(skew), 0.0);
+    t.z = 1.0 - t.x - t.y;
+    float s = step(0.0, t.z);
+    float s2 = 2.0 * s - 1.0;
+    float3 w = float3(-t.z * s2, s - t.y * s2, s - t.x * s2);
+    float2 v1 = base + float2(1.0 - s, 1.0 - s);
+    float2 v2 = base + float2(1.0 - s, s);
+    float2 v3 = base + float2(s, 1.0 - s);
+    half4 c1 = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv + LookHash2(v1), slice, dx, dy);
+    half4 c2 = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv + LookHash2(v2), slice, dx, dy);
+    half4 c3 = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv + LookHash2(v3), slice, dx, dy);
+    float3 b = w * w * w * (0.25 + float3(c1.a, c2.a, c3.a));
+    b /= b.x + b.y + b.z;
+    return c1 * b.x + c2 * b.y + c3 * b.z;
+}
+#endif
+
+// Выборка верха слоя с его видом: размер текстуры, плитка (случайная плита клетки, поворот на 90°), стохастика,
+// вариант пятнами, разброс оттенка и яркости, крупный шум. xz — плоские мировые метры, dx/dy — их производные.
+// Без вида (слой бока, грейбокс) — как раньше: одна выборка с общим тайлингом.
+half4 SampleTop(float layer, float2 xz, float2 dx, float2 dy, half4 grey)
+{
+    int i = (int)min(layer, SURFACE_LOOK_LAYERS - 1.0);
+    float4 la = _SurfaceLookA[i];
+    float4 lb = _SurfaceLookB[i];
+    float size = la.x > 0.0 ? la.x : 1.0 / _SurfaceTiling;
+    float flags = la.z;
+    bool plate = fmod(flags, 2.0) >= 1.0;
+    float2 cell = floor(xz);
+    float2 h = LookHash2(cell);
+    // Пятна варианта и крупный шум — плавные, по мировым метрам.
+    float spots = GrainNoise(xz / max(lb.z, 0.5));
+    float macro = GrainNoise(xz * 0.07) * 0.65 + GrainNoise(xz * 0.19 + 7.3) * 0.35;
+
+    // Обычная текстура: мировые uv.
+    float2 uv = xz / size;
+    float2 gx = dx / size, gy = dy / size;
+    // Плитка: в клетке — случайная плита текстуры (size плит на сторону), повёрнутая на k·90°.
+    float n = max(round(size), 1.0);
+    float k = floor(h.x * 4.0);
+    float cr = k == 0.0 ? 1.0 : (k == 2.0 ? -1.0 : 0.0);
+    float sr = k == 1.0 ? 1.0 : (k == 3.0 ? -1.0 : 0.0);
+    float2x2 rot = float2x2(cr, -sr, sr, cr);
+    float2 slab = floor(LookHash2(cell + 17.0) * n);
+    float2 plateUV = (mul(rot, xz - cell - 0.5) + 0.5 + slab) / n;
+    uv = plate ? plateUV : uv;
+    gx = plate ? mul(rot, dx) / n : gx;
+    gy = plate ? mul(rot, dy) / n : gy;
+    // Вариант у плитки — целой клеткой: доля клеток варианта растёт к центру пятна.
+    float variant = la.y;
+    float slice = max(layer - 1.0, 0.0);
+    slice = plate && variant > 0.5 && h.y < spots ? variant - 1.0 : slice;
+
+    half4 c;
+#ifdef _TERRAIN_STOCHASTIC
+    UNITY_BRANCH
+    if (flags >= 2.0)
+        c = SampleStochastic(slice, uv, gx, gy);
+    else
+        c = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv, slice, gx, gy);
+#else
+    c = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv, slice, gx, gy);
+#endif
+
+    // Вариант у обычной текстуры — пятнами с неровной кромкой по высоте; вторая выборка только у кромки и внутри пятна.
+    float edge = spots - 0.5;
+    UNITY_BRANCH
+    if (!plate && variant > 0.5 && edge > -0.25)
+    {
+        half4 v = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv, variant - 1.0, gx, gy);
+        float t = saturate((edge + (v.a - c.a) * 0.3) / 0.06 + 0.5);
+        c = lerp(c, v, t);
+    }
+
+    // Оттенок и яркость: у плитки — своя на клетку, у сплошной — плавным шумом (~3 м), без шахматки.
+    float2 jitter = plate ? LookHash2(cell + 41.0) : float2(GrainNoise(xz * 0.33 + 3.1), GrainNoise(xz * 0.33 + 19.7));
+    c.rgb = HueShift(c.rgb, (jitter.x - 0.5) * 2.0 * lb.x * 6.2831853);
+    c.rgb *= 1.0 + (jitter.y - 0.5) * 2.0 * lb.y + (macro - 0.5) * 2.0 * la.w;
+
+    return layer < 0.5 ? grey : c;
+}
+
+half4 TopAlbedo(float3 flatWS, float own, float2 dx, float2 dy, half4 grey)
 {
     float2 ownCell = floor(flatWS.xz);
     float2 g = flatWS.xz - 0.5 + BlendWarp(flatWS.xz) + EdgeGrain(flatWS.xz);
@@ -138,14 +247,14 @@ half4 TopAlbedo(float3 flatWS, float own, float2 uv, float2 dx, float2 dy, half4
     float l2 = NeighbourLayer(c0 + float2(0, 1), ownCell, own, flatWS.y);
     float l3 = NeighbourLayer(c0 + float2(1, 1), ownCell, own, flatWS.y);
 
-    half4 result = SampleLayer(l0, uv, dx, dy, grey);
+    half4 result = SampleTop(l0, flatWS.xz, dx, dy, grey);
     // Почти везде все 4 клетки одного слоя — одна выборка; на границе — смешивание по высоте текстур.
     UNITY_BRANCH
     if (l0 != l1 || l0 != l2 || l0 != l3)
     {
-        half4 s1 = SampleLayer(l1, uv, dx, dy, grey);
-        half4 s2 = SampleLayer(l2, uv, dx, dy, grey);
-        half4 s3 = SampleLayer(l3, uv, dx, dy, grey);
+        half4 s1 = SampleTop(l1, flatWS.xz, dx, dy, grey);
+        half4 s2 = SampleTop(l2, flatWS.xz, dx, dy, grey);
+        half4 s3 = SampleTop(l3, flatWS.xz, dx, dy, grey);
         float4 w = float4((1 - f.x) * (1 - f.y), f.x * (1 - f.y), (1 - f.x) * f.y, f.x * f.y);
         // Где вес почти равный, побеждает «выпуклая» текстура (альфа — высота).
         float4 h = w * (0.4 + float4(result.a, s1.a, s2.a, s3.a));
@@ -192,14 +301,13 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
     grey.a = 0.5;
 
     // Производные — до ветвлений (внутри ветки их нет).
-    float2 topUV = input.flatWS.xz * _SurfaceTiling;
     float2 sideUV = input.uv * _SurfaceTiling;
-    float2 tdx = ddx(topUV), tdy = ddy(topUV);
+    float2 tdx = ddx(input.flatWS.xz), tdy = ddy(input.flatWS.xz);
     float2 sdx = ddx(sideUV), sdy = ddy(sideUV);
 
     // Верх и бок считаются оба и выбираются по нормали: с [branch] между ними FXC падал (Lost connection with shader
     // compiler). Цена — лишняя выборка боковой текстуры на верхе и наоборот.
-    half4 topAlbedo = TopAlbedo(input.flatWS, round(input.terrain.x), topUV, tdx, tdy, grey);
+    half4 topAlbedo = TopAlbedo(input.flatWS, round(input.terrain.x), tdx, tdy, grey);
     half4 sideAlbedo = SideAlbedo(input.terrain, input.flatWS.y, sideUV, input.flatWS.xz + input.flatWS.zx, sdx, sdy, grey);
     half4 albedo = normalWS.y > 0.5 ? topAlbedo : sideAlbedo;
     // Раскрытие: вне кольца зоны — грейбокс, на границе — белая кромка.
