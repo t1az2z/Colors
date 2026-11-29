@@ -595,10 +595,10 @@ namespace ColorsAction.Unity
             deformer.SetSquash(-0.3f, -2f);
             deformer.Impulse(-1f, new Vector2(0f, -3.5f));
             flash = 0.08f;
+            flashColor = Color.white;
             var tip = WeaponTip();
             ParticleFx.Flash(tip, 0.9f);
             // Оружие встретило щит: эффекты парирования (уязвимость и др. из StatusEffects.json).
-            flashColor = Color.white;
             brain.ApplyParryEffects();
             var callback = parryContact;
             parryContact = null;
