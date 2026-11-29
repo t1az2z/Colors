@@ -170,6 +170,30 @@ namespace ColorsAction.Level
         public static List<DoorGroup> Build(IReadOnlyList<Configs.LevelDoor> doors) =>
             Build(doors, d => new DoorCell(d.X, d.Z, d.Y, d.Yaw, d.Height), false);
 
+        /// <summary>Группы дверей-срезок воксельной карты: id клеток каждой двери по порядку вдоль плиты.</summary>
+        public static List<string[]> Build(VoxelLevel level) => BuildIds(level, o => o.IsDoor, false);
+
+        /// <summary>Группы дверей вида <paramref name="kind"/> на воксельной карте: id клеток по порядку вдоль плиты.</summary>
+        internal static List<string[]> BuildIds(VoxelLevel level, Func<LevelObject, bool> kind, bool twoSided)
+        {
+            var result = new List<string[]>();
+            if (level == null)
+                return result;
+            var doors = new List<LevelObject>();
+            foreach (var o in level.Objects)
+                if (kind(o))
+                    doors.Add(o);
+            foreach (var g in Build(doors, d => new DoorCell(d.Cell.X, d.Cell.Z, d.Cell.Y, d.Yaw, Math.Max(1, d.Height)), twoSided))
+            {
+                var ids = new string[g.Width];
+                for (int k = 0; k < ids.Length; k++)
+                    ids[k] = doors[g.Doors[k]].Id;
+                result.Add(ids);
+            }
+
+            return result;
+        }
+
         /// <summary>
         /// Сборка групп. <paramref name="twoSided"/> — у двери нет лицевой стороны (дверь на ключ): 0° и 180°
         /// (90° и 270°) считаются одним поворотом.
@@ -248,25 +272,7 @@ namespace ColorsAction.Level
             ShortcutDoorGroups.Build(doors, d => new DoorCell(d.X, d.Z, d.Y, d.Yaw, d.Height), true);
 
         /// <summary>Группы дверей на ключ воксельной карты (для редакторов): id клеток каждой двери по порядку вдоль плиты.</summary>
-        public static List<string[]> Build(VoxelLevel level)
-        {
-            var result = new List<string[]>();
-            if (level == null)
-                return result;
-            var doors = new List<LevelObject>();
-            foreach (var o in level.Objects)
-                if (o.IsKeyDoor)
-                    doors.Add(o);
-            foreach (var g in ShortcutDoorGroups.Build(doors,
-                         d => new DoorCell(d.Cell.X, d.Cell.Z, d.Cell.Y, d.Yaw, Math.Max(1, d.Height)), true))
-            {
-                var ids = new string[g.Width];
-                for (int k = 0; k < ids.Length; k++)
-                    ids[k] = doors[g.Doors[k]].Id;
-                result.Add(ids);
-            }
-
-            return result;
-        }
+        public static List<string[]> Build(VoxelLevel level) =>
+            ShortcutDoorGroups.BuildIds(level, o => o.IsKeyDoor, true);
     }
 }

@@ -117,6 +117,24 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void KeyDoor_IsTrigger_LineSharesIt_WarnsWithoutKey()
+        {
+            var level = WithObjects();
+            level.PutObject(new LevelObject { Id = "keydoor_1", Kind = LevelObjectKind.KeyDoor, Cell = new Int3(0, 1, 5), Height = 3 });
+            level.PutObject(new LevelObject { Id = "keydoor_2", Kind = LevelObjectKind.KeyDoor, Cell = new Int3(1, 1, 5), Height = 3 });
+            Assert.That(RevealTriggers.CanTrigger(level.FindObject("keydoor_1")), Is.True);
+            Assert.That(RevealTriggers.DoorLine(level, "keydoor_2"), Is.EquivalentTo(new[] { "keydoor_1", "keydoor_2" }));
+            Assert.That(RevealTriggers.DoorLine(level, "chest_1"), Is.EqualTo(new[] { "chest_1" }));
+            level.PutZone(Zone("zone_1", "keydoor_2", (0, 6)));
+            Assert.That(RevealTriggers.Problems(level), Has.Some.Contains("zone_1").And.Contains("ключа"));
+            // Ключ от соседней клетки той же широкой двери — подходит.
+            var enemy = level.FindObject("enemy_1").Clone();
+            enemy.Key = "keydoor_1";
+            level.PutObject(enemy);
+            Assert.That(RevealTriggers.Problems(level), Is.Empty);
+        }
+
+        [Test]
         public void IndexByColumn_FirstZoneWins_OutsideIsZero()
         {
             var level = WithObjects();

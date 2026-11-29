@@ -3,6 +3,7 @@ using System.Linq;
 using ColorsAction.Configs;
 using ColorsAction.Inventory;
 using ColorsAction.Level;
+using ColorsAction.Save;
 using GameCore.Config;
 using GameCore.Events;
 using GameCore.Newtonsoft;
@@ -87,6 +88,66 @@ namespace ColorsAction.Tests
             Assert.That(reveal.IsRevealed(reveal.IndexOf("z_chest")) && reveal.IsRevealed(reveal.IndexOf("z_item")) && reveal.IsRevealed(reveal.IndexOf("z_door")), Is.True);
             Assert.That(reveal.IsRevealed(reveal.IndexOf("z_bonfire")), Is.False, "костёр — только событием отдыха");
             Assert.That(reveal.Check(), Is.Zero);
+        }
+
+        /// <summary>Линия из трёх дверей вплотную (x = 0..2, лицом в +Z) и зона, привязанная к средней.</summary>
+        private static VoxelLevel DoorLineLevel(LevelObjectKind kind)
+        {
+            var level = new VoxelLevel();
+            for (int x = 0; x < 3; x++)
+                level.PutObject(new LevelObject { Id = "d" + x, Kind = kind, Cell = new Int3(x, 1, 0), Height = 3 });
+            // Отдельная дверь в стороне — не из линии.
+            level.PutObject(new LevelObject { Id = "far", Kind = kind, Cell = new Int3(10, 1, 0), Height = 3 });
+            var zone = new RevealZone { Id = "z_line", Trigger = "d1" };
+            zone.Cells.Add(new Column(0, 5));
+            level.PutZone(zone);
+            return level;
+        }
+
+        [Test]
+        public void KeyDoorLine_AnyDoorOpened_RevealsZone()
+        {
+            var session = Session();
+            var reveal = new WorldReveal(DoorLineLevel(LevelObjectKind.KeyDoor), session);
+            session.OpenedKeyDoors.Add("far");
+            Assert.That(reveal.Check(), Is.Zero, "дверь не из линии");
+            session.OpenedKeyDoors.Add("d2");
+            Assert.That(reveal.Check(), Is.EqualTo(1), "открыта крайняя дверь линии — триггер на средней выполнен");
+            Assert.That(session.RevealedZones, Is.EquivalentTo(new[] { "z_line" }));
+            Assert.That(reveal.Check(), Is.Zero);
+        }
+
+        [Test]
+        public void ShortcutDoorLine_AnyDoorOpenedOrFired_RevealsZone()
+        {
+            var session = Session();
+            var reveal = new WorldReveal(DoorLineLevel(LevelObjectKind.ShortcutDoor), session);
+            Assert.That(reveal.Fire("far"), Is.Zero);
+            Assert.That(reveal.Fire("d0"), Is.EqualTo(1), "событие любой двери линии");
+            var other = Session();
+            var reveal2 = new WorldReveal(DoorLineLevel(LevelObjectKind.ShortcutDoor), other);
+            other.OpenedShortcuts.Add("d0");
+            Assert.That(reveal2.Check(), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void KeyDoorLine_SaveWithOneOpenedCell_RevealsZoneAfterLoad()
+        {
+            var session = Session();
+            session.OpenedKeyDoors.Add("d0");
+            var data = SaveSnapshot.Capture(session, null, "VoxelLevels/Test");
+            Assert.That(data.Levels["VoxelLevels/Test"].Zones, Is.Empty, "зона ещё не раскрыта — в сохранении только дверь");
+            var loaded = Session();
+            SaveSnapshot.Apply(data, loaded, null, "VoxelLevels/Test", new ItemDatabase(Configs()));
+            var reveal = new WorldReveal(DoorLineLevel(LevelObjectKind.KeyDoor), loaded);
+            var animated = new List<bool>();
+            reveal.Revealed += (i, z, a) => animated.Add(a);
+            Assert.That(reveal.Check(false), Is.EqualTo(1), "после загрузки зона узнаётся по любой открытой клетке линии");
+            Assert.That(animated, Is.EqualTo(new[] { false }), "из сохранения — без анимации");
+
+            var again = Session();
+            SaveSnapshot.Apply(SaveSnapshot.Capture(loaded, null, "VoxelLevels/Test"), again, null, "VoxelLevels/Test", new ItemDatabase(Configs()));
+            Assert.That(again.RevealedZones, Is.EquivalentTo(new[] { "z_line" }), "раскрытая зона уходит в сохранение");
         }
 
         [Test]

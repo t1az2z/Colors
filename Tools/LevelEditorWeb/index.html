@@ -2440,8 +2440,9 @@ function drawOverlay() {
   // объекты
   const r = Math.max(9, Math.min(17, ppu * 0.36));
   const markers = [];
-  const zTrig = st.mode === 'zones' ? activeZone()?.trigger : null;
-  for (const o of L.objects) markers.push({ id: o.id, cell: o.cell, col: objColor(o), mk: OBJECT_KINDS[o.kind]?.mk || '?', sel: st.mode === 'zones' ? zTrig === o.id : sel.obj === o.id, trig: canTrigger(o), yaw: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' || o.kind === 'KeyDoor' ? null : o.yaw || 0, label: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' ? '' : o.kind === 'KeyDoor' ? (keyGroupHolders(o).some(isEnemy) ? 'на ключ' : '⚠ нет ключа') : o.kind === 'EnemySpawn' ? enemyName(o.item) + (o.key ? ' · ключ' : '') : o.kind === 'Chest' ? chestLabel(o) : o.kind === 'Hint' ? '' : o.item, badge: o.kind === 'Chest', kind: 'obj', hint: o.kind === 'Hint' });
+  const zTrigObj = st.mode === 'zones' ? L.objects.find(o => o.id === activeZone()?.trigger) : null;
+  const zTrig = new Set(doorLine(zTrigObj).map(o => o.id)); // у двери подсвечивается вся линия
+  for (const o of L.objects) markers.push({ id: o.id, cell: o.cell, col: objColor(o), mk: OBJECT_KINDS[o.kind]?.mk || '?', sel: st.mode === 'zones' ? zTrig.has(o.id) : sel.obj === o.id, trig: canTrigger(o), yaw: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' || o.kind === 'KeyDoor' ? null : o.yaw || 0, label: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' ? '' : o.kind === 'KeyDoor' ? (keyGroupHolders(o).some(isEnemy) ? 'на ключ' : '⚠ нет ключа') : o.kind === 'EnemySpawn' ? enemyName(o.item) + (o.key ? ' · ключ' : '') : o.kind === 'Chest' ? chestLabel(o) : o.kind === 'Hint' ? '' : o.item, badge: o.kind === 'Chest', kind: 'obj', hint: o.kind === 'Hint' });
   for (const m of markers) {
     const fi = floorIndexOf(m.cell[1]);
     if (fi > activeFloor && st.upper === 'hide') continue;
@@ -3214,9 +3215,15 @@ const ZONE_START = 'start';
 /** Виды объектов-триггеров и их событие (RevealTriggers.CanTrigger): враг — только настоящий, не манекен. */
 const TRIGGER_EVENTS = {
   Bonfire: 'первый отдых у костра', WeaponPedestal: 'подбор оружия', Item: 'подбор предмета', Chest: 'открытие сундука',
-  ShortcutDoor: 'открытие двери-срезки', EnemySpawn: 'смерть врага',
+  ShortcutDoor: 'открытие двери-срезки', KeyDoor: 'открытие двери на ключ', EnemySpawn: 'смерть врага',
 };
 function canTrigger(o) { return !!o && (o.kind === 'EnemySpawn' ? isEnemy(o) : Object.prototype.hasOwnProperty.call(TRIGGER_EVENTS, o.kind)); }
+/** Двери линии триггера (RevealTriggers.DoorLine): открытие любой двери линии срезок или дверей на ключ выполняет триггер. */
+function doorLine(o) {
+  if (o?.kind === 'ShortcutDoor') return shortcutDoorGroups().find(g => g.includes(o)) || [o];
+  if (o?.kind === 'KeyDoor') return keyDoorGroupOf(o);
+  return o ? [o] : [];
+}
 const colKey = (x, z) => x + ',' + z;
 /** Столбцы с блоками на любом этаже (кэш, сбрасывается правкой блоков — markDirty). */
 let colCache = null;
@@ -3278,7 +3285,7 @@ function zoneOwners() {
 function zoneOwnerAt(x, z) { const k = colKey(x, z); return L.zones.findIndex(zn => zn.cells.has(k)); }
 /**
  * Предупреждения — те же, что RevealTriggers.Problems в Unity: повтор id, зона без клеток, без триггера, триггер не найден,
- * триггер неподходящего вида, пересечение зон (сколько клеток). [{zone, text}]
+ * триггер неподходящего вида, постамент/предмет без предмета, дверь на ключ без ключа у врагов, пересечение зон (сколько клеток). [{zone, text}]
  */
 function zoneProblems() {
   const out = [], ids = new Set(), owner = new Map(), overlaps = new Map();
@@ -3292,6 +3299,7 @@ function zoneProblems() {
       if (!o) add(`зона ${z.id}: триггер ${z.trigger} не найден на карте`);
       else if (!canTrigger(o)) add(`зона ${z.id}: ${z.trigger} (${o.kind}) не может раскрывать зону`);
       else if ((o.kind === 'WeaponPedestal' || o.kind === 'Item') && !o.item) add(`зона ${z.id}: у ${z.trigger} не выбран предмет — его нет в игре, зона не откроется`);
+      else if (o.kind === 'KeyDoor' && !keyGroupHolders(o).some(isEnemy)) add(`зона ${z.id}: ключа от двери ${z.trigger} нет ни у одного врага — её не открыть, зона не откроется`);
     }
     for (const c of z.cells) {
       const first = owner.get(c);
@@ -3360,7 +3368,7 @@ function zoneFill(x0, z0) {
 /** Тап по объекту: он становится триггером активной зоны (если подходит по виду). */
 function zoneTriggerTap(px, py) {
   const m = markerAt(px, py), o = m && m.kind === 'obj' && L.objects.find(x => x.id === m.id);
-  if (!o) { toast('Тапни по объекту: костёр, оружие, предмет, сундук, дверь-срезка или враг', 2600); return; }
+  if (!o) { toast('Тапни по объекту: костёр, оружие, предмет, сундук, дверь (срезка или на ключ) или враг', 2600); return; }
   if (!canTrigger(o)) { toast(`${o.id}: ${(OBJECT_KINDS[o.kind]?.name || o.kind).toLowerCase()}${o.kind === 'EnemySpawn' ? ' (манекен)' : ''} не может раскрывать зону`, 2600); return; }
   const zn = ensureZone(); touchMarkup(); zn.trigger = o.id;
   toast(`Зона ${zn.id} раскроется: ${TRIGGER_EVENTS[o.kind]} ${o.id}`, 2400);
@@ -3405,8 +3413,8 @@ function zonesPanel() {
       h('div', { class: 'chips', style: 'margin-top:6px' },
         h('button', { class: cur === ZONE_START ? 'on' : '', title: 'Зона открыта с начала игры (trigger "start")', on: { click: () => editZones(() => { zn.trigger = ZONE_START; }) } }, '▶ Открыта с начала')),
       desc(cur === ZONE_START ? 'Зона раскрашена с начала игры, без анимации.'
-        : curObj && canTrigger(curObj) ? `Раскроется: ${TRIGGER_EVENTS[curObj.kind]} ${curObj.id}. Кольцо пойдёт от объекта к самому дальнему столбцу зоны.`
-        : 'Выбери объект в списке или инструментом «Триггер» ⚑ тапни по нему на карте. Подходят: костёр, оружие на постаменте, предмет, сундук, дверь-срезка, враг (не манекен).'),
+        : curObj && canTrigger(curObj) ? `Раскроется: ${TRIGGER_EVENTS[curObj.kind]} ${curObj.id}${doorLine(curObj).length > 1 ? ` или любой другой двери её линии (${doorLine(curObj).length} шт.)` : ''}. Кольцо пойдёт от объекта к самому дальнему столбцу зоны.`
+        : 'Выбери объект в списке или инструментом «Триггер» ⚑ тапни по нему на карте. Подходят: костёр, оружие на постаменте, предмет, сундук, дверь-срезка, дверь на ключ, враг (не манекен).'),
       h('div', { class: 'chips', style: 'margin-top:8px' },
         h('button', { title: 'Выше по списку', disabled: i > 0 ? null : 'disabled', on: { click: () => editZones(() => { L.zones.splice(i, 1); L.zones.splice(i - 1, 0, zn); }) } }, '▲'),
         h('button', { title: 'Ниже по списку', disabled: i < L.zones.length - 1 ? null : 'disabled', on: { click: () => editZones(() => { L.zones.splice(i, 1); L.zones.splice(i + 1, 0, zn); }) } }, '▼'),
@@ -4091,7 +4099,7 @@ resize(); fitView();
 loadSiteData();
 if (/[#&]lvl=/.test(location.hash)) openFromHash();
 window.__editor = { L, st, cam, toJSON, fromJSON, undo, redo, project, buildMeshes, updateCamera, sel, commit, transformSelection, deleteSelection,
-  zoneRuns, parseZoneRuns, zoneProblems, zonePaint, zoneErase, zoneFill, ensureZone, addZone, removeObject, renderPanel,
+  zoneRuns, parseZoneRuns, zoneProblems, doorLine, canTrigger, zonePaint, zoneErase, zoneFill, ensureZone, addZone, removeObject, renderPanel,
   setMode, applyColumn, surfaceColumn, scatterColumn, fillFrom, aboveCells, paintTop, begin, setBlock, getB,
   select: (a, b) => { selBox = a ? makeSelBox(a, b || a) : null; renderPanel(); requestRender(); return selBox; }, selBox: () => selBox,
   forceFull: () => { needMesh = true; }, dirtyOne: () => markDirty(20, 0, 20) }; // для отладки и тестов

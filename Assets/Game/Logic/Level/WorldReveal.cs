@@ -7,13 +7,18 @@ namespace ColorsAction.Level
     /// Раскрытие мира на карте: какие зоны (<see cref="VoxelLevel.Zones"/>) уже раскрыты и что их раскрывает.
     /// Состояние — <see cref="GameSession.RevealedZones"/> (уходит в сохранение). Зона раскрывается один раз:
     /// когда срабатывает её триггер — событие объекта карты (<see cref="Fire"/>: первый отдых у костра, смерть врага)
-    /// или набор сессии (<see cref="Check"/>: подобранные предметы, открытые сундуки и двери-срезки).
+    /// или набор сессии (<see cref="Check"/>: подобранные предметы, открытые сундуки, двери-срезки и двери на ключ).
+    /// Триггер-дверь выполнен, когда открыта любая дверь её линии (<see cref="RevealTriggers.DoorLine"/>): так и в
+    /// сохранении, где записаны id клеток дверей, — после загрузки зона узнаётся по любой открытой клетке.
     /// Зоны "start" раскрыты всегда. Карта без зон раскрыта целиком (<see cref="AllOpen"/>) — старые и тестовые карты.
     /// </summary>
     public sealed class WorldReveal
     {
         private readonly VoxelLevel level;
         private readonly GameSession session;
+
+        /// <summary>Для каждой зоны — id объектов, событие любого из которых выполняет её триггер (линия дверей).</summary>
+        private readonly string[][] triggers;
 
         /// <summary>Зона раскрыта: номер для шейдера (с 1), зона, анимировать ли (false — из сохранения или "start").</summary>
         public event Action<int, RevealZone, bool> Revealed;
@@ -22,6 +27,14 @@ namespace ColorsAction.Level
         {
             this.level = level ?? throw new ArgumentNullException(nameof(level));
             this.session = session ?? throw new ArgumentNullException(nameof(session));
+            triggers = new string[level.Zones.Count][];
+            for (int i = 0; i < triggers.Length; i++)
+            {
+                var zone = level.Zones[i];
+                triggers[i] = zone.OpenAtStart || string.IsNullOrEmpty(zone.Trigger)
+                    ? Array.Empty<string>()
+                    : RevealTriggers.DoorLine(level, zone.Trigger);
+            }
         }
 
         public IReadOnlyList<RevealZone> Zones => level.Zones;
@@ -47,7 +60,7 @@ namespace ColorsAction.Level
             return 0;
         }
 
-        /// <summary>Сработал объект карты: раскрыть все его ещё закрытые зоны (с анимацией).</summary>
+        /// <summary>Сработал объект карты: раскрыть все его ещё закрытые зоны (с анимацией), у двери — и зоны других дверей её линии.</summary>
         public int Fire(string objectId, bool animate = true)
         {
             if (string.IsNullOrEmpty(objectId) || objectId == RevealZone.StartTrigger)
@@ -56,7 +69,7 @@ namespace ColorsAction.Level
             for (int i = 0; i < level.Zones.Count; i++)
             {
                 var zone = level.Zones[i];
-                if (zone.Trigger != objectId || !session.RevealedZones.Add(zone.Id))
+                if (Array.IndexOf(triggers[i], objectId) < 0 || !session.RevealedZones.Add(zone.Id))
                     continue;
                 count++;
                 Revealed?.Invoke(i + 1, zone, animate);
@@ -67,7 +80,7 @@ namespace ColorsAction.Level
 
         /// <summary>
         /// Триггеры, которые видны по наборам сессии: подобран предмет/оружие (<see cref="GameSession.PickedItems"/>),
-        /// открыт сундук, открыта дверь-срезка. Дёшево — зовётся каждый кадр.
+        /// открыт сундук, открыта дверь-срезка или дверь на ключ (любая дверь линии). Дёшево — зовётся каждый кадр.
         /// </summary>
         public int Check(bool animate = true)
         {
@@ -77,9 +90,14 @@ namespace ColorsAction.Level
                 var zone = level.Zones[i];
                 if (zone.OpenAtStart || string.IsNullOrEmpty(zone.Trigger) || session.RevealedZones.Contains(zone.Id))
                     continue;
-                if (session.PickedItems.Contains(zone.Trigger) || session.OpenedChests.Contains(zone.Trigger) ||
-                    session.OpenedShortcuts.Contains(zone.Trigger))
-                    count += Fire(zone.Trigger, animate);
+                foreach (var id in triggers[i])
+                {
+                    if (!session.PickedItems.Contains(id) && !session.OpenedChests.Contains(id) &&
+                        !session.OpenedShortcuts.Contains(id) && !session.OpenedKeyDoors.Contains(id))
+                        continue;
+                    count += Fire(id, animate);
+                    break;
+                }
             }
 
             return count;

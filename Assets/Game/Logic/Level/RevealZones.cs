@@ -103,7 +103,8 @@ namespace ColorsAction.Level
     {
         /// <summary>
         /// Вид объекта подходит как триггер: костёр (первый отдых), постамент оружия и предмет на земле (подбор),
-        /// сундук (открытие), дверь-срезка (открытие), враг (смерть; манекен — нет).
+        /// сундук (открытие), дверь-срезка и дверь на ключ (открытие любой двери её линии, <see cref="DoorLine"/>),
+        /// враг (смерть; манекен — нет).
         /// </summary>
         public static bool CanTrigger(LevelObject o)
         {
@@ -114,6 +115,7 @@ namespace ColorsAction.Level
                 case LevelObjectKind.Item:
                 case LevelObjectKind.Chest:
                 case LevelObjectKind.ShortcutDoor:
+                case LevelObjectKind.KeyDoor:
                     return true;
                 case LevelObjectKind.EnemySpawn:
                     return VoxelLevelData.IsEnemy(o);
@@ -123,8 +125,28 @@ namespace ColorsAction.Level
         }
 
         /// <summary>
+        /// Id объектов, открытие любого из которых выполняет триггер <paramref name="objectId"/>: у двери-срезки и двери
+        /// на ключ — все двери её линии (вплотную, одна широкая дверь: <see cref="ShortcutDoorGroups"/>,
+        /// <see cref="KeyDoorGroups"/>), у остальных объектов — только он сам.
+        /// </summary>
+        public static string[] DoorLine(VoxelLevel level, string objectId)
+        {
+            var o = level?.FindObject(objectId);
+            if (o != null && (o.IsDoor || o.IsKeyDoor))
+            {
+                var groups = o.IsDoor ? ShortcutDoorGroups.Build(level) : KeyDoorGroups.Build(level);
+                foreach (var g in groups)
+                    if (Array.IndexOf(g, objectId) >= 0)
+                        return g;
+            }
+
+            return new[] { objectId };
+        }
+
+        /// <summary>
         /// Предупреждения для редакторов: повтор id, зона без столбцов, без триггера, триггер — неизвестный объект,
-        /// объект неподходящего вида или постамент/предмет без предмета (в игре не появится), столбец в двух зонах.
+        /// объект неподходящего вида, постамент/предмет без предмета (в игре не появится), дверь на ключ, ключа от линии
+        /// которой нет ни у одного врага (её не открыть), столбец в двух зонах.
         /// </summary>
         public static List<string> Problems(VoxelLevel level)
         {
@@ -149,6 +171,8 @@ namespace ColorsAction.Level
                         problems.Add($"зона {z.Id}: {z.Trigger} ({o.Kind}) не может раскрывать зону");
                     else if ((o.Kind == LevelObjectKind.WeaponPedestal || o.Kind == LevelObjectKind.Item) && string.IsNullOrEmpty(o.Item))
                         problems.Add($"зона {z.Id}: у {z.Trigger} не выбран предмет — его нет в игре, зона не откроется");
+                    else if (o.IsKeyDoor && !HasKeyHolder(level, DoorLine(level, z.Trigger)))
+                        problems.Add($"зона {z.Id}: ключа от двери {z.Trigger} нет ни у одного врага — её не открыть, зона не откроется");
                 }
 
                 foreach (var c in z.Cells)
@@ -166,6 +190,15 @@ namespace ColorsAction.Level
             foreach (var kv in overlaps)
                 problems.Add($"зоны {kv.Key.Item1} и {kv.Key.Item2} пересекаются: {kv.Value} клеток");
             return problems;
+        }
+
+        private static bool HasKeyHolder(VoxelLevel level, string[] doors)
+        {
+            foreach (var e in level.Objects)
+                if (e.Kind == LevelObjectKind.EnemySpawn && !string.IsNullOrEmpty(e.Key) && Array.IndexOf(doors, e.Key) >= 0 &&
+                    VoxelLevelData.IsEnemy(e))
+                    return true;
+            return false;
         }
 
         /// <summary>
