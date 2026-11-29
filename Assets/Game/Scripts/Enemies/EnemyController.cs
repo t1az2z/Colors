@@ -850,7 +850,8 @@ namespace ColorsAction.Unity
 
         /// <summary>
         /// Отодвинуть врага на <paramref name="distance"/> метров по <paramref name="direction"/> (толчок гаснет сам):
-        /// бэкстаб расчищает место у цели, чтобы игрок не упёрся в соседа.
+        /// бэкстаб расчищает место у цели, чтобы игрок не упёрся в соседа. Толчок (<see cref="push"/>) не проходит
+        /// через <see cref="GuardLedges"/>, поэтому к обрыву, в стену или закрытый проход враг не сдвигается вовсе.
         /// </summary>
         public void Nudge(Vector3 direction, float distance)
         {
@@ -859,7 +860,16 @@ namespace ColorsAction.Unity
             direction.y = 0f;
             if (direction.sqrMagnitude < 0.0001f)
                 return;
-            push = direction.normalized * Mathf.Sqrt(12f * distance);
+            direction.Normalize();
+            if (navigator != null && motor.Grounded)
+            {
+                var p = transform.position;
+                if (!navigator.CanMove(p.x, p.y, p.z, direction.x, direction.z) ||
+                    !navigator.CanMove(p.x, p.y, p.z, direction.x, direction.z, distance + 0.45f))
+                    return;
+            }
+
+            push = direction * Mathf.Sqrt(12f * distance);
         }
 
         /// <summary>Клинок вошёл во врага: дёрнулся и сжался на мече, трещины по здоровью.</summary>
