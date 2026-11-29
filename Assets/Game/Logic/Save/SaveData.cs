@@ -104,6 +104,9 @@ namespace ColorsAction.Save
         /// <summary>Подобранные предметы с земли (<see cref="Configs.LevelItem.SaveId"/>).</summary>
         public List<string> PickedItems { get; set; } = new List<string>();
 
+        /// <summary>Побеждённые боссы (<see cref="GameSession.DefeatedBosses"/>).</summary>
+        public List<string> Bosses { get; set; } = new List<string>();
+
         /// <summary>Двери, ключ от которых уже выпал из врага.</summary>
         public List<string> DroppedKeys { get; set; } = new List<string>();
 

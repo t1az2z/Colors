@@ -127,6 +127,31 @@ namespace ColorsAction.Unity
                     count++;
             }
 
+            // Удары босса и лучи: свои окна парирования (IParryTarget). Дробовик после парирования стреляет вперёд.
+            var others = ParryTargets.All;
+            for (int i = others.Count - 1; i >= 0; i--)
+            {
+                var target = others[i];
+                if (target == null || !target.InParryWindow(widen))
+                    continue;
+                var to = target.ParryPoint - transform.position;
+                to.y = 0f;
+                if (to.magnitude > target.ParryReach || (to.sqrMagnitude > 0.0001f && Vector3.Angle(controller.Forward, to) > angle.Value * 0.5f))
+                    continue;
+                System.Action<Vector3> contact = OnParryContact;
+                if (gunShoots)
+                    contact = point =>
+                    {
+                        OnParryContact(point);
+                        if (shotDone)
+                            return;
+                        shotDone = true;
+                        GunParryShot(gunHand, null);
+                    };
+                if (target.TryParry(transform.position, widen, contact))
+                    count++;
+            }
+
             if (count == 0)
                 return;
             ParryCount += count;
@@ -240,7 +265,18 @@ namespace ColorsAction.Unity
                 if (HitGate.Deflects(target, shield.Id, toCenter.sqrMagnitude > 0.0001f ? toCenter.normalized : forward, color))
                     continue;
                 var multiplier = 1f;
-                if (target is EnemyController enemy && enemy.Brain.IsInParryWindow(widen))
+                if (target is IParryTarget other && other.InParryWindow(widen))
+                {
+                    // Удар щитом навстречу удару босса: парировано, урон и отбрасывание сильнее.
+                    multiplier = config.BashParryMultiplier;
+                    if (other.TryParry(transform.position, widen, OnParryContact))
+                    {
+                        ParryCount++;
+                        session.Stamina.Refund(bashSpent);
+                        bashSpent = 0f;
+                    }
+                }
+                else if (target is EnemyController enemy && enemy.Brain.IsInParryWindow(widen))
                 {
                     // Удар щитом навстречу вражескому удару: атака парирована, урон и отбрасывание сильнее.
                     multiplier = config.BashParryMultiplier;

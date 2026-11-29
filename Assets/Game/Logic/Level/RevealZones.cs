@@ -116,6 +116,7 @@ namespace ColorsAction.Level
                 case LevelObjectKind.Chest:
                 case LevelObjectKind.ShortcutDoor:
                 case LevelObjectKind.KeyDoor:
+                case LevelObjectKind.Boss:
                     return true;
                 case LevelObjectKind.EnemySpawn:
                     return VoxelLevelData.IsEnemy(o);

@@ -85,6 +85,9 @@ namespace ColorsAction.Level
 
             /// <summary>Враг: id двери на ключ, ключ от которой он роняет. Пишется только у врагов с ключом.</summary>
             public string Key { get; set; }
+
+            /// <summary>Костёр перед боссом. Пишется только у таких костров.</summary>
+            public bool? BeforeBoss { get; set; }
         }
 
         [Preserve]
@@ -255,7 +258,8 @@ namespace ColorsAction.Level
                     Id = o.Id, Kind = o.Kind, Cell = ReadCell(o), Yaw = o.Yaw, Color = o.Color,
                     Barrier = o.Barrier, Height = o.Height, Item = o.Item, Count = Math.Max(1, o.Count),
                     AggroRadius = Math.Max(0f, o.AggroRadius ?? LevelEnemy.DefaultAggroRadius),
-                    Key = string.IsNullOrEmpty(o.Key) ? null : o.Key
+                    Key = string.IsNullOrEmpty(o.Key) ? null : o.Key,
+                    BeforeBoss = o.Kind == LevelObjectKind.Bonfire && o.BeforeBoss == true
                 }),
                 Points.Select(p => new InteractionPoint
                 {
@@ -316,7 +320,8 @@ namespace ColorsAction.Level
                     Id = o.Id, Kind = o.Kind, Cell = o.Cell.ToString(), Yaw = o.Yaw, Color = o.Color,
                     Barrier = o.Barrier, Height = o.Height, Item = o.Item, Count = o.Count,
                     AggroRadius = IsEnemy(o) ? o.AggroRadius : (float?)null,
-                    Key = IsEnemy(o) && !string.IsNullOrEmpty(o.Key) ? o.Key : null
+                    Key = IsEnemy(o) && !string.IsNullOrEmpty(o.Key) ? o.Key : null,
+                    BeforeBoss = o.Kind == LevelObjectKind.Bonfire && o.BeforeBoss ? true : (bool?)null
                 }).ToList(),
                 Points = level.Points.Select(p => new PointData
                 {

@@ -60,7 +60,13 @@ namespace ColorsAction.Level
                         config.KeyDoors.Add(Point(new LevelKeyDoor { Id = o.Id, Height = Math.Max(1, o.Height) }, o, y));
                         break;
                     case LevelObjectKind.Bonfire:
-                        config.Bonfires.Add(Point(new LevelBonfire { Id = o.Id }, o, y));
+                        config.Bonfires.Add(Point(new LevelBonfire { Id = o.Id, BeforeBoss = o.BeforeBoss }, o, y));
+                        break;
+                    case LevelObjectKind.Boss:
+                        if (string.IsNullOrEmpty(o.Item))
+                            skipped?.Add($"{o.Id}: у босса не выбран тип");
+                        else
+                            config.Bosses.Add(Point(new LevelBoss { Id = o.Id, Type = o.Item }, o, y));
                         break;
                     case LevelObjectKind.CrateStack:
                         config.Crates.Add(Point(new LevelCrate { Id = o.Id, Height = Math.Max(1, o.Height) }, o, y));

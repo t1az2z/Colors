@@ -1,0 +1,216 @@
+using ColorsAction.Configs;
+using UnityEngine;
+
+namespace ColorsAction.Unity
+{
+    /// <summary>
+    /// Зелёный луч ромба (стадия 2 босса). Летит в игрока; блок гасит его (выносливость), парирование в окно
+    /// (<see cref="BossCrystalConfig.ParryFrom"/>..<see cref="BossCrystalConfig.ParryTo"/> от момента попадания) отправляет
+    /// его обратно — отражённый луч догоняет ромб, наносит урон и копит шкалу стана (<see cref="BossController.OnReflectedBeam"/>).
+    /// Перекат пропускает луч насквозь. Долетев до игрока без блока, луч ждёт конца окна парирования — поздний блок ещё успевает.
+    /// </summary>
+    public sealed class BossBeam : MonoBehaviour, IParryTarget
+    {
+        private const float HitRadius = 0.55f;
+        private const float PlayerCenter = 0.5f;
+
+        private static Material beamMaterial;
+        private static Material reflectedMaterial;
+
+        private BossController owner;
+        private BossCrystalConfig config;
+        private PlayerController player;
+        private PlayerDamageReceiver playerDamage;
+        private PlayerCombat playerCombat;
+        private Renderer view;
+        private Vector3 direction;
+        private float travelled;
+        private bool reflected;
+        private bool passed;
+        private bool held;
+        private float heldFor;
+        private int worldMask;
+
+        /// <summary>Луч отражён и летит в ромб.</summary>
+        public bool Reflected => reflected;
+
+        public static BossBeam Fire(BossController owner, BossCrystalConfig config, Vector3 from, Vector3 direction, Color color)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "BossBeam";
+            Destroy(go.GetComponent<Collider>());
+            go.layer = Debris.Layer;
+            go.transform.localScale = new Vector3(0.18f, 0.18f, 1.1f);
+            var beam = go.AddComponent<BossBeam>();
+            beam.owner = owner;
+            beam.config = config;
+            beam.direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : owner.transform.forward;
+            beam.view = go.GetComponent<Renderer>();
+            beam.view.sharedMaterial = Material(false, color);
+            beam.view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.transform.SetPositionAndRotation(from, Quaternion.LookRotation(beam.direction));
+            beam.player = FindAnyObjectByType<PlayerController>();
+            if (beam.player != null)
+            {
+                beam.playerDamage = beam.player.GetComponent<PlayerDamageReceiver>();
+                beam.playerCombat = beam.player.GetComponent<PlayerCombat>();
+            }
+
+            beam.worldMask = ~((1 << EnemyController.EnemyLayer) | (1 << Debris.Layer) |
+                               (beam.player != null ? 1 << beam.player.gameObject.layer : 0));
+            ParryTargets.Add(beam);
+            return beam;
+        }
+
+        private static Material Material(bool reflect, Color color)
+        {
+            ref var cached = ref reflect ? ref reflectedMaterial : ref beamMaterial;
+            if (cached != null)
+                return cached;
+            cached = new Material(CurvedWorld.FindUnlit()) { name = reflect ? "BossBeamReflected (runtime)" : "BossBeam (runtime)" };
+            var c = reflect ? Color.Lerp(color, Color.white, 0.65f) : Color.Lerp(color, Color.white, 0.25f);
+            if (cached.HasProperty("_BaseColor"))
+                cached.SetColor("_BaseColor", c);
+            cached.color = c;
+            return cached;
+        }
+
+        private void OnDestroy() => ParryTargets.Remove(this);
+
+        private Vector3 PlayerPoint => player.transform.position + Vector3.up * PlayerCenter;
+
+        private void Update()
+        {
+            if (owner == null)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            var dt = Time.deltaTime;
+            if (reflected)
+            {
+                // Отражённый луч сам доводится на ромб и не промахивается.
+                var to = owner.CrystalCenter - transform.position;
+                var step = config.ReflectSpeed * dt;
+                if (to.magnitude <= Mathf.Max(0.6f, step))
+                {
+                    owner.OnReflectedBeam(this);
+                    Destroy(gameObject);
+                    return;
+                }
+
+                direction = to.normalized;
+                transform.SetPositionAndRotation(transform.position + direction * step, Quaternion.LookRotation(direction));
+                return;
+            }
+
+            if (held)
+            {
+                heldFor += dt;
+                if (heldFor >= Mathf.Max(0f, config.ParryTo))
+                {
+                    Hit();
+                    Destroy(gameObject);
+                }
+
+                return;
+            }
+
+            var from = transform.position;
+            var delta = config.BeamSpeed * dt;
+            var to2 = from + direction * delta;
+            // Стена или пол на пути — луч гаснет.
+            if (Physics.Raycast(from, direction, out var wall, delta, worldMask, QueryTriggerInteraction.Ignore))
+            {
+                ParticleFx.Play(ParticleFx.HitSpark, wall.point, Quaternion.LookRotation(-direction), view.sharedMaterial.color, 0.6f);
+                Destroy(gameObject);
+                return;
+            }
+
+            transform.position = to2;
+            travelled += delta;
+            if (player != null && playerDamage != null && !playerDamage.Dead && !passed &&
+                DistanceToSegment(PlayerPoint, from, to2) <= HitRadius)
+            {
+                if (player.Invulnerable)
+                    passed = true; // перекат: луч проходит насквозь
+                else if (playerCombat != null && playerCombat.Blocking)
+                {
+                    Hit(); // блок гасит удар спереди (выносливость), сзади — урон
+                    Destroy(gameObject);
+                    return;
+                }
+                else
+                {
+                    held = true;
+                    heldFor = 0f;
+                    transform.position = PlayerPoint - direction * HitRadius;
+                }
+            }
+
+            if (travelled > config.BeamRange)
+                Destroy(gameObject);
+        }
+
+        private void Hit()
+        {
+            if (playerDamage == null)
+                return;
+            if (playerDamage.ReceiveEnemyHit(config.BeamDamage, transform.position - direction * 2f, config.BeamKnockback))
+                GameAudio.Play("enemy.club_impact", transform.position);
+        }
+
+        private static float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
+        {
+            var ab = b - a;
+            var t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+            return Vector3.Distance(p, a + ab * t);
+        }
+
+        // ------------------------------------------------------------------ парирование
+
+        /// <summary>Время до попадания в игрока (минус — уже долетел и ждёт), секунды.</summary>
+        private float TimeToImpact
+        {
+            get
+            {
+                if (held)
+                    return -heldFor;
+                var d = Vector3.Distance(transform.position, PlayerPoint) - HitRadius;
+                return Mathf.Max(0f, d) / Mathf.Max(0.01f, config.BeamSpeed);
+            }
+        }
+
+        public bool InParryWindow(float widen)
+        {
+            if (reflected || passed || player == null || playerDamage == null || playerDamage.Dead)
+                return false;
+            var t = -TimeToImpact;
+            var from = config.ParryFrom;
+            var to = config.ParryTo;
+            var pad = Mathf.Max(0f, widen) * (to - from) * 0.5f;
+            return t >= from - pad && t <= to + pad;
+        }
+
+        public Vector3 ParryPoint => transform.position;
+
+        /// <summary>Луч парируется по времени до попадания, не по дальности.</summary>
+        public float ParryReach => 100f;
+
+        public bool TryParry(Vector3 from, float widen, System.Action<Vector3> onContact)
+        {
+            if (!InParryWindow(widen))
+                return false;
+            reflected = true;
+            held = false;
+            view.sharedMaterial = Material(true, view.sharedMaterial.color);
+            var contact = PlayerPoint - direction * HitRadius;
+            transform.position = contact;
+            ParticleFx.Flash(contact, 0.8f);
+            ParryTargets.Remove(this);
+            onContact?.Invoke(contact);
+            return true;
+        }
+    }
+}

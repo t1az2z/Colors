@@ -156,7 +156,7 @@
    Описания параметров — в SCHEMA ниже. Неописанные ключи показываются как есть.
    ===================================================================== */
 
-const FILE_ORDER = ['Player', 'Animations', 'Camera', 'PickupSequence', 'Items', 'Upgrades', 'Enemies', 'StatusEffects', 'Combat', 'Colors', 'Inventory', 'Dummy', 'Crates', 'Chests', 'Bridges', 'Water', 'DayNight', 'Movement', 'MainMenu', 'Audio', 'Game'];
+const FILE_ORDER = ['Player', 'Animations', 'Camera', 'PickupSequence', 'Items', 'Upgrades', 'Enemies', 'Bosses', 'StatusEffects', 'Combat', 'Colors', 'Inventory', 'Dummy', 'Crates', 'Chests', 'Bridges', 'Water', 'DayNight', 'Movement', 'MainMenu', 'Audio', 'Game'];
 const S = { dir: null, files: {}, current: null, levels: [], mode: 'none' };
 
 /* ---------- утилиты ---------- */
@@ -820,6 +820,136 @@ const SCHEMA = {
     },
   },
 
+  // Таблица по id типа; пока один босс — golem («Chroma A»). Поля — golem.<ключ>.
+  Bosses: (() => {
+    const G = (k, l, d, extra) => ({ k: 'golem.' + k, l, d, ...extra });
+    return {
+      title: 'Боссы', desc: 'Босс «Chroma A» (golem): каменное тело-куб и два кулака, во второй стадии — летающий зелёный ромб (GDD, раздел 11). Где стоит босс — задаётся в редакторе уровней (объект «Босс»), костёр перед ним — галочкой у костра. Тема босса — в Звуке → Музыка.',
+      sections: [
+        { title: 'Здоровье и броня', fields: [
+          G('name', 'Имя на полосе', 'Ключ строки в Localization/ru.json (сейчас «Chroma A»).', { t: 'text' }),
+          G('maxHealth', 'Здоровье на весь бой', 'Тело + обе руки: это и есть полоса внизу экрана.', { u: U.pts, min: 50, max: 5000, step: 10 }),
+          G('handShare', 'Доля руки', 'Здоровье каждой руки от общего. По дизайну — четверть.', { u: U.frac, min: 0.05, max: 0.5, step: 0.01 }),
+          G('bodyArmor', 'Урон по телу в стадии 1', 'Тело почти не ранится: множитель урона.', { u: U.x, min: 0, max: 1, step: 0.01 }),
+          G('stunnedBodyArmor', 'Урон по телу в стане', 'В стане броня слабее (ещё × увеличенный урон).', { u: U.x, min: 0, max: 2, step: 0.05 }),
+          G('phase1BodyFloor', 'Запас тела на стадию 2', 'Доля здоровья тела, которую стадия 1 снять не может.', { u: U.frac, min: 0, max: 1, step: 0.05 }),
+          G('stunDamageMultiplier', 'Увеличенный урон', 'В стане (стадия 1) и по упавшему ромбу (стадия 2).', { u: U.x, min: 1, max: 4, step: 0.05 }),
+        ] },
+        { title: 'Вид и цвет', fields: [
+          G('bodySize', 'Тело', 'Ребро куба тела.', { u: U.bl, min: 1, max: 4, step: 0.1 }),
+          G('handSize', 'Кулак', 'Ребро куба кулака.', { u: U.bl, min: 0.5, max: 2.5, step: 0.05 }),
+          G('bodyColor', 'Цвет тела', 'Не на круге (none) — урон без множителя цвета.', { t: 'colorRef' }),
+          G('handColor', 'Цвет рук', 'Оранжевые: синий меч — антипод, ×1.6.', { t: 'colorRef' }),
+          G('crystalColor', 'Цвет ромба', 'Зелёный: красный дробовик — антипод, ×1.6.', { t: 'colorRef' }),
+        ] },
+        { title: 'Пробуждение и поведение', fields: [
+          G('wakeRadius', 'Радиус пробуждения', 'Игрок ближе — груда камней поднимается, начинается бой.', { u: U.bl, min: 1, max: 20, step: 0.5 }),
+          G('wakeDuration', 'Подъём', '', { u: U.s, min: 0.5, max: 8, step: 0.1 }),
+          G('leashRadius', 'Радиус возврата', 'Игрок дальше от места босса — тот возвращается и ложится с полным здоровьем.', { u: U.bl, min: 5, max: 60, step: 1 }),
+          G('restMin', 'Пауза после атаки: от', 'Окно для удара или лечения.', { u: U.s, min: 0, max: 8, step: 0.1 }),
+          G('restMax', 'Пауза после атаки: до', '', { u: U.s, min: 0, max: 8, step: 0.1 }),
+          G('moveSpeed', 'Шаг', 'Подход к игроку и шаг в серии ударов сверху.', { u: U.bls, min: 0, max: 8, step: 0.1 }),
+          G('turnSpeed', 'Поворот', '', { u: U.degs, min: 10, max: 720, step: 5 }),
+          G('slamWeight', 'Вес: удары сверху', 'Как часто выбирается комбо 1 (подряд одно и то же — вдвое реже).', { u: U.x, min: 0, max: 5, step: 0.1 }),
+          G('punchWeight', 'Вес: удары кулаками', 'Как часто выбирается комбо 2.', { u: U.x, min: 0, max: 5, step: 0.1 }),
+          G('oneHandTempo', 'Темп одной рукой', 'Множитель замаха, когда осталась одна рука (больше — медленнее).', { u: U.x, min: 0.3, max: 3, step: 0.05 }),
+          G('handBreakPause', 'Рука сломана: пауза', '', { u: U.s, min: 0, max: 5, step: 0.1 }),
+        ] },
+        { title: 'Шкала стана (стадия 1)', fields: [
+          G('poise', 'Объём шкалы', 'Удар игрока — 25, парирование — 100 (Бой → шкала выносливости).', { u: U.pts, min: 0, max: 3000, step: 10 }),
+          G('hitPoiseMultiplier', 'Вклад ударов', 'Множитель вклада ударов в шкалу.', { u: U.x, min: 0, max: 3, step: 0.05 }),
+          G('stunDuration', 'Стан', 'Сколько босс стоит осевший, с увеличенным уроном.', { u: U.s, min: 0.5, max: 10, step: 0.1 }),
+          G('deflectDuration', 'Удар поглощён', 'Парирование без стана: столько босс собирается перед следующим ударом серии.', { u: U.s, min: 0, max: 2, step: 0.05 }),
+        ] },
+        { title: 'Комбо 1: удары сверху', sub: 'не блокируются, только перекат', fields: [
+          G('slam.steps', 'Ударов', 'Левой, правой по очереди.', { t: 'int', min: 1, max: 12, step: 1 }),
+          G('slam.windup', 'Замах', 'Кулак поднимается над точкой удара и следит за игроком 70% замаха.', { u: U.s, min: 0.1, max: 3, step: 0.05 }),
+          G('slam.strike', 'Удар', '', { u: U.s, min: 0.03, max: 1, step: 0.01 }),
+          G('slam.hold', 'Кулак на земле', '', { u: U.s, min: 0, max: 2, step: 0.05 }),
+          G('slam.areaRadius', 'Радиус удара', 'Круг вокруг точки, куда упал кулак.', { u: U.bl, min: 0.3, max: 4, step: 0.05 }),
+          G('slam.reach', 'Дальность', 'Дальше этого от тела кулак не бьёт.', { u: U.bl, min: 1, max: 8, step: 0.1 }),
+          G('slam.liftHeight', 'Высота замаха', '', { u: U.bl, min: 1, max: 6, step: 0.1 }),
+          G('slam.damage', 'Урон', '', { u: U.pts, min: 0, max: 200, step: 1 }),
+          G('slam.knockback', 'Отброс', 'Из-под удара.', { u: U.x, min: 0, max: 8, step: 0.1 }),
+          G('slam.advance', 'Шаг на замахе', 'Доля скорости шага: босс идёт на игрока.', { u: U.x, min: 0, max: 2, step: 0.05 }),
+        ] },
+        { title: 'Комбо 2: удары кулаками', sub: 'блокируются и парируются', fields: [
+          G('punch.steps', 'Ударов', 'Левой, правой, левой.', { t: 'int', min: 1, max: 8, step: 1 }),
+          G('punch.windup', 'Замах', '', { u: U.s, min: 0.1, max: 3, step: 0.05 }),
+          G('punch.strike', 'Удар', 'Урон — в конце удара.', { u: U.s, min: 0.03, max: 1, step: 0.01 }),
+          G('punch.hold', 'Фиксация', '', { u: U.s, min: 0, max: 2, step: 0.05 }),
+          G('punch.range', 'Дальность', 'От центра тела; дальше — босс сначала подходит.', { u: U.bl, min: 1, max: 8, step: 0.1 }),
+          G('punch.arc', 'Ширина удара', '', { u: U.deg, min: 10, max: 180, step: 5 }),
+          G('punch.damage', 'Урон', '', { u: U.pts, min: 0, max: 200, step: 1 }),
+          G('punch.knockback', 'Отброс', '', { u: U.x, min: 0, max: 8, step: 0.1 }),
+          G('punch.parryFrom', 'Окно парирования: от', 'Относительно начала удара (минус — на замахе).', { u: U.s, min: -0.5, max: 0.3, step: 0.01 }),
+          G('punch.parryTo', 'Окно парирования: до', 'Не дольше удара — урон приходит в конце удара.', { u: U.s, min: -0.3, max: 0.5, step: 0.01 }),
+          G('punch.approachTimeout', 'Подход не дольше', 'Потом босс выбирает удары сверху.', { u: U.s, min: 0, max: 8, step: 0.1 }),
+        ] },
+        { title: 'Атака с прыжка', sub: 'если игрок далеко, не блокируется', fields: [
+          G('jump.minDistance', 'Дальше этого — прыжок', '', { u: U.bl, min: 2, max: 20, step: 0.5 }),
+          G('jump.maxDistance', 'Дальность прыжка', '', { u: U.bl, min: 2, max: 30, step: 0.5 }),
+          G('jump.crouch', 'Сжатие', '', { u: U.s, min: 0.1, max: 3, step: 0.05 }),
+          G('jump.air', 'Полёт', '', { u: U.s, min: 0.2, max: 3, step: 0.05 }),
+          G('jump.height', 'Высота дуги', '', { u: U.bl, min: 0.5, max: 8, step: 0.1 }),
+          G('jump.recover', 'После приземления', '', { u: U.s, min: 0, max: 3, step: 0.05 }),
+          G('jump.areaRadius', 'Радиус удара', '', { u: U.bl, min: 0.5, max: 6, step: 0.1 }),
+          G('jump.damage', 'Урон', '', { u: U.pts, min: 0, max: 200, step: 1 }),
+          G('jump.knockback', 'Отброс', '', { u: U.x, min: 0, max: 8, step: 0.1 }),
+        ] },
+        { title: 'Стадия 2: ромб', fields: [
+          G('transformDuration', 'Превращение', 'Каменная оболочка разлетается, ромб проявляется. Неуязвим.', { u: U.s, min: 0.5, max: 8, step: 0.1 }),
+          G('crystal.hoverHeight', 'Высота полёта', 'Центр ромба над землёй: мечом с земли не достать.', { u: U.bl, min: 1, max: 8, step: 0.1 }),
+          G('crystal.height', 'Высота ромба', '', { u: U.bl, min: 0.5, max: 4, step: 0.05 }),
+          G('crystal.width', 'Ширина ромба', '', { u: U.bl, min: 0.5, max: 4, step: 0.05 }),
+          G('crystal.rise', 'Подъём', '', { u: U.s, min: 0.2, max: 5, step: 0.1 }),
+          G('crystal.window', 'Окно (медленно крутится)', 'Время для атаки игрока.', { u: U.s, min: 0.5, max: 10, step: 0.1 }),
+          G('crystal.spinUp', 'Раскрутка', '', { u: U.s, min: 0.1, max: 4, step: 0.05 }),
+          G('crystal.spinDown', 'Замедление', '', { u: U.s, min: 0.1, max: 4, step: 0.05 }),
+          G('crystal.slowSpin', 'Медленное вращение', '', { u: U.degs, min: 0, max: 360, step: 5 }),
+          G('crystal.fastSpin', 'Быстрое вращение', '', { u: U.degs, min: 0, max: 2000, step: 10 }),
+        ] },
+        { title: 'Лучи', sub: 'блокируются и парируются', fields: [
+          G('crystal.volley', 'Лучей в залпе', '', { t: 'int', min: 1, max: 30, step: 1 }),
+          G('crystal.interval', 'Между лучами', '', { u: U.s, min: 0.05, max: 2, step: 0.01 }),
+          G('crystal.beamSpeed', 'Скорость луча', '', { u: U.bls, min: 2, max: 40, step: 0.5 }),
+          G('crystal.beamDamage', 'Урон луча', '', { u: U.pts, min: 0, max: 100, step: 1 }),
+          G('crystal.beamKnockback', 'Отброс луча', '', { u: U.x, min: 0, max: 5, step: 0.1 }),
+          G('crystal.beamRange', 'Дальность луча', '', { u: U.bl, min: 5, max: 80, step: 1 }),
+          G('crystal.parryFrom', 'Окно парирования: от', 'Относительно попадания в игрока (минус — до).', { u: U.s, min: -0.6, max: 0, step: 0.01 }),
+          G('crystal.parryTo', 'Окно парирования: до', 'Долетевший луч ждёт столько — поздний блок ещё успевает.', { u: U.s, min: 0, max: 0.3, step: 0.01 }),
+          G('crystal.reflectSpeed', 'Отражённый луч: скорость', '', { u: U.bls, min: 2, max: 60, step: 0.5 }),
+          G('crystal.reflectDamage', 'Отражённый луч: урон', 'По ромбу.', { u: U.pts, min: 0, max: 300, step: 1 }),
+          G('crystal.reflectPoise', 'Отражённый луч: в шкалу', '', { u: U.pts, min: 0, max: 1000, step: 5 }),
+        ] },
+        { title: 'Падение ромба', fields: [
+          G('crystal.poise', 'Объём шкалы', 'Заполнилась — ромб падает на бок.', { u: U.pts, min: 0, max: 3000, step: 10 }),
+          G('crystal.hitPoiseMultiplier', 'Вклад ударов', 'Обычные удары (дробовик) копят шкалу слабее отражённых лучей.', { u: U.x, min: 0, max: 3, step: 0.05 }),
+          G('crystal.fall', 'Падение', '', { u: U.s, min: 0.1, max: 3, step: 0.05 }),
+          G('crystal.fallen', 'Лежит', 'Можно бить мечом, урон увеличен.', { u: U.s, min: 0.5, max: 15, step: 0.1 }),
+          G('crystal.recover', 'Подъём', '', { u: U.s, min: 0.2, max: 5, step: 0.1 }),
+        ] },
+        { title: 'Победа', fields: [
+          G('dyingDuration', 'Тряска перед взрывом', '', { u: U.s, min: 0, max: 5, step: 0.1 }),
+          G('experience', 'Опыт', '', { t: 'int', u: U.pts, min: 0, max: 5000, step: 10 }),
+          G('experiencePieces', 'Осколков опыта', '', { t: 'int', min: 0, max: 100, step: 1 }),
+          G('drop', 'Награда', 'Предмет из Items.json, остаётся на земле.', { t: 'itemRef' }),
+        ] },
+      ],
+      validate(d) {
+        const w = [];
+        const g = d?.golem;
+        if (!g) return ['Нет записи «golem» — босса на карте не будет.'];
+        if (num(g.handShare, 0.25) > 0.5) w.push('Доля руки больше 0.5 — у тела не останется здоровья.');
+        if (num(g.restMax, 4) < num(g.restMin, 3)) w.push('Пауза «до» меньше паузы «от».');
+        if (num(g.punch?.parryTo, 0.1) > num(g.punch?.strike, 0.12)) w.push('Окно парирования кулака длиннее удара: урон придёт раньше, чем закроется окно.');
+        if (g.drop && S.files.Items && !itemsData()[g.drop]) w.push(`Предмета «${g.drop}» нет в Items.json.`);
+        for (const k of ['bodyColor', 'handColor', 'crystalColor']) if (g[k] && S.files.Colors && !S.files.Colors.data[g[k]]) w.push(`Цвета «${g[k]}» нет в Colors.json.`);
+        return w;
+      },
+    };
+  })(),
+
   Water: {
     title: 'Вода', desc: 'Лоу-поли вода вокруг уровня, чтобы карта не висела в пустоте. Плоскость из треугольников под всей картой и далеко за краем, волны — в шейдере, изгибается вместе с миром. Упавший в воду игрок тонет (погибает, как при падении ниже дна).',
     sections: [
@@ -914,7 +1044,8 @@ const SCHEMA = {
         { k: 'panDistance', l: 'Дальность панорамы', u: U.bl, min: 0.5, max: 40, step: 0.5, def: 8, d: 'На каком расстоянии вбок панорама доходит до полной.' },
         { k: 'coinSeriesReset', l: 'Сброс серии монет', u: U.s, min: 0.1, max: 5, step: 0.05, def: 1.2, d: 'Монеты звучат нотами по возрастанию; столько секунд тишины — и серия снова с первой ноты.' },
       ] },
-      { title: 'Музыка', known: ['music.bossPhases'], extra: (box, f) => box.append(clipsRow(f, ['music', 'bossPhases'], { l: 'Темы босса по стадиям', d: 'На будущее, пока не играют: в бою с боссом глушат остальную музыку, стадии сменяют друг друга. Один клип на строку.' })), fields: [
+      { title: 'Музыка', known: ['music.bossPhases'], extra: (box, f) => box.append(clipsRow(f, ['music', 'bossPhases'], { l: 'Темы босса по стадиям', d: 'Первая начинается, когда босс поднимается, вторая — со второй стадии. В бою с боссом остальная музыка и боевой слой молчат. Один клип на строку.' })), fields: [
+        { k: 'music.bossBonfireRadius', l: 'Тишина у костра перед боссом', u: U.bl, min: 0, max: 30, step: 0.5, def: 8, d: 'Костёр с галочкой «Костёр перед боссом» (редактор уровней): ближе этого музыки нет, только эмбиент — и в игре, и в главном меню. После победы над ближайшим боссом музыка возвращается.' },
         { k: 'music.volume', l: 'Громкость музыки', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.7, d: 'Общая для всех тем (ещё × ползунок «Музыка»).' },
         { k: 'music.menu', l: 'Тема меню', t: 'text', def: 'Music/menu_theme_loop', d: 'Играет в главном меню.' },
         { k: 'music.exploration', l: 'Тема исследования', t: 'text', def: 'Music/exploration_theme_loop', d: 'Играет в игре.' },

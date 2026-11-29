@@ -22740,7 +22740,8 @@
       "id": "bonfire_2",
       "kind": "Bonfire",
       "cell": "40,4,-4",
-      "height": 2
+      "height": 2,
+      "beforeBoss": true
     },
     {
       "id": "hint_6",
@@ -22990,6 +22991,14 @@
       "kind": "KeyDoor",
       "cell": "66,5,51",
       "height": 3
+    },
+    {
+      "id": "boss_1",
+      "kind": "Boss",
+      "cell": "58,6,-4",
+      "yaw": 270,
+      "height": 2,
+      "item": "golem"
     }
   ],
   "points": [],

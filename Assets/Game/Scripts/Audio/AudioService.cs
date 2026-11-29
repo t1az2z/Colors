@@ -385,7 +385,8 @@ namespace ColorsAction.Unity
 
             UpdateMusic(state, dt);
             // Лупы мира (ветер, болото, вода, костры) — только в игре: в главном меню звучит одна тема меню.
-            var inGame = state != null && !(state is BootState) && !(state is MainMenuState);
+            // Исключение — меню у костра перед боссом: музыки нет, поэтому звучит эмбиент.
+            var inGame = state != null && !(state is BootState) && (!(state is MainMenuState) || MusicOverride.Quiet);
             worldLoops = AudioMix.Approach(worldLoops, inGame ? 1f : 0f, dt, config.Music.Crossfade);
             UpdateLoops();
         }
@@ -409,7 +410,13 @@ namespace ColorsAction.Unity
             var started = -1;
             if (state != null && !(state is BootState))
             {
-                crossfade.Play(state is MainMenuState ? cfg.Menu : cfg.Exploration);
+                // Бой с боссом — его тема вместо остальной музыки; у костра перед боссом — тишина (остаётся эмбиент).
+                var track = state is MainMenuState ? cfg.Menu : cfg.Exploration;
+                if (MusicOverride.BossTheme != null)
+                    track = MusicOverride.BossTheme;
+                else if (MusicOverride.Quiet)
+                    track = null;
+                crossfade.Play(track);
                 started = crossfade.Started;
             }
 

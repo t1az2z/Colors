@@ -45,6 +45,7 @@ namespace ColorsAction.Save
                 map.Hints = Sorted(session.CompletedHints);
                 map.Zones = Sorted(session.RevealedZones);
                 map.PickedItems = Sorted(session.PickedItems);
+                map.Bosses = Sorted(session.DefeatedBosses);
                 map.DroppedKeys = Sorted(session.DroppedKeys);
                 map.GroundKeys = new List<SavedGroundKey>();
                 foreach (var pair in session.GroundKeys)
@@ -93,6 +94,7 @@ namespace ColorsAction.Save
             Fill(session.CompletedHints, map.Hints);
             Fill(session.RevealedZones, map.Zones);
             Fill(session.PickedItems, map.PickedItems);
+            Fill(session.DefeatedBosses, map.Bosses);
             Fill(session.DroppedKeys, map.DroppedKeys);
             session.GroundKeys.Clear();
             if (map.GroundKeys != null)

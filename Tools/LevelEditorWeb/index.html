@@ -204,6 +204,12 @@ let ENEMY_INFO = { club_cube: { name: 'Куб с дубиной', color: 'green'
 // Персонаж — куб 1×1×1 (GDD).
 const PLAYER_SIZE = 1;
 let ENEMIES = Object.keys(ENEMY_INFO);
+// Боссы из Bosses.json: id → ключ имени (ru.json) и ребро тела (рисуется спавн в масштабе).
+let BOSS_INFO = { golem: { name: 'boss.golem.name', size: 2.2 } };
+let BOSSES = Object.keys(BOSS_INFO);
+function bossName(id) { const key = BOSS_INFO[id]?.name; return (key && LOC?.strings?.[key]) || (key && !key.startsWith('boss.') ? key : null) || id || '—'; }
+// Тишина у костра перед боссом (Audio.json music.bossBonfireRadius): рисуется голубым кругом.
+let BOSS_BONFIRE_RADIUS = 8;
 // Радиус агро — у каждого врага в уровне свой; новым врагам и старым файлам без поля — этот (LevelEnemy.DefaultAggroRadius).
 const DEFAULT_AGGRO = 7;
 function isEnemy(o) { return o.kind === 'EnemySpawn' && o.item && o.item !== 'dummy'; }
@@ -329,6 +335,7 @@ const OBJECT_KINDS = {
   Chest:          { name: 'Сундук',         mk: '▣', col: '#b8892e' },
   DrawBridge:     { name: 'Мост (дробовик)', mk: '⊼', col: '#E8413C' },
   KeyDoor:        { name: 'Дверь на ключ',  mk: '⚿', col: '#5b5e68' },
+  Boss:           { name: 'Босс',           mk: '♛', col: '#2f9e44' },
 };
 // Дверь на ключ (KeyDoorRules в Unity): плита поперёк прохода, открывается с любой стороны ключом. Ключ задаётся у врага:
 // o.key = id двери, враг роняет ключ при смерти. Поворот: 0° — проход по Z, 90° — по X.
@@ -624,6 +631,7 @@ function toJSON() {
       height: o.height ?? 2, item: o.item, count: o.kind === 'Chest' ? Math.max(1, o.count | 0) : undefined,
       aggroRadius: isEnemy(o) ? aggroOf(o) : undefined,
       key: o.kind === 'EnemySpawn' && o.key ? o.key : undefined,
+      beforeBoss: o.kind === 'Bonfire' && o.beforeBoss ? true : undefined,
     })),
     points: L.points.map(p => clean({
       id: p.id, action: p.action, cell: cellStr(p.cell), requiredItem: p.requiredItem, requiredOpen: p.requiredOpen,
@@ -693,6 +701,7 @@ function fromJSON(d, file) {
     height: get(o, 'height') ?? 2, item: get(o, 'item') || null, count: Math.max(1, +(get(o, 'count') || 1) | 0),
     aggroRadius: get(o, 'aggroRadius') ?? null,
     key: get(o, 'key') || null,
+    beforeBoss: !!get(o, 'beforeBoss'),
   }));
   for (const o of L.objects) migrateEnemyType(o);
   // Формат 1: клетка моста — ближний край опущенной створки; с формата 2 — якорь на берегу за дальним краем.
@@ -989,6 +998,14 @@ async function loadSiteData() {
     ENEMY_INFO = info; ENEMIES = Object.keys(info);
     if (!info[st.objEnemy]) st.objEnemy = ENEMIES[0];
   }
+  const bosses = await tryJson('configs/Bosses.json');
+  if (bosses && Object.keys(bosses).length) {
+    const info = {};
+    for (const [k, v] of Object.entries(bosses)) info[k] = { name: v?.name || k, size: v?.bodySize > 0 ? v.bodySize : 2.2 };
+    BOSS_INFO = info; BOSSES = Object.keys(info);
+  }
+  const audio = await tryJson('configs/Audio.json');
+  if (audio?.music?.bossBonfireRadius > 0) BOSS_BONFIRE_RADIUS = audio.music.bossBonfireRadius;
   const surfaces = await tryJson('configs/Surfaces.json');
   if (surfaces && Object.keys(surfaces).length) { SURFACES = surfaces; if (st.surface && !SURFACES[st.surface]) st.surface = Object.keys(SURFACES)[0]; }
   const props = await tryJson('configs/Props.json');
@@ -1159,6 +1176,11 @@ function aggroRow(val, set) {
     desc('Игрок ближе — враг заметит его, если может до него дойти (не через ящики, поднятый мост или закрытую дверь). Зона — оранжевый круг.'));
 }
 function row(label, ctl) { return h('div', { class: 'row' }, h('label', {}, label), ctl); }
+function checkInput(val, set) {
+  const inp = h('input', { type: 'checkbox', on: { change: e => set(!!e.target.checked) } });
+  inp.checked = !!val;
+  return inp;
+}
 function textInput(val, set, list) {
   const id = list ? 'dl' + Math.random().toString(36).slice(2) : null;
   const inp = h('input', { type: 'text', value: val || '', list: id, on: { change: e => set(e.target.value.trim() || null) } });
@@ -1467,6 +1489,12 @@ function objectPanel() {
     desc('Разводной мост 8×3: ближняя створка опущена, дальняя поднята у дальнего края на двух красных цепях и не пускает дальше (4 куба в высоту). Выстрел из дробовика рвёт цепи — створка падает и открывает проход навсегда. Рамы и шестерни стоят по бокам, чуть за краями моста. Тап — якорь: клетка на краю обрыва, к которой мост пристраивается дальним концом (с поднятой створкой). Мост тянется от якоря по стрелке на 8 клеток над пропастью, якорь — в крайнем ряду моста шириной 3 клетки. Настил — на высоте опоры якоря, «Выше опоры» поднимает его.'),
     row('Мост тянется', chips(BRIDGE_DIRS, st.bridgeYaw, v => { st.bridgeYaw = v; renderPanel(); requestRender(); })),
     row('Выше опоры, кубов', liftStepper(st.bridgeLift, v => st.bridgeLift = v)));
+  if (st.objKind === 'Bonfire') out.push(
+    row('Костёр перед боссом', checkInput(!!st.bonfireBeforeBoss, v => { st.bonfireBeforeBoss = v; renderPanel(); })),
+    desc(`С галочкой рядом с костром (${BOSS_BONFIRE_RADIUS} кубов, голубой круг) нет музыки — только эмбиент, и в главном меню у этого костра тоже. После победы над ближайшим боссом музыка возвращается.`));
+  if (st.objKind === 'Boss') out.push(
+    desc('Босс: тело-куб с двумя кулаками (Bosses.json). Лежит грудой камней, пока игрок не подойдёт. Побеждённый не возрождается, на его месте остаётся награда. Поворот — куда смотрит.'),
+    BOSSES.length > 1 ? row('Тип', selectInput(st.objBoss || BOSSES[0], BOSSES.map(k => [k, bossName(k)]), v => { st.objBoss = v; renderPanel(); })) : row('Тип', h('span', {}, bossName(BOSSES[0]))));
   if (st.objKind === 'Chest') out.push(
     desc('Сундук в одной клетке: игрок открывает его (F / X), ресурс вылетает и летит к нему. На значке сундука подписано, что внутри.'),
     H3('Ресурс'), resourceList(st.objResource, v => { st.objResource = v; renderPanel(); }),
@@ -1526,6 +1554,11 @@ function objectPanel() {
         desc('Враг роняет ключ от этой двери при смерти; ключ лежит, пока игрок его не подберёт.')] : '');
     else if (o.kind === 'Chest') out.push(H3('Ресурс в сундуке'), resourceList(o.item, v => edit(() => o.item = v)),
       row('Количество', stepper(o.count || 1, v => edit(() => o.count = v), 1, 99)));
+    else if (o.kind === 'Bonfire') out.push(
+      row('Костёр перед боссом', checkInput(!!o.beforeBoss, v => edit(() => o.beforeBoss = v))),
+      desc(`Рядом с костром (${BOSS_BONFIRE_RADIUS} кубов) нет музыки, только эмбиент; в меню у этого костра тоже. После победы над ближайшим боссом — снова музыка.`));
+    else if (o.kind === 'Boss') out.push(row('Тип босса', selectInput(o.item || BOSSES[0], [...new Set([...BOSSES, ...(o.item ? [o.item] : [])])]
+      .map(k => [k, bossName(k) + (BOSS_INFO[k] ? '' : ' (нет в Bosses.json)')]), v => edit(() => o.item = v))));
     else if (o.kind !== 'PlayerSpawn' && o.kind !== 'Barrier' && o.kind !== 'Bonfire' && o.kind !== 'CrateStack' && o.kind !== 'DrawBridge' && o.kind !== 'KeyDoor')
       out.push(o.kind === 'WeaponPedestal' ? row('Оружие', itemSelect(o.item, v => edit(() => o.item = v)))
         : o.kind === 'Item' ? row('Предмет', itemSelect(o.item, v => edit(() => o.item = v), false, [], PICKUPS))
@@ -1539,7 +1572,7 @@ function objectPanel() {
   out.push(H3('Объекты уровня (' + L.objects.length + ')'), h('div', { class: 'list' }, L.objects.map(x =>
     h('button', { class: sel.obj === x.id ? 'on' : '', on: { click: () => { sel.obj = x.id; focusCell(x.cell); renderPanel(); } } },
       h('span', { class: 'mk', style: `background:${objColor(x)}` }, OBJECT_KINDS[x.kind]?.mk || '?'),
-      x.id + (x.kind === 'EnemySpawn' ? ' · ' + enemyName(x.item) + (isEnemy(x) ? ' · ' + (PALETTE[enemyColorOf(x)]?.name || '?').toLowerCase() : '') + (x.key ? ' · ключ от ' + x.key : '') : x.kind === 'KeyDoor' ? (keyGroupHolders(x).some(isEnemy) ? '' : ' · ⚠ нет ключа') : x.kind === 'Chest' ? ' · ' + chestLabel(x) : x.item ? ' · ' + x.item : '')))));
+      x.id + (x.kind === 'EnemySpawn' ? ' · ' + enemyName(x.item) + (isEnemy(x) ? ' · ' + (PALETTE[enemyColorOf(x)]?.name || '?').toLowerCase() : '') + (x.key ? ' · ключ от ' + x.key : '') : x.kind === 'KeyDoor' ? (keyGroupHolders(x).some(isEnemy) ? '' : ' · ⚠ нет ключа') : x.kind === 'Chest' ? ' · ' + chestLabel(x) : x.kind === 'Boss' ? ' · ' + bossName(x.item) : x.kind === 'Bonfire' && x.beforeBoss ? ' · перед боссом' : x.item ? ' · ' + x.item : '')))));
   return out;
 }
 /** Ресурсы кнопками (цвет и название); неизвестный id из файла тоже показывается, чтобы его не потерять. */
@@ -1960,6 +1993,7 @@ function buildMarkers() {
     if (o.kind === 'PlayerSpawn') { addBodyMesh(o, PLAYER_SIZE, '#b9bcc2'); continue; }
     if (o.kind === 'Hint') { addHintMesh(o); continue; }
     if (o.kind === 'EnemySpawn') { addBodyMesh(o, ENEMY_INFO[o.item]?.size || 1, o.item === 'dummy' ? '#c9a27a' : enemyObjHex(o)); continue; }
+    if (o.kind === 'Boss') { addBodyMesh(o, BOSS_INFO[o.item]?.size || 2.2, '#9a9ca3'); continue; }
     if (o.kind !== 'Barrier') continue;
     const hgt = Math.max(1, o.height ?? 2);
     const col = new THREE.Color(PALETTE[o.color]?.hex || '#999');
@@ -2454,13 +2488,29 @@ function drawOverlay() {
     octx.strokeStyle = selected ? 'rgba(230,110,10,.95)' : 'rgba(255,140,26,.45)';
     octx.lineWidth = selected ? 2.5 : 1.5; octx.setLineDash(selected ? [] : [5, 4]); octx.stroke();
   }
+  // костры перед боссом: голубой круг тишины (музыки нет, только эмбиент)
+  for (const o of L.objects) {
+    if (o.kind !== 'Bonfire' || !o.beforeBoss || st.mode !== 'geo') continue;
+    const fi = floorIndexOf(o.cell[1]);
+    if (fi > activeFloor && st.upper === 'hide') continue;
+    const selected = sel.obj === o.id, R = BOSS_BONFIRE_RADIUS, y = surfaceOf(o.cell) + .05, cx = o.cell[0] + .5, cz = o.cell[2] + .5;
+    octx.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const a = i / 64 * Math.PI * 2, [sx, sy] = project(cx + Math.cos(a) * R, y, cz + Math.sin(a) * R);
+      i ? octx.lineTo(sx, sy) : octx.moveTo(sx, sy);
+    }
+    octx.closePath();
+    if (selected) { octx.fillStyle = 'rgba(70,170,255,.10)'; octx.fill(); }
+    octx.strokeStyle = selected ? 'rgba(40,140,230,.95)' : 'rgba(70,170,255,.5)';
+    octx.lineWidth = selected ? 2.5 : 1.5; octx.setLineDash(selected ? [] : [5, 4]); octx.stroke();
+  }
   octx.setLineDash([]);
   // объекты
   const r = Math.max(9, Math.min(17, ppu * 0.36));
   const markers = [];
   const zTrigObj = st.mode === 'zones' ? L.objects.find(o => o.id === activeZone()?.trigger) : null;
   const zTrig = new Set(doorLine(zTrigObj).map(o => o.id)); // у двери подсвечивается вся линия
-  for (const o of L.objects) markers.push({ id: o.id, cell: o.cell, col: objColor(o), mk: OBJECT_KINDS[o.kind]?.mk || '?', sel: st.mode === 'zones' ? zTrig.has(o.id) : sel.obj === o.id, trig: canTrigger(o), yaw: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' || o.kind === 'KeyDoor' ? null : o.yaw || 0, label: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' ? '' : o.kind === 'KeyDoor' ? (keyGroupHolders(o).some(isEnemy) ? 'на ключ' : '⚠ нет ключа') : o.kind === 'EnemySpawn' ? enemyName(o.item) + (o.key ? ' · ключ' : '') : o.kind === 'Chest' ? chestLabel(o) : o.kind === 'Hint' ? '' : o.item, badge: o.kind === 'Chest', kind: 'obj', hint: o.kind === 'Hint' });
+  for (const o of L.objects) markers.push({ id: o.id, cell: o.cell, col: objColor(o), mk: OBJECT_KINDS[o.kind]?.mk || '?', sel: st.mode === 'zones' ? zTrig.has(o.id) : sel.obj === o.id, trig: canTrigger(o), yaw: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' || o.kind === 'KeyDoor' ? null : o.yaw || 0, label: o.kind === 'Barrier' || o.kind === 'CrateStack' || o.kind === 'DrawBridge' ? '' : o.kind === 'KeyDoor' ? (keyGroupHolders(o).some(isEnemy) ? 'на ключ' : '⚠ нет ключа') : o.kind === 'EnemySpawn' ? enemyName(o.item) + (o.key ? ' · ключ' : '') : o.kind === 'Chest' ? chestLabel(o) : o.kind === 'Boss' ? bossName(o.item) : o.kind === 'Bonfire' ? (o.beforeBoss ? 'перед боссом' : '') : o.kind === 'Hint' ? '' : o.item, badge: o.kind === 'Chest', kind: 'obj', hint: o.kind === 'Hint' });
   for (const m of markers) {
     const fi = floorIndexOf(m.cell[1]);
     if (fi > activeFloor && st.upper === 'hide') continue;
@@ -2924,10 +2974,11 @@ function objectTap(px, py) {
     id: kind === 'PlayerSpawn' && !L.objects.some(o => o.id === 'spawn') ? 'spawn' : newId(kind.toLowerCase() + '_', L.objects),
     kind, cell, yaw: kind === 'ShortcutDoor' ? st.doorYaw : kind === 'KeyDoor' ? st.keyDoorYaw : kind === 'CrateStack' ? st.crateYaw : kind === 'DrawBridge' ? st.bridgeYaw : 0, color: kind === 'Barrier' ? st.objColor : kind === 'EnemySpawn' && st.objEnemy !== 'dummy' ? st.enemyColor : null, barrier: st.barrier,
     height: kind === 'Barrier' ? st.barrierHeight : kind === 'ShortcutDoor' || kind === 'KeyDoor' ? st.doorHeight : kind === 'CrateStack' ? st.crateHeight : kind === 'DrawBridge' ? BRIDGE_H : 2,
-    item: kind === 'WeaponPedestal' ? st.objItem : kind === 'Item' ? st.objPickup : kind === 'EnemySpawn' ? st.objEnemy : kind === 'Hint' ? 'interact' : kind === 'Chest' ? st.objResource : null,
+    item: kind === 'WeaponPedestal' ? st.objItem : kind === 'Item' ? st.objPickup : kind === 'EnemySpawn' ? st.objEnemy : kind === 'Hint' ? 'interact' : kind === 'Chest' ? st.objResource : kind === 'Boss' ? (st.objBoss || BOSSES[0] || 'golem') : null,
     count: kind === 'Chest' ? st.chestCount : 1,
     aggroRadius: kind === 'EnemySpawn' ? st.enemyAggro : null,
     key: null,
+    beforeBoss: kind === 'Bonfire' ? !!st.bonfireBeforeBoss : false,
   };
   if (kind === 'PlayerSpawn') { L.objects = L.objects.filter(x => x.kind !== 'PlayerSpawn'); o.id = 'spawn'; }
   L.objects.push(o); commit();
@@ -3252,7 +3303,7 @@ const ZONE_START = 'start';
 /** Виды объектов-триггеров и их событие (RevealTriggers.CanTrigger): враг — только настоящий, не манекен. */
 const TRIGGER_EVENTS = {
   Bonfire: 'первый отдых у костра', WeaponPedestal: 'подбор оружия', Item: 'подбор предмета', Chest: 'открытие сундука',
-  ShortcutDoor: 'открытие двери-срезки', KeyDoor: 'открытие двери на ключ', EnemySpawn: 'смерть врага',
+  ShortcutDoor: 'открытие двери-срезки', KeyDoor: 'открытие двери на ключ', EnemySpawn: 'смерть врага', Boss: 'победа над боссом',
 };
 function canTrigger(o) { return !!o && (o.kind === 'EnemySpawn' ? isEnemy(o) : Object.prototype.hasOwnProperty.call(TRIGGER_EVENTS, o.kind)); }
 /** Двери линии триггера (RevealTriggers.DoorLine): открытие любой двери линии срезок или дверей на ключ выполняет триггер. */

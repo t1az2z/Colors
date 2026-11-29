@@ -199,6 +199,9 @@ namespace ColorsAction.Unity
             // Цепи разводных мостов: взять в фиксацию и прицелиться дробовиком.
             foreach (var chain in BridgeChain.All)
                 Add(chain);
+            // Остальные цели (части босса).
+            foreach (var other in LockTargets.All)
+                Add(other);
         }
 
         private void Add(Component c)
@@ -217,6 +220,8 @@ namespace ColorsAction.Unity
             if (c is EnemyController enemy && enemy.Dead)
                 return false;
             if (c is BridgeChain chain && !chain.Lockable)
+                return false;
+            if (c is ILockable lockable && !lockable.Lockable)
                 return false;
             var d = c.transform.position - transform.position;
             d.y = 0f;

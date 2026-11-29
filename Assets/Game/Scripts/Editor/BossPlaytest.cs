@@ -1,0 +1,506 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using ColorsAction.Audio;
+using ColorsAction.Combat;
+using GameCore.Config;
+using UnityEditor;
+using UnityEngine;
+
+namespace ColorsAction.Unity.Editor
+{
+    /// <summary>
+    /// Автопрогон боя с боссом «Chroma A» на арене VoxelLevels/BossTest (<c>Tools/Level/make_boss_test_level.py</c>):
+    /// тишина у костра перед боссом, пробуждение (тема босса, полоса внизу экрана), удары сверху бьют сквозь блок,
+    /// удар кулаком парируется, прыжок на далёкого игрока, руки ломаются, превращение в ромб (тема второй стадии),
+    /// мечом ромб в воздухе не достать, луч бьёт, парированный луч ранит ромб, победа — награда на земле, музыка
+    /// возвращается; смерть игрока и бегство сбрасывают бой. Числа боя — Configs/Bosses.json.
+    /// Меню: ColorsAction → Debug → Run Boss Playtest (fresh) — сам запускает Play Mode на арене без меню, с мечом и дробовиком.
+    /// Итог — <c>Logs/boss_playtest_result.txt</c>, кадры — Temp/BossPlaytest_&lt;время&gt;.
+    /// </summary>
+    public static class BossPlaytest
+    {
+        private const string Level = "VoxelLevels/BossTest";
+
+        private static IEnumerator routine;
+        private static int waitUntil;
+        private static float waitUntilTime;
+        private static int lastFrame;
+        private static string shotDir;
+        private static readonly StringBuilder report = new StringBuilder();
+        private static readonly PlaytestResultFile result = new PlaytestResultFile("BossPlaytest", "boss_playtest_result.txt");
+
+        public static string LastReport { get; private set; } = "not run";
+
+        [MenuItem("ColorsAction/Debug/Run Boss Playtest (fresh)")]
+        public static void RunFresh()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("Boss playtest: Play Mode is already running — stop it first");
+                return;
+            }
+
+            LaunchOptionsStore.NextRunOverride = new LaunchOptions
+            {
+                Enabled = true,
+                SkipMainMenu = true,
+                Level = Level,
+                Weapons = new List<StartWeapon> { new StartWeapon { Item = "sword" }, new StartWeapon { Item = "shotgun" } },
+                SaveFolder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "BossPlaytestSave"))
+            };
+            LastReport = "starting";
+            EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void OnPlayModeChanged(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.EnteredPlayMode)
+            {
+                EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                Run();
+                waitUntil = Time.frameCount + 10;
+            }
+            else if (change == PlayModeStateChange.EnteredEditMode)
+            {
+                EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                LaunchOptionsStore.NextRunOverride = null;
+            }
+        }
+
+        public static void Run()
+        {
+            if (!EditorApplication.isPlaying)
+            {
+                Debug.LogWarning("Boss playtest: enter Play Mode first");
+                return;
+            }
+
+            if (!UnityEditorInternal.InternalEditorUtility.isApplicationActive)
+                PlayModeStepper.Enable();
+            report.Clear();
+            result.Begin();
+            LastReport = "running";
+            shotDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "BossPlaytest_" + System.DateTime.Now.ToString("HHmmss")));
+            routine = Sequence();
+            waitUntil = 0;
+            waitUntilTime = 0f;
+            lastFrame = -1;
+            EditorApplication.update -= Tick;
+            EditorApplication.update += Tick;
+        }
+
+        private static void Tick()
+        {
+            if (routine == null || !EditorApplication.isPlaying)
+            {
+                if (routine != null)
+                {
+                    result.Abort("play mode exited before the playtest finished");
+                    LastReport = "aborted";
+                }
+
+                EditorApplication.update -= Tick;
+                routine = null;
+                return;
+            }
+
+            if (Time.frameCount == lastFrame || Time.frameCount < waitUntil || Time.time < waitUntilTime)
+                return;
+            lastFrame = Time.frameCount;
+            bool more;
+            try
+            {
+                more = routine.MoveNext();
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                Check(false, "exception: " + e.Message, "no exception");
+                more = false;
+            }
+
+            if (more && routine.Current is int frames)
+                waitUntil = Time.frameCount + frames;
+            if (more && routine.Current is float seconds)
+                waitUntilTime = Time.time + seconds;
+            if (more)
+                return;
+            routine = null;
+            EditorApplication.update -= Tick;
+            Object.FindAnyObjectByType<GameInput>()?.ClearScripted();
+            result.Finish();
+            var failures = result.Failures;
+            LastReport = (failures == 0 ? $"BOSS PLAYTEST PASSED {result.Total}/{result.Total}\n" : $"BOSS PLAYTEST FAILED ({failures}/{result.Total})\n")
+                         + report + $"result file: {result.Path}\nshots: {shotDir}\n";
+            if (failures == 0)
+                Debug.Log(LastReport);
+            else
+                Debug.LogError(LastReport);
+        }
+
+        private static void Check(bool ok, string what, string expected = null)
+        {
+            result.Add(ok, what, expected);
+            report.AppendLine((ok ? "  ok   " : "  FAIL ") + what);
+        }
+
+        private static void Shot(string name)
+        {
+            var camera = Camera.main;
+            Directory.CreateDirectory(shotDir);
+            if (camera == null)
+                return;
+            const int width = 1280, height = 720;
+            var rt = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
+            var previousTarget = camera.targetTexture;
+            camera.targetTexture = rt;
+            camera.Render();
+            camera.targetTexture = previousTarget;
+            var previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+            File.WriteAllBytes(Path.Combine(shotDir, name + ".png"), tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+        }
+
+        private static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            var d = a - b;
+            d.y = 0f;
+            return d.magnitude;
+        }
+
+        private static IEnumerator Sequence()
+        {
+            var input = Object.FindAnyObjectByType<GameInput>();
+            var player = Object.FindAnyObjectByType<PlayerController>();
+            var combat = player != null ? player.GetComponent<PlayerCombat>() : null;
+            var damage = player != null ? player.GetComponent<PlayerDamageReceiver>() : null;
+            var bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
+            Check(input != null && player != null && combat != null && damage != null && bootstrap != null, "scene has input, player, combat, bootstrap");
+            if (input == null || player == null || combat == null || damage == null || bootstrap == null)
+                yield break;
+            bootstrap.SkipMainMenu();
+            var session = bootstrap.Resolver.Resolve<GameSession>();
+            var music = bootstrap.Resolver.Resolve<ConfigService>().Load<AudioConfig>(AudioConfig.Key).Music;
+            yield return 0.6f;
+
+            BossController boss = null;
+            foreach (var b in BossController.All)
+                if (b != null)
+                    boss = b;
+            Check(boss != null, "boss spawned from the map", "Boss golem on BossTest");
+            if (boss == null)
+                yield break;
+            var brain = boss.Brain;
+            var config = boss.Config;
+            var home = boss.transform.position;
+
+            void Heal()
+            {
+                session.Vitals.Health.Restore();
+                session.Stamina.Restore();
+            }
+
+            void Face(Vector3 target)
+            {
+                var to = target - player.transform.position;
+                to.y = 0f;
+                if (to.sqrMagnitude > 0.0001f)
+                    player.Teleport(player.transform.position, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+            }
+
+            // Игрок на расстоянии от босса, но внутри арены (1..22 по X и Z): со стороны, где он стоит, иначе — где хватает места.
+            void Place(float distance)
+            {
+                var b = boss.transform.position;
+                var to = player.transform.position - b;
+                to.y = 0f;
+                var best = to.sqrMagnitude > 0.01f ? to.normalized : Vector3.back;
+                var bestScore = float.MinValue;
+                for (int k = 0; k < 16; k++)
+                {
+                    var a = k * Mathf.PI * 2f / 16f;
+                    var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    var p = b + dir * distance;
+                    var inside = p.x >= 1.5f && p.x <= 22.5f && p.z >= 1.5f && p.z <= 22.5f;
+                    var score = (inside ? 100f : 0f) + Vector3.Dot(dir, best);
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        to = dir;
+                    }
+                }
+
+                var at = b + to * distance;
+                player.Teleport(new Vector3(at.x, 0f, at.z), Mathf.Atan2(-to.x, -to.z) * Mathf.Rad2Deg);
+            }
+
+            // 1. У костра перед боссом — тишина, босс спит, полосы нет.
+            Check(brain.State == BossState.Dormant, $"boss lies as a heap of stones: {brain.State}", "Dormant");
+            Check(MusicOverride.Quiet, "no music near the bonfire before the boss", "MusicOverride.Quiet");
+            Check(MusicOverride.BossTheme == null && !boss.Bar.Visible, "no boss theme, no boss bar before the fight");
+            Shot("0_dormant");
+
+            // 2. Подошёл — поднимается: тема босса, полоса внизу.
+            Place(config.WakeRadius - 1f);
+            yield return 0.2f;
+            Check(brain.State == BossState.Waking, $"boss rises when the player comes close: {brain.State}", "Waking");
+            Check(MusicOverride.BossTheme == music.BossTheme(1), $"boss theme 1 plays: {MusicOverride.BossTheme}", music.BossTheme(1));
+            Check(boss.Bar.Visible, "boss bar is shown at the bottom of the screen");
+            yield return config.WakeDuration * 0.5f;
+            Shot("1_waking");
+            for (float iEnd = Time.time + 6f, i = 0; Time.time < iEnd && brain.State == BossState.Waking; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+            Check(brain.State == BossState.Rest, $"after rising the boss pauses: {brain.State}", "Rest");
+
+            // 2б. Смерть игрока — бой заново целиком: босс снова лежит с полным здоровьем, музыки нет.
+            brain.HitHand(0, 20f, 0f);
+            Face(boss.transform.position);
+            damage.ReceiveEnemyHit(100000f, boss.transform.position, 1f, true);
+            Check(damage.Dead, "player dies");
+            for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && damage.Dead; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+            yield return 0.2f;
+            Check(brain.State == BossState.Dormant && brain.HealthFraction >= 0.999f && FlatDistance(boss.transform.position, home) < 0.3f,
+                $"after the player's death the fight resets: {brain.State}, health {brain.HealthFraction:P0}", "Dormant, 100%, at home");
+            Check(MusicOverride.BossTheme == null && !boss.Bar.Visible, "boss theme and bar are gone after the reset");
+
+            // 2в. Игрок убежал — босс возвращается и ложится (радиус возврата на время проверки уменьшен).
+            var leash = config.LeashRadius;
+            Place(config.WakeRadius - 1f);
+            for (float iEnd = Time.time + 5f, i = 0; Time.time < iEnd && brain.State != BossState.Rest; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+
+            config.LeashRadius = 5f;
+            Place(9f);
+            var returned = false;
+            for (float iEnd = Time.time + 10f, i = 0; Time.time < iEnd && !returned; i++)
+            {
+                Heal();
+                returned = brain.State == BossState.Dormant;
+                yield return 1;
+            }
+
+            config.LeashRadius = leash;
+            Check(returned && FlatDistance(boss.transform.position, home) < 0.6f, $"boss returns home and lies down when the player runs away: {brain.State}", "Dormant at home");
+
+            // Снова в бой.
+            Place(config.WakeRadius - 1f);
+            for (float iEnd = Time.time + 6f, i = 0; Time.time < iEnd && brain.State != BossState.Rest; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+
+            // 3. Удары сверху: сквозь блок, урон и отброс.
+            config.PunchWeight = 0f;
+            config.SlamWeight = 1f;
+            Place(3f);
+            Heal();
+            var hitBySlam = false;
+            var telegraph = false;
+            for (float fEnd = Time.time + 12f, f = 0; Time.time < fEnd && !hitBySlam; f++)
+            {
+                if (brain.State == BossState.Slam)
+                {
+                    telegraph |= brain.UnblockableTelegraph;
+                    Face(boss.transform.position);
+                    input.ScriptHold(GameAction.Secondary, true);
+                    if (brain.StepPhase == BossStepPhase.Hold && session.Vitals.Health.Current.Value < session.Vitals.Health.Max - 0.01f)
+                        hitBySlam = true;
+                    if (brain.StepIndex == 1 && brain.StepPhase == BossStepPhase.Windup && f % 20 == 0)
+                        Shot("2_slam_windup");
+                }
+
+                yield return 1;
+            }
+
+            input.ScriptHold(GameAction.Secondary, false);
+            Check(telegraph, "unblockable sign during the slam combo");
+            Check(hitBySlam, $"slam goes through the block: health {session.Vitals.Health.Current.Value:F0}/{session.Vitals.Health.Max:F0}", "damaged while blocking");
+            for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && brain.State == BossState.Slam; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+
+            // 4. Удар кулаком парируется: урона нет, шкала копится.
+            config.SlamWeight = 0f;
+            config.PunchWeight = 1f;
+            var parried = false;
+            var poiseBefore = 0f;
+            for (float fEnd = Time.time + 20f, f = 0; Time.time < fEnd && !parried; f++)
+            {
+                Heal();
+                if (brain.State == BossState.Rest || brain.State == BossState.Approach)
+                    Place(2.3f);
+                if (brain.State == BossState.Punch && brain.InParryWindow(0f))
+                {
+                    poiseBefore = brain.Poise.Current;
+                    Face(boss.transform.position);
+                    input.ScriptHold(GameAction.Secondary, true);
+                    yield return 2;
+                    parried = brain.StepPhase == BossStepPhase.Deflected || brain.State == BossState.Stunned;
+                    input.ScriptHold(GameAction.Secondary, false);
+                    if (parried)
+                        Shot("3_punch_parried");
+                }
+
+                yield return 1;
+            }
+
+            Check(parried, $"punch parried: {brain.State} / {brain.StepPhase}", "Deflected or Stunned");
+            Check(brain.Poise.Current > poiseBefore || brain.State == BossState.Stunned, $"parry fills the stun bar: {brain.Poise.Current:F0}", "> before");
+
+            // 5. Игрок далеко — прыжок.
+            for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && brain.State != BossState.Rest; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+
+            Place(config.Jump.MinDistance + 2f);
+            var jumped = false;
+            for (float fEnd = Time.time + 8f, f = 0; Time.time < fEnd && !jumped; f++)
+            {
+                Heal();
+                jumped = brain.State == BossState.JumpAir;
+                yield return 1;
+            }
+
+            Check(jumped, $"boss jumps at a far player: {brain.State}", "JumpAir");
+            yield return 0.3f;
+            Shot("4_jump");
+            for (float iEnd = Time.time + 3f, i = 0; Time.time < iEnd && brain.State != BossState.Rest; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+
+            // 6. Стан по полной шкале.
+            // Шкала копится ударами: один удар с вкладом во всю шкалу.
+            brain.HitHand(0, 1f, brain.Poise.Max / Mathf.Max(0.01f, config.HitPoiseMultiplier));
+
+            yield return 0.3f;
+            var stunned = brain.State == BossState.Stunned;
+            Check(stunned || brain.Poise.Broken, $"full stun bar stuns the boss: {brain.State}", "Stunned");
+            if (stunned)
+                Shot("5_stunned");
+
+            // 7. Руки ломаются, остаётся одна, потом превращение.
+            var left = boss.HandTransform(0);
+            brain.HitHand(0, 100000f, 0f);
+            yield return 0.2f;
+            Check(!brain.HandAlive(0) && (left == null || !left.gameObject.activeSelf), "left hand breaks and falls apart");
+            for (float iEnd = Time.time + 3f, i = 0; Time.time < iEnd && brain.State == BossState.HandBreak; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+            brain.HitHand(1, 100000f, 0f);
+            for (float iEnd = Time.time + 3f, i = 0; Time.time < iEnd && brain.State != BossState.Transform; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+            Check(brain.Phase == 2 && brain.State == BossState.Transform, $"both hands broken — transformation: {brain.State}", "Transform");
+            Check(MusicOverride.BossTheme == music.BossTheme(2), $"boss theme 2 plays: {MusicOverride.BossTheme}", music.BossTheme(2));
+            yield return config.TransformDuration * 0.8f;
+            Shot("6_transform");
+            for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && brain.State != BossState.CrystalWindow; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+
+            Check(brain.CrystalAirborne, "crystal flies");
+            BossPart crystal = null;
+            foreach (var part in boss.GetComponentsInChildren<BossPart>())
+                if (part.Kind == BossPartKind.Crystal)
+                    crystal = part;
+            Check(crystal != null && !crystal.Accepts("sword") && crystal.Accepts("shotgun"), "sword cannot reach the flying crystal, shotgun can");
+
+            // 8. Залп: луч бьёт игрока без блока, парированный луч ранит ромб.
+            Place(6f);
+            Heal();
+            input.ClearScripted();
+            var gotHit = false;
+            var reflectedHealth = brain.BodyHealth;
+            var reflected = false;
+            for (float fEnd = Time.time + 20f, f = 0; Time.time < fEnd && !(gotHit && reflected); f++)
+            {
+                if (!gotHit)
+                {
+                    if (brain.Phase == 2 && boss.Beams.Count > 0 && session.Vitals.Health.Current.Value < session.Vitals.Health.Max - 0.01f)
+                    {
+                        gotHit = true;
+                        Shot("7_volley");
+                    }
+
+                    yield return 1;
+                    continue;
+                }
+
+                Heal();
+                foreach (var beam in boss.Beams)
+                {
+                    if (beam == null || beam.Reflected || !beam.InParryWindow(0f))
+                        continue;
+                    Face(beam.transform.position);
+                    reflectedHealth = brain.BodyHealth;
+                    input.ScriptHold(GameAction.Secondary, true);
+                    break;
+                }
+
+                yield return 1;
+                if (input != null && brain.BodyHealth < reflectedHealth - 0.01f)
+                    reflected = true;
+                if (f % 12 == 0)
+                    input.ScriptHold(GameAction.Secondary, false);
+            }
+
+            input.ScriptHold(GameAction.Secondary, false);
+            Check(gotHit, "a beam hits the player without a block");
+            Check(reflected, $"a parried beam flies back and damages the crystal: {brain.BodyHealth:F0}", $"< {reflectedHealth:F0}");
+
+            // 9. Победа: ромб разбит — награда на земле, бой окончен, музыка у костра возвращается.
+            brain.HitBody(100000f, 0f);
+            yield return 0.3f;
+            Shot("8_dying");
+            for (float iEnd = Time.time + 4f, i = 0; Time.time < iEnd && brain.State != BossState.Dead; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+            yield return 0.5f;
+            Check(brain.State == BossState.Dead, $"boss is defeated: {brain.State}", "Dead");
+            Check(session.DefeatedBosses.Contains(boss.Id), "victory is stored for the save");
+            Check(GameObject.Find("Pickup_" + config.Drop) != null, $"drop lies on the ground: Pickup_{config.Drop}");
+            Check(MusicOverride.BossTheme == null && !boss.Bar.Visible, "boss theme and bar are gone");
+            player.Teleport(new Vector3(13.5f, 0f, 1.5f), 0f);
+            yield return 0.3f;
+            Check(!MusicOverride.Quiet, "music returns at the bonfire after the victory");
+            Shot("9_victory");
+            input.ClearScripted();
+            yield return 2;
+        }
+    }
+}

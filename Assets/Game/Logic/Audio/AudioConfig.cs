@@ -133,10 +133,25 @@ namespace ColorsAction.Audio
         public float CombatFadeOut { get; set; } = 4f;
 
         /// <summary>
-        /// Темы боя с боссом по стадиям (на будущее, пока не играют): в бою с боссом глушат остальную музыку,
-        /// стадии переключаются между собой.
+        /// Темы боя с боссом по стадиям: в бою с боссом глушат остальную музыку (и боевой слой), стадии переключаются
+        /// между собой. Тема начинается, когда босс поднимается.
         /// </summary>
         public string[] BossPhases { get; set; } = { "boss_phase_1_loop", "boss_phase_2_loop" };
+
+        /// <summary>
+        /// Костёр перед боссом (галочка в редакторе уровней): ближе этого к нему музыки нет, только эмбиент — и в игре,
+        /// и в главном меню у этого костра. Кубы.
+        /// </summary>
+        public float BossBonfireRadius { get; set; } = 8f;
+
+        /// <summary>Тема стадии <paramref name="phase"/> (1, 2…); нет такой — последняя, тем нет — null.</summary>
+        public string BossTheme(int phase)
+        {
+            if (BossPhases == null || BossPhases.Length == 0)
+                return null;
+            var i = phase - 1;
+            return BossPhases[i < 0 ? 0 : i >= BossPhases.Length ? BossPhases.Length - 1 : i];
+        }
 
         /// <summary>Тема сцены подбора предмета (Tools/Audio/make_pickup_theme.py): играет со старта сцены поверх приглушённой музыки.</summary>
         public string PickupTheme { get; set; } = "Music/pickup_theme";

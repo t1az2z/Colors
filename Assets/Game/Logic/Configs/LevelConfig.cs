@@ -43,6 +43,9 @@ namespace ColorsAction.Configs
         public List<LevelChest> Chests { get; set; } = new List<LevelChest>();
         public List<LevelBridge> Bridges { get; set; } = new List<LevelBridge>();
 
+        /// <summary>Боссы (Configs/Bosses.json): только в воксельных картах (<see cref="ColorsAction.Level.LevelObjectKind.Boss"/>).</summary>
+        public List<LevelBoss> Bosses { get; set; } = new List<LevelBoss>();
+
         public int Width { get; private set; }
         public int Length { get; private set; }
 
@@ -103,6 +106,7 @@ namespace ColorsAction.Configs
             }
 
             Bridges ??= new List<LevelBridge>();
+            Bosses ??= new List<LevelBoss>();
             foreach (var b in Bridges)
             {
                 if (string.IsNullOrEmpty(b.Id))
@@ -290,6 +294,23 @@ namespace ColorsAction.Configs
     {
         /// <summary>Id костра. Пусто — "bonfire_x_z".</summary>
         public string Id { get; set; }
+
+        /// <summary>
+        /// Костёр перед боссом (галочка в редакторе уровней): рядом с ним музыка затихает, остаётся эмбиент, пока ближайший
+        /// к нему босс не побеждён.
+        /// </summary>
+        public bool BeforeBoss { get; set; }
+    }
+
+    /// <summary>Босс на карте: <see cref="Type"/> — id из Configs/Bosses.json; побеждённый (<see cref="GameSession.DefeatedBosses"/>) не появляется.</summary>
+    [Preserve]
+    public sealed class LevelBoss : LevelPoint
+    {
+        public string Id { get; set; }
+        public string Type { get; set; }
+
+        /// <summary>Id предмета, который остаётся после победы (<see cref="GameSession.PickedItems"/>).</summary>
+        public string DropSaveId => (Id ?? "boss") + ":drop";
     }
 
     /// <summary>

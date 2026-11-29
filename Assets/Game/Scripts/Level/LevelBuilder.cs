@@ -61,6 +61,13 @@ namespace ColorsAction.Unity
         private Transform root;
         private readonly List<HintMarker> hints = new List<HintMarker>();
         private readonly List<EnemyController> enemies = new List<EnemyController>();
+        private readonly List<BossController> bosses = new List<BossController>();
+
+        /// <summary>Радиус тишины у костра перед боссом (Audio.json <c>music.bossBonfireRadius</c>).</summary>
+        private float bossBonfireRadius = 8f;
+
+        /// <summary>Типы боссов (Configs/Bosses.json), null — файла нет.</summary>
+        private IReadOnlyDictionary<string, BossConfig> bossTypes;
         private readonly List<System.IDisposable> subscriptions = new List<System.IDisposable>();
 
         public LevelConfig Level => level;
@@ -69,6 +76,10 @@ namespace ColorsAction.Unity
         {
             var configs = resolver.Resolve<ConfigService>();
             game = configs.Load<GameConfig>(ConfigKeys.Game);
+            if (configs.Exists(ColorsAction.Audio.AudioConfig.Key))
+                bossBonfireRadius = configs.Load<ColorsAction.Audio.AudioConfig>(ColorsAction.Audio.AudioConfig.Key).Music.BossBonfireRadius;
+            if (configs.Exists(BossConfig.Key))
+                bossTypes = configs.LoadTable<BossConfig>(BossConfig.Key);
             water = configs.Load<WaterConfig>(WaterConfig.Key);
             var launch = resolver.TryResolve<LaunchOptions>(out var l) ? l : LaunchOptions.None;
             var key = launch.LevelKey(game);
@@ -477,6 +488,7 @@ namespace ColorsAction.Unity
             }
 
             SpawnEnemies(config);
+            SpawnBosses(config);
 
             // Двери-срезки: открываются только с лицевой стороны (yaw), дальше открыты навсегда. Стоящие вплотную
             // в линию — одна широкая дверь (ShortcutDoorGroups); doors[i] — дверь, в которую попала клетка i.
@@ -566,7 +578,84 @@ namespace ColorsAction.Unity
                 }
             }
 
+            SpawnBossBonfireZones(config);
             BuildEdgeWalls(config);
+        }
+
+        /// <summary>Боссы карты (Configs/Bosses.json). Побеждённый не появляется — на его месте лежит невзятая награда.</summary>
+        private void SpawnBosses(LevelConfig config)
+        {
+            bosses.Clear();
+            if (config.Bosses.Count == 0)
+                return;
+            var playerMesh = player != null ? player.Deformer : null;
+            var mesh = playerMesh != null && playerMesh.SourceMesh != null
+                ? playerMesh.SourceMesh
+                : playerMesh != null ? playerMesh.GetComponent<MeshFilter>().sharedMesh : null;
+            var materials = playerMesh != null ? playerMesh.GetComponent<Renderer>().sharedMaterials : null;
+            foreach (var b in config.Bosses)
+            {
+                if (session != null && session.DefeatedBosses.Contains(b.Id))
+                {
+                    SpawnBossDrop(b, PointPosition(b));
+                    continue;
+                }
+
+                if (mesh == null)
+                    continue;
+                var boss = BossController.Spawn(b, PointPosition(b), root, bootstrap, mesh, materials);
+                bosses.Add(boss);
+                var spawnPoint = b;
+                boss.Defeated += at =>
+                {
+                    session?.DefeatedBosses.Add(spawnPoint.Id);
+                    // Победа над боссом раскрывает его зоны мира.
+                    reveal?.Fire(spawnPoint.Id);
+                    SpawnBossDrop(spawnPoint, at);
+                };
+            }
+        }
+
+        /// <summary>Награда за босса (Bosses.json <c>drop</c>) на земле, пока её не подобрали (<see cref="LevelBoss.DropSaveId"/>).</summary>
+        private void SpawnBossDrop(LevelBoss boss, Vector3 position)
+        {
+            if (root == null || session == null || session.PickedItems.Contains(boss.DropSaveId))
+                return;
+            if (bossTypes == null || !bossTypes.TryGetValue(boss.Type ?? string.Empty, out var type) || type == null || string.IsNullOrEmpty(type.Drop))
+                return;
+            var go = new GameObject($"Pickup_{type.Drop}");
+            go.transform.SetParent(root, false);
+            go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, boss.Yaw, 0f));
+            go.AddComponent<Pickup>().Init(type.Drop, boss.DropSaveId);
+            bootstrap.Inject(go);
+        }
+
+        /// <summary>
+        /// Костры перед боссом: рядом с ними нет музыки, пока ближайший к костру босс карты не побеждён
+        /// (<see cref="BossBonfireZone"/>). Босса на карте нет — тишина всегда.
+        /// </summary>
+        private void SpawnBossBonfireZones(LevelConfig config)
+        {
+            foreach (var b in config.Bonfires)
+            {
+                if (!b.BeforeBoss)
+                    continue;
+                string bossId = null;
+                var best = float.MaxValue;
+                foreach (var boss in config.Bosses)
+                {
+                    var d = (boss.X - b.X) * (boss.X - b.X) + (boss.Z - b.Z) * (boss.Z - b.Z);
+                    if (d < best)
+                    {
+                        best = d;
+                        bossId = boss.Id;
+                    }
+                }
+
+                var id = bossId;
+                BossBonfireZone.Create(root, b.Id, PointPosition(b), bossBonfireRadius,
+                    () => id == null || session == null || !session.DefeatedBosses.Contains(id));
+            }
         }
 
         /// <summary>Костёр, у которого игрок проснулся (из сохранения), null — сохранения нет или костра нет на карте.</summary>

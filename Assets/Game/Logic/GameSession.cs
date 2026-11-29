@@ -151,6 +151,9 @@ namespace ColorsAction
         /// </summary>
         public HashSet<string> DroppedKeys { get; } = new HashSet<string>();
 
+        /// <summary>Id побеждённых боссов карты (<see cref="Configs.LevelBoss.Id"/>): не возрождаются, костёр перед ними снова с музыкой.</summary>
+        public HashSet<string> DefeatedBosses { get; } = new HashSet<string>();
+
         /// <summary>Предметы с земли, которые игрок уже подобрал (<see cref="Configs.LevelItem.SaveId"/>): больше не появляются.</summary>
         public HashSet<string> PickedItems { get; } = new HashSet<string>();
 

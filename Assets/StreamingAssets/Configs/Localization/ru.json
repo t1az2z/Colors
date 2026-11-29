@@ -41,6 +41,7 @@
     "inventory.help.keyboard": "Перетащите расходник в слот {action:items}   ·   {action:secondary} в слот / обратно   ·   тяните персонажа мышью   ·   {action:inventory} закрыть",
 
     "menu.title": "ChromaQube",
+    "boss.golem.name": "Chroma A",
     "menu.continue": "Продолжить",
     "menu.newGame": "Новая игра",
     "menu.newGame.confirm": "Начать заново?\nПрогресс будет стёрт",

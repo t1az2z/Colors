@@ -21,6 +21,9 @@ namespace ColorsAction.Unity
             var multiplier = attacker?.DamageDealtMultiplier ?? 1f;
             if (target is IStatusHolder holder && holder.Status != null)
                 multiplier *= holder.Status.DamageTakenMultiplier;
+            // Своя броня цели (тело босса почти не ранится, в стане урон больше).
+            if (target is IDamageTakenScale scale)
+                multiplier *= scale.DamageTakenMultiplier;
             return multiplier;
         }
 

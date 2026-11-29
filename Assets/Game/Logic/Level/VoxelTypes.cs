@@ -268,7 +268,13 @@ namespace ColorsAction.Level
         /// Предмет на земле (не оружие): <see cref="LevelObject.Item"/> — id расходника из Items.json (kind Consumable),
         /// например фляга-лечилка "flask". В игре — то же, что оружие на постаменте (<see cref="WeaponPedestal"/>): подбирается на F / X.
         /// </summary>
-        Item
+        Item,
+
+        /// <summary>
+        /// Босс: <see cref="LevelObject.Item"/> — id типа из Configs/Bosses.json (первый — "golem", «Chroma A»),
+        /// <see cref="LevelObject.Yaw"/> — куда смотрит. Побеждённый не возрождается.
+        /// </summary>
+        Boss
     }
 
     /// <summary>Тип цветного барьера (раздел 8 GDD).</summary>
@@ -306,6 +312,9 @@ namespace ColorsAction.Level
 
         /// <summary>Враг: id двери на ключ (<see cref="LevelObjectKind.KeyDoor"/>), ключ от которой выпадает из него. null — без ключа.</summary>
         public string Key { get; set; }
+
+        /// <summary>Костёр: костёр перед боссом (рядом нет музыки, только эмбиент).</summary>
+        public bool BeforeBoss { get; set; }
 
         public bool IsBarrier => Kind == LevelObjectKind.Barrier;
 
