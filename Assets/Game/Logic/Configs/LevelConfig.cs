@@ -240,6 +240,9 @@ namespace ColorsAction.Configs
         /// <summary>Радиус агро врага, у которого в уровне он не задан (новые враги в редакторах, старые файлы).</summary>
         public const float DefaultAggroRadius = 7f;
 
+        /// <summary>Id объекта карты (воксельный уровень; по нему смерть врага раскрывает зону). В картах высот пусто.</summary>
+        public string Id { get; set; }
+
         public string Type { get; set; }
 
         /// <summary>

@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+
+namespace ColorsAction.Level
+{
+    /// <summary>
+    /// Раскрытие мира на карте: какие зоны (<see cref="VoxelLevel.Zones"/>) уже раскрыты и что их раскрывает.
+    /// Состояние — <see cref="GameSession.RevealedZones"/> (уходит в сохранение). Зона раскрывается один раз:
+    /// когда срабатывает её триггер — событие объекта карты (<see cref="Fire"/>: первый отдых у костра, смерть врага)
+    /// или набор сессии (<see cref="Check"/>: подобранные предметы, открытые сундуки и двери-срезки).
+    /// Зоны "start" раскрыты всегда. Карта без зон раскрыта целиком (<see cref="AllOpen"/>) — старые и тестовые карты.
+    /// </summary>
+    public sealed class WorldReveal
+    {
+        private readonly VoxelLevel level;
+        private readonly GameSession session;
+
+        /// <summary>Зона раскрыта: номер для шейдера (с 1), зона, анимировать ли (false — из сохранения или "start").</summary>
+        public event Action<int, RevealZone, bool> Revealed;
+
+        public WorldReveal(VoxelLevel level, GameSession session)
+        {
+            this.level = level ?? throw new ArgumentNullException(nameof(level));
+            this.session = session ?? throw new ArgumentNullException(nameof(session));
+        }
+
+        public IReadOnlyList<RevealZone> Zones => level.Zones;
+
+        /// <summary>На карте нет зон: весь мир раскрыт (до зон так выглядели все раскрашенные карты).</summary>
+        public bool AllOpen => level.Zones.Count == 0;
+
+        /// <summary>Раскрыта ли зона с номером <paramref name="index"/> (с 1; 0 — вне зон, раскрыто только если зон нет).</summary>
+        public bool IsRevealed(int index)
+        {
+            if (index <= 0 || index > level.Zones.Count)
+                return AllOpen;
+            var zone = level.Zones[index - 1];
+            return zone.OpenAtStart || session.RevealedZones.Contains(zone.Id);
+        }
+
+        /// <summary>Номер зоны по id (с 1), 0 — нет такой.</summary>
+        public int IndexOf(string zoneId)
+        {
+            for (int i = 0; i < level.Zones.Count; i++)
+                if (level.Zones[i].Id == zoneId)
+                    return i + 1;
+            return 0;
+        }
+
+        /// <summary>Сработал объект карты: раскрыть все его ещё закрытые зоны (с анимацией).</summary>
+        public int Fire(string objectId, bool animate = true)
+        {
+            if (string.IsNullOrEmpty(objectId) || objectId == RevealZone.StartTrigger)
+                return 0;
+            var count = 0;
+            for (int i = 0; i < level.Zones.Count; i++)
+            {
+                var zone = level.Zones[i];
+                if (zone.Trigger != objectId || !session.RevealedZones.Add(zone.Id))
+                    continue;
+                count++;
+                Revealed?.Invoke(i + 1, zone, animate);
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// Триггеры, которые видны по наборам сессии: подобран предмет/оружие (<see cref="GameSession.PickedItems"/>),
+        /// открыт сундук, открыта дверь-срезка. Дёшево — зовётся каждый кадр.
+        /// </summary>
+        public int Check(bool animate = true)
+        {
+            var count = 0;
+            for (int i = 0; i < level.Zones.Count; i++)
+            {
+                var zone = level.Zones[i];
+                if (zone.OpenAtStart || string.IsNullOrEmpty(zone.Trigger) || session.RevealedZones.Contains(zone.Id))
+                    continue;
+                if (session.PickedItems.Contains(zone.Trigger) || session.OpenedChests.Contains(zone.Trigger) ||
+                    session.OpenedShortcuts.Contains(zone.Trigger))
+                    count += Fire(zone.Trigger, animate);
+            }
+
+            return count;
+        }
+
+        /// <summary>Клетка объекта-триггера зоны (центр кольца); null — "start" или объекта нет.</summary>
+        public Int3? Origin(RevealZone zone)
+        {
+            if (zone == null || zone.OpenAtStart || string.IsNullOrEmpty(zone.Trigger))
+                return null;
+            return level.FindObject(zone.Trigger)?.Cell;
+        }
+
+        /// <summary>Радиус кольца, при котором зона раскрыта целиком: до дальнего угла самого дальнего столбца, м.</summary>
+        public static float MaxRadius(RevealZone zone, float originX, float originZ)
+        {
+            var max = 0f;
+            foreach (var c in zone.Cells)
+            {
+                var dx = Math.Max(Math.Abs(c.X - originX), Math.Abs(c.X + 1 - originX));
+                var dz = Math.Max(Math.Abs(c.Z - originZ), Math.Abs(c.Z + 1 - originZ));
+                max = Math.Max(max, (float)Math.Sqrt(dx * dx + dz * dz));
+            }
+
+            return max;
+        }
+    }
+}

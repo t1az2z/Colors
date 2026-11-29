@@ -136,6 +136,9 @@ namespace ColorsAction
         /// <summary>Id открытых сундуков: открытый сундук остаётся пустым навсегда (позже уйдёт в сохранение).</summary>
         public HashSet<string> OpenedChests { get; } = new HashSet<string>();
 
+        /// <summary>Id раскрытых зон мира текущей карты (<see cref="Level.WorldReveal"/>): раскрытая зона остаётся раскрытой.</summary>
+        public HashSet<string> RevealedZones { get; } = new HashSet<string>();
+
         /// <summary>Id опущенных разводных мостов: цепь порвана, створка лежит, проход открыт навсегда (позже уйдёт в сохранение).</summary>
         public HashSet<string> OpenedBridges { get; } = new HashSet<string>();
 

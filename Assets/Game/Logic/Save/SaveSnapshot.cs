@@ -43,6 +43,7 @@ namespace ColorsAction.Save
                 map.Crates = Sorted(session.BrokenCrates);
                 map.Chests = Sorted(session.OpenedChests);
                 map.Hints = Sorted(session.CompletedHints);
+                map.Zones = Sorted(session.RevealedZones);
                 map.PickedItems = Sorted(session.PickedItems);
                 map.DroppedKeys = Sorted(session.DroppedKeys);
                 map.GroundKeys = new List<SavedGroundKey>();
@@ -90,6 +91,7 @@ namespace ColorsAction.Save
             Fill(session.BrokenCrates, map.Crates);
             Fill(session.OpenedChests, map.Chests);
             Fill(session.CompletedHints, map.Hints);
+            Fill(session.RevealedZones, map.Zones);
             Fill(session.PickedItems, map.PickedItems);
             Fill(session.DroppedKeys, map.DroppedKeys);
             session.GroundKeys.Clear();

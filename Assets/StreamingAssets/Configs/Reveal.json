@@ -1,0 +1,12 @@
+{
+  "speed": 8,
+  "minDuration": 1.2,
+  "maxDuration": 4,
+  "delay": 0.25,
+  "edgeWidth": 0.7,
+  "edgeIntensity": 2.2,
+  "edgeColor": "#FFFFFF",
+  "edgeNoise": 0.35,
+  "punchDuration": 0.45,
+  "punchOvershoot": 2.4
+}

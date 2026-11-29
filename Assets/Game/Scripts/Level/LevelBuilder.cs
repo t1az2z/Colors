@@ -42,6 +42,10 @@ namespace ColorsAction.Unity
         /// <summary>Каталог поверхностей (Configs/Surfaces.json) и правила россыпи — только если на карте есть раскраска.</summary>
         private IReadOnlyDictionary<string, SurfaceConfig> surfaces;
         private ScatterConfig scatter;
+        private RevealConfig revealConfig;
+
+        /// <summary>Раскрытие мира (зоны карты, <see cref="WorldReveal"/>) — только воксельные карты с раскраской.</summary>
+        private WorldReveal reveal;
 
         /// <summary>Может ли враг дойти до игрока (только воксельные уровни).</summary>
         private EnemyReach reach;
@@ -77,6 +81,7 @@ namespace ColorsAction.Unity
                 {
                     surfaces = configs.LoadTable<SurfaceConfig>(ConfigKeys.Surfaces);
                     scatter = configs.Load<ScatterConfig>(ConfigKeys.Scatter);
+                    revealConfig = configs.Load<RevealConfig>(RevealConfig.Key);
                 }
                 var skipped = new List<string>();
                 level = VoxelPlayLayout.ToLevelConfig(voxel, skipped);
@@ -96,6 +101,8 @@ namespace ColorsAction.Unity
             var events = resolver.Resolve<IEventBus>();
             // Отдых у костра (и смерть, если так настроено в Game.json) возрождает всех врагов уровня.
             subscriptions.Add(events.Subscribe<BonfireRested>(RespawnEnemies));
+            // Первый отдых у костра раскрывает его зоны мира (повторный ничего не меняет).
+            subscriptions.Add(events.Subscribe<BonfireRested>(e => reveal?.Fire(e.BonfireId)));
             subscriptions.Add(events.Subscribe<PlayerRespawned>(() =>
             {
                 if (game.RespawnEnemiesOnDeath)
@@ -175,8 +182,19 @@ namespace ColorsAction.Unity
             var art = surfaces != null ? SurfaceArt.Load(surfaces) : null;
             view.Bind(source, id => palette != null ? palette.Get(id) : Color.white, art);
             BuildPropBlocks(source);
-            if (surfaces != null)
-                ScatterView.Build(source, surfaces, PropBoxes.Build(source, props), scatter, root);
+            if (surfaces == null)
+                return;
+            var zones = RevealTriggers.IndexByColumn(source);
+            ScatterView.Build(source, surfaces, PropBoxes.Build(source, props), scatter, root, zones);
+            if (session != null)
+            {
+                reveal = new WorldReveal(source, session);
+                go.AddComponent<WorldRevealView>().Init(reveal, revealConfig);
+                foreach (var problem in RevealTriggers.Problems(source))
+                    Debug.LogWarning("Раскрытие: " + problem, this);
+            }
+            else
+                WorldRevealView.PushAllOpen();
         }
 
         private static bool HasSurfaces(VoxelLevel level)
@@ -573,6 +591,12 @@ namespace ColorsAction.Unity
                 var enemy = EnemyController.Spawn(e.Type, PointPosition(e), e.Yaw, root, bootstrap, mesh, materials,
                     e.Color, e.AggroRadius, reach);
                 enemies.Add(enemy);
+                // Смерть врага раскрывает его зоны мира (возрождённый у костра враг — уже ничего).
+                if (!string.IsNullOrEmpty(e.Id))
+                {
+                    var id = e.Id;
+                    enemy.Died += _ => reveal?.Fire(id);
+                }
                 // Ключ выпадает один раз: возрождённый у костра враг его уже не носит.
                 if (!string.IsNullOrEmpty(e.Key) && !session.DroppedKeys.Contains(e.Key) && !session.OpenedKeyDoors.Contains(e.Key))
                 {

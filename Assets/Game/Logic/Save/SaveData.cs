@@ -98,6 +98,9 @@ namespace ColorsAction.Save
         public List<string> Chests { get; set; } = new List<string>();
         public List<string> Hints { get; set; } = new List<string>();
 
+        /// <summary>Раскрытые зоны мира (<see cref="GameSession.RevealedZones"/>).</summary>
+        public List<string> Zones { get; set; } = new List<string>();
+
         /// <summary>Подобранные предметы с земли (<see cref="Configs.LevelItem.SaveId"/>).</summary>
         public List<string> PickedItems { get; set; } = new List<string>();
 

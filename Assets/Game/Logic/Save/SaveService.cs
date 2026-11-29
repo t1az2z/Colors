@@ -176,6 +176,7 @@ namespace ColorsAction.Save
             h = h * 31 + session.BrokenCrates.Count;
             h = h * 31 + session.OpenedChests.Count;
             h = h * 31 + session.CompletedHints.Count;
+            h = h * 31 + session.RevealedZones.Count;
             h = h * 31 + session.PickedItems.Count;
             h = h * 31 + session.DroppedKeys.Count;
             h = h * 31 + session.GroundKeys.Count;

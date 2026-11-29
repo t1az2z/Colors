@@ -3,7 +3,7 @@
 // Данные меша (VoxelMesher):
 //   uv0          — мировые метры грани (верх — xz, бок — x/z и y), для грейбокса и боков;
 //   uv1 (float4) — x: слой верха своего блока (у бока — 0, если верх блока закрыт), y: слой боков,
-//                  z: высота верхней кромки над этой вершиной, w: зона раскрытия мира (пока всегда 0).
+//                  z: высота верхней кромки над этой вершиной, w: зона раскрытия мира (0 — вне зон, см. Reveal.hlsl).
 // Слой 0 — грейбокс: _BaseMap × _BaseColor (серый мир или игровой цвет блока), слой k — кадр k−1 массива _SurfaceArray.
 //
 // Верх: пиксель смешивает 4 ближайшие клетки (свою — из вершины, соседей — из карты поверхностей этажа _SurfaceMap,
@@ -174,7 +174,11 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
     half4 topAlbedo = TopAlbedo(input.flatWS, round(input.terrain.x), topUV, tdx, tdy, grey);
     half4 sideAlbedo = SideAlbedo(input.terrain, input.flatWS.y, sideUV, sdx, sdy, grey);
     half4 albedo = normalWS.y > 0.5 ? topAlbedo : sideAlbedo;
-    albedo.rgb = lerp(albedo.rgb, grey.rgb, _ArtGreyAmount);
+    // Раскрытие: вне кольца зоны — грейбокс, на границе — белая кромка.
+    float4 zone = RevealZone(input.terrain.w);
+    float inside = RevealInside(zone, input.flatWS.xz);
+    albedo.rgb = lerp(grey.rgb, albedo.rgb, RevealAmount(inside));
+    half3 glow = _RevealEdgeColor.rgb * (_RevealEdge.y * RevealGlow(zone, inside));
 
     InputData inputData = (InputData)0;
     inputData.positionWS = input.positionWS;
@@ -203,6 +207,7 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
     surface.normalTS = half3(0, 0, 1);
 
     half4 color = UniversalFragmentPBR(inputData, surface);
+    color.rgb += glow;
     color.rgb = ApplyAtmosphereFog(color.rgb, input.positionWS);
     color.a = 1;
     outColor = color;

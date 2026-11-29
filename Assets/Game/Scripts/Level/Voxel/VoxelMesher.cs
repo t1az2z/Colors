@@ -11,7 +11,7 @@ namespace ColorsAction.Unity.Voxel
     /// Каждому цвету — свой сабмеш (порядок в <see cref="Result.Colors"/>). UV в мировых метрах, как у LevelBuilder.
     /// С раскраской (<paramref name="layersOf"/> в <see cref="Build"/>) — ещё UV1 для шейдера ColorsAction/Terrain:
     /// x — слой верха блока (у бока — 0, если верх блока закрыт: травяной кромки нет), y — слой боков,
-    /// z — высота верхней кромки над вершиной, w — зона раскрытия мира (пока 0). См. TerrainForwardPass.hlsl.
+    /// z — высота верхней кромки над вершиной, w — номер зоны раскрытия мира (0 — вне зон). См. TerrainForwardPass.hlsl.
     /// </summary>
     public static class VoxelMesher
     {
@@ -35,13 +35,14 @@ namespace ColorsAction.Unity.Voxel
 
         // Слои текущего блока для UV1; writeTerrain — писать ли UV1 вообще.
         private static bool writeTerrain;
-        private static float curTop, curSide, curLip;
+        private static float curTop, curSide, curLip, curZone;
 
         /// <param name="cells">Клетки куска.</param>
         /// <param name="sameBand">Лежит ли соседняя клетка в том же этаже (грани между этажами не отсекаются).</param>
         /// <param name="layersOf">Слои раскраски по id поверхности; null — без UV1 (мир не раскрашен).</param>
+        /// <param name="zoneOf">Номер зоны раскрытия по клетке (0 — вне зон); null — 0.</param>
         public static Result Build(VoxelLevel level, IEnumerable<Int3> cells, Func<Int3, bool> sameBand, string name,
-            Func<string, SurfaceLayers.Pair> layersOf = null)
+            Func<string, SurfaceLayers.Pair> layersOf = null, Func<Int3, int> zoneOf = null)
         {
             Verts.Clear();
             Normals.Clear();
@@ -68,6 +69,7 @@ namespace ColorsAction.Unity.Voxel
                     curTop = pair.Top;
                     curSide = pair.Side;
                     curLip = pair.Top;
+                    curZone = zoneOf != null ? zoneOf(cell) : 0;
                 }
 
                 AddBlock(level, cell, block, sameBand, buffer.Triangles);
@@ -220,9 +222,9 @@ namespace ColorsAction.Unity.Voxel
             Uvs.Add(new Vector2(c.x, c.z));
             if (writeTerrain)
             {
-                Terrain.Add(new Vector4(curTop, curSide, a.y, 0f));
-                Terrain.Add(new Vector4(curTop, curSide, b.y, 0f));
-                Terrain.Add(new Vector4(curTop, curSide, c.y, 0f));
+                Terrain.Add(new Vector4(curTop, curSide, a.y, curZone));
+                Terrain.Add(new Vector4(curTop, curSide, b.y, curZone));
+                Terrain.Add(new Vector4(curTop, curSide, c.y, curZone));
             }
             tris.Add(i);
             tris.Add(i + 1);
@@ -336,7 +338,7 @@ namespace ColorsAction.Unity.Voxel
                         if (SameColumn(p, d)) edge = Mathf.Max(edge, d.y);
                     }
 
-                    Terrain.Add(new Vector4(up ? curTop : curLip, curSide, edge, 0f));
+                    Terrain.Add(new Vector4(up ? curTop : curLip, curSide, edge, curZone));
                 }
             }
 

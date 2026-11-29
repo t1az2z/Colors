@@ -150,6 +150,7 @@ namespace ColorsAction.Tests
             session.OpenedBridges.Add("br_1");
             session.BrokenCrates.Add("cr_1");
             session.OpenedChests.Add("ch_1");
+            session.RevealedZones.Add("zone_1");
             session.CompletedHints.Add("hint_1");
             session.PickedItems.Add("ped_1");
             session.DroppedKeys.Add("door_a");
@@ -177,6 +178,7 @@ namespace ColorsAction.Tests
             Assert.That(loaded.OpenedBridges, Does.Contain("br_1"));
             Assert.That(loaded.BrokenCrates, Does.Contain("cr_1"));
             Assert.That(loaded.OpenedChests, Does.Contain("ch_1"));
+            Assert.That(loaded.RevealedZones, Does.Contain("zone_1"));
             Assert.That(loaded.CompletedHints, Does.Contain("hint_1"));
             Assert.That(loaded.PickedItems, Does.Contain("ped_1"));
             Assert.That(loaded.DroppedKeys, Is.EquivalentTo(new[] { "door_a", "door_b" }));

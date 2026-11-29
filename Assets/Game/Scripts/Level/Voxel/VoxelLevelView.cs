@@ -44,6 +44,9 @@ namespace ColorsAction.Unity.Voxel
         private readonly Dictionary<int, (SurfaceMap map, Texture2D texture)> floorMaps = new Dictionary<int, (SurfaceMap, Texture2D)>();
         private readonly Dictionary<(string color, int floor), Material> terrainMaterials = new Dictionary<(string, int), Material>();
 
+        private Dictionary<Column, int> zoneIndex;
+        private int zoneVersion = -1;
+
         /// <summary>Рисуется ли мир раскраской (есть ассеты и покрашенные блоки).</summary>
         public bool Painted => painted;
 
@@ -230,9 +233,21 @@ namespace ColorsAction.Unity.Voxel
             if (cells.Count == 0)
                 return;
             Func<string, SurfaceLayers.Pair> layersOf = null;
+            Func<Int3, int> zoneOf = null;
             if (painted)
+            {
                 layersOf = art.Layers.Of;
-            var result = VoxelMesher.Build(level, cells, c => c.Y >= from && c.Y < to, $"Voxel_{key.cx}_{key.cz}_f{key.floor}", layersOf);
+                if (zoneIndex == null || zoneVersion != level.Version)
+                {
+                    zoneIndex = RevealTriggers.IndexByColumn(level);
+                    zoneVersion = level.Version;
+                }
+
+                var zones = zoneIndex;
+                zoneOf = c => zones.TryGetValue(Column.Of(c), out var z) ? z : 0;
+            }
+
+            var result = VoxelMesher.Build(level, cells, c => c.Y >= from && c.Y < to, $"Voxel_{key.cx}_{key.cz}_f{key.floor}", layersOf, zoneOf);
             if (result == null)
                 return;
 

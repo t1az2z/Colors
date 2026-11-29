@@ -23,8 +23,7 @@ TEXTURE2D_ARRAY(_SurfaceArray);
 SAMPLER(sampler_SurfaceArray);
 TEXTURE2D(_SurfaceMap);
 
-// Глобальный: доля серого мира поверх раскраски (0 — раскрашено, 1 — грейбокс). Задел под раскрытие мира;
-// сейчас никто не выставляет, глобальный параметр без значения = 0.
-float _ArtGreyAmount;
+// Раскрытие мира: зоны, кромка, панч — глобальные (WorldRevealView).
+#include "Assets/Game/Art/Shaders/Reveal.hlsl"
 
 #endif
