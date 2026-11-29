@@ -9,6 +9,7 @@
         "Unity.InputSystem",
         "Unity.Cinemachine",
         "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

@@ -5,6 +5,7 @@ using ColorsAction.Configs;
 using GameCore.Config;
 using GameCore.Newtonsoft;
 using UnityEditor;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -308,7 +309,7 @@ namespace ColorsAction.Unity.Editor
                 Save(BuildDamageNumber(), numberPath);
             var hudPath = UiResources + "/Hud.prefab";
             if (overwrite || !File.Exists(hudPath))
-                Save(BuildHud(icons, AssetDatabase.LoadAssetAtPath<Text>(numberPath)), hudPath);
+                Save(BuildHud(icons, AssetDatabase.LoadAssetAtPath<TMP_Text>(numberPath)), hudPath);
             var invPath = UiResources + "/InventoryScreen.prefab";
             if (overwrite || !File.Exists(invPath))
                 Save(BuildInventory(icons, AssetDatabase.LoadAssetAtPath<SlotView>(slotPath)), invPath);
@@ -359,7 +360,7 @@ namespace ColorsAction.Unity.Editor
             return icon;
         }
 
-        private static GameObject BuildHud(ItemIcons icons, Text damageNumber)
+        private static GameObject BuildHud(ItemIcons icons, TMP_Text damageNumber)
         {
             var go = CanvasRoot("Hud", 10);
             var hud = go.AddComponent<Hud>();
@@ -385,7 +386,7 @@ namespace ColorsAction.Unity.Editor
             var healthText = UiFactory.Text(hpFrame.transform, "Value", "100 / 100", 30, TextAnchor.MiddleCenter, Color.white);
             UiFactory.Stretch(healthText.rectTransform);
             healthText.rectTransform.offsetMin = new Vector2(0, 3);
-            healthText.fontStyle = FontStyle.Bold;
+            healthText.fontStyle = FontStyles.Bold;
             UiFactory.Outline(healthText);
             foreach (var x in new[] { 52f, -52f })
             {
@@ -531,7 +532,7 @@ namespace ColorsAction.Unity.Editor
             EnsureSprites(false);
             var icons = EnsureItemIcons(false);
             EnsureUiAtlas();
-            Save(BuildHud(icons, AssetDatabase.LoadAssetAtPath<Text>(UiResources + "/DamageNumber.prefab")), UiResources + "/Hud.prefab");
+            Save(BuildHud(icons, AssetDatabase.LoadAssetAtPath<TMP_Text>(UiResources + "/DamageNumber.prefab")), UiResources + "/Hud.prefab");
             AssetDatabase.SaveAssets();
         }
 
@@ -734,7 +735,7 @@ namespace ColorsAction.Unity.Editor
             var t = UiFactory.Text(plate.transform, "Title", text, 34, TextAnchor.MiddleCenter, UiFactory.TextColor);
             UiFactory.Stretch(t.rectTransform);
             t.rectTransform.offsetMin = new Vector2(0, 3);
-            t.fontStyle = FontStyle.Bold;
+            t.fontStyle = FontStyles.Bold;
             UiFactory.Outline(t);
         }
 

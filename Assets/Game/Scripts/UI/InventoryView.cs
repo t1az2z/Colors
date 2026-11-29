@@ -3,6 +3,7 @@ using ColorsAction.Inventory;
 using ColorsAction.UI;
 using GameCore.DI;
 using GameCore.Unity;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -26,12 +27,12 @@ namespace ColorsAction.Unity
         [SerializeField] private RectTransform slotsRoot;
         [Tooltip("Иконка, которая тянется за мышью при перетаскивании (последний дочерний объект корня).")]
         [SerializeField] private Image dragGhost;
-        [SerializeField] private Text description;
-        [SerializeField] private Text help;
+        [SerializeField] private TMP_Text description;
+        [SerializeField] private TMP_Text help;
         [Tooltip("Картинка 3D-превью персонажа (пусто — создаётся в previewPosition).")]
         [SerializeField] private RawImage previewImage;
         [Tooltip("Подпись под превью: оружие в руках и уровень прокачки (пусто — создаётся).")]
-        [SerializeField] private Text weaponCaption;
+        [SerializeField] private TMP_Text weaponCaption;
 
         [Header("Раскладка")]
         [SerializeField] private float slotSize = 100f;
@@ -195,7 +196,7 @@ namespace ColorsAction.Unity
             {
                 // Строка статов старого префаба («Уровень 1 · Очки навыков 0») становится подписью оружия.
                 var stats = content.Find("Stats");
-                weaponCaption = stats != null ? stats.GetComponent<Text>() : null;
+                weaponCaption = stats != null ? stats.GetComponent<TMP_Text>() : null;
                 if (weaponCaption == null)
                     weaponCaption = UiFactory.Text(content, "WeaponCaption", string.Empty, 22, TextAnchor.UpperLeft, UiFactory.TextColor);
                 var r = weaponCaption.rectTransform;

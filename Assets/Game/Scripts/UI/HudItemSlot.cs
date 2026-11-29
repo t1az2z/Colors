@@ -1,4 +1,5 @@
 using ColorsAction.Inventory;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,7 +16,7 @@ namespace ColorsAction.Unity
         [SerializeField] private Image ring;
         [SerializeField] private Image icon;
         [Tooltip("Подпись клавиши (у кружков оружия меняется по схеме ввода).")]
-        [SerializeField] private Text key;
+        [SerializeField] private TMP_Text key;
         [Tooltip("Прятать ячейку, когда предмета нет (кружки оружия).")]
         [SerializeField] private bool hideWhenEmpty;
         [SerializeField] private Color filledBackground = new Color(0, 0, 0, 0.55f);
@@ -36,7 +37,7 @@ namespace ColorsAction.Unity
             SetCharges(item);
         }
 
-        private Text charges;
+        private TMP_Text charges;
 
         /// <summary>Заряды лечилки «1/2» в углу ячейки; пустая лечилка бледнеет.</summary>
         private void SetCharges(Item item)
@@ -71,7 +72,7 @@ namespace ColorsAction.Unity
         public void SetKeyVisible(bool visible)
         {
             // У слотов крестовины ссылки на подпись нет — она дочерний Text «Key» префаба HUD.
-            var label = key != null ? key : transform.Find("Key")?.GetComponent<Text>();
+            var label = key != null ? key : transform.Find("Key")?.GetComponent<TMP_Text>();
             if (label != null)
                 label.gameObject.SetActive(visible);
         }

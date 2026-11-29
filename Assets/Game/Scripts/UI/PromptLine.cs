@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ColorsAction.Localization;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,9 +9,9 @@ namespace ColorsAction.Unity
     /// <summary>Вид строки подсказки: шрифт текста и цвета клавиш.</summary>
     public struct PromptStyle
     {
-        public Font Font;
+        public TMP_FontAsset Font;
         public int FontSize;
-        public FontStyle FontStyle;
+        public FontStyles FontStyle;
         public Color TextColor;
         public TextAnchor Alignment;
 
@@ -25,21 +26,21 @@ namespace ColorsAction.Unity
 
         public Color PadTextColor;
 
-        /// <summary>Скопировать с Text текст-обводку (Outline / Shadow), если есть.</summary>
-        public Shadow Effect;
+        /// <summary>Материал шрифта текста (пресет с обводкой / тенью); null — обычный материал шрифта.</summary>
+        public Material Material;
 
-        public static PromptStyle From(Text text) => new PromptStyle
+        public static PromptStyle From(TMP_Text text) => new PromptStyle
         {
             Font = text.font,
-            FontSize = text.fontSize,
+            FontSize = Mathf.RoundToInt(text.fontSize),
             FontStyle = text.fontStyle,
             TextColor = text.color,
-            Alignment = text.alignment,
+            Alignment = UiFonts.Anchor(text.alignment),
             KeyColor = new Color(0.93f, 0.93f, 0.9f, 0.95f),
             KeyTextColor = new Color(0.16f, 0.16f, 0.19f, 1f),
             PadColor = new Color(0.2f, 0.2f, 0.23f, 0.95f),
             PadTextColor = new Color(0.95f, 0.95f, 0.95f, 1f),
-            Effect = text.GetComponent<Shadow>()
+            Material = text.font != null && text.fontSharedMaterial != text.font.material ? text.fontSharedMaterial : null
         };
     }
 
@@ -48,7 +49,7 @@ namespace ColorsAction.Unity
     /// кнопки рисуются иконкой или клавишей с подписью под текущее устройство (<see cref="InputGlyphs"/>) и сами
     /// перерисовываются при смене клавиатуры на геймпад и обратно. Работает и в экранном Canvas, и в мировом (подсказки на полу).
     /// <para>Вёрстка — ряды друг под другом (перенос строки <c>\n</c> в тексте начинает новый ряд), в каждом ряду
-    /// по горизонтали куски текста (uGUI <see cref="Text"/>) и клавиши (<see cref="Image"/> + подпись).</para>
+    /// по горизонтали куски текста (<see cref="TextMeshProUGUI"/>) и клавиши (<see cref="Image"/> + подпись).</para>
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class PromptLine : MonoBehaviour
@@ -90,7 +91,7 @@ namespace ColorsAction.Unity
         /// Заменить обычный Text строкой с кнопками: та же позиция, размер и шрифт; сам Text прячется
         /// (его ссылки в префабах остаются, но он больше не рисуется).
         /// </summary>
-        public static PromptLine Replace(Text source, InputGlyphs glyphs)
+        public static PromptLine Replace(TMP_Text source, InputGlyphs glyphs)
         {
             var existing = source.transform.parent != null ? source.transform.parent.Find(source.name + "_Prompt") : null;
             if (existing != null && existing.TryGetComponent<PromptLine>(out var found))
@@ -155,7 +156,7 @@ namespace ColorsAction.Unity
         {
             style.TextColor = color;
             foreach (var part in parts)
-                if (part != null && part.name == "Text" && part.TryGetComponent<Text>(out var t))
+                if (part != null && part.name == "Text" && part.TryGetComponent<TMP_Text>(out var t))
                     t.color = color;
         }
 
@@ -240,7 +241,8 @@ namespace ColorsAction.Unity
             var t = UiFactory.Text(row, "Text", value, style.FontSize, TextAnchor.MiddleCenter, style.TextColor);
             t.font = style.Font;
             t.fontStyle = style.FontStyle;
-            CopyEffect(t.gameObject);
+            if (style.Material != null)
+                t.fontSharedMaterial = style.Material;
             return t.gameObject;
         }
 
@@ -309,7 +311,7 @@ namespace ColorsAction.Unity
                 var size = Mathf.RoundToInt(style.FontSize * (glyph.Label.Length > 2 ? 0.62f : 0.75f));
                 var caption = UiFactory.Text(go.transform, "Label", glyph.Label, size, TextAnchor.MiddleCenter, text);
                 caption.font = style.Font;
-                caption.fontStyle = FontStyle.Bold;
+                caption.fontStyle = FontStyles.Bold;
                 UiFactory.Stretch(caption.rectTransform);
                 caption.rectTransform.offsetMin = new Vector2(0, height * 0.06f);
                 var aspect = blank.rect.width / blank.rect.height;
@@ -324,20 +326,10 @@ namespace ColorsAction.Unity
             var label = UiFactory.Text(go.transform, "Label", glyph.Label, labelSize, TextAnchor.MiddleCenter,
                 glyph.Tint.HasValue ? Color.white : pad ? style.PadTextColor : style.KeyTextColor);
             label.font = style.Font;
-            label.fontStyle = FontStyle.Bold;
+            label.fontStyle = FontStyles.Bold;
             UiFactory.Stretch(label.rectTransform);
             element.preferredWidth = element.minWidth = round ? height : Mathf.Max(height, label.preferredWidth + style.FontSize * 0.6f);
             return go;
-        }
-
-        private void CopyEffect(GameObject target)
-        {
-            if (style.Effect == null)
-                return;
-            var effect = style.Effect is Outline ? target.AddComponent<Outline>() : target.AddComponent<Shadow>();
-            effect.effectColor = style.Effect.effectColor;
-            effect.effectDistance = style.Effect.effectDistance;
-            effect.useGraphicAlpha = style.Effect.useGraphicAlpha;
         }
     }
 }

@@ -1,4 +1,5 @@
 using UnityEditor;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -77,7 +78,7 @@ namespace ColorsAction.Unity.Editor
                 lr.pivot = new Vector2(0.5f, 0.5f);
                 lr.anchoredPosition = pos;
                 lr.sizeDelta = new Vector2(150f, 70f);
-                label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                label.textWrappingMode = TextWrappingModes.NoWrap;
                 views[i].Icon = icon;
                 views[i].Label = label;
             }
@@ -92,10 +93,10 @@ namespace ColorsAction.Unity.Editor
             SpriteImage(wheel, "HubFrame", "WheelHubFrame", Vector2.zero);
             var title = UiFactory.Text(wheel, "Title", "Меч и щит", 36, TextAnchor.MiddleCenter, Color.white);
             Place(title.rectTransform, new Vector2(0f, 12f), new Vector2(270f, 56f));
-            title.fontStyle = FontStyle.Bold;
-            title.resizeTextForBestFit = true;
-            title.resizeTextMinSize = 20;
-            title.resizeTextMaxSize = 36;
+            title.fontStyle = FontStyles.Bold;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 20;
+            title.fontSizeMax = 36;
             var subtitle = UiFactory.Text(wheel, "Subtitle", "в руках", 24, TextAnchor.MiddleCenter, Color.white);
             Place(subtitle.rectTransform, new Vector2(0f, -34f), new Vector2(260f, 36f));
 

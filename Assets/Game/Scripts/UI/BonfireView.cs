@@ -4,6 +4,7 @@ using ColorsAction.Progression;
 using ColorsAction.UI;
 using GameCore.DI;
 using GameCore.Unity;
+using TMPro;
 using UnityEngine;
 
 namespace ColorsAction.Unity
@@ -22,10 +23,10 @@ namespace ColorsAction.Unity
         [SerializeField] private RectTransform rowsRoot;
         [Tooltip("Строка-образец (выключена): Name (Text), Level (Text), Tier1..Tier3 (BonfireCell).")]
         [SerializeField] private GameObject rowTemplate;
-        [SerializeField] private UnityEngine.UI.Text experience;
-        [SerializeField] private UnityEngine.UI.Text description;
-        [SerializeField] private UnityEngine.UI.Text message;
-        [SerializeField] private UnityEngine.UI.Text help;
+        [SerializeField] private TMP_Text experience;
+        [SerializeField] private TMP_Text description;
+        [SerializeField] private TMP_Text message;
+        [SerializeField] private TMP_Text help;
         [SerializeField] private float rowHeight = 130f;
 
         [SerializeField] private Color ownedColor = new Color(0.32f, 0.55f, 0.36f, 0.95f);
@@ -85,7 +86,7 @@ namespace ColorsAction.Unity
                 go.SetActive(true);
                 var rect = (RectTransform)go.transform;
                 rect.anchoredPosition = new Vector2(0f, -r * rowHeight);
-                var title = go.transform.Find("Name")?.GetComponent<UnityEngine.UI.Text>();
+                var title = go.transform.Find("Name")?.GetComponent<TMP_Text>();
                 if (title != null)
                 {
                     title.text = row.Name;
@@ -114,7 +115,7 @@ namespace ColorsAction.Unity
             vm.Cursor.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
             vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
             // Длинное описание переносится внутри панели, а не уходит за её край.
-            description.horizontalOverflow = HorizontalWrapMode.Wrap;
+            description.textWrappingMode = TextWrappingModes.Normal;
             vm.Description.Subscribe(t => description.text = t).DisposeWith(gameObject);
             // Опыт, цена и сообщения — строками подсказки: опыт и ресурсы в них значками ({icon:xp}, {icon:metal}).
             var messageLine = PromptLine.Replace(message, glyphs);
@@ -293,7 +294,7 @@ namespace ColorsAction.Unity
                 outline.effectColor = new Color(1f, 0.75f, 0.35f, 1f);
                 outline.effectDistance = new Vector2(4, -4);
                 var label = UiFactory.Text(bg.transform, "Label", "", 21, TextAnchor.UpperLeft, UiFactory.TextColor);
-                label.horizontalOverflow = HorizontalWrapMode.Wrap;
+                label.textWrappingMode = TextWrappingModes.Normal;
                 UiFactory.Stretch(label.rectTransform, 12f);
                 var state = UiFactory.Text(bg.transform, "State", "", 19, TextAnchor.LowerRight, UiFactory.MutedText);
                 UiFactory.Stretch(state.rectTransform, 12f);

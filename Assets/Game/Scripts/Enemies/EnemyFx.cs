@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,7 +8,7 @@ namespace ColorsAction.Unity
     /// <summary>"!" над головой врага, заметившего игрока: выскакивает с отскоком и висит, пока идёт реакция.</summary>
     public sealed class AlertMarker : MonoBehaviour
     {
-        private Text label;
+        private TMP_Text label;
         private RectTransform rect;
         private float time;
         private float duration;
@@ -26,11 +27,9 @@ namespace ColorsAction.Unity
             marker.anchor = anchor;
             marker.height = height;
             marker.label = UiFactory.Text(go.transform, "Text", "!", 120, TextAnchor.MiddleCenter, new Color(1f, 0.78f, 0.15f));
-            marker.label.fontStyle = FontStyle.Bold;
+            marker.label.fontStyle = FontStyles.Bold;
             UiFactory.Stretch(marker.label.rectTransform);
-            var outline = marker.label.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0.15f, 0.1f, 0.05f, 1f);
-            outline.effectDistance = new Vector2(4, -4);
+            UiFactory.Outline(marker.label);
             go.SetActive(false);
             return marker;
         }
@@ -114,7 +113,7 @@ namespace ColorsAction.Unity
             else
             {
                 var label = UiFactory.Text(go.transform, "Text", "!", 120, TextAnchor.MiddleCenter, new Color(1f, 0.45f, 0.2f));
-                label.fontStyle = FontStyle.Bold;
+                label.fontStyle = FontStyles.Bold;
                 UiFactory.Stretch(label.rectTransform);
             }
 

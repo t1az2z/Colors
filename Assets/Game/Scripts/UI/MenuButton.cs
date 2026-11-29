@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -12,8 +13,8 @@ namespace ColorsAction.Unity
     public sealed class MenuButton : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler
     {
         [SerializeField] private Image background;
-        [SerializeField] private Text label;
-        [SerializeField] private Text value;
+        [SerializeField] private TMP_Text label;
+        [SerializeField] private TMP_Text value;
         [SerializeField] private GameObject valuePlate;
         [SerializeField] private GameObject bar;
         [SerializeField] private Image fill;
@@ -36,7 +37,7 @@ namespace ColorsAction.Unity
         private float scale = 1f;
         private bool selected;
 
-        public void Setup(Image bg, Text labelText, Text valueText, GameObject plate, GameObject barRoot, Image barFill,
+        public void Setup(Image bg, TMP_Text labelText, TMP_Text valueText, GameObject plate, GameObject barRoot, Image barFill,
             GameObject marks, MenuArrow leftArrow, MenuArrow rightArrow, Sprite normal, Sprite chosen, float chosenScale)
         {
             background = bg;

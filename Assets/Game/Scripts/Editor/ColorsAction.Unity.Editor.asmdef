@@ -7,6 +7,8 @@
         "GameCore.Unity",
         "ColorsAction.Game",
         "ColorsAction.Unity",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "Unity.Cinemachine",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime"

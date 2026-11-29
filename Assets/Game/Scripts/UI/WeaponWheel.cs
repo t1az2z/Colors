@@ -5,6 +5,7 @@ using ColorsAction.Configs;
 using ColorsAction.Inventory;
 using GameCore.Config;
 using GameCore.DI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -43,14 +44,14 @@ namespace ColorsAction.Unity
             public Image Fill;
             public Image Outline;
             public Image Icon;
-            public Text Label;
+            public TMP_Text Label;
         }
 
         [SerializeField] private RectTransform wheel;
         [SerializeField] private CanvasGroup group;
         [SerializeField] private Image hub;
-        [SerializeField] private Text title;
-        [SerializeField] private Text subtitle;
+        [SerializeField] private TMP_Text title;
+        [SerializeField] private TMP_Text subtitle;
         [Tooltip("Ромб на рамке напротив выбранного сектора.")]
         [SerializeField] private RectTransform marker;
         [Tooltip("Секторы по часовой от верха; цвет i-го — i-й цвет круга Combat.json colorWheel.")]

@@ -4,6 +4,7 @@ using ColorsAction.Inventory;
 using ColorsAction.Localization;
 using GameCore.DI;
 using GameCore.Events;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -26,19 +27,19 @@ namespace ColorsAction.Unity
         [Header("Здоровье и выносливость")]
         [SerializeField] private Image healthFill;
         [SerializeField] private Image healthLag;
-        [SerializeField] private Text healthText;
+        [SerializeField] private TMP_Text healthText;
         [SerializeField] private Image staminaFill;
         [SerializeField] private Image staminaLag;
 
         [Header("Тексты")]
-        [SerializeField] private Text xpText;
+        [SerializeField] private TMP_Text xpText;
         [Tooltip("Плашка опыта: видна только несколько секунд после получения опыта (пусто — видна всегда).")]
         [SerializeField] private CanvasGroup experienceGroup;
         [SerializeField] private float experienceShowTime = 3.5f;
-        [SerializeField] private Text prompt;
-        [SerializeField] private Text toast;
+        [SerializeField] private TMP_Text prompt;
+        [SerializeField] private TMP_Text toast;
         [Tooltip("Старая строка схемы управления (схемы А/Б больше нет): прячется, если осталась в префабе.")]
-        [SerializeField] private Text schemeLabel;
+        [SerializeField] private TMP_Text schemeLabel;
 
         [Header("Оружие и предметы")]
         [SerializeField] private HudItemSlot primaryWeapon;
@@ -51,7 +52,7 @@ namespace ColorsAction.Unity
 
         [Header("Цифры урона")]
         [SerializeField] private RectTransform numbersRoot;
-        [SerializeField] private Text damageNumberPrefab;
+        [SerializeField] private TMP_Text damageNumberPrefab;
         [SerializeField] private int damageFontSize = 34;
         [SerializeField] private int bigDamageFontSize = 46;
         [SerializeField] private int weakDamageFontSize = 26;
@@ -336,8 +337,7 @@ namespace ColorsAction.Unity
                 healTarget = FindAnyObjectByType<PlayerController>();
             if (healTarget == null)
                 return;
-            var text = Instantiate(damageNumberPrefab, numbersRoot, false);
-            text.gameObject.SetActive(true);
+            var text = TakeNumber();
             text.text = "+" + Mathf.RoundToInt(e.Healed);
             text.fontSize = bigDamageFontSize;
             text.color = new Color(0.45f, 0.95f, 0.5f);
@@ -356,8 +356,7 @@ namespace ColorsAction.Unity
                 : effect == ColorsAction.Combat.ColorEffect.Weak ? weakDamageColor
                 : e.ColorBonus ? Color.Lerp(e.Color, Color.white, 0.25f)
                 : UiFactory.TextColor;
-            var text = Instantiate(damageNumberPrefab, numbersRoot, false);
-            text.gameObject.SetActive(true);
+            var text = TakeNumber();
             text.text = Mathf.RoundToInt(e.Amount).ToString();
             text.fontSize = effect == ColorsAction.Combat.ColorEffect.Antipode || e.ToPlayer ? bigDamageFontSize
                 : effect == ColorsAction.Combat.ColorEffect.Weak ? weakDamageFontSize
@@ -384,7 +383,7 @@ namespace ColorsAction.Unity
                 const float life = 0.9f;
                 if (n.Time >= life || cam == null)
                 {
-                    Destroy(n.Text.gameObject);
+                    ReturnNumber(n.Text);
                     numbers.RemoveAt(i);
                     continue;
                 }
@@ -405,9 +404,29 @@ namespace ColorsAction.Unity
             }
         }
 
+        // Пул цифр урона: без Instantiate/Destroy на каждый удар (в мобильном вебе это рывки GC и пересборка канваса).
+        private readonly Stack<TMP_Text> numberPool = new Stack<TMP_Text>();
+
+        private TMP_Text TakeNumber()
+        {
+            var text = numberPool.Count > 0 ? numberPool.Pop() : Instantiate(damageNumberPrefab, numbersRoot, false);
+            text.gameObject.SetActive(true);
+            text.enabled = true;
+            text.rectTransform.localScale = Vector3.one;
+            return text;
+        }
+
+        private void ReturnNumber(TMP_Text text)
+        {
+            if (text == null)
+                return;
+            text.gameObject.SetActive(false);
+            numberPool.Push(text);
+        }
+
         private struct FloatingNumber
         {
-            public Text Text;
+            public TMP_Text Text;
             public Vector3 World;
             public float Time;
         }

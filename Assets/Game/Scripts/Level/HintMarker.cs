@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 
 namespace ColorsAction.Unity
@@ -44,7 +45,7 @@ namespace ColorsAction.Unity
 
         /// <param name="yaw">Поворот вокруг вертикали, градусы: верх надписи смотрит в эту сторону (0 — +Z, 90 — +X),
         /// игрок читает её, глядя по направлению yaw. Превью в веб-редакторе уровней — тот же размер и поворот.</param>
-        public static HintMarker Create(Transform parent, Vector3 position, string action, InputGlyphs glyphs, Font font, float yaw = 0f)
+        public static HintMarker Create(Transform parent, Vector3 position, string action, InputGlyphs glyphs, TMP_FontAsset font, float yaw = 0f)
         {
             var go = new GameObject($"Hint_{action}", typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -66,9 +67,9 @@ namespace ColorsAction.Unity
             var ink = new Color(0.32f, 0.33f, 0.37f, 1f);
             var style = new PromptStyle
             {
-                Font = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"),
+                Font = font != null ? font : UiFonts.Main,
                 FontSize = 64,
-                FontStyle = FontStyle.Bold,
+                FontStyle = FontStyles.Bold,
                 TextColor = ink,
                 Alignment = TextAnchor.MiddleCenter,
                 KeyColor = ink,

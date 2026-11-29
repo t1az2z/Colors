@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ColorsAction.UI;
 using GameCore.DI;
 using GameCore.Unity;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -29,15 +30,15 @@ namespace ColorsAction.Unity
         [SerializeField] private RectTransform helpPlate;
         [SerializeField] private GameObject mainPage;
         [SerializeField] private GameObject settingsPage;
-        [SerializeField] private Text title;
-        [SerializeField] private Text settingsTitle;
+        [SerializeField] private TMP_Text title;
+        [SerializeField] private TMP_Text settingsTitle;
         [SerializeField] private RectTransform buttonsRoot;
         [SerializeField] private MenuButton buttonTemplate;
         [SerializeField] private float buttonStep = 112f;
         [SerializeField] private RectTransform rowsRoot;
         [SerializeField] private MenuButton rowTemplate;
         [SerializeField] private float rowStep = 82f;
-        [SerializeField] private Text help;
+        [SerializeField] private TMP_Text help;
         [SerializeField] private float fadeIn = 0.6f;
 
         private MainMenuScreenViewModel vm;
@@ -80,7 +81,7 @@ namespace ColorsAction.Unity
             input = resolver.Resolve<GameInput>();
             glyphs = resolver.Resolve<InputGlyphs>();
             palette = resolver.Resolve<Palette>();
-            title.supportRichText = true;
+            title.richText = true;
             title.text = TitleText();
             openedFrame = Time.frameCount;
             if (dim != null)
@@ -221,7 +222,7 @@ namespace ColorsAction.Unity
 
             FitMainPage();
             if (titleSize == 0)
-                titleSize = title.fontSize;
+                titleSize = Mathf.RoundToInt(title.fontSize);
             var confirm = vm.Page.Value == MainMenuPage.ConfirmNewGame;
             title.text = TitleText();
             title.fontSize = confirm ? Mathf.RoundToInt(titleSize * 0.55f) : titleSize;
@@ -355,7 +356,7 @@ namespace ColorsAction.Unity
             // Иконка игры — меч и щит из иконок предметов (Art/UI/Icons/Sword).
             Picture(main.transform, "Emblem", sprite, "Icons/Sword", new Vector2(0.5f, 1), new Vector2(0, -122), 0.56f);
             view.title = UiFactory.Text(main.transform, "Title", "ChromaQube", 72, TextAnchor.MiddleCenter, TitleColor);
-            view.title.fontStyle = FontStyle.Bold;
+            view.title.fontStyle = FontStyles.Bold;
             Place(view.title.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -228), new Vector2(600, 84));
             UiFactory.Outline(view.title);
             Picture(main.transform, "Divider", sprite, "Divider", new Vector2(0.5f, 1), new Vector2(0, -284), 1f);
@@ -370,7 +371,7 @@ namespace ColorsAction.Unity
             Picture(settings.transform, "DiamondTop", sprite, "DiamondLarge", new Vector2(0.5f, 1), new Vector2(0, -6), 0.62f);
             Picture(settings.transform, "DiamondBottom", sprite, "DiamondLarge", new Vector2(0.5f, 0), new Vector2(0, 6), 0.62f);
             view.settingsTitle = UiFactory.Text(settings.transform, "Title", "Настройки", 60, TextAnchor.MiddleLeft, TitleColor);
-            view.settingsTitle.fontStyle = FontStyle.Bold;
+            view.settingsTitle.fontStyle = FontStyles.Bold;
             Place(view.settingsTitle.rectTransform, new Vector2(0, 1), new Vector2(84, -40), new Vector2(700, 80), new Vector2(0, 1));
             UiFactory.Outline(view.settingsTitle);
             Picture(settings.transform, "Divider", sprite, "Divider", new Vector2(0.5f, 1), new Vector2(0, -132), 1f);
@@ -396,7 +397,7 @@ namespace ColorsAction.Unity
                 new Vector2(ButtonWidth, ButtonHeight), 1f, new Color(0.3f, 0.24f, 0.36f, 0.95f));
             bg.raycastTarget = true;
             var label = UiFactory.Text(bg.transform, "Label", "Кнопка", 38, TextAnchor.MiddleCenter, SoftText);
-            label.fontStyle = FontStyle.Bold;
+            label.fontStyle = FontStyles.Bold;
             UiFactory.Stretch(label.rectTransform);
             label.rectTransform.offsetMin = new Vector2(60, 2);
             label.rectTransform.offsetMax = new Vector2(-60, 0);
@@ -418,7 +419,7 @@ namespace ColorsAction.Unity
                 new Vector2(RowWidth, RowHeight), 2.2f, new Color(0.26f, 0.22f, 0.3f, 0.95f));
             bg.raycastTarget = true;
             var label = UiFactory.Text(bg.transform, "Label", "Настройка", 30, TextAnchor.MiddleLeft, SoftText);
-            label.fontStyle = FontStyle.Bold;
+            label.fontStyle = FontStyles.Bold;
             Place(label.rectTransform, new Vector2(0, 0.5f), new Vector2(34, 0), new Vector2(360, RowHeight), new Vector2(0, 0.5f));
 
             // Полоса громкости — между подписью и значением.
@@ -457,7 +458,7 @@ namespace ColorsAction.Unity
         private static MenuArrow Arrow(Transform parent, string name, string glyph, Vector2 anchor, Vector2 pos)
         {
             var text = UiFactory.Text(parent, name, glyph, 44, TextAnchor.MiddleCenter, TitleColor);
-            text.fontStyle = FontStyle.Bold;
+            text.fontStyle = FontStyles.Bold;
             text.raycastTarget = true;
             Place(text.rectTransform, anchor, pos, new Vector2(44, 52), new Vector2(0.5f, 0.5f));
             return text.gameObject.AddComponent<MenuArrow>();

@@ -1,5 +1,6 @@
 using ColorsAction.Progression;
 using UnityEditor;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -49,7 +50,7 @@ namespace ColorsAction.Unity.Editor
             var content = UiFactory.Rect(window.transform, "Content", new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, Vector2.zero);
 
             var title = UiFactory.Text(content, "Title", "Костёр", 66, TextAnchor.UpperLeft, TitleColor);
-            title.fontStyle = FontStyle.Bold;
+            title.fontStyle = FontStyles.Bold;
             Place(title.rectTransform, new Vector2(96, -24), new Vector2(700, 86));
             UiFactory.Outline(title);
             var subtitle = UiFactory.Text(content, "Subtitle", "Здоровье восстановлено, враги вернулись. Улучшения оружия:", 30, TextAnchor.UpperLeft, SoftText);
@@ -58,7 +59,7 @@ namespace ColorsAction.Unity.Editor
             // Опыт — плашка справа вверху.
             var xpPlate = Picture(content, "ExperiencePlate", "TitlePlate", new Vector2(0, 1), new Vector2(1580, -66), 0.75f);
             var experience = UiFactory.Text(xpPlate.transform, "Experience", "0", 32, TextAnchor.MiddleCenter, UiFactory.TextColor);
-            experience.fontStyle = FontStyle.Bold;
+            experience.fontStyle = FontStyles.Bold;
             UiFactory.Stretch(experience.rectTransform);
             experience.rectTransform.offsetMin = new Vector2(0, 3);
             UiFactory.Outline(experience);
@@ -125,8 +126,8 @@ namespace ColorsAction.Unity.Editor
                 Picture(bg.transform, "DiamondBottom", "DiamondSmall", new Vector2(0.5f, 0), new Vector2(0, 0), 0.5f);
 
                 var label = UiFactory.Text(bg.transform, "Label", "", 30, TextAnchor.UpperLeft, UiFactory.TextColor);
-                label.horizontalOverflow = HorizontalWrapMode.Wrap;
-                label.fontStyle = FontStyle.Bold;
+                label.textWrappingMode = TextWrappingModes.Normal;
+                label.fontStyle = FontStyles.Bold;
                 UiFactory.Stretch(label.rectTransform);
                 label.rectTransform.offsetMin = new Vector2(34, 70);
                 label.rectTransform.offsetMax = new Vector2(-28, -28);

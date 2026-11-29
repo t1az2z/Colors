@@ -1,4 +1,5 @@
 using ColorsAction.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -12,8 +13,8 @@ namespace ColorsAction.Unity
     {
         [SerializeField] private int tier = 1;
         [SerializeField] private UnityEngine.UI.Image background;
-        [SerializeField] private UnityEngine.UI.Text label;
-        [SerializeField] private UnityEngine.UI.Text state;
+        [SerializeField] private TMP_Text label;
+        [SerializeField] private TMP_Text state;
         [SerializeField] private UnityEngine.UI.Outline cursor;
 
         [Header("Карточка из атласа (пусто — фон просто красится цветом)")]
@@ -38,7 +39,7 @@ namespace ColorsAction.Unity
         public int Tier => tier;
         public UpgradeCell Cell { get; private set; }
 
-        public void Setup(int tierNumber, UnityEngine.UI.Image bg, UnityEngine.UI.Text labelText, UnityEngine.UI.Text stateText, UnityEngine.UI.Outline frame)
+        public void Setup(int tierNumber, UnityEngine.UI.Image bg, TMP_Text labelText, TMP_Text stateText, UnityEngine.UI.Outline frame)
         {
             tier = tierNumber;
             background = bg;

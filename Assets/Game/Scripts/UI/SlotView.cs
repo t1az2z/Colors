@@ -1,4 +1,5 @@
 using ColorsAction.Inventory;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -14,7 +15,7 @@ namespace ColorsAction.Unity
         [Tooltip("Белая рамка курсора геймпада.")]
         [SerializeField] private GameObject cursor;
         [SerializeField] private Image icon;
-        [SerializeField] private Text caption;
+        [SerializeField] private TMP_Text caption;
         [SerializeField] private Color normalColor = new Color(0.22f, 0.22f, 0.25f, 0.95f);
         [SerializeField] private Color heldColor = new Color(0.32f, 0.32f, 0.36f, 0.95f);
 
@@ -23,7 +24,7 @@ namespace ColorsAction.Unity
         private bool shownShadow;
         private bool hasShown;
         private int shownCount;
-        private Text count;
+        private TMP_Text count;
 
         public SlotRef Slot { get; private set; }
 

@@ -9,6 +9,7 @@ using GameCore.Config;
 using GameCore.DI;
 using GameCore.Events;
 using GameCore.Newtonsoft;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -30,7 +31,7 @@ namespace ColorsAction.Unity
         [SerializeField] private Material worldMaterial;
         [SerializeField] private GameObject dummyPrefab;
         [SerializeField] private PlayerController player;
-        [SerializeField] private Font hintFont;
+        [SerializeField] private TMP_FontAsset hintFont;
         [SerializeField] private string editorPreviewLevel = "Levels/Test";
 
         private LevelConfig level;

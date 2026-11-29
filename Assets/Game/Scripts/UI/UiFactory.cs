@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -9,7 +10,6 @@ namespace ColorsAction.Unity
     public static class UiFactory
     {
         private static Canvas canvas;
-        private static Font font;
 
         public static readonly Color PanelColor = new Color(0.1f, 0.1f, 0.12f, 0.95f);
         public static readonly Color SlotColor = new Color(0.22f, 0.22f, 0.25f, 0.95f);
@@ -17,7 +17,8 @@ namespace ColorsAction.Unity
         public static readonly Color MutedText = new Color(0.65f, 0.66f, 0.7f, 1f);
         public static readonly Color Highlight = new Color(0.3f, 0.95f, 0.4f, 1f);
 
-        public static Font Font => font != null ? font : font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        /// <summary>Шрифт интерфейса (TextMeshPro, <see cref="UiFonts"/>).</summary>
+        public static TMP_FontAsset Font => UiFonts.Main;
 
         public static Canvas EnsureCanvas(Transform parent)
         {
@@ -72,21 +73,33 @@ namespace ColorsAction.Unity
             return image;
         }
 
-        public static Text Text(Transform parent, string name, string value, int size, TextAnchor align, Color color)
+        /// <summary>
+        /// Текст TextMeshPro без переноса строк (как прежний uGUI Text с Overflow); перенос включают
+        /// <see cref="Wrap"/>. Выравнивание — по якорю uGUI.
+        /// </summary>
+        public static TextMeshProUGUI Text(Transform parent, string name, string value, int size, TextAnchor align, Color color)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            var text = go.AddComponent<Text>();
+            var text = go.AddComponent<TextMeshProUGUI>();
             text.font = Font;
             text.fontSize = size;
-            text.alignment = align;
+            text.alignment = UiFonts.Align(align);
             text.color = color;
             text.text = value;
             text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Overflow;
+            text.extraPadding = false;
+            text.parseCtrlCharacters = true;
             return text;
         }
+
+        /// <summary>Перенос по словам в ширину рамки.</summary>
+        public static void Wrap(TMP_Text text) => text.textWrappingMode = TextWrappingModes.Normal;
+
+        /// <summary>Жирный: TMP утолщает SDF в шейдере, второй атлас не нужен.</summary>
+        public static void Bold(TMP_Text text) => text.fontStyle |= FontStyles.Bold;
 
         /// <summary>Рамка из четырёх полос: подсветка слота.</summary>
         public static GameObject Frame(Transform parent, string name, Color color, float thickness)
@@ -115,11 +128,12 @@ namespace ColorsAction.Unity
             return root;
         }
 
-        public static void Outline(Text text)
+        /// <summary>Тёмная обводка текста — пресет материала шрифта (одна отрисовка, без лишних вершин).</summary>
+        public static void Outline(TMP_Text text)
         {
-            var o = text.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0, 0, 0, 0.8f);
-            o.effectDistance = new Vector2(2, -2);
+            var material = UiFonts.Outline;
+            if (material != null)
+                text.fontSharedMaterial = material;
         }
     }
 }
