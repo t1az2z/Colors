@@ -152,7 +152,11 @@ namespace ColorsAction.Level.Navigation
             for (int i = target + 1; i < path.Count; i++)
                 remaining += path[i].Link?.Distance ?? 1f;
             var jump = step.Move == NavMove.Jump;
-            return new NavSteer(NavSteerMode.Path, tx, tz, jump, jump ? step.Node.Surface - start.Surface : 0f, remaining);
+            // Прыжок через реквизит на границе клеток — на его высоту, даже если пол за ним не выше.
+            var rise = jump ? step.Node.Surface - start.Surface : 0f;
+            if (jump && step.Link != null && step.Link.Hurdle)
+                rise = Math.Max(rise, step.Link.HurdleTop - start.Surface);
+            return new NavSteer(NavSteerMode.Path, tx, tz, jump, rise, remaining);
         }
 
         /// <summary>

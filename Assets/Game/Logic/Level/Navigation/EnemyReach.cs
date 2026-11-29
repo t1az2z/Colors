@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ColorsAction.Configs;
 
 namespace ColorsAction.Level.Navigation
 {
     /// <summary>
     /// Может ли враг дойти до игрока по воксельному уровню: карта пути (<see cref="NavGraph"/>) с профилем перемещения
     /// врага и текущим состоянием мира. Закрытая дверь-срезка, закрытая дверь на ключ, неразбитые ящики и поднятая створка
-    /// моста — стены; открытые — проход. Под настилом моста (в уровне там пропасть) добавляются опоры, чтобы опущенный мост соединял берега.
+    /// моста — стены; открытые — проход. Блокирующий реквизит (каталог Props.json): накрывший центр клетки закрывает её
+    /// (ниже прыжка профиля — на него запрыгивают), на границе клеток — закрывает переход (ниже прыжка — перепрыгивают).
+    /// Под настилом моста (в уровне там пропасть) добавляются опоры, чтобы опущенный мост соединял берега.
     /// Достижимые узлы считаются заливкой от узла врага и кэшируются до изменения мира.
     /// </summary>
     public sealed class EnemyReach
@@ -21,11 +24,13 @@ namespace ColorsAction.Level.Navigation
 
         /// <param name="isOpen">Открыт ли объект (дверь открыта, ящики разбиты, мост опущен).</param>
         /// <param name="worldVersion">Меняется, когда что-то открылось: сбрасывает кэш.</param>
-        public EnemyReach(VoxelLevel level, Func<string, bool> isOpen, Func<int> worldVersion)
+        /// <param name="props">Каталог реквизита (Configs/Props.json); null — реквизит карты проходу не мешает.</param>
+        public EnemyReach(VoxelLevel level, Func<string, bool> isOpen, Func<int> worldVersion,
+            IReadOnlyDictionary<string, PropConfig> props = null)
         {
             if (level == null)
                 throw new ArgumentNullException(nameof(level));
-            graph = NavGraph.Build(WithBridgeDecks(level, out var farDecks));
+            graph = NavGraph.Build(WithBridgeDecks(level, out var farDecks), new NavBuildSettings { Props = props });
             // Опоры под дальней створкой есть, только пока мост опущен: поднятая створка стоит у дальнего края,
             // а под клетками 4–6 пропасть. Узел на такой опоре закрыт, как клетка барьера, пока мост не открыт.
             foreach (var node in graph.Nodes)

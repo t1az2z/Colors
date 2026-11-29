@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ColorsAction.Configs;
 
 namespace ColorsAction.Level.Navigation
 {
@@ -50,6 +51,12 @@ namespace ColorsAction.Level.Navigation
         /// <summary>Высоты углов верха, если <see cref="Smoothed"/>.</summary>
         public SurfaceSmoothing.Corners Corners;
 
+        /// <summary>
+        /// Блокирующий реквизит, накрывший центр клетки (<see cref="PropBox"/>), или null. Узел тогда — верх реквизита:
+        /// <see cref="Surface"/> поднят до него, края плоские. Выше прыжка — клетка закрыта, ниже — на неё запрыгивают.
+        /// </summary>
+        public string Prop;
+
         public readonly List<NavLink> Links = new List<NavLink>();
 
         public float Ceiling => Surface + Clearance;
@@ -72,6 +79,15 @@ namespace ColorsAction.Level.Navigation
 
         public bool Diagonal;
 
+        /// <summary>
+        /// Переход пересекает блокирующий реквизит, не накрывший центр ни одной из клеток (ограда на границе):
+        /// пройти можно только прыжком через него. <see cref="HurdleTop"/> — верх реквизита, <see cref="HurdleClearance"/> —
+        /// место над ним до потолка.
+        /// </summary>
+        public bool Hurdle;
+        public float HurdleTop;
+        public float HurdleClearance;
+
         // Особые связи
         public InteractionAction Action;
         public string PointId;
@@ -89,6 +105,12 @@ namespace ColorsAction.Level.Navigation
 
         /// <summary>Узлы с меньшей свободной высотой не создаются.</summary>
         public float MinClearance { get; set; } = 0.5f;
+
+        /// <summary>
+        /// Каталог реквизита (Configs/Props.json). null — реквизит карты на путь не влияет (так строятся карты без каталога).
+        /// Блокирующий реквизит, накрывший центр клетки, поднимает узел до своего верха; на границе клеток — барьер перехода.
+        /// </summary>
+        public IReadOnlyDictionary<string, PropConfig> Props { get; set; }
     }
 
     /// <summary>
@@ -165,6 +187,7 @@ namespace ColorsAction.Level.Navigation
         private void BuildInternal(VoxelLevel level, NavBuildSettings s)
         {
             LevelVersion = level.Version;
+            BuildPropIndex(level, s);
 
             // Опоры по столбцам, снизу вверх.
             var solidByColumn = new Dictionary<(int, int), List<int>>();
@@ -189,6 +212,15 @@ namespace ColorsAction.Level.Navigation
                     var smoothed = SurfaceSmoothing.TryGetCorners(level, cell, out var corners);
                     var surface = smoothed ? corners.Center : cell.Y + BlockShapes.CenterTop(block.Shape);
                     var ceiling = i + 1 < ys.Count ? ys[i + 1] : surface + MaxClearance;
+                    var prop = PropOnCell(cell.X, cell.Z, surface, ref ceiling);
+                    var standY = (int)Math.Floor(surface + 1e-3);
+                    if (prop.HasValue)
+                    {
+                        // Стоять можно только на верху реквизита.
+                        surface = prop.Value.Top;
+                        smoothed = false;
+                    }
+
                     var clearance = Math.Min(MaxClearance, ceiling - surface);
                     if (clearance < s.MinClearance)
                         continue;
@@ -196,12 +228,13 @@ namespace ColorsAction.Level.Navigation
                     {
                         Index = nodes.Count,
                         Block = cell,
-                        Stand = new Int3(cell.X, (int)Math.Floor(surface + 1e-3), cell.Z),
+                        Stand = new Int3(cell.X, standY, cell.Z),
                         Surface = surface,
                         Clearance = clearance,
                         Steep = block.Shape == BlockShape.SteepSlope,
                         Smoothed = smoothed,
-                        Corners = corners
+                        Corners = corners,
+                        Prop = prop?.Id
                     };
                     node.Barrier = level.BarrierAt(node.Stand)?.Id;
                     nodes.Add(node);
@@ -234,11 +267,13 @@ namespace ColorsAction.Level.Navigation
                         var clearance = Math.Min(node.Ceiling, other.Ceiling) - top;
                         if (clearance < s.MinClearance)
                             continue;
-                        AddLink(node, new NavLink
+                        var link = new NavLink
                         {
                             From = node.Index, To = other.Index, Kind = NavLinkKind.Move, Rise = rise, Distance = 1f,
                             Clearance = clearance
-                        });
+                        };
+                        SetHurdle(link, node, other, top);
+                        AddLink(node, link);
                     }
                 }
             }
@@ -259,6 +294,11 @@ namespace ColorsAction.Level.Navigation
                     if (target1 == null || target2 == null || target1.To != target2.To)
                         continue;
                     var other = nodes[target1.To];
+                    // Реквизит на углу между клетками (столб, край камня) закрывает и диагональ.
+                    var probe = new NavLink();
+                    SetHurdle(probe, node, other, Math.Max(node.Surface, other.Surface));
+                    if (probe.Hurdle)
+                        continue;
                     var clearance = Math.Min(Math.Min(side1.Clearance, side2.Clearance),
                         Math.Min(target1.Clearance, target2.Clearance));
                     AddLink(node, new NavLink
@@ -298,6 +338,8 @@ namespace ColorsAction.Level.Navigation
         /// <summary>Высота верха на краю клетки в сторону (dx, dz): середина края.</summary>
         private static float EdgeHeight(NavNode node, Block block, int dx, int dz)
         {
+            if (node.Prop != null)
+                return node.Surface;
             if (!node.Smoothed)
                 return node.Block.Y + BlockShapes.EdgeTop(block.Shape, block.Rotation, dx, dz);
             var c = node.Corners;
@@ -314,11 +356,105 @@ namespace ColorsAction.Level.Navigation
                 if (link.Kind != NavLinkKind.Move || link.Diagonal)
                     continue;
                 var to = nodes[link.To];
-                if (to.Block.X - node.Block.X == dx && to.Block.Z - node.Block.Z == dz && Math.Abs(link.Rise) <= maxStep)
+                if (to.Block.X - node.Block.X == dx && to.Block.Z - node.Block.Z == dz && Math.Abs(link.Rise) <= maxStep &&
+                    !link.Hurdle)
                     return link;
             }
 
             return null;
+        }
+
+        // ------------------------------------------------------------------ реквизит
+
+        /// <summary>Блокирующий реквизит по столбцам, которые задевает его пятно.</summary>
+        private readonly Dictionary<(int x, int z), List<PropBox>> propsByColumn = new Dictionary<(int x, int z), List<PropBox>>();
+
+        private void BuildPropIndex(VoxelLevel level, NavBuildSettings s)
+        {
+            if (s.Props == null || level.Props.Count == 0)
+                return;
+            foreach (var box in PropBoxes.Build(level, s.Props))
+            {
+                if (!box.Blocking)
+                    continue;
+                var x0 = (int)Math.Floor(box.MinX + PropBox.Eps);
+                var x1 = (int)Math.Floor(box.MaxX - PropBox.Eps);
+                var z0 = (int)Math.Floor(box.MinZ + PropBox.Eps);
+                var z1 = (int)Math.Floor(box.MaxZ - PropBox.Eps);
+                for (int z = z0; z <= z1; z++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    if (!propsByColumn.TryGetValue((x, z), out var list))
+                        propsByColumn[(x, z)] = list = new List<PropBox>();
+                    list.Add(box);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Реквизит, накрывший центр клетки и стоящий на полу <paramref name="surface"/> (низ не выше полуметра над полом,
+        /// под потолком); из нескольких — самый высокий. Реквизит, висящий выше (стоит на соседнем уступе и нависает),
+        /// опускает потолок <paramref name="ceiling"/> до своего низа, как блок.
+        /// </summary>
+        private PropBox? PropOnCell(int x, int z, float surface, ref float ceiling)
+        {
+            if (!propsByColumn.TryGetValue((x, z), out var list))
+                return null;
+            PropBox? best = null;
+            var low = ceiling;
+            foreach (var box in list)
+            {
+                if (!box.Covers(x + 0.5f, z + 0.5f) || box.Top <= surface + PropBox.Eps || box.Base >= ceiling)
+                    continue;
+                if (box.Base >= surface + 0.5f)
+                {
+                    low = Math.Min(low, box.Base);
+                    continue;
+                }
+
+                if (best == null || box.Top > best.Value.Top)
+                    best = box;
+            }
+
+            ceiling = low;
+            return best;
+        }
+
+        /// <summary>
+        /// Реквизит между центрами клеток <paramref name="a"/> и <paramref name="b"/>, не накрывший ни один из центров
+        /// (те клетки уже подняты), в месте прохода: выше пола перехода <paramref name="floor"/> и ниже потолка.
+        /// </summary>
+        private void SetHurdle(NavLink link, NavNode a, NavNode b, float floor)
+        {
+            if (propsByColumn.Count == 0)
+                return;
+            var ax = a.Block.X + 0.5f;
+            var az = a.Block.Z + 0.5f;
+            var bx = b.Block.X + 0.5f;
+            var bz = b.Block.Z + 0.5f;
+            var ceiling = Math.Min(a.Ceiling, b.Ceiling);
+            var seen = 0;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                if (!propsByColumn.TryGetValue(pass == 0 ? (a.Block.X, a.Block.Z) : (b.Block.X, b.Block.Z), out var list))
+                    continue;
+                foreach (var box in list)
+                {
+                    if (box.Covers(ax, az) || box.Covers(bx, bz) || box.Top <= floor + PropBox.Eps || box.Base >= ceiling ||
+                        !box.Crosses(ax, az, bx, bz))
+                        continue;
+                    if (!link.Hurdle || box.Top > link.HurdleTop)
+                    {
+                        link.Hurdle = true;
+                        link.HurdleTop = box.Top;
+                    }
+
+                    seen++;
+                }
+            }
+
+            if (seen > 0)
+                link.HurdleClearance = ceiling - link.HurdleTop;
         }
 
         private void AddSpecial(NavNode from, NavNode to, InteractionPoint point)
@@ -368,6 +504,19 @@ namespace ColorsAction.Level.Navigation
                 return NavMove.None;
             if (link.Diagonal && !profile.Diagonal)
                 return NavMove.None;
+            if (link.Hurdle)
+            {
+                // Через реквизит на границе — только прыжком, и над ним должно хватать места.
+                var over = HurdleRise(link);
+                if (over > profile.StepHeight + 1e-4f)
+                {
+                    if (!profile.CanJump || over > profile.JumpHeight + 1e-4f || link.HurdleClearance < profile.Height ||
+                        link.Rise > profile.JumpHeight + 1e-4f)
+                        return NavMove.None;
+                    return NavMove.Jump;
+                }
+            }
+
             if (Math.Abs(link.Rise) <= profile.StepHeight + 1e-4f)
                 return NavMove.Walk;
             if (link.Diagonal)
@@ -382,11 +531,14 @@ namespace ColorsAction.Level.Navigation
             switch (move)
             {
                 case NavMove.Walk: return link.Distance + Math.Abs(link.Rise) * 0.5f;
-                case NavMove.Jump: return link.Distance + profile.JumpCost + link.Rise;
+                case NavMove.Jump: return link.Distance + profile.JumpCost + Math.Max(link.Rise, link.Hurdle ? HurdleRise(link) : 0f);
                 case NavMove.Drop: return link.Distance + profile.DropCost;
                 case NavMove.Special: return 1f + link.Distance * 0.5f;
                 default: return float.PositiveInfinity;
             }
         }
+
+        /// <summary>Сколько нужно подняться над полом узла <see cref="NavLink.From"/>, чтобы перепрыгнуть реквизит связи; 0 — его нет.</summary>
+        public float HurdleRise(NavLink link) => link.Hurdle ? link.HurdleTop - nodes[link.From].Surface : 0f;
     }
 }

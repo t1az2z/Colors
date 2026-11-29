@@ -111,7 +111,8 @@ namespace ColorsAction.Configs
         public string Icon { get; set; } = "#9EA0A6";
 
         /// <summary>
-        /// Мешает проходу: занимает целые клетки (<see cref="PropRules.Cells"/>), под ним невидимые стены, поворот по 90°.
+        /// Мешает проходу: в игре серый блок с коллайдером, в карте пути врагов — препятствие (<see cref="PropBoxes"/>),
+        /// для редакторов занимает целые клетки (<see cref="PropRules.Cells"/>), поворот по 90°.
         /// false — декоративный: проходим, поворот по 15°.
         /// </summary>
         public bool Blocking { get; set; }

@@ -36,6 +36,9 @@ namespace ColorsAction.Unity
         private LevelConfig level;
         private VoxelLevel voxel;
 
+        /// <summary>Каталог реквизита (Configs/Props.json) для серых блоков и карты пути врагов (только воксельные уровни).</summary>
+        private IReadOnlyDictionary<string, PropConfig> props;
+
         /// <summary>Может ли враг дойти до игрока (только воксельные уровни).</summary>
         private EnemyReach reach;
         private Palette palette;
@@ -64,6 +67,8 @@ namespace ColorsAction.Unity
             if (LevelKeys.IsVoxel(key))
             {
                 voxel = configs.Load<VoxelLevelData>(key).ToLevel();
+                if (voxel.Props.Count > 0)
+                    props = configs.LoadTable<PropConfig>(ConfigKeys.Props);
                 var skipped = new List<string>();
                 level = VoxelPlayLayout.ToLevelConfig(voxel, skipped);
                 if (skipped.Count > 0)
@@ -159,6 +164,44 @@ namespace ColorsAction.Unity
             view.BaseMaterial = worldMaterial;
             view.Colliders = true;
             view.Bind(source, id => palette != null ? palette.Get(id) : Color.white);
+            BuildPropBlocks(source);
+        }
+
+        /// <summary>
+        /// Нераскрашенный мир: на месте каждого реквизита карты (раздел props) — серый блок его размера, сдвига и поворота
+        /// (<see cref="PropBoxes"/>). Блокирующий по каталогу — с BoxCollider (мешает проходу), декоративный — без.
+        /// Цвет — «без цвета» палитры, материал на <see cref="CurvedWorld.FindLit"/>, чтобы блок изгибался с миром.
+        /// </summary>
+        private void BuildPropBlocks(VoxelLevel source)
+        {
+            if (source.Props.Count == 0)
+                return;
+            var parent = new GameObject("Props").transform;
+            parent.SetParent(root, false);
+            var material = new Material(CurvedWorld.FindLit()) { name = "PropGreybox (runtime)", enableInstancing = true };
+            var color = palette != null ? palette.Get("none") : new Color(0.62f, 0.63f, 0.65f);
+            if (material.HasProperty("_BaseColor"))
+                material.SetColor("_BaseColor", color);
+            material.color = color;
+            foreach (var box in PropBoxes.Build(source, props))
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = $"Prop_{box.Id}";
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = new Vector3(box.CenterX, box.Base + box.Size.H * 0.5f, box.CenterZ);
+                go.transform.localRotation = Quaternion.Euler(0f, box.Yaw, 0f);
+                go.transform.localScale = new Vector3(box.Size.W, box.Size.H, box.Size.D);
+                go.isStatic = true;
+                go.GetComponent<MeshRenderer>().sharedMaterial = material;
+                if (!box.Blocking)
+                {
+                    var collider = go.GetComponent<Collider>();
+                    if (Application.isPlaying)
+                        Destroy(collider);
+                    else
+                        DestroyImmediate(collider);
+                }
+            }
         }
 
         private void BuildGeometry(LevelConfig config)
@@ -501,7 +544,7 @@ namespace ColorsAction.Unity
             if (voxel != null && reach == null)
                 reach = new EnemyReach(voxel, IsOpenForEnemies,
                     () => session.OpenedShortcuts.Count + session.BrokenCrates.Count + session.OpenedBridges.Count +
-                          session.OpenedKeyDoors.Count);
+                          session.OpenedKeyDoors.Count, props);
             foreach (var e in config.Enemies)
             {
                 var enemy = EnemyController.Spawn(e.Type, PointPosition(e), e.Yaw, root, bootstrap, mesh, materials,
