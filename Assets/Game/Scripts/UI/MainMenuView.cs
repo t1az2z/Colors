@@ -381,12 +381,7 @@ namespace ColorsAction.Unity
             settings.gameObject.SetActive(false);
 
             // ---------------- подсказка управления внизу
-            var helpPlate = Sliced(go.transform, "HelpPlate", sprite, "LongPlate", new Vector2(0, 0), new Vector2(0, 0), new Vector2(110, 34), new Vector2(1180, 70), 1f, UiFactory.PanelColor);
-            view.helpPlate = helpPlate.rectTransform;
-            view.help = UiFactory.Text(helpPlate.transform, "Help", "", 24, TextAnchor.MiddleCenter, UiFactory.TextColor);
-            UiFactory.Stretch(view.help.rectTransform);
-            view.help.rectTransform.offsetMin = new Vector2(60, 2);
-            view.help.rectTransform.offsetMax = new Vector2(-60, 0);
+            // Нижней плашки подсказок управления нет (пользователь: лишняя): help / helpPlate пустые.
             return view;
         }
 
