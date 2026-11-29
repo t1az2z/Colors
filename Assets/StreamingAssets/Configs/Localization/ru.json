@@ -40,7 +40,7 @@
     "inventory.help.gamepad": "{action:navigate} выбор   ·   {action:submit} взять / положить   ·   {action:previewRotate} повернуть   ·   {action:cancel} закрыть",
     "inventory.help.keyboard": "Перетащите расходник в слот {action:items}   ·   {action:secondary} в слот / обратно   ·   тяните персонажа мышью   ·   {action:inventory} закрыть",
 
-    "menu.title": "Colors Action",
+    "menu.title": "ChromaQube",
     "menu.continue": "Продолжить",
     "menu.newGame": "Новая игра",
     "menu.newGame.confirm": "Начать заново?\nПрогресс будет стёрт",

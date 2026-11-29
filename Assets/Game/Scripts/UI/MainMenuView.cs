@@ -43,6 +43,7 @@ namespace ColorsAction.Unity
         private MainMenuScreenViewModel vm;
         private GameInput input;
         private InputGlyphs glyphs;
+        private Palette palette;
         private PromptLine helpLine;
         private readonly List<MenuButton> buttons = new List<MenuButton>();
         private readonly List<MenuButton> rows = new List<MenuButton>();
@@ -78,7 +79,9 @@ namespace ColorsAction.Unity
             vm = model;
             input = resolver.Resolve<GameInput>();
             glyphs = resolver.Resolve<InputGlyphs>();
-            title.text = vm.Title;
+            palette = resolver.Resolve<Palette>();
+            title.supportRichText = true;
+            title.text = TitleText();
             openedFrame = Time.frameCount;
             if (dim != null)
                 dim.SetActive(vm.IsPause);
@@ -148,6 +151,40 @@ namespace ColorsAction.Unity
 
         private int titleSize;
 
+        /// <summary>Цвета букв логотипа — круг оружия по часовой от жёлтого (Combat.json <c>colorWheel</c>).</summary>
+        private static readonly string[] LogoColors = { "yellow", "orange", "red", "lilac", "blue", "green" };
+
+        /// <summary>Светлая часть логотипа («Qube») — белый мир игры.</summary>
+        private static readonly Color LogoRest = new Color(0.95f, 0.95f, 0.93f, 1f);
+
+        /// <summary>
+        /// Заголовок окна. На главной странице главного меню — логотип игры (menu.title, «ChromaQube»): первые 6 букв
+        /// («Chroma») окрашены цветами круга оружия, остальные («Qube») — белые. В паузе и на подтверждении — обычный текст.
+        /// </summary>
+        private string TitleText()
+        {
+            var text = vm.Title;
+            if (vm.IsPause || vm.Page.Value != MainMenuPage.Main || string.IsNullOrEmpty(text))
+                return text;
+            var sb = new System.Text.StringBuilder();
+            int letter = 0;
+            foreach (var ch in text)
+            {
+                Color color;
+                if (char.IsWhiteSpace(ch))
+                {
+                    sb.Append(ch);
+                    continue;
+                }
+
+                color = letter < LogoColors.Length && palette != null ? palette.Get(LogoColors[letter]) : LogoRest;
+                letter++;
+                sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(color)).Append('>').Append(ch).Append("</color>");
+            }
+
+            return sb.ToString();
+        }
+
         /// <summary>Отступ под последней кнопкой до низа окна, px.</summary>
         private const float ButtonsBottomPadding = 56f;
 
@@ -186,7 +223,7 @@ namespace ColorsAction.Unity
             if (titleSize == 0)
                 titleSize = title.fontSize;
             var confirm = vm.Page.Value == MainMenuPage.ConfirmNewGame;
-            title.text = vm.Title;
+            title.text = TitleText();
             title.fontSize = confirm ? Mathf.RoundToInt(titleSize * 0.55f) : titleSize;
             for (int i = 0; i < buttons.Count; i++)
                 buttons[i].Show(vm.Label(vm.Items[i]), null, -1f, i == vm.Cursor.Value);
@@ -317,7 +354,7 @@ namespace ColorsAction.Unity
             Picture(main.transform, "DiamondBottom", sprite, "DiamondLarge", new Vector2(0.5f, 0), new Vector2(0, 6), 0.62f);
             // Иконка игры — меч и щит из иконок предметов (Art/UI/Icons/Sword).
             Picture(main.transform, "Emblem", sprite, "Icons/Sword", new Vector2(0.5f, 1), new Vector2(0, -122), 0.56f);
-            view.title = UiFactory.Text(main.transform, "Title", "Colors Action", 66, TextAnchor.MiddleCenter, TitleColor);
+            view.title = UiFactory.Text(main.transform, "Title", "ChromaQube", 72, TextAnchor.MiddleCenter, TitleColor);
             view.title.fontStyle = FontStyle.Bold;
             Place(view.title.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -228), new Vector2(600, 84));
             UiFactory.Outline(view.title);
