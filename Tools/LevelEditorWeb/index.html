@@ -1773,6 +1773,11 @@ const CH = 16;
 let chunks = new Map(); // "cx,cz,floor" -> {mesh, tri: [ключи блоков], floor, labels: Map}
 let dirtyChunks = new Set();
 let needMesh = true; // полная пересборка
+// Блоки по столбцам кусков ("cx,cz" -> Set ключей): частичная пересборка берёт только блоки изменённых кусков, а не обходит
+// всю карту. Строится при полной пересборке, дальше его ведёт markDirty (вызывается после каждой правки L.blocks).
+let chunkIdx = null, chunkIdxOf = null;
+// Клетки "x,z", изменённые с прошлой пересборки: по ним видно, задела ли правка объекты и реквизит (их нужно переставить).
+let dirtyCols = new Set();
 
 // yaw 225 в отражённом кадре — тот же вид, что стартовая камера игры (Camera.json startYaw 45).
 const cam = { tx: 16, ty: 0, tz: 16, yaw: 225, yawT: 225, pitch: 35.26, pitchT: 35.26, zoom: 14, snap: false };
@@ -1786,9 +1791,16 @@ function heightColor(absTop) {
 function heightCss(absTop) { return '#' + heightColor(absTop).getHexString(); }
 
 function chunkKey(x, y, z) { return Math.floor(x / CH) + ',' + Math.floor(z / CH) + ',' + floorIndexOf(y); }
+const colChunkKey = (x, z) => Math.floor(x / CH) + ',' + Math.floor(z / CH);
 function markDirty(x, y, z) {
   colCache = null;
   if (needMesh) return;
+  if (chunkIdx && chunkIdxOf === L.blocks) {
+    const ck = colChunkKey(x, z), k = K(x, y, z);
+    let set = chunkIdx.get(ck);
+    if (L.blocks.has(k)) { if (!set) chunkIdx.set(ck, set = new Set()); set.add(k); } else if (set) set.delete(k);
+  }
+  dirtyCols.add(x + ',' + z);
   for (let dy = -2; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) dirtyChunks.add(chunkKey(x + dx, y + dy, z + dz));
 }
 function dropChunk(ck) { const c = chunks.get(ck); if (c) { if (c.mesh) { c.mesh.geometry.dispose(); root.remove(c.mesh); } chunks.delete(ck); } }
@@ -1797,14 +1809,27 @@ function buildMeshes() {
   let keys;
   if (full) { for (const ck of [...chunks.keys()]) dropChunk(ck); keys = null; }
   else { if (!dirtyChunks.size) return; keys = dirtyChunks; for (const ck of keys) dropChunk(ck); }
+  if (!full && (!chunkIdx || chunkIdxOf !== L.blocks)) { needMesh = true; return buildMeshes(); } // индекса нет — собираем всё
   const per = new Map();
-  for (const [k, b] of L.blocks) {
+  const addBlock = (k, b) => {
     const [x, y, z] = P(k); const ck = chunkKey(x, y, z);
-    if (keys && !keys.has(ck)) continue;
+    if (keys && !keys.has(ck)) return;
     let g = per.get(ck); if (!g) per.set(ck, g = { pos: [], col: [], tri: [], labels: new Map(), floor: floorIndexOf(y), list: [] });
     g.list.push([k, b, x, y, z]);
+  };
+  if (full) {
+    chunkIdx = new Map(); chunkIdxOf = L.blocks;
+    for (const [k, b] of L.blocks) {
+      const i = k.indexOf(','), j = k.lastIndexOf(','), ck = colChunkKey(+k.slice(0, i), +k.slice(j + 1));
+      let set = chunkIdx.get(ck); if (!set) chunkIdx.set(ck, set = new Set()); set.add(k);
+      addBlock(k, b);
+    }
+  } else {
+    const cols = new Set(); for (const ck of keys) cols.add(ck.slice(0, ck.lastIndexOf(',')));
+    for (const cc of cols) for (const k of chunkIdx.get(cc) || []) { const b = L.blocks.get(k); if (b) addBlock(k, b); }
   }
-  dirtyChunks = new Set();
+  const edited = dirtyCols;
+  dirtyChunks = new Set(); dirtyCols = new Set();
   const world = new THREE.Color(WORLD_COLOR);
   const pal = {}; for (const [k, v] of Object.entries(PALETTE)) pal[k] = new THREE.Color(v.hex);
   const tmp = new THREE.Color();
@@ -1877,15 +1902,32 @@ function buildMeshes() {
     root.add(mesh);
     chunks.set(ck, { mesh, tri: g.tri, floor: fi, labels: g.labels });
   });
-  buildMarkers();
+  // Объекты и реквизит стоят на верхах блоков: при частичной пересборке переставляем их, только если правка была рядом.
+  // Пересборка значков дорогая (сотни мешей и материалов, текстуры подсказок — десятки мс вместе с отрисовкой),
+  // поэтому посреди мазка — не чаще раза в MARKERS_STROKE_MS, а в конце мазка changed() пересобирает их начисто.
+  if (full) buildMarkers();
+  else if (markersNear(edited)) { if (stroke && stroke.started) markersPending = true; else buildMarkers(); }
   if (full) buildGrid();
   needMesh = false;
+}
+let markersPending = false, markersAt = 0;
+const MARKERS_STROKE_MS = 250;
+/**
+ * Задела ли правка столбцов объект или реквизит: клетка в пределах охвата (сглаживание соседей — 2 клетки; подсказка
+ * встаёт на самый высокий пол под всем текстом, мост 8 клеток от якоря, реквизит бывает шире клетки).
+ */
+const markerReach = o => o.kind === 'Hint' ? 6 : o.kind === 'DrawBridge' ? BRIDGE_LEN + 1 : 2;
+function markersNear(cols) {
+  if (!cols.size) return false;
+  const pts = []; for (const c of cols) { const i = c.indexOf(','); pts.push(+c.slice(0, i), +c.slice(i + 1)); }
+  const near = (cell, r) => { for (let i = 0; i < pts.length; i += 2) if (Math.abs(cell[0] - pts[i]) <= r && Math.abs(cell[2] - pts[i + 1]) <= r) return true; return false; };
+  return L.objects.some(o => near(o.cell, markerReach(o))) || L.props.some(p => near(p.cell, 4));
 }
 
 // барьеры — полупрозрачные цветные коробки
 let markerGroup = new THREE.Group(); root.add(markerGroup);
 function buildMarkers() {
-  needMarkers = false;
+  needMarkers = false; markersPending = false; markersAt = performance.now();
   markerGroup.children.forEach(c => { c.geometry.dispose(); c.material.map?.dispose(); c.material.dispose(); });
   markerGroup.clear();
   buildProps();
@@ -2323,7 +2365,8 @@ function frame() {
   const dp = cam.pitchT - cam.pitch;
   if (Math.abs(dp) > 0.05) { cam.pitch += dp * 0.25; animating = true; } else cam.pitch = cam.pitchT;
   if (needMesh || dirtyChunks.size) buildMeshes();
-  if (needMarkers) buildMarkers();
+  if (needMarkers || markersPending && performance.now() - markersAt >= MARKERS_STROKE_MS) buildMarkers();
+  else if (markersPending) animating = true; // дождаться следующего кадра и переставить значки
   updateCamera();
   updateTilt();
   renderer.render(scene, camera);
@@ -2474,6 +2517,7 @@ let lastMarkers = [];
  * (густо — 4 точки, нет — крестик; «обычно» — по умолчанию, точкой только с инструментом «Россыпь») и подсветка для «Выше N».
  */
 function drawPaintOverlay(ppu, W, Hh) {
+  const project = fastProjector(W, Hh); // быстрая проекция вместо Vector3.project на каждую клетку
   const tops = new Map();
   for (const ch of chunks.values()) if (ch.floor === activeFloor) for (const [ck, v] of ch.labels) tops.set(ck, v);
   const hOf = v => v.y + centerTop(v.b.s);
@@ -2489,7 +2533,8 @@ function drawPaintOverlay(ppu, W, Hh) {
       if (!(cmp === 'gt' ? hv > n + e : cmp === 'ge' ? hv > n - e : hv < n - e)) continue;
       const [x, z] = ck.split(',').map(Number), y = hOf(v) + .01;
       const pts = [[x, z], [x, z + 1], [x + 1, z + 1], [x + 1, z]].map(([a, b]) => project(a, y, b));
-      pts.forEach((p, i) => i ? octx.lineTo(p[0], p[1]) : octx.moveTo(p[0], p[1])); octx.closePath();
+      // замыкание lineTo, а не closePath: тысячи closePath в одном пути Chrome рисует в десятки раз дольше
+      pts.forEach((p, i) => i ? octx.lineTo(p[0], p[1]) : octx.moveTo(p[0], p[1])); octx.lineTo(pts[0][0], pts[0][1]);
     }
     octx.fill(); octx.globalAlpha = 1;
   }
@@ -2597,7 +2642,8 @@ function rayAt(px, py) {
 }
 /** Попадание в блок видимых этажей не выше активного. */
 function pickBlock(px, py) {
-  if (needMesh || dirtyChunks.size) buildMeshes();
+  // посреди мазка меши пересобирает кадр (раз за кадр, а не на каждое событие пальца); луч до того бьёт по прошлым мешам
+  if ((needMesh || dirtyChunks.size) && !(stroke && stroke.started)) buildMeshes();
   updateCamera();
   rayAt(px, py);
   const meshes = [...chunks.values()].filter(m => m.mesh && m.floor <= activeFloor && m.mesh.visible);
@@ -3457,7 +3503,7 @@ function drawZoneOverlay(ppu, W, Hh) {
   const pr = fastProjector(W, Hh), tops = floorTops(), base = floorPlaneY(), { owner, multi } = zoneOwners();
   const yOf = k => tops.get(k) ?? base;
   const visible = (x, z, y) => { const [sx, sy] = pr(x + .5, y, z + .5); return sx > -60 && sy > -60 && sx < W + 60 && sy < Hh + 60; };
-  const quad = (x, z, y) => { const a = pr(x, y, z), b = pr(x, y, z + 1), c = pr(x + 1, y, z + 1), d = pr(x + 1, y, z); octx.moveTo(a[0], a[1]); octx.lineTo(b[0], b[1]); octx.lineTo(c[0], c[1]); octx.lineTo(d[0], d[1]); octx.closePath(); };
+  const quad = (x, z, y) => { const a = pr(x, y, z), b = pr(x, y, z + 1), c = pr(x + 1, y, z + 1), d = pr(x + 1, y, z); octx.moveTo(a[0], a[1]); octx.lineTo(b[0], b[1]); octx.lineTo(c[0], c[1]); octx.lineTo(d[0], d[1]); octx.lineTo(a[0], a[1]); }; // не closePath: см. drawPaintOverlay
   // вне зон: штриховка по верхам клеток этажа
   octx.beginPath();
   for (const [k, y] of tops) { if (owner.has(k)) continue; const [x, z] = k.split(',').map(Number); if (visible(x, z, y)) quad(x, z, y + .01); }
@@ -3829,7 +3875,8 @@ function strokeCells(xz) {
     if (e2 < dx) { err += dx; z0 += sz; }
   }
   stroke.last = xz;
-  computeBounds();
+  // границы карты здесь не пересчитываются (это обход всех блоков на каждый шаг): растут они в setBlock, а точный
+  // пересчёт делает changed() в конце мазка
 }
 function finishStroke(cancel) {
   if (cancel) { rollback(); stroke = null; rectDrag = null; dragObj = null; lineDrag = null; clearGhosts(); if (selDrag) { selBox = selDrag.box0; selDrag = null; } requestRender(); return; }
