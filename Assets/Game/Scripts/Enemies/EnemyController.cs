@@ -733,7 +733,7 @@ namespace ColorsAction.Unity
             // Усиление врага статус-эффектом; уязвимость игрока учитывает PlayerVitals.
             // Удар дошёл (не увернулся, не погашен блоком целиком) — звук удара дубиной.
             if (playerDamage.ReceiveEnemyHit(attack.Damage * brain.Status.DamageDealtMultiplier, transform.position, attack.Knockback,
-                    attack.Unblockable))
+                    attack.Unblockable, ColorId))
                 GameAudio.Play("enemy.club_impact", transform.position);
         }
 

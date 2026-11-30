@@ -999,7 +999,7 @@ namespace ColorsAction.Unity
                 {
                     var h = hands[hand];
                     var c = config.Slam;
-                    AreaHit(h.SlamGround, c.AreaRadius, c.Damage, c.Knockback);
+                    AreaHit(h.SlamGround, c.AreaRadius, c.Damage, c.Knockback, config.HandColor);
                     h.Deformer?.SetSquash(-0.35f, -3f);
                     GroundFx(h.SlamGround, c.AreaRadius, handColor);
                     deformer.Impulse(-0.8f);
@@ -1008,7 +1008,7 @@ namespace ColorsAction.Unity
                 case BossAttack.Jump:
                 {
                     var c = config.Jump;
-                    AreaHit(transform.position, c.AreaRadius, c.Damage, c.Knockback);
+                    AreaHit(transform.position, c.AreaRadius, c.Damage, c.Knockback, config.BodyColor);
                     GroundFx(transform.position, c.AreaRadius, bodyColor);
                     break;
                 }
@@ -1019,7 +1019,7 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>Удар по области: не блокируется (перекат уводит), отбрасывает из-под удара.</summary>
-        private void AreaHit(Vector3 center, float radius, float damage, float knockback)
+        private void AreaHit(Vector3 center, float radius, float damage, float knockback, string color)
         {
             if (player == null || playerDamage == null)
                 return;
@@ -1029,7 +1029,7 @@ namespace ColorsAction.Unity
             to.y = 0f;
             if (to.magnitude - PlayerHalfWidth > radius)
                 return;
-            playerDamage.ReceiveEnemyHit(damage, center, knockback, true);
+            playerDamage.ReceiveEnemyHit(damage, center, knockback, true, color);
         }
 
         private void PunchHit()
@@ -1045,7 +1045,7 @@ namespace ColorsAction.Unity
                 return;
             if (to.magnitude > 0.5f && Vector3.Angle(Facing * Vector3.forward, to) > c.Arc * 0.5f)
                 return;
-            if (playerDamage.ReceiveEnemyHit(c.Damage, transform.position, c.Knockback))
+            if (playerDamage.ReceiveEnemyHit(c.Damage, transform.position, c.Knockback, false, config.HandColor))
                 GameAudio.Play("enemy.club_impact", player.transform.position);
         }
 
@@ -1249,6 +1249,9 @@ namespace ColorsAction.Unity
         }
 
         // ------------------------------------------------------------------ части (BossPart)
+
+        /// <summary>Цвет ромба (луч, залп осколков): им зальётся экран смерти, если убил выстрел.</summary>
+        public string CrystalColorId => config != null ? config.CrystalColor : null;
 
         public string ColorOf(BossPart part)
         {

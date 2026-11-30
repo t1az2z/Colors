@@ -1,6 +1,7 @@
 using ColorsAction.Combat;
 using ColorsAction.Configs;
 using ColorsAction.Inventory;
+using ColorsAction.UI;
 using GameCore.Config;
 using GameCore.DI;
 using GameCore.Events;
@@ -11,8 +12,9 @@ namespace ColorsAction.Unity
     /// <summary>
     /// Урон по игроку: перекат уворачивает (i-frames), щит в блоке гасит удар спереди за выносливость,
     /// иначе — урон, отбрасывание, сжатие куба, толчок камеры, красная цифра и 2 секунды неуязвимости с миганием.
-    /// При смерти куб раскалывается и через пару секунд игрок появляется у последнего костра (или на старте),
-    /// публикуется <see cref="PlayerRespawned"/>. Упав ниже <see cref="PlayerController.KillHeight"/>, игрок погибает сразу.
+    /// При смерти куб раскалывается, экран заливается клетками случайного паттерна (<see cref="DeathScreenView"/>,
+    /// Configs/DeathScreen.json: половина — цвет убийцы, половина — цвет, которым его надо бить), под закрытым экраном
+    /// игрок появляется у последнего костра (или на старте), публикуется <see cref="PlayerRespawned"/>, клетки уходят. Упав ниже <see cref="PlayerController.KillHeight"/>, игрок погибает сразу.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
     public sealed class PlayerDamageReceiver : GameBehaviour
@@ -26,11 +28,39 @@ namespace ColorsAction.Unity
         private float respawnTimer = -1f;
         private GameInput input;
         private float quickCooldown;
+        private DeathScreenConfig deathConfig;
+        private DeathTimeline deathTimeline;
+        private ColorWheel colorWheel;
+        private Palette palette;
+        private float deathTime = -1f;
+        private bool deathRespawned;
+        private bool deathFroze;
+
+        // Один на всю игру: не повторяет последние паттерны между смертями.
+        private static DeathPatternPicker deathPicker;
 
         public bool Dead { get; private set; }
 
         /// <summary>Сколько раз игрок вылечился лечилкой (для автотестов).</summary>
         public int HealCount { get; private set; }
+
+        /// <summary>Сколько раз игрок погиб (для автотестов).</summary>
+        public int DeathCount { get; private set; }
+
+        /// <summary>Паттерн экрана последней смерти (для автотестов), null — экран смерти выключен.</summary>
+        public string LastDeathPattern { get; private set; }
+
+        /// <summary>Цвета последней смерти: убийца и подсказка (null — нейтральный).</summary>
+        public DeathColors LastDeathColors { get; private set; }
+
+        /// <summary>Ход заливки в момент переноса к костру (для автотестов): 1 и больше — экран был закрыт.</summary>
+        public float RespawnCoverProgress { get; private set; } = -1f;
+
+        /// <summary>Идёт экран смерти (от раскола до конца раскрытия).</summary>
+        public bool DeathScreenActive => deathTime >= 0f;
+
+        /// <summary>Сколько прошло от гибели по часам экрана смерти, -1 — экрана нет.</summary>
+        public float DeathScreenTime => deathTime;
 
         protected override void OnConstruct(IResolver resolver)
         {
@@ -38,6 +68,11 @@ namespace ColorsAction.Unity
             config = resolver.Resolve<ConfigService>().Load<PlayerConfig>(ConfigKeys.Player);
             events = resolver.Resolve<IEventBus>();
             input = resolver.Resolve<GameInput>();
+            var configs = resolver.Resolve<ConfigService>();
+            deathConfig = configs.Load<DeathScreenConfig>(DeathScreenConfig.Key);
+            deathTimeline = new DeathTimeline(deathConfig);
+            colorWheel = new ColorWheel(configs.Load<CombatConfig>(ConfigKeys.Combat));
+            palette = resolver.Resolve<Palette>();
         }
 
         /// <summary>
@@ -79,9 +114,10 @@ namespace ColorsAction.Unity
         /// <summary>
         /// Удар врага. true — урон прошёл. <paramref name="unblockable"/> — неблокируемый удар: блок его не гасит
         /// (урон целиком) и стоит выносливости больше обычного, сорвать его можно только парированием
-        /// (перекат по-прежнему уворачивает).
+        /// (перекат по-прежнему уворачивает). <paramref name="attackerColor"/> — цвет того, кто бьёт: если удар убил,
+        /// экран смерти зальётся этим цветом и цветом, которым этого врага надо бить.
         /// </summary>
-        public bool ReceiveEnemyHit(float damage, Vector3 from, float knockback, bool unblockable = false)
+        public bool ReceiveEnemyHit(float damage, Vector3 from, float knockback, bool unblockable = false, string attackerColor = null)
         {
             if (Dead || controller == null)
                 return false;
@@ -134,7 +170,7 @@ namespace ColorsAction.Unity
             CrackSound();
 
             if (session.Vitals.Health.IsDead)
-                Die();
+                Die(attackerColor);
             return true;
         }
 
@@ -184,7 +220,7 @@ namespace ColorsAction.Unity
             return Vector3.Angle(controller.Forward, towardAttacker) <= angle.Value * 0.5f;
         }
 
-        private void Die()
+        private void Die(string killerColor = null)
         {
             Dead = true;
             controller.Frozen = true;
@@ -195,8 +231,76 @@ namespace ColorsAction.Unity
             // Утонул — звук утопления уже играет (Water), раскола нет.
             if (!GameAudio.Drowning)
                 GameAudio.Play("player.death");
-            Debris.Burst(transform.position + Vector3.up * 0.5f, new Color(0.62f, 0.63f, 0.65f), 16, 0.24f, 5f, config.RespawnDelay);
-            respawnTimer = config.RespawnDelay;
+            var screen = deathConfig != null && deathConfig.Enabled && StartDeathScreen(killerColor);
+            Debris.Burst(transform.position + Vector3.up * 0.5f, new Color(0.62f, 0.63f, 0.65f), 16, 0.24f, 5f,
+                screen ? deathTimeline.CoverEnd : config.RespawnDelay);
+            if (!screen)
+                respawnTimer = config.RespawnDelay;
+            DeathCount++;
+        }
+
+        /// <summary>Случайный паттерн заливки (не из последних), цвета убийцы и подсказки, точка гибели на экране.</summary>
+        private bool StartDeathScreen(string killerColor)
+        {
+            deathPicker ??= new DeathPatternPicker(deathConfig.Patterns, deathConfig.AvoidRecent, new System.Random());
+            var pattern = deathPicker.Next();
+            if (pattern == null)
+                return false;
+            var colors = DeathColors.Resolve(colorWheel, killerColor);
+            var killer = colors.Killer != null ? palette.Get(colors.Killer) : Palette.Parse(deathConfig.NeutralColor);
+            var counter = colors.Counter != null ? palette.Get(colors.Counter) : Palette.Parse(deathConfig.NeutralCounterColor);
+            var camera = Camera.main;
+            Vector2 origin = camera != null ? (Vector2)camera.WorldToViewportPoint(transform.position + Vector3.up * 0.5f) : new Vector2(0.5f, 0.5f);
+            origin = new Vector2(Mathf.Clamp01(origin.x), Mathf.Clamp01(origin.y));
+            DeathScreenView.Ensure().Begin(pattern, deathConfig, killer, counter, origin, Random.Range(0, 100000),
+                Random.value < 0.5f, Random.value < 0.5f);
+            LastDeathPattern = pattern.Id;
+            LastDeathColors = colors;
+            RespawnCoverProgress = -1f;
+            deathTime = 0f;
+            deathRespawned = false;
+            return true;
+        }
+
+        /// <summary>Игрок у костра (или на старте) с полным здоровьем, выносливостью и флягами.</summary>
+        private void Respawn()
+        {
+            controller.Teleport(controller.SpawnPoint ?? Vector3.zero, controller.SpawnYaw);
+            session.Vitals.Revive();
+            session.Stamina.Restore();
+            session.RefillConsumables();
+            Dead = false;
+            events.Publish(new PlayerRespawned());
+        }
+
+        /// <summary>
+        /// Экран смерти: заливка по ходу <see cref="DeathTimeline"/>; когда экран закрыт — перенос к костру
+        /// (камера там же прыгает к игроку), управление возвращается на середине раскрытия.
+        /// </summary>
+        private void UpdateDeathScreen()
+        {
+            deathTime += Time.deltaTime;
+            var view = DeathScreenView.Instance;
+            view?.SetProgress(deathTimeline.Progress(deathTime));
+            if (!deathRespawned && deathTimeline.Covered(deathTime))
+            {
+                deathRespawned = true;
+                RespawnCoverProgress = deathTimeline.Progress(deathTime);
+                Respawn();
+                deathFroze = true; // управление — позже, на раскрытии
+            }
+
+            if (deathRespawned && deathFroze && deathTime >= deathTimeline.ControlTime)
+            {
+                deathFroze = false;
+                controller.Frozen = false;
+            }
+
+            if (deathTimeline.Done(deathTime))
+            {
+                view?.Hide();
+                deathTime = -1f;
+            }
         }
 
         private void Update()
@@ -208,16 +312,18 @@ namespace ColorsAction.Unity
                 respawnTimer -= Time.deltaTime;
                 if (respawnTimer < 0f)
                 {
-                    controller.Teleport(controller.SpawnPoint ?? Vector3.zero, controller.SpawnYaw);
-                    session.Vitals.Revive();
-                    session.Stamina.Restore();
-                    session.RefillConsumables();
                     controller.Frozen = false;
-                    Dead = false;
-                    events.Publish(new PlayerRespawned());
+                    Respawn();
                 }
 
                 return;
+            }
+
+            if (deathTime >= 0f)
+            {
+                UpdateDeathScreen();
+                if (Dead)
+                    return;
             }
 
             if (!Dead && controller != null && transform.position.y < controller.KillHeight)

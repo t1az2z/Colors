@@ -256,7 +256,9 @@ namespace ColorsAction.Unity
             }
             else
             {
+                // Возрождение под закрытым экраном смерти: камера сразу у костра, без долгого перелёта.
                 virtualCamera.Follow = followTarget;
+                virtualCamera.PreviousStateIsValid = false;
             }
         }
 
