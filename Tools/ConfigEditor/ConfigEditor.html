@@ -2638,7 +2638,7 @@ function vizCamera({ d }) {
   const yr = (yaw - 90) * Math.PI / 180; const cx = 60 - Math.cos(yr) * R, cy = 60 + Math.sin(yr) * R;
   top += `<line x1="${cx}" y1="${cy}" x2="60" y2="60" stroke="${C.blue}" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="6" fill="${C.dark}"/>` + T(60, 10, 'С', { anchor: 'middle', size: 9 }) + T(60, 118, '', {});
   return `<h4>Сбоку: камера, наклон и поле зрения (масштаб общий)</h4>` + svgWrap(W, H, g)
-    + facts([['В кадре по вертикали у куба', `≈ ${r2(visH, 1)} бл`], ['По горизонтали (16:9)', `≈ ${r2(visW, 1)} бл`], ['Глубина видимой земли', Number.isFinite(groundDepth) ? `≈ ${r2(groundDepth, 1)} бл` : 'до горизонта'], ['Высота камеры', `${r2(cam[1], 1)} бл`]]])
+    + facts([['В кадре по вертикали у куба', `≈ ${r2(visH, 1)} бл`], ['По горизонтали (16:9)', `≈ ${r2(visW, 1)} бл`], ['Глубина видимой земли', Number.isFinite(groundDepth) ? `≈ ${r2(groundDepth, 1)} бл` : 'до горизонта'], ['Высота камеры', `${r2(cam[1], 1)} бл`]])
     + `<div style="display:flex;gap:16px;align-items:center;margin-top:8px">${svgWrap(120, 122, top)}<div style="font-size:12.5px;color:var(--muted)">Вид сверху: камера (●) смотрит на куб под углом <b style="color:var(--text)">${r2(yaw, 0)}°</b>.${d.scheme === 'FixedAngles' ? ` Точки — фиксированные углы через ${r2(stp, 0)}°.` : ' FreeOrbit: поворот свободный.'}</div></div>`;
 }
 
