@@ -137,6 +137,37 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Launch_StartBonfireAndHeal()
+        {
+            var options = new LaunchOptions
+            {
+                Enabled = true,
+                SkipMainMenu = true,
+                Level = "VoxelLevels/Test",
+                StartBonfire = "start_bonfire",
+                StartHeal = true
+            };
+            using var host = CreateHost(options);
+            host.Start<BootState>();
+
+            var session = host.Container.Resolve<GameSession>();
+            Assert.That(session.LastBonfire, Is.EqualTo("start_bonfire"), "игрок начинает у выбранного костра");
+            var quick = session.Inventory.Get(ColorsAction.Inventory.SlotRef.Quick(0));
+            Assert.That(quick?.Config.Heal, Is.Not.Null, "лечилка сразу в быстром слоте 1");
+            Assert.That(session.GiveHealItem(), Is.False, "вторая лечилка не выдаётся");
+        }
+
+        [Test]
+        public void Launch_Defaults_NoBonfireNoHeal()
+        {
+            using var host = CreateHost(new LaunchOptions { Enabled = true, SkipMainMenu = true });
+            host.Start<BootState>();
+            var session = host.Container.Resolve<GameSession>();
+            Assert.That(session.LastBonfire, Is.Null);
+            Assert.That(session.Inventory.Get(ColorsAction.Inventory.SlotRef.Quick(0)), Is.Null);
+        }
+
+        [Test]
         public void StandHeight_OnCubeAndInsideHalfBlock()
         {
             var level = new VoxelLevel();

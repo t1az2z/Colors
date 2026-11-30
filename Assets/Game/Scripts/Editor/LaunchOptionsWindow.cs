@@ -12,7 +12,8 @@ using UnityEngine;
 namespace ColorsAction.Unity.Editor
 {
     /// <summary>
-    /// Окно «Параметры запуска»: какую карту грузить, стартовое оружие с уровнем апгрейда, полную прокачку всего оружия и опыт. Сохраняется в
+    /// Окно «Параметры запуска»: какую карту грузить, у какого костра начать, стартовое оружие с уровнем апгрейда, полную прокачку
+    /// всего оружия, лечилку со старта и опыт. Сохраняется в
     /// UserSettings/ColorsActionLaunch.json (<see cref="LaunchOptionsStore"/>), игра читает его при входе в Play Mode.
     /// </summary>
     public sealed class LaunchOptionsWindow : EditorWindow
@@ -23,6 +24,8 @@ namespace ColorsAction.Unity.Editor
         private List<string> levels = new List<string>();
         private readonly List<(string id, string name)> weapons = new List<(string, string)>();
         private string defaultLevel;
+        private List<string> bonfires = new List<string>();
+        private string bonfiresLevel;
         private Vector2 scroll;
 
         [MenuItem("ColorsAction/Параметры запуска", priority = 1)]
@@ -46,6 +49,7 @@ namespace ColorsAction.Unity.Editor
         private void Refresh()
         {
             levels = LevelImporter.ListLevels();
+            bonfiresLevel = null;
             weapons.Clear();
             try
             {
@@ -77,6 +81,7 @@ namespace ColorsAction.Unity.Editor
             using (new EditorGUI.DisabledScope(!options.Enabled))
             {
                 DrawLevel();
+                DrawBonfire();
                 EditorGUILayout.Space(8);
                 DrawWeapons();
                 EditorGUILayout.Space(8);
@@ -167,6 +172,52 @@ namespace ColorsAction.Unity.Editor
             }
         }
 
+        /// <summary>Костёр старта: список костров выбранной карты; «Точка старта карты» — как обычно.</summary>
+        private void DrawBonfire()
+        {
+            var level = string.IsNullOrEmpty(options.Level) || !levels.Contains(options.Level) ? defaultLevel : options.Level;
+            if (level != bonfiresLevel)
+                LoadBonfires(level);
+
+            EditorGUILayout.Space(6);
+            EditorGUILayout.LabelField("Старт", EditorStyles.boldLabel);
+            var labels = new List<string> { "Точка старта карты" };
+            labels.AddRange(bonfires.Select(id => "Костёр " + id));
+            var index = string.IsNullOrEmpty(options.StartBonfire) ? 0 : bonfires.IndexOf(options.StartBonfire) + 1;
+            if (index == 0 && !string.IsNullOrEmpty(options.StartBonfire))
+                EditorGUILayout.HelpBox($"Костра {options.StartBonfire} на этой карте нет — старт с точки старта карты.", MessageType.Warning);
+
+            var picked = EditorGUILayout.Popup(index, labels.ToArray());
+            if (picked != index)
+                options.StartBonfire = picked == 0 ? null : bonfires[picked - 1];
+            if (bonfires.Count == 0)
+                EditorGUILayout.HelpBox("На карте нет костров.", MessageType.None);
+            else if (!options.SkipMainMenu)
+                EditorGUILayout.HelpBox("«Продолжить» в главном меню берёт костёр из сохранения.", MessageType.None);
+        }
+
+        private void LoadBonfires(string level)
+        {
+            bonfiresLevel = level;
+            bonfires = new List<string>();
+            if (string.IsNullOrEmpty(level))
+                return;
+            try
+            {
+                var configs = new ConfigService(new FileConfigSource(LevelImporter.ConfigsRoot), new NewtonsoftConfigSerializer());
+                var config = LevelKeys.IsVoxel(level)
+                    ? ColorsAction.Level.VoxelPlayLayout.ToLevelConfig(configs.Load<ColorsAction.Level.VoxelLevelData>(level).ToLevel())
+                    : configs.Load<LevelConfig>(level);
+                bonfires = config.Bonfires
+                    .Select(b => string.IsNullOrEmpty(b.Id) ? $"bonfire_{b.X}_{b.Z}" : b.Id)
+                    .ToList();
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning($"Параметры запуска: костры карты {level} не прочитаны — " + e.Message);
+            }
+        }
+
         private void DrawWeapons()
         {
             EditorGUILayout.LabelField("Стартовое оружие", EditorStyles.boldLabel);
@@ -226,6 +277,9 @@ namespace ColorsAction.Unity.Editor
                 options.Weapons.Add(new StartWeapon { Item = free.id ?? weapons[0].id });
                 GUI.changed = true;
             }
+
+            options.StartHeal = EditorGUILayout.ToggleLeft(
+                new GUIContent("Лечилка со старта", "Фляга сразу в быстром слоте 1, искать её в мире не нужно."), options.StartHeal);
 
             EditorGUILayout.HelpBox("Всё оружие встаёт на колесо (TAB / Y), первое по списку — сразу в руках. " +
                                     "Апгрейд заменяет debugWeaponUpgrades из Game.json; «полная прокачка» ставит максимум всему оружию.",

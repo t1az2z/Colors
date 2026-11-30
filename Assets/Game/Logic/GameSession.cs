@@ -330,8 +330,28 @@ namespace ColorsAction
             if (!Inventory.TryAdd(item))
                 return false;
             if (equip)
+            {
                 EquipIfHandsEmpty(item);
+                EquipConsumableIfQuickEmpty(item);
+            }
+
             return true;
+        }
+
+        /// <summary>
+        /// Выдать лечилку (первый расходник с <see cref="HealConfig"/> из Items.json) в быстрый слот 1 (параметры запуска).
+        /// Лечилка уже есть или её нет в Items.json — false.
+        /// </summary>
+        public bool GiveHealItem()
+        {
+            foreach (var pair in items.Table)
+            {
+                if (pair.Value.Kind != ItemKind.Consumable || pair.Value.Heal == null)
+                    continue;
+                return Inventory.CountOf(pair.Key) == 0 && GiveItem(pair.Key, equip: true);
+            }
+
+            return false;
         }
 
         /// <summary>Поставить уровень прокачки <paramref name="level"/> всему оружию из Items.json (параметры запуска).</summary>

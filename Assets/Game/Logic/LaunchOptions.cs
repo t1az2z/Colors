@@ -46,6 +46,15 @@ namespace ColorsAction
         /// </summary>
         public string SaveFolder { get; set; }
 
+        /// <summary>
+        /// Id костра, у которого начать (как будто у него последний отдых: там же и возрождение). Пусто — точка старта карты.
+        /// Костра с таким id на карте нет — тоже точка старта.
+        /// </summary>
+        public string StartBonfire { get; set; }
+
+        /// <summary>Лечилка (фляга) сразу в инвентаре, в быстром слоте 1 — не нужно искать её в мире.</summary>
+        public bool StartHeal { get; set; }
+
         /// <summary>Опыт на старте. Меньше нуля — не трогать.</summary>
         public int Experience { get; set; } = -1;
 
@@ -54,7 +63,10 @@ namespace ColorsAction
         /// <summary>Какой уровень грузить.</summary>
         public string LevelKey(GameConfig game) => Enabled && !string.IsNullOrEmpty(Level) ? Level : game.Level;
 
-        /// <summary>Выдаёт стартовое оружие (на колесо; первое — в руки), ставит апгрейды (или полную прокачку всего оружия) и опыт.</summary>
+        /// <summary>
+        /// Выдаёт стартовое оружие (на колесо; первое — в руки), ставит апгрейды (или полную прокачку всего оружия), лечилку,
+        /// костёр старта и опыт.
+        /// </summary>
         public void Apply(GameSession session)
         {
             if (!Enabled || session == null)
@@ -71,6 +83,12 @@ namespace ColorsAction
 
             if (FullWeaponUpgrades)
                 session.UpgradeAllWeapons(Progression.WeaponUpgrades.MaxTier);
+
+            if (StartHeal)
+                session.GiveHealItem();
+
+            if (!string.IsNullOrEmpty(StartBonfire))
+                session.LastBonfire = StartBonfire;
 
             if (Experience >= 0)
                 session.Experience.Value = Experience;
