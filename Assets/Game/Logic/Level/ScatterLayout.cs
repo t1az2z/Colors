@@ -106,7 +106,7 @@ namespace ColorsAction.Level
             return rule.Items[rule.Items.Count - 1];
         }
 
-        private readonly struct Clearing
+        internal readonly struct Clearing
         {
             public readonly float X, Y, Z, Radius;
 
@@ -119,7 +119,7 @@ namespace ColorsAction.Level
             }
         }
 
-        private static List<Clearing> Clearings(VoxelLevel level, ScatterConfig config)
+        internal static List<Clearing> Clearings(VoxelLevel level, ScatterConfig config)
         {
             var list = new List<Clearing>();
             foreach (var o in level.Objects)
@@ -132,7 +132,7 @@ namespace ColorsAction.Level
             return list;
         }
 
-        private static bool Cleared(List<Clearing> clear, float x, float y, float z, float height)
+        internal static bool Cleared(List<Clearing> clear, float x, float y, float z, float height)
         {
             foreach (var c in clear)
             {
@@ -147,7 +147,7 @@ namespace ColorsAction.Level
             return false;
         }
 
-        private static bool UnderProp(IReadOnlyList<PropBox> props, float x, float y, float z, float pad)
+        internal static bool UnderProp(IReadOnlyList<PropBox> props, float x, float y, float z, float pad)
         {
             if (props == null)
                 return false;
@@ -164,7 +164,7 @@ namespace ColorsAction.Level
 
         // ------------------------------------------------------------------ случайность от клетки
 
-        private static uint Hash(int x, int y, int z)
+        internal static uint Hash(int x, int y, int z)
         {
             unchecked
             {
@@ -179,7 +179,7 @@ namespace ColorsAction.Level
         }
 
         /// <summary>Следующее число 0..1 (xorshift32).</summary>
-        private static float Next(ref uint s)
+        internal static float Next(ref uint s)
         {
             s ^= s << 13;
             s ^= s >> 17;

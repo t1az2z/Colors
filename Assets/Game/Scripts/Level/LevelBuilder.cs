@@ -43,6 +43,7 @@ namespace ColorsAction.Unity
         /// <summary>Каталог поверхностей (Configs/Surfaces.json) и правила россыпи — только если на карте есть раскраска.</summary>
         private IReadOnlyDictionary<string, SurfaceConfig> surfaces;
         private ScatterConfig scatter;
+        private GrassConfig grass;
         private RevealConfig revealConfig;
         private FoliageConfig foliage;
 
@@ -96,6 +97,8 @@ namespace ColorsAction.Unity
                 {
                     surfaces = configs.LoadTable<SurfaceConfig>(ConfigKeys.Surfaces);
                     scatter = configs.Load<ScatterConfig>(ConfigKeys.Scatter);
+                    if (configs.Exists(GrassConfig.Key))
+                        grass = configs.Load<GrassConfig>(GrassConfig.Key);
                     revealConfig = configs.Load<RevealConfig>(RevealConfig.Key);
                 }
                 var skipped = new List<string>();
@@ -213,6 +216,8 @@ namespace ColorsAction.Unity
             }
 
             ScatterView.Build(source, surfaces, boxes, scatter, root, zones);
+            // густая трава (Grass.json): GPU instancing, ветер и расступание в шейдере
+            GrassField.Build(source, grass, boxes, scatter, root, zones);
             if (session != null)
             {
                 reveal = new WorldReveal(source, session);

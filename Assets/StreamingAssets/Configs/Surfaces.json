@@ -7,21 +7,6 @@
     "scatter": {
       "items": [
         {
-          "asset": "Nature/Grass_Common_Short",
-          "weight": 6,
-          "scale": 0.3
-        },
-        {
-          "asset": "Nature/Grass_Common_Tall",
-          "weight": 1,
-          "scale": 0.22
-        },
-        {
-          "asset": "Nature/Grass_Wispy_Short",
-          "weight": 0.6,
-          "scale": 0.28
-        },
-        {
           "asset": "Nature/Clover_1",
           "weight": 0.4,
           "scale": 0.3
@@ -32,8 +17,8 @@
           "scale": 0.22
         }
       ],
-      "normal": 1.2,
-      "dense": 3,
+      "normal": 0.12,
+      "dense": 0.3,
       "minScale": 0.8,
       "maxScale": 1.3
     },

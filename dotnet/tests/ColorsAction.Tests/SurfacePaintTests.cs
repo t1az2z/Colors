@@ -252,7 +252,7 @@ namespace ColorsAction.Tests
                 Is.EquivalentTo(new[] { "grass", "dirt", "stone", "sand" }));
             Assert.That(PropRules.Problems(level, surfaces, configs.LoadTable<PropConfig>(ConfigKeys.Props)), Is.Empty);
             var items = ScatterLayout.Build(level, surfaces, PropBoxes.Build(level, configs.LoadTable<PropConfig>(ConfigKeys.Props)), configs.Load<ScatterConfig>(ConfigKeys.Scatter));
-            Assert.That(items.Count, Is.GreaterThan(300));
+            Assert.That(items.Count, Is.GreaterThan(50), "трава кита ушла в GrassLayout — россыпь: цветы, клевер, галька, ракушки");
         }
     }
 }
