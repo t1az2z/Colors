@@ -6,7 +6,7 @@
   "music": {
     "menu": "",
     "exploration": "Music/exploration_theme_loop",
-    "volume": 0.7,
+    "volume": 0.6,
     "crossfade": 2.0,
     "combatLayer": "combat_layer_loop_v2",
     "combatVolume": 1.0,
@@ -17,7 +17,7 @@
       "BossBattle/02_Crystal_Core_Loop"
     ],
     "pickupTheme": "Music/pickup_theme",
-    "pickupThemeVolume": 1.0,
+    "pickupThemeVolume": 0.8,
     "cinematicFadeOut": 0.3,
     "cinematicFadeIn": 1.5
   },
