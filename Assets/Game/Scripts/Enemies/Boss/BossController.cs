@@ -141,7 +141,6 @@ namespace ColorsAction.Unity
             public Renderer R;
             public Collider C;
             public BossPart Part;
-            public EnemyBars Bars;
             public MaterialPropertyBlock Block;
             public float Flash;
             public Transform Mesh;
@@ -224,9 +223,6 @@ namespace ColorsAction.Unity
                 Destroy(bar.gameObject);
             if (marker != null)
                 Destroy(marker.gameObject);
-            foreach (var h in hands)
-                if (h?.Bars != null)
-                    Destroy(h.Bars.gameObject);
             ClearBeams();
             DestroyOwnMaterials();
             // Разлетевшиеся камни груды живут в мире отдельно от босса.
@@ -304,7 +300,6 @@ namespace ColorsAction.Unity
                 Block = new MaterialPropertyBlock()
             };
             BuildHandMesh(view);
-            view.Bars = EnemyBars.Create(go.transform, H * 0.5f + 0.45f, 1.4f, false);
             return view;
         }
 
@@ -904,10 +899,8 @@ namespace ColorsAction.Unity
         private void UpdateBars()
         {
             var poise = brain.Stunned ? 1f - brain.StateProgress : brain.Poise.Fraction;
+            // Одна полоса на весь бой (внизу экрана); своих полос над кулаками нет — урон по руке виден по трещинам.
             bar.Set(brain.HealthFraction, poise, brain.Stunned);
-            foreach (var h in hands)
-                if (!h.Broken && h.Bars != null)
-                    h.Bars.Set(brain.HandFraction(h.Index), 0f, false, 0f);
             if (cracks != null)
                 cracks.Refresh(brain.Phase == 1 ? brain.HealthFraction : 1f);
         }
@@ -1076,9 +1069,6 @@ namespace ColorsAction.Unity
             Burst(h.T.position, handColor, 18, 0.22f * H, 4.5f, 2.2f);
             GameAudio.Play("enemy.death", h.T.position);
             h.T.gameObject.SetActive(false);
-            if (h.Bars != null)
-                Destroy(h.Bars.gameObject);
-            h.Bars = null;
         }
 
         private void OnPoiseBroken()
@@ -1236,8 +1226,6 @@ namespace ColorsAction.Unity
             {
                 h.Broken = false;
                 h.T.gameObject.SetActive(true);
-                if (h.Bars == null)
-                    h.Bars = EnemyBars.Create(h.T, H * 0.5f + 0.45f, 1.4f, false);
                 h.Part.Register();
             }
 

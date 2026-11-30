@@ -87,6 +87,7 @@ namespace ColorsAction.Unity.Editor
 
             if (!UnityEditorInternal.InternalEditorUtility.isApplicationActive)
                 PlayModeStepper.Enable();
+            MuteGame();
             report.Clear();
             heard.Clear();
             AudioService.DebugRecent.Clear();
@@ -100,6 +101,31 @@ namespace ColorsAction.Unity.Editor
             EditorApplication.update -= Tick;
             EditorApplication.update += Tick;
         }
+
+        /// <summary>Звук игры на время прогона выключен (как «Mute Audio» в Game view), после выхода из Play Mode — как был.</summary>
+        private static void MuteGame()
+        {
+            if (muted)
+                return;
+            muted = true;
+            wasMuted = EditorUtility.audioMasterMute;
+            EditorUtility.audioMasterMute = true;
+            EditorApplication.playModeStateChanged -= RestoreMute;
+            EditorApplication.playModeStateChanged += RestoreMute;
+        }
+
+        private static void RestoreMute(PlayModeStateChange change)
+        {
+            if (change != PlayModeStateChange.EnteredEditMode)
+                return;
+            EditorApplication.playModeStateChanged -= RestoreMute;
+            if (muted)
+                EditorUtility.audioMasterMute = wasMuted;
+            muted = false;
+        }
+
+        private static bool muted;
+        private static bool wasMuted;
 
         private static void Tick()
         {
@@ -335,6 +361,7 @@ namespace ColorsAction.Unity.Editor
             Check(brain.State == BossState.Waking, $"boss rises when the player comes close: {brain.State}", "Waking");
             Check(MusicOverride.BossTheme == music.BossTheme(1), $"boss theme 1 plays: {MusicOverride.BossTheme}", music.BossTheme(1));
             Check(boss.Bar.Visible, "boss bar is shown at the bottom of the screen");
+            Check(boss.GetComponentsInChildren<EnemyBars>(true).Length == 0, "no health bars over the fists (one bar for the whole fight)");
             yield return config.WakeDuration * 0.5f;
             Shot("1_waking");
             for (float iEnd = Time.time + 6f, i = 0; Time.time < iEnd && brain.State == BossState.Waking; i++)
