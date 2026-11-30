@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using ColorsAction.Animation;
 using ColorsAction.Audio;
@@ -127,6 +128,25 @@ namespace ColorsAction.Tests
             Assert.That(coins.Next(t + 0.5), Is.EqualTo(2), "пауза меньше сброса — серия продолжается");
             Assert.That(coins.Next(t + 2.0), Is.EqualTo(0), "после паузы — с первой ноты");
             Assert.That(coins.Next(t + 2.1), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void LoopDrift_StaysInRangeMovesAndIsOffByDefault()
+        {
+            Assert.That(AudioMix.Drift(3.0, 0.2f, 1f, 0f), Is.EqualTo(0f), "без колебаний");
+            Assert.That(AudioMix.Drift(3.0, 0f, 1f, 0.2f), Is.EqualTo(0f), "скорость 0 — без колебаний");
+            float min = 1f, max = -1f;
+            for (var t = 0.0; t < 60.0; t += 0.05)
+            {
+                var v = AudioMix.Drift(t, 0.2f, 0.7f, 0.2f);
+                min = Math.Min(min, v);
+                max = Math.Max(max, v);
+                Assert.That(Math.Abs(v), Is.LessThanOrEqualTo(0.2f + 1e-5f));
+            }
+
+            Assert.That(max - min, Is.GreaterThan(0.2f), "за минуту громкость заметно гуляет");
+            Assert.That(AudioMix.Drift(5.0, 0.2f, 0f, 0.2f), Is.Not.EqualTo(AudioMix.Drift(5.0, 0.2f, 2f, 0.2f)), "разные костры — не в такт");
+            Assert.That(new SoundEventConfig().PitchDrift, Is.EqualTo(0f), "по умолчанию лупы не гуляют");
         }
 
         [Test]

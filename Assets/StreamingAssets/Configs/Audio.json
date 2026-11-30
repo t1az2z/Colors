@@ -663,11 +663,14 @@
         "World/campfire_loop"
       ],
       "volume": 0.6,
-      "pitch": 0.0,
+      "pitch": 0.04,
       "priority": 30,
       "category": "World",
       "maxDistance": 11,
-      "minDistance": 2
+      "minDistance": 2,
+      "pitchDrift": 0.03,
+      "volumeDrift": 0.2,
+      "driftSpeed": 0.2
     },
     "world.campfire_rest": {
       "clips": [

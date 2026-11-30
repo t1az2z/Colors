@@ -77,6 +77,10 @@ namespace ColorsAction.Unity
             public string Event;
             public SoundEventConfig Config;
             public AudioSource Source;
+
+            /// <summary>Своя высота источника (разброс <see cref="SoundEventConfig.Pitch"/>) и фаза колебаний.</summary>
+            public float Pitch = 1f;
+            public float Phase;
         }
 
         private AudioConfig config = new AudioConfig();
@@ -334,7 +338,11 @@ namespace ColorsAction.Unity
                 return;
             var source = NewSource("Loop_" + eventId, true);
             source.clip = Clip(e.Clips[0]);
-            emitters.Add(new Emitter { Target = target, Event = eventId, Config = e, Source = source });
+            emitters.Add(new Emitter
+            {
+                Target = target, Event = eventId, Config = e, Source = source,
+                Pitch = AudioMix.Pitch(e.Pitch, UnityEngine.Random.value), Phase = UnityEngine.Random.value * 100f,
+            });
         }
 
         public void RemoveEmitter(Transform target)
@@ -544,6 +552,7 @@ namespace ColorsAction.Unity
         {
             var m = AudioMix.Muffled(muffle, config.Muffle.WorldVolume) * worldLoops;
             var pitch = AudioMix.Muffled(muffle, config.Muffle.WorldPitch);
+            var now = Time.unscaledTimeAsDouble;
             foreach (var a in ambience.Values)
             {
                 if (a.Source.clip == null)
@@ -567,8 +576,12 @@ namespace ColorsAction.Unity
                     continue;
                 var point = e.Target.position;
                 var gain = DistanceGain(point, e.Config);
-                var volume = AudioMix.Volume(e.Config.Volume, EffectsVolume, m, gain);
-                Loop(e.Source, volume, pitch, PanOf(point));
+                // Короткий луп (костёр) не звучит одинаково: громкость и высота плавно гуляют, у каждого источника — своя фаза.
+                var c = e.Config;
+                var swell = 1f + AudioMix.Drift(now, c.DriftSpeed, e.Phase, c.VolumeDrift);
+                var bend = 1f + AudioMix.Drift(now, c.DriftSpeed * 0.7f, e.Phase + 3.1f, c.PitchDrift);
+                var volume = AudioMix.Volume(c.Volume * swell, EffectsVolume, m, gain);
+                Loop(e.Source, volume, pitch * e.Pitch * bend, PanOf(point));
             }
         }
 

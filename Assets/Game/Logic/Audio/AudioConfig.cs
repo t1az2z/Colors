@@ -106,6 +106,18 @@ namespace ColorsAction.Audio
 
         /// <summary>Не приглушать колесом, паузой и утоплением (сам звук утопления, предупреждения).</summary>
         public bool IgnoreMuffle { get; set; }
+
+        /// <summary>
+        /// Луп-источник (<c>AddEmitter</c>, костёр): высота плавно гуляет ± столько (0.03 — 0.97…1.03), чтобы короткий луп
+        /// не звучал одинаково. Своя высота каждого источника — из <see cref="Pitch"/> (разброс на старте).
+        /// </summary>
+        public float PitchDrift { get; set; }
+
+        /// <summary>Луп-источник: громкость плавно гуляет ± эта доля (0.2 — 80…120 %, сверху не громче 1).</summary>
+        public float VolumeDrift { get; set; }
+
+        /// <summary>Скорость колебаний <see cref="PitchDrift"/>/<see cref="VolumeDrift"/>, раз в секунду (0.2 — волна ~5 с).</summary>
+        public float DriftSpeed { get; set; } = 0.2f;
     }
 
     [Preserve]

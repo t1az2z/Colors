@@ -48,7 +48,7 @@ P0;World;crate_hit_03;P0/World/crate_hit_03.wav;0.23;1;false;Полый дере
 P0;World;crate_break;P0/World/crate_break.wav;0.68;1;false;Разлом ящика
 P0;World;bridge_lower;P0/World/bridge_lower.wav;2.8;1;false;Механизм, цепь, удар моста
 P0;World;key_door;P0/World/key_door.wav;2.45;1;false;Замок и каменная плита
-P0;World;campfire_loop;P0/World/campfire_loop.wav;12.0;2;true;Треск костра
+P0;World;campfire_loop;P0/World/campfire_loop.wav;3.08;2;true;Треск костра (новая запись, колебания громкости/высоты кодом)
 P0;World;campfire_rest;P0/World/campfire_rest.wav;1.8;1;false;Тёплый аккорд отдыха
 P0;Items;key_pickup;P0/Items/key_pickup.wav;0.85;1;false;Джингл ключа
 P0;Items;coin_pickup_01;P0/Items/coin_pickup_01.wav;0.34;1;false;Серия монет: рост высоты

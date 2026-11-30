@@ -84,6 +84,19 @@ namespace ColorsAction.Audio
         public static float Pitch(float spread, double random01, float mufflePitch = 1f) =>
             (1f + Math.Max(0f, spread) * (float)(random01 * 2.0 - 1.0)) * mufflePitch;
 
+        /// <summary>
+        /// Плавное колебание лупа в [-<paramref name="amount"/>, <paramref name="amount"/>]: два синуса с несоизмеримыми частотами
+        /// (повтор не слышен), <paramref name="phase"/> — свой у каждого источника, чтобы два костра не гуляли в такт.
+        /// </summary>
+        public static float Drift(double time, float speed, float phase, float amount)
+        {
+            if (amount <= 0f || speed <= 0f)
+                return 0f;
+            var t = time * speed * 2.0 * Math.PI;
+            var v = 0.6 * Math.Sin(t + phase) + 0.4 * Math.Sin(t * 2.37 + phase * 1.7 + 1.3);
+            return (float)(v * amount);
+        }
+
         /// <summary>Значение приглушения: от 1 (нет) до <paramref name="target"/>, шагом за <paramref name="fade"/> секунд.</summary>
         public static float Approach(float value, float target, float dt, float fade)
         {
