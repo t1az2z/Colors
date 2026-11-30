@@ -188,8 +188,10 @@ let PALETTE = {
 // Оружие на постаментах (Items.json, kind Weapon). Щит — часть синего «меча и щита», отдельно не лежит.
 let ITEMS = ['sword', 'shotgun'];
 let ITEM_NAMES = { sword: 'Меч и щит', shotgun: 'Дробовик', flask: 'Лечилка' };
-/** Предметы на земле (не оружие): расходники из Items.json. */
+/** Предметы на земле (не оружие): расходники и предметы со сценой подбора (pickupScene, зелёный осколок) из Items.json. */
 let PICKUPS = ['flask'];
+/** Предметы со сценой подбора (Items.json pickupScene) → цвет из Items.json: осколки, награда босса. */
+let SCENE_PICKUPS = {};
 // Ресурсы для прокачки (Items.json, kind Resource): лежат в сундуках. id → название и цвет.
 let RESOURCE_INFO = { metal: { name: 'Металл', color: 'blue' }, gears: { name: 'Шестерёнки', color: 'red' } };
 let RESOURCES = Object.keys(RESOURCE_INFO);
@@ -986,7 +988,10 @@ async function loadSiteData() {
     const offhands = new Set(Object.values(items).map(v => v?.offhand).filter(Boolean));
     ITEMS = Object.keys(items).filter(k => (items[k]?.kind === 'Weapon' || items[k]?.kind === 'OneHanded' || items[k]?.kind === 'TwoHanded') && !offhands.has(k));
     for (const [k, v] of Object.entries(items)) if (v && v.name) ITEM_NAMES[k] = v.name;
-    const pickups = Object.keys(items).filter(k => items[k]?.kind === 'Consumable');
+    const scene = {};
+    for (const [k, v] of Object.entries(items)) if (v?.pickupScene) scene[k] = v.color || null;
+    SCENE_PICKUPS = scene;
+    const pickups = Object.keys(items).filter(k => items[k]?.kind === 'Consumable' || items[k]?.pickupScene);
     if (pickups.length) PICKUPS = pickups;
     const res = {};
     for (const [k, v] of Object.entries(items)) if (v?.kind === 'Resource') res[k] = { name: v.name || k, color: v.color || null };
@@ -1468,7 +1473,7 @@ function objectPanel() {
     desc('Оружие на постаменте: игрок берёт его (F / X), оно сразу встаёт на колесо в сектор своего цвета. Проходы его цвета открываются только им.'),
     row('Оружие', itemSelect(st.objItem, v => st.objItem = v)));
   if (st.objKind === 'Item') out.push(
-    desc('Предмет на земле: игрок подбирает его (F / X). Лечилка встаёт в быстрый слот 1, если он пуст.'),
+    desc('Предмет на земле: игрок подбирает его (F / X). Лечилка встаёт в быстрый слот 1, если он пуст. Осколок подбирается сценой подбора, как награда босса; его подбор может раскрывать зону (режим «Зоны» → «Триггер»).'),
     row('Предмет', itemSelect(st.objPickup, v => st.objPickup = v, false, [], PICKUPS)));
   if (st.objKind === 'Hint') out.push(desc('Подсказка на полу: текст с кнопкой действия под устройство игрока (клавиатура или геймпад), в редакторе — в игровом размере. Стрелка — куда смотрит верх надписи (игрок читает её, глядя по стрелке). Действие и поворот задаются у поставленной подсказки.'),
     hintDeviceRow());
@@ -2439,6 +2444,7 @@ function objColor(o) {
   if (o.kind === 'Barrier' && PALETTE[o.color]) return PALETTE[o.color].hex;
   if (o.kind === 'EnemySpawn') return enemyObjHex(o);
   if (o.kind === 'Chest') return o.item ? resourceHex(o.item) : OBJECT_KINDS.Chest.col;
+  if (o.kind === 'Item' && PALETTE[SCENE_PICKUPS[o.item]]) return PALETTE[SCENE_PICKUPS[o.item]].hex;
   return OBJECT_KINDS[o.kind]?.col || '#555';
 }
 function fmtH(v) { const r = Math.round(v * 100) / 100; return Number.isInteger(r) ? String(r) : String(r).replace(/^0\./, '.'); }
@@ -3360,9 +3366,15 @@ function drawPropOverlay() {
 const ZONE_START = 'start';
 /** Виды объектов-триггеров и их событие (RevealTriggers.CanTrigger): враг — только настоящий, не манекен. */
 const TRIGGER_EVENTS = {
-  Bonfire: 'первый отдых у костра', WeaponPedestal: 'подбор оружия', Item: 'подбор предмета', Chest: 'открытие сундука',
+  Bonfire: 'первый отдых у костра', WeaponPedestal: 'подбор оружия', Item: 'подбор предмета (лечилки, осколка)', Chest: 'открытие сундука',
   ShortcutDoor: 'открытие двери-срезки', KeyDoor: 'открытие двери на ключ', EnemySpawn: 'смерть врага', Boss: 'подбор награды босса',
 };
+/** Событие триггера для объекта: у предмета — подбор именно его (осколок — «подбор осколка»). */
+function triggerEvent(o) {
+  if (o?.kind === 'Item' && o.item) return Object.prototype.hasOwnProperty.call(SCENE_PICKUPS, o.item)
+    ? `подбор «${(ITEM_NAMES[o.item] || o.item)}» (сцена подбора)` : `подбор «${(ITEM_NAMES[o.item] || o.item)}»`;
+  return TRIGGER_EVENTS[o?.kind] || '';
+}
 function canTrigger(o) { return !!o && (o.kind === 'EnemySpawn' ? isEnemy(o) : Object.prototype.hasOwnProperty.call(TRIGGER_EVENTS, o.kind)); }
 /** Двери линии триггера (RevealTriggers.DoorLine): открытие любой двери линии срезок или дверей на ключ выполняет триггер. */
 function doorLine(o) {
@@ -3517,7 +3529,7 @@ function zoneTriggerTap(px, py) {
   if (!o) { toast('Тапни по объекту: костёр, оружие, предмет, сундук, дверь (срезка или на ключ) или враг', 2600); return; }
   if (!canTrigger(o)) { toast(`${o.id}: ${(OBJECT_KINDS[o.kind]?.name || o.kind).toLowerCase()}${o.kind === 'EnemySpawn' ? ' (манекен)' : ''} не может раскрывать зону`, 2600); return; }
   const zn = ensureZone(); touchMarkup(); zn.trigger = o.id;
-  toast(`Зона ${zn.id} раскроется: ${TRIGGER_EVENTS[o.kind]} ${o.id}`, 2400);
+  toast(`Зона ${zn.id} раскроется: ${triggerEvent(o)} ${o.id}`, 2400);
 }
 /** Правка зон из панели: одна запись истории. */
 function editZones(fn) { touchMarkup(); fn(); commit(); fixSelection(); renderPanel(); hud(); requestRender(); }
@@ -3559,8 +3571,8 @@ function zonesPanel() {
       h('div', { class: 'chips', style: 'margin-top:6px' },
         h('button', { class: cur === ZONE_START ? 'on' : '', title: 'Зона открыта с начала игры (trigger "start")', on: { click: () => editZones(() => { zn.trigger = ZONE_START; }) } }, '▶ Открыта с начала')),
       desc(cur === ZONE_START ? 'Зона раскрашена с начала игры, без анимации.'
-        : curObj && canTrigger(curObj) ? `Раскроется: ${TRIGGER_EVENTS[curObj.kind]} ${curObj.id}${doorLine(curObj).length > 1 ? ` или любой другой двери её линии (${doorLine(curObj).length} шт.)` : ''}. Кольцо пойдёт от объекта к самому дальнему столбцу зоны.`
-        : 'Выбери объект в списке или инструментом «Триггер» ⚑ тапни по нему на карте. Подходят: костёр, оружие на постаменте, предмет, сундук, дверь-срезка, дверь на ключ, враг (не манекен).'),
+        : curObj && canTrigger(curObj) ? `Раскроется: ${triggerEvent(curObj)} ${curObj.id}${doorLine(curObj).length > 1 ? ` или любой другой двери её линии (${doorLine(curObj).length} шт.)` : ''}. Кольцо пойдёт от объекта к самому дальнему столбцу зоны.`
+        : 'Выбери объект в списке или инструментом «Триггер» ⚑ тапни по нему на карте. Подходят: костёр, оружие на постаменте, предмет (лечилка, осколок), сундук, дверь-срезка, дверь на ключ, враг (не манекен).'),
       h('div', { class: 'chips', style: 'margin-top:8px' },
         h('button', { title: 'Выше по списку', disabled: i > 0 ? null : 'disabled', on: { click: () => editZones(() => { L.zones.splice(i, 1); L.zones.splice(i - 1, 0, zn); }) } }, '▲'),
         h('button', { title: 'Ниже по списку', disabled: i < L.zones.length - 1 ? null : 'disabled', on: { click: () => editZones(() => { L.zones.splice(i, 1); L.zones.splice(i + 1, 0, zn); }) } }, '▼'),
@@ -3603,7 +3615,7 @@ function zoneHover(px, py) {
   if (t === 'zTrigger') {
     cursor.visible = false;
     const m = markerAt(px, py), o = m && m.kind === 'obj' && L.objects.find(x => x.id === m.id);
-    hoverInfo = o ? `<b>${o.id}</b> · ${canTrigger(o) ? 'подходит: ' + TRIGGER_EVENTS[o.kind] : 'не может раскрывать зону'}` : '';
+    hoverInfo = o ? `<b>${o.id}</b> · ${canTrigger(o) ? 'подходит: ' + triggerEvent(o) : 'не может раскрывать зону'}` : '';
     hud(); requestRender(); return;
   }
   const c = pickColumn(px, py);

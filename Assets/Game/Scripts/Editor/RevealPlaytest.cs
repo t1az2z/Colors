@@ -218,9 +218,11 @@ namespace ColorsAction.Unity.Editor
             var session = bootstrap.Resolver.Resolve<GameSession>();
             var events = bootstrap.Resolver.Resolve<IEventBus>();
             int start = reveal.IndexOf("zone_start"), bonfire = reveal.IndexOf("zone_bonfire"),
-                chest = reveal.IndexOf("zone_chest"), enemyZone = reveal.IndexOf("zone_enemy");
-            Check(start == 1 && bonfire == 2 && chest == 3 && enemyZone == 4, $"zones in file order: {start},{bonfire},{chest},{enemyZone}", "1,2,3,4");
-            Check(reveal.IsRevealed(start) && !reveal.IsRevealed(bonfire) && !reveal.IsRevealed(chest) && !reveal.IsRevealed(enemyZone) && !reveal.IsRevealed(0),
+                chest = reveal.IndexOf("zone_chest"), enemyZone = reveal.IndexOf("zone_enemy"), shardZone = reveal.IndexOf("zone_shard");
+            Check(start == 1 && bonfire == 2 && chest == 3 && enemyZone == 4 && shardZone == 5,
+                $"zones in file order: {start},{bonfire},{chest},{enemyZone},{shardZone}", "1,2,3,4,5");
+            Check(reveal.IsRevealed(start) && !reveal.IsRevealed(bonfire) && !reveal.IsRevealed(chest) && !reveal.IsRevealed(enemyZone) &&
+                  !reveal.IsRevealed(shardZone) && !reveal.IsRevealed(0),
                 "at start only the 'start' zone is open, outside zones is grey", "start open, others closed");
             Check(view.RadiusOf(start) > 1000f && view.RadiusOf(bonfire) < 0f && view.RadiusOf(0) < 0f,
                 $"shader state: start {view.RadiusOf(start)}, bonfire {view.RadiusOf(bonfire)}, outside {view.RadiusOf(0)}", "open / closed / closed");
@@ -334,13 +336,32 @@ namespace ColorsAction.Unity.Editor
                 yield return Ring(enemyZone, "4_enemy");
             }
 
+            // 4. Зелёный осколок, поставленный на карту предметом: F запускает сцену подбора, зону раскрывает подбор.
+            var shard = GameObject.Find("Pickup_green_shard");
+            var input = Object.FindAnyObjectByType<GameInput>();
+            Check(shard != null && input != null, "green shard lies on the map", "Pickup_green_shard");
+            if (shard != null && input != null)
+            {
+                Check(!reveal.IsRevealed(shardZone), "shard zone is closed before the pickup", "closed");
+                player.Teleport(shard.transform.position + Vector3.back * 1.1f, 0f);
+                yield return 0.5f;
+                input.ScriptPress(GameAction.Interact);
+                yield return 2;
+                Check(PickupSequence.Playing, "F on the placed shard starts the pickup scene", "PickupSequence.Playing");
+                yield return Ring(shardZone, "5_shard");
+                for (float iEnd = Time.time + 10f; Time.time < iEnd && PickupSequence.Playing;)
+                    yield return 1;
+                Check(session.PickedItems.Contains("item_shard") && session.Inventory.CountOf("green_shard") >= 1,
+                    "shard is in the inventory and stored as picked", "item_shard");
+            }
+
             Check(!reveal.IsRevealed(0), "outside zones stays grey", "closed");
 
-            // 4. Сохранение: раскрытые зоны в снимке карты.
+            // 5. Сохранение: раскрытые зоны в снимке карты.
             var data = SaveSnapshot.Capture(session, null, "VoxelLevels/RevealTest");
             var saved = data.LevelOf("VoxelLevels/RevealTest", false)?.Zones;
-            Check(saved != null && saved.Count == 3 && saved.Contains("zone_bonfire") && saved.Contains("zone_chest") && saved.Contains("zone_enemy"),
-                $"save keeps revealed zones: {(saved != null ? string.Join(",", saved) : "none")}", "zone_bonfire, zone_chest, zone_enemy");
+            Check(saved != null && saved.Count == 4 && saved.Contains("zone_bonfire") && saved.Contains("zone_chest") && saved.Contains("zone_enemy") && saved.Contains("zone_shard"),
+                $"save keeps revealed zones: {(saved != null ? string.Join(",", saved) : "none")}", "zone_bonfire, zone_chest, zone_enemy, zone_shard");
 
             player.Teleport(new Vector3(14.5f, 1f, 8.5f), 45f);
             yield return 0.6f;

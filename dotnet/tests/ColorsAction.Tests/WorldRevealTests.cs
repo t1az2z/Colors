@@ -122,6 +122,24 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void PlacedGreenShard_RevealsZoneOnPickup()
+        {
+            var level = new VoxelLevel();
+            level.PutObject(new LevelObject { Id = "shard_1", Kind = LevelObjectKind.Item, Cell = new Int3(0, 1, 0), Item = "green_shard" });
+            var zone = new RevealZone { Id = "z_shard", Trigger = "shard_1" };
+            zone.Cells.Add(new Column(0, 5));
+            level.PutZone(zone);
+            Assert.That(RevealTriggers.Problems(level), Is.Empty, "осколок на карте — подходящий триггер");
+            var layout = VoxelPlayLayout.ToLevelConfig(level, null);
+            Assert.That(layout.Items.Single().SaveId, Is.EqualTo("shard_1"), "подбор пишется по id объекта");
+            var session = Session();
+            var reveal = new WorldReveal(level, session);
+            Assert.That(reveal.Check(), Is.Zero);
+            session.PickedItems.Add("shard_1");
+            Assert.That(reveal.Check(), Is.EqualTo(1), "подобран осколок — зона раскрыта");
+        }
+
+        [Test]
         public void GreenShard_PlaysPickupScene()
         {
             var configs = Configs();
@@ -209,10 +227,10 @@ namespace ColorsAction.Tests
         }
 
         [Test]
-        public void RevealTestLevel_HasThreeTriggeredZonesAndStart_NoProblems()
+        public void RevealTestLevel_HasFourTriggeredZonesAndStart_NoProblems()
         {
             var level = Configs().Load<VoxelLevelData>("VoxelLevels/RevealTest").ToLevel();
-            Assert.That(level.Zones.Select(z => z.Trigger), Is.EqualTo(new[] { "start", "bonfire_1", "chest_1", "enemyspawn_1" }));
+            Assert.That(level.Zones.Select(z => z.Trigger), Is.EqualTo(new[] { "start", "bonfire_1", "chest_1", "enemyspawn_1", "item_shard" }));
             Assert.That(RevealTriggers.Problems(level), Is.Empty);
             var layout = VoxelPlayLayout.ToLevelConfig(level, null);
             Assert.That(layout.Enemies.Single().Id, Is.EqualTo("enemyspawn_1"), "у врага в игре есть id объекта — по нему его смерть раскрывает зону");
