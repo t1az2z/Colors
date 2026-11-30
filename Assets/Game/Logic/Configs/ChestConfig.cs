@@ -58,6 +58,9 @@ namespace ColorsAction.Configs
 
         public float GlowPulse { get; set; } = 0.25f;
 
+        /// <summary>За сколько секунд гаснет свечение, когда весь лут из сундука собран.</summary>
+        public float GlowFadeTime { get; set; } = 0.8f;
+
         /// <summary>Сколько открывается крышка, секунды.</summary>
         public float OpenTime { get; set; } = 0.35f;
 
@@ -99,6 +102,8 @@ namespace ColorsAction.Configs
                 throw new InvalidOperationException("chests: squashDepth must be in 0..0.6");
             if (HopHeight < 0f || HopTime < 0f)
                 throw new InvalidOperationException("chests: hopHeight and hopTime must be >= 0");
+            if (GlowFadeTime < 0f)
+                throw new InvalidOperationException("chests: glowFadeTime must be >= 0");
         }
     }
 }

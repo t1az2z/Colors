@@ -294,8 +294,24 @@ namespace ColorsAction.Unity.Editor
                 player.Teleport(new Vector3(24.5f, 1f, 6.5f), 90f);
                 yield return 0.3f;
                 chestObj.Interact(player.transform.position);
+                yield return 0.25f;
+                Check(chestObj.Glowing, "opened chest glows while its loot is out", "glowing");
                 yield return Ring(chest, "3_chest");
                 Check(session.OpenedChests.Contains("chest_1"), "chest is opened", "chest_1");
+                var t0 = Time.time;
+                while (chestObj.Glowing && Time.time - t0 < 8f)
+                    yield return 1;
+                Check(!chestObj.Glowing, $"glow fades once the loot is collected ({Time.time - t0:F1}s after the ring)", "not glowing");
+
+                // Как после загрузки сохранения: сундук из OpenedChests строится открытым и без свечения.
+                var go = new GameObject("RevealPlaytestChestReload");
+                go.transform.position = chestObj.transform.position + Vector3.right * 2f;
+                var reloaded = go.AddComponent<Chest>();
+                reloaded.Init("chest_1", null, 1, null);
+                bootstrap.Inject(go);
+                yield return 0.3f;
+                Check(!reloaded.Available && !reloaded.Glowing, "loaded opened chest is open and dark", "open, not glowing");
+                Object.Destroy(go);
             }
 
             // 3. Враг: смерть от ударов.

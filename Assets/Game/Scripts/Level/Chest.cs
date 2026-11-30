@@ -10,9 +10,9 @@ namespace ColorsAction.Unity
     /// <summary>
     /// Сундук в одной клетке (Configs/Chests.json, содержимое — из уровня). На E / X сначала сжимается по вертикали,
     /// потом панчем вытягивается и подпрыгивает, открывая крышку в прыжке, на приземлении пружинит; в открытом сундуке
-    /// пульсирует золотое свечение (частицы Body/Glow и свет Body/GlowLight префаба); ресурс вылетает кусочками своего цвета и летит к игроку, как
+    /// пульсирует золотое свечение (частицы Body/Glow и свет Body/GlowLight префаба), пока лут не собран, потом гаснет; ресурс вылетает кусочками своего цвета и летит к игроку, как
     /// осколки врагов. Ресурс засчитывается, когда долетел последний кусочек (или через <see cref="ChestConfig.GrantTimeout"/>).
-    /// Открытый сундук запоминается в <see cref="GameSession.OpenedChests"/> и после возрождения стоит открытым и пустым.
+    /// Открытый сундук запоминается в <see cref="GameSession.OpenedChests"/> и после возрождения и загрузки стоит открытым, пустым и без свечения.
     /// Если ресурс не помещается в инвентарь, сундук не открывается («Инвентарь полон»).
     /// Вид — префаб <see cref="PrefabPath"/> (модель по концепту: корпус Body и крышка Body/Lid на шарнире,
     /// его собирает ItemPrefabBuilder из Art/Models/Chest.fbx); без префаба — сундук из кубиков по размерам Chests.json.
@@ -57,8 +57,12 @@ namespace ColorsAction.Unity
         private Vector3 glowScale = Vector3.one;
         private float glowLightIntensity;
         private float glowPhase;
+        private float glowFade = 1f; // 1 — горит, к 0 гаснет, когда лут собран
 
         public string Id => id;
+
+        /// <summary>Горит ли сейчас свечение (для плейтестов).</summary>
+        public bool Glowing => glow != null && glow.gameObject.activeSelf;
 
         public bool Available => config != null && !opened;
         public Vector3 InteractPoint => transform.position;
@@ -98,8 +102,8 @@ namespace ColorsAction.Unity
                 // Открыт раньше (до смерти игрока): стоит открытым и пустым.
                 opened = true;
                 granted = true;
+                // Лут из него уже собран — свечения нет.
                 lid.localRotation = Quaternion.Euler(-config.LidAngle, 0f, 0f);
-                StartGlow();
             }
         }
 
@@ -225,19 +229,48 @@ namespace ColorsAction.Unity
 
             if (glowLight != null)
                 glowLight.color = color;
+            glowFade = 1f;
             glow.gameObject.SetActive(true);
             glow.Play(true);
             if (glowLight != null)
                 glowLight.gameObject.SetActive(true);
         }
 
-        /// <summary>Пульс свечения открытого сундука: размер частиц и яркость света.</summary>
+        private void StopGlow()
+        {
+            glowFade = 1f;
+            if (glow != null)
+            {
+                glow.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                glow.gameObject.SetActive(false);
+            }
+
+            if (glowLight != null)
+                glowLight.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Пульс свечения открытого сундука: размер частиц и яркость света. Когда весь лут собран (ресурс засчитан
+        /// и анимация открытия кончилась), свечение за <see cref="ChestConfig.GlowFadeTime"/> гаснет и выключается.
+        /// </summary>
         private void PulseGlow(float dt)
         {
             if (glow == null || !glow.gameObject.activeSelf)
                 return;
+            if (opened && granted && openTime < 0f)
+            {
+                if (glowFade >= 1f)
+                    glow.Stop(true, ParticleSystemStopBehavior.StopEmitting); // новые не рождаются, старые догорают
+                glowFade -= config.GlowFadeTime > 0f ? dt / config.GlowFadeTime : 1f;
+                if (glowFade <= 0f)
+                {
+                    StopGlow();
+                    return;
+                }
+            }
+
             glowPhase += dt * config.GlowPulseSpeed;
-            var k = 1f + config.GlowPulse * Mathf.Sin(glowPhase);
+            var k = (1f + config.GlowPulse * Mathf.Sin(glowPhase)) * glowFade;
             glow.transform.localScale = glowScale * k;
             if (glowLight != null)
                 glowLight.intensity = glowLightIntensity * k;
@@ -288,6 +321,7 @@ namespace ColorsAction.Unity
             session.OpenedChests.Remove(id);
             if (lid != null)
                 lid.localRotation = Quaternion.identity;
+            StopGlow();
         }
 
         // ------------------------------------------------------------------ модель

@@ -16,6 +16,7 @@
   "glowColor": "#FFC23A",
   "glowPulseSpeed": 3,
   "glowPulse": 0.25,
+  "glowFadeTime": 0.8,
   "openTime": 0.35,
   "lidAngle": 105,
   "piecesPerResource": 2,
