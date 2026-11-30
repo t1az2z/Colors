@@ -83,9 +83,37 @@ namespace ColorsAction.Unity
 
             if (art == null)
                 return;
+            stoneMaterial = Glowing(art.Stone);
+            coreMaterial = Glowing(art.Core);
+            crystalMaterial = Glowing(art.Crystal);
             bodyMesh = art.Body;
-            bodyMaterials = new[] { art.Stone, art.Eyes, art.Core, art.Brow };
+            bodyMaterials = new[] { stoneMaterial, art.Eyes, coreMaterial, art.Brow };
             eyeBlock = new MaterialPropertyBlock();
+        }
+
+        private static readonly Dictionary<Material, Material> GlowCopies = new Dictionary<Material, Material>();
+
+        private Material stoneMaterial;
+        private Material coreMaterial;
+        private Material crystalMaterial;
+
+        /// <summary>
+        /// Материал со светом (трещины, ядро, ромб): без keyword _EMISSION свет из MaterialPropertyBlock не рисуется.
+        /// Ассет может потерять keyword при пересохранении — тогда берётся копия с включённым keyword, ассет не меняется.
+        /// </summary>
+        private static Material Glowing(Material source)
+        {
+            if (source == null || source.IsKeywordEnabled("_EMISSION"))
+                return source;
+            if (!GlowCopies.TryGetValue(source, out var copy) || copy == null)
+            {
+                copy = new Material(source) { name = source.name + " (Glow)" };
+                copy.EnableKeyword("_EMISSION");
+                copy.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                GlowCopies[source] = copy;
+            }
+
+            return copy;
         }
 
         /// <summary>Меш кулака: из ассета (с деформацией и сколами) или серый куб.</summary>
@@ -101,7 +129,7 @@ namespace ColorsAction.Unity
                 go.transform.localScale = new Vector3(H * (h.Index == 0 ? 1f : -1f), H, H);
                 go.AddComponent<MeshFilter>().sharedMesh = art.Fist;
                 h.R = go.AddComponent<MeshRenderer>();
-                h.R.sharedMaterials = new[] { art.Stone, art.Core };
+                h.R.sharedMaterials = new[] { stoneMaterial, coreMaterial };
                 h.Deformer = go.AddComponent<CubeDeformer>();
                 h.Deformer.Configure(220f, 10f);
             }
@@ -125,7 +153,7 @@ namespace ColorsAction.Unity
                 return false;
             view.gameObject.AddComponent<MeshFilter>().sharedMesh = art.CrystalCore;
             crystalRenderer = view.gameObject.AddComponent<MeshRenderer>();
-            crystalRenderer.sharedMaterials = new[] { art.Crystal, art.CrystalGlow, art.CrystalCap };
+            crystalRenderer.sharedMaterials = new[] { crystalMaterial, art.CrystalGlow, art.CrystalCap };
             crystalTips = new Renderer[art.CrystalTips.Length];
             for (int i = 0; i < art.CrystalTips.Length; i++)
             {
@@ -136,7 +164,7 @@ namespace ColorsAction.Unity
                 tip.transform.SetParent(view, false);
                 tip.AddComponent<MeshFilter>().sharedMesh = art.CrystalTips[i];
                 crystalTips[i] = tip.AddComponent<MeshRenderer>();
-                crystalTips[i].sharedMaterials = new[] { art.Crystal, art.CrystalGlow, art.CrystalCap };
+                crystalTips[i].sharedMaterials = new[] { crystalMaterial, art.CrystalGlow, art.CrystalCap };
             }
 
             crystalCracks = new GameObject[art.CrystalCracks.Length];
