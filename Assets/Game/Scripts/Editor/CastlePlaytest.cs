@@ -361,20 +361,26 @@ namespace ColorsAction.Unity.Editor
             side?.ReceiveHit(new HitInfo { Damage = 0.2f, Direction = Vector3.right, WeaponId = "shotgun" });
             Check(side != null && side.IsBroken, "weak hit from another weapon also breaks", "broken");
 
-            // Кувырок назад от дорожки (z 10.5) к ящику crate_small_2 (z 7.5).
+            // Кувырок (с вводом к −Z: без ввода был бы короткий отскок назад) от дорожки (z 10.5) к ящику crate_small_2 (z 7.5).
             var input = Object.FindAnyObjectByType<GameInput>();
             var crate = Find("crate_small_2");
-            player.Teleport(new Vector3(12.5f, 1.1f, 10.5f), 0f);
+            player.Teleport(new Vector3(12.5f, 1.1f, 10.5f), 180f);
             yield return 0.4f;
             session.Stamina.Current.Value = session.Stamina.Max;
             input.ClearScripted();
+            var back = Quaternion.Euler(0f, -Camera.main.transform.eulerAngles.y, 0f) * Vector3.back;
+            input.ScriptedMove = new Vector2(back.x, back.z).normalized;
             input.ScriptPress(GameAction.Roll);
             var started = false;
             for (int i = 0; i < 90 && !(crate != null && crate.IsBroken); i++)
             {
                 started |= player.Rolling;
+                if (started)
+                    input.ScriptedMove = null;
                 yield return 0.02f;
             }
+
+            input.ClearScripted();
 
             Check(started, "player rolled", "rolling");
             Check(crate != null && crate.IsBroken && session.BrokenCrates.Contains("crate_small_2"), $"roll breaks the small crate (player z {player.transform.position.z:F2})", "broken");
