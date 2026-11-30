@@ -167,7 +167,7 @@ namespace ColorsAction.Unity
                     GameAudio.Play("shotgun.charge_ready");
                     glow?.Flash();
                     if (flash > 0f)
-                        ChargeFlashFx(MuzzleWorld(hand, controller.Forward), 0.5f * flash);
+                        ChargeFlashFx(MuzzleWorld(hand, controller.Forward, hand.GunPitch), 0.5f * flash);
                     controller.Deformer.Impulse(-1.4f);
                     return;
                 case ChargeEvent.Released:
@@ -178,7 +178,7 @@ namespace ColorsAction.Unity
                     {
                         shot = shot.Charged(config.ChargedShot, gunCharge.DamageMultiplier, gunCharge.KnockbackMultiplier);
                         if (gunCharge.Perfect && flash > 0f)
-                            ChargeFlashFx(MuzzleWorld(hand, controller.Forward), 0.4f * flash);
+                            ChargeFlashFx(MuzzleWorld(hand, controller.Forward, hand.GunPitch), 0.4f * flash);
                     }
                     gunCharge.Reset();
                     gunChargeHand = null;
@@ -232,18 +232,27 @@ namespace ColorsAction.Unity
             var flat = new Vector3(dir.x, 0f, dir.z);
             flat = flat.sqrMagnitude > 0.0001f ? flat.normalized : controller.Forward;
             // Дуло — в позе прицела (ствол поднимается в момент выстрела), направление считается от него.
-            var muzzle = MuzzleWorld(hand, flat);
+            float pitch;
+            Vector3 muzzle;
             if (locked)
             {
+                // Ствол наклонён на цель, дуло — на его конце; залп летит из дула в цель.
+                pitch = PitchTo(hand, flat, targetPoint);
+                muzzle = MuzzleWorld(hand, flat, pitch);
                 dir = targetPoint - muzzle;
                 dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : flat;
             }
             else
             {
                 // Без фиксации прицел только по горизонтали: наклоняем залп к ближайшей цели в веере,
-                // чтобы попадать по врагам выше или ниже (уступ, склон).
-                dir = PitchToTarget(muzzle, flat, shot.Range, shot.Spread);
+                // чтобы попадать по врагам выше или ниже (уступ, склон); ствол наклоняется так же.
+                dir = PitchToTarget(MuzzleWorld(hand, flat), flat, shot.Range, shot.Spread);
+                pitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(dir.y, -1f, 1f)) * Mathf.Rad2Deg, -MaxGunPitch, MaxGunPitch);
+                muzzle = MuzzleWorld(hand, flat, pitch);
             }
+
+            hand.ShotPitch = pitch;
+            hand.GunPitch = pitch;
 
             controller.FaceNow(flat);
             hand.ShotTime = 0f;
@@ -274,21 +283,57 @@ namespace ColorsAction.Unity
             GameAudio.Play(target.HasValue ? "shotgun.counter_fire" : "shotgun.fire");
             ParticleFx.Flash(muzzle, 0.3f * power);
             // Дым из раструба вперёд-вверх, жар и угольки у дула (остаётся в мире, пока тает).
-            ParticleFx.Play(ParticleFx.ShotgunSmoke, muzzle, Quaternion.LookRotation(flat), Color.white);
+            ParticleFx.Play(ParticleFx.ShotgunSmoke, muzzle, Quaternion.LookRotation(Mathf.Cos(pitch * Mathf.Deg2Rad) * flat + Mathf.Sin(pitch * Mathf.Deg2Rad) * Vector3.up), Color.white);
             controller.Deformer.Impulse(-0.9f * power, new Vector2(0f, -2.2f * power));
             if (impulse != null && combatConfig.HitShake > 0f)
                 impulse.GenerateImpulseWithVelocity((-flat + Vector3.down * 0.3f) * (combatConfig.HitShake * 1.2f * power));
         }
 
-        /// <summary>Дуло в мире: поза прицела из конфига (<see cref="RangedConfig.AimHold"/>), без деформации куба.</summary>
-        private Vector3 MuzzleWorld(HandState hand, Vector3 flat)
+        /// <summary>
+        /// Дуло в мире: поза прицела из конфига (<see cref="RangedConfig.AimHold"/>), без деформации куба; ствол наклонён
+        /// вокруг хвата на <paramref name="pitch"/> градусов (+ — вверх).
+        /// </summary>
+        private Vector3 MuzzleWorld(HandState hand, Vector3 flat, float pitch = 0f)
+        {
+            var barrel = Mathf.Cos(pitch * Mathf.Deg2Rad) * flat + Mathf.Sin(pitch * Mathf.Deg2Rad) * Vector3.up;
+            return GripWorld(hand, flat) + barrel * MuzzleOffset.z;
+        }
+
+        /// <summary>Хват стрелкового оружия в позе прицела (ось ствола на высоте дула), точка поворота при наклоне.</summary>
+        private Vector3 GripWorld(HandState hand, Vector3 flat)
         {
             var hold = hand.Item.Ranged.AimHold;
             var right = Vector3.Cross(Vector3.up, flat);
             // Поза задана для куба 1×1: по ширине тела её сжимает деформер — так же сдвигаем дуло.
             var width = controller.Deformer != null ? controller.Deformer.Width : 1f;
             return transform.position + Vector3.up * (hold.Height + MuzzleOffset.y) + right * (hold.Side * hand.Side * width) +
-                   flat * (hold.Forward * width + MuzzleOffset.z);
+                   flat * (hold.Forward * width);
+        }
+
+        /// <summary>Наибольший наклон ствола к цели по вертикали, градусы.</summary>
+        private const float MaxGunPitch = 60f;
+
+        /// <summary>Угол ствола по вертикали (+ — вверх), чтобы дуло смотрело на <paramref name="point"/>.</summary>
+        private float PitchTo(HandState hand, Vector3 flat, Vector3 point)
+        {
+            var to = point - GripWorld(hand, flat);
+            var horizontal = Mathf.Max(0.3f, new Vector2(to.x, to.z).magnitude);
+            return Mathf.Clamp(Mathf.Atan2(to.y, horizontal) * Mathf.Rad2Deg, -MaxGunPitch, MaxGunPitch);
+        }
+
+        /// <summary>
+        /// Куда наклонить ствол сейчас: на врага выстрела после парирования, на цель фиксации, иначе — как ушёл
+        /// последний выстрел (наклон залпа к цели в веере).
+        /// </summary>
+        private float GunAimPitch(HandState hand)
+        {
+            var flat = controller.Forward;
+            if (parryShotHand == hand && parryShotTarget != null && !parryShotTarget.Dead)
+                return PitchTo(hand, flat, parryShotTarget.HitPoint);
+            var lockOn = controller.LockOn;
+            if (lockOn != null && lockOn.Active)
+                return PitchTo(hand, flat, lockOn.TargetPoint);
+            return hand.ShotPitch;
         }
 
         /// <summary>
@@ -347,6 +392,12 @@ namespace ColorsAction.Unity
                 pos = Vector3.Lerp(pos, HoldPosition(ranged.Block.Hold, s), block);
                 pitch = Mathf.Lerp(pitch, ranged.Block.Hold.Pitch, block);
             }
+
+            // На прицеле ствол наклоняется по вертикали к цели (фиксация, парирование) или вслед последнему залпу.
+            if (aim <= 0f)
+                hand.ShotPitch = 0f;
+            hand.GunPitch = Mathf.MoveTowards(hand.GunPitch, GunAimPitch(hand), Time.deltaTime * 240f);
+            pitch -= hand.GunPitch * aim;
 
             if (charging)
                 pos += Random.insideUnitSphere * (0.008f * gunCharge.Level);
@@ -473,7 +524,7 @@ namespace ColorsAction.Unity
             if (charged)
             {
                 shot = shot.Charged(config.ChargedShot, config.Charge);
-                ChargeFlashFx(MuzzleWorld(hand, controller.Forward), 0.5f);
+                ChargeFlashFx(MuzzleWorld(hand, controller.Forward, hand.GunPitch), 0.5f);
             }
 
             // Выстрел после парирования не срывается от нехватки выносливости.

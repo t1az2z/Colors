@@ -971,6 +971,10 @@ namespace ColorsAction.Unity
 
             /// <summary>Доля позы блока стрелкового оружия 0..1 (0 — не поднято).</summary>
             public float GunBlock;
+
+            /// <summary>Наклон ствола к цели по вертикали, градусы (+ — вверх), и наклон последнего выстрела.</summary>
+            public float GunPitch;
+            public float ShotPitch;
             public WeaponTrail Trail;
             public Pose WindupFrom;
             public bool Holding;
