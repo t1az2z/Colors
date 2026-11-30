@@ -28,6 +28,8 @@ namespace ColorsAction.Unity
         [SerializeField] private TMP_Text message;
         [SerializeField] private TMP_Text help;
         [SerializeField] private float rowHeight = 130f;
+        [Tooltip("Наименьший размер шрифта описания: длинный текст ужимается до него, чтобы остаться в панели.")]
+        [SerializeField] private float descriptionMinFontSize = 22f;
 
         [SerializeField] private Color ownedColor = new Color(0.32f, 0.55f, 0.36f, 0.95f);
         [SerializeField] private Color availableColor = new Color(0.36f, 0.36f, 0.41f, 0.95f);
@@ -117,6 +119,12 @@ namespace ColorsAction.Unity
             // Длинное описание переносится внутри панели, а не уходит за её край.
             description.textWrappingMode = TextWrappingModes.Normal;
             description.alignment = TextAlignmentOptions.Left;
+            // Заголовок, «Увеличивает урон» и длинные описания («Комбо щитом») помещаются в панель: шрифт ужимается
+            // от размера из префаба до descriptionMinFontSize, короткие описания остаются крупными.
+            description.enableAutoSizing = true;
+            description.fontSizeMax = description.fontSize;
+            description.fontSizeMin = Mathf.Min(descriptionMinFontSize, description.fontSize);
+            description.overflowMode = TextOverflowModes.Ellipsis;
             vm.Description.Subscribe(t => description.text = t).DisposeWith(gameObject);
             // Опыт, ресурсы и сообщения — строками подсказки: опыт и ресурсы в них значками ({icon:xp}, {icon:metal}).
             // Цена ступени в панели описания не пишется: она есть на карточке, а свои запасы видны наверху.

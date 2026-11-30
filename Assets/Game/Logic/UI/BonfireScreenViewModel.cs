@@ -71,7 +71,10 @@ namespace ColorsAction.UI
         /// </summary>
         public ReactiveProperty<string> PriceLine { get; } = new ReactiveProperty<string>(string.Empty);
 
-        /// <summary>Короткое сообщение после действия: «Изучено», «Не хватает {icon:xp}» — с разметкой значков.</summary>
+        /// <summary>
+        /// Короткое сообщение о неудачной попытке: «Уже изучено», «Не хватает {icon:xp}» — с разметкой значков.
+        /// Удачная покупка его очищает; сдвиг курсора тоже.
+        /// </summary>
         public ReactiveProperty<string> Message { get; } = new ReactiveProperty<string>(string.Empty);
 
         public IReadOnlyReactiveProperty<int> Experience => shop.Experience;
@@ -176,8 +179,11 @@ namespace ColorsAction.UI
         /// <summary>Мышь навелась на ячейку.</summary>
         public void Hover(UpgradeCell cell)
         {
-            if (IsRevealed(cell))
-                Cursor.Value = cell;
+            if (!IsRevealed(cell) || cell.Equals(Cursor.Value))
+                return;
+            // Сообщение относится к прошлой ячейке: «уже изучено» не висит над другой.
+            Message.Value = string.Empty;
+            Cursor.Value = cell;
         }
 
         /// <summary>Щелчок мышью: выбрать ячейку и купить.</summary>
@@ -211,7 +217,8 @@ namespace ColorsAction.UI
 
             if (!shop.TryBuy(id))
                 return false;
-            Message.Value = "Изучено: " + (shop.Tier(id, cell.Tier)?.Name ?? string.Empty);
+            // Удачная покупка без текста: её видно по карточке («изучено»), звуку и курсору на следующей ступени.
+            Message.Value = string.Empty;
             // Курсор — на следующую ступень этого оружия, если она есть.
             if (cell.Tier < WeaponUpgrades.MaxTier)
                 Cursor.Value = new UpgradeCell(cell.Row, cell.Tier + 1);

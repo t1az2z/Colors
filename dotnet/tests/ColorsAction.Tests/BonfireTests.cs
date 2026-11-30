@@ -161,6 +161,13 @@ namespace ColorsAction.Tests
             Assert.That(vm.Confirm(), Is.True);
             Assert.That(session.Upgrades.Level("sword"), Is.EqualTo(1));
             Assert.That(vm.Cursor.Value, Is.EqualTo(new UpgradeCell(0, 2)), "cursor moves to the next tier");
+            Assert.That(vm.Message.Value, Is.Empty, "a successful purchase leaves no message");
+
+            // Щелчок по изученной ступени объясняет, почему нет покупки; наведение на другую — убирает текст.
+            Assert.That(vm.Select(new UpgradeCell(0, 1)), Is.False);
+            Assert.That(vm.Message.Value, Is.Not.Empty);
+            vm.Hover(new UpgradeCell(0, 2));
+            Assert.That(vm.Message.Value, Is.Empty, "message belongs to the cell it was about");
 
             // Третья ступень закрыта и скрыта, пока не изучена вторая: курсор на неё не встаёт, мышь её не берёт.
             vm.Navigate(1, 0);
