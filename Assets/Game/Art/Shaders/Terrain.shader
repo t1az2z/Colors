@@ -28,6 +28,8 @@ Shader "ColorsAction/Terrain"
         _GreyWear("Wear: scuffs, scuff freq 1/m, scratches, block jitter", Vector) = (0.2, 0.8, 1, 0.07)
         _GreyStreaks("Streaks: strength, length m, freq 1/m, -", Vector) = (0.38, 1.8, 4, 0)
         _GreyChips("Chips: chance, radius m, strength, -", Vector) = (0.45, 0.18, 1, 0)
+        _VoxelAO("Baked Voxel AO", Range(0.0, 1.0)) = 0.5
+        _VoxelAODirect("Baked AO on Direct Light", Range(0.0, 1.0)) = 0.7
     }
 
     SubShader

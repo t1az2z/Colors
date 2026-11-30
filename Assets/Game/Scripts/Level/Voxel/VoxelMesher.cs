@@ -12,6 +12,8 @@ namespace ColorsAction.Unity.Voxel
     /// С раскраской (<paramref name="layersOf"/> в <see cref="Build"/>) — ещё UV1 для шейдера ColorsAction/Terrain:
     /// x — слой верха блока (у бока — 0, если верх блока закрыт: травяной кромки нет), y — слой боков,
     /// z — высота верхней кромки над вершиной (у бока под закрытым верхом — верх стены: столбец полных блоков выше), w — номер зоны раскрытия мира (0 — вне зон). См. TerrainForwardPass.hlsl.
+    /// Там же — запечённый AO в цвете вершины (r: 1 — открыто, 0 — угол зажат с обеих сторон): по трём соседним
+    /// клеткам у угла грани (две боковые и диагональная), как в воксельных играх; шейдер — _VoxelAO.
     /// </summary>
     public static class VoxelMesher
     {
@@ -32,6 +34,8 @@ namespace ColorsAction.Unity.Voxel
         private static readonly List<Vector3> Normals = new List<Vector3>();
         private static readonly List<Vector2> Uvs = new List<Vector2>();
         private static readonly List<Vector4> Terrain = new List<Vector4>();
+        private static readonly List<Color> Ao = new List<Color>();
+        private static VoxelLevel curLevel;
 
         // Слои текущего блока для UV1; writeTerrain — писать ли UV1 вообще.
         private static bool writeTerrain;
@@ -51,6 +55,8 @@ namespace ColorsAction.Unity.Voxel
             Normals.Clear();
             Uvs.Clear();
             Terrain.Clear();
+            Ao.Clear();
+            curLevel = level;
             writeTerrain = layersOf != null;
             var buffers = new Dictionary<string, Buffer>();
             var order = new List<string>();
@@ -87,7 +93,10 @@ namespace ColorsAction.Unity.Voxel
             mesh.SetNormals(Normals);
             mesh.SetUVs(0, Uvs);
             if (writeTerrain)
+            {
                 mesh.SetUVs(1, Terrain);
+                mesh.SetColors(Ao);
+            }
             mesh.subMeshCount = order.Count;
             var result = new Result { Mesh = mesh };
             for (int i = 0; i < order.Count; i++)
@@ -98,7 +107,45 @@ namespace ColorsAction.Unity.Voxel
 
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
+            curLevel = null;
             return result;
+        }
+
+        // ------------------------------------------------------------------ запечённый AO
+
+        /// <summary>Занята ли точка блоком (декор не затеняет; невысокие блоки — до своего верха).</summary>
+        private static bool Occupied(Vector3 point)
+        {
+            var cell = new Int3(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y), Mathf.FloorToInt(point.z));
+            if (!curLevel.TryGet(cell, out var b) || b.Shape == BlockShape.Decor)
+                return false;
+            return BlockShapes.FillsCell(b.Shape) || point.y - cell.Y < BlockShapes.CenterTop(b.Shape) - 1e-3f;
+        }
+
+        /// <summary>
+        /// AO угла <paramref name="p"/> грани с нормалью <paramref name="normal"/> и центром <paramref name="center"/>:
+        /// 1 — открыто, 0 — зажат. Слой клеток перед гранью у угла: две боковые и диагональная (обе боковые — полная тень).
+        /// </summary>
+        public static float VertexAo(Vector3 p, Vector3 normal, Vector3 center)
+        {
+            var an = new Vector3(Mathf.Abs(normal.x), Mathf.Abs(normal.y), Mathf.Abs(normal.z));
+            Vector3 n, t1, t2;
+            if (an.y >= an.x && an.y >= an.z) { n = new Vector3(0, Mathf.Sign(normal.y), 0); t1 = Vector3.right; t2 = Vector3.forward; }
+            else if (an.x >= an.z) { n = new Vector3(Mathf.Sign(normal.x), 0, 0); t1 = Vector3.up; t2 = Vector3.forward; }
+            else { n = new Vector3(0, 0, Mathf.Sign(normal.z)); t1 = Vector3.right; t2 = Vector3.up; }
+
+            var d = p - center;
+            var s1 = Mathf.Abs(Vector3.Dot(d, t1)) < 1e-3f ? 0f : Mathf.Sign(Vector3.Dot(d, t1));
+            var s2 = Mathf.Abs(Vector3.Dot(d, t2)) < 1e-3f ? 0f : Mathf.Sign(Vector3.Dot(d, t2));
+            var q = p + n * 0.5f;
+            var e1 = t1 * (0.5f * s1);
+            var e2 = t2 * (0.5f * s2);
+            var side1 = s1 != 0f && Occupied(q + e1 - e2);
+            var side2 = s2 != 0f && Occupied(q - e1 + e2);
+            var corner = s1 != 0f && s2 != 0f && Occupied(q + e1 + e2);
+            if (side1 && side2)
+                return 0f;
+            return 1f - ((side1 ? 1 : 0) + (side2 ? 1 : 0) + (corner ? 1 : 0)) / 3f;
         }
 
         // ------------------------------------------------------------------ формы
@@ -233,6 +280,10 @@ namespace ColorsAction.Unity.Voxel
                 Terrain.Add(new Vector4(curTop, curSide, a.y, curZone));
                 Terrain.Add(new Vector4(curTop, curSide, b.y, curZone));
                 Terrain.Add(new Vector4(curTop, curSide, c.y, curZone));
+                var center = (a + b + c) / 3f;
+                Ao.Add(AoColor(VertexAo(a, normal, center)));
+                Ao.Add(AoColor(VertexAo(b, normal, center)));
+                Ao.Add(AoColor(VertexAo(c, normal, center)));
             }
             tris.Add(i);
             tris.Add(i + 1);
@@ -322,6 +373,17 @@ namespace ColorsAction.Unity.Voxel
                 normal = -normal;
             }
 
+            // AO углов; диагональ квада — по более тёмной паре, иначе затенение ложится «треугольником».
+            float ao0 = 1f, ao1 = 1f, ao2 = 1f, ao3 = 1f;
+            if (writeTerrain)
+            {
+                var center = (a + b + c + d) * 0.25f;
+                ao0 = VertexAo(a, normal, center);
+                ao1 = VertexAo(b, normal, center);
+                ao2 = VertexAo(c, normal, center);
+                ao3 = VertexAo(d, normal, center);
+            }
+
             var i = Verts.Count;
             Verts.Add(a);
             Verts.Add(b);
@@ -348,7 +410,19 @@ namespace ColorsAction.Unity.Voxel
                     }
 
                     Terrain.Add(new Vector4(up ? curTop : curLip, curSide, edge, curZone));
+                    Ao.Add(AoColor(k == 0 ? ao0 : k == 1 ? ao1 : k == 2 ? ao2 : ao3));
                 }
+            }
+
+            if (ao0 + ao2 > ao1 + ao3 + 1e-4f)
+            {
+                tris.Add(i);
+                tris.Add(i + 1);
+                tris.Add(i + 3);
+                tris.Add(i + 1);
+                tris.Add(i + 2);
+                tris.Add(i + 3);
+                return;
             }
 
             tris.Add(i);
@@ -358,6 +432,8 @@ namespace ColorsAction.Unity.Voxel
             tris.Add(i + 2);
             tris.Add(i + 3);
         }
+
+        private static Color AoColor(float ao) => new Color(ao, ao, ao, 1f);
 
         private static bool SameColumn(Vector3 p, Vector3 q) => Mathf.Abs(p.x - q.x) < 1e-4f && Mathf.Abs(p.z - q.z) < 1e-4f;
     }

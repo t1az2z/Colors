@@ -4,6 +4,7 @@
 //   uv0          — мировые метры грани (верх — xz, бок — x/z и y), для грейбокса и боков;
 //   uv1 (float4) — x: слой верха своего блока (у бока — 0, если верх блока закрыт), y: слой боков,
 //                  z: высота верхней кромки над этой вершиной (у бока под закрытым верхом — верх стены), w: зона раскрытия мира (0 — вне зон, см. Reveal.hlsl).
+//   color.r      — запечённый AO угла (1 — открыт, 0 — зажат соседями), сила — _VoxelAO / _VoxelAODirect.
 // Слой 0 — грейбокс: _BaseMap × _BaseColor (серый мир или игровой цвет блока), слой k — кадр k−1 массива _SurfaceArray.
 //
 // Верх: пиксель смешивает 4 ближайшие клетки (свою — из вершины, соседей — из карты поверхностей этажа _SurfaceMap,
@@ -29,6 +30,7 @@ struct TerrainAttributes
     float3 normalOS   : NORMAL;
     float2 texcoord   : TEXCOORD0;
     float4 terrain    : TEXCOORD1;
+    half4 color       : COLOR;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -44,6 +46,7 @@ struct TerrainVaryings
 #ifdef _ADDITIONAL_LIGHTS_VERTEX
     half3 vertexLight : TEXCOORD6;
 #endif
+    half ao           : TEXCOORD7;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -64,6 +67,7 @@ TerrainVaryings TerrainVertex(TerrainAttributes input)
     o.normalWS = n;
     o.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
     o.terrain = input.terrain;
+    o.ao = input.color.r;
     // Грани плоские — свет неба по нормали вершины точен для всей грани.
     o.sh = SampleSH(n);
 #ifdef _ADDITIONAL_LIGHTS_VERTEX
@@ -337,11 +341,17 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
     inputData.shadowMask = half4(1, 1, 1, 1);
 
     SurfaceData surface = (SurfaceData)0;
+    // Запечённый AO: тень прижата к углу (по грани 1 м значение идёт линейно, квадрат собирает его у стыка;
+    // кромка у сплошной стены — 1, глубже по грани быстро светлеет). На окружающий свет — целиком,
+    // на прямой — долей _VoxelAODirect (днём светит почти одно солнце).
+    half aoT = saturate((1.0h - input.ao) * 1.5h);
+    half occ = 1.0h - _VoxelAO * aoT * aoT;
+    albedo.rgb *= lerp(1.0h, occ, _VoxelAODirect);
     surface.albedo = albedo.rgb;
     surface.metallic = _Metallic;
     surface.specular = half3(0, 0, 0);
     surface.smoothness = _Smoothness;
-    surface.occlusion = 1;
+    surface.occlusion = occ;
     surface.alpha = 1;
     surface.normalTS = half3(0, 0, 1);
 
