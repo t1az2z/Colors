@@ -641,7 +641,10 @@ namespace ColorsAction.Unity
         {
             if (bossTypes == null || !bossTypes.TryGetValue(boss.Type ?? string.Empty, out var type) || type == null || string.IsNullOrEmpty(type.Drop))
                 return false;
-            if (root == null || session == null || session.PickedItems.Contains(boss.DropSaveId))
+            // Без сессии награду не подобрать (её подбор не запишется) — пусть зоны раскроет победа.
+            if (root == null || session == null)
+                return false;
+            if (session.PickedItems.Contains(boss.DropSaveId))
                 return true;
             var go = new GameObject($"Pickup_{type.Drop}");
             go.transform.SetParent(root, false);

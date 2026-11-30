@@ -255,7 +255,9 @@ namespace ColorsAction.Tests
             var configs = Configs();
             var catalog = configs.LoadTable<PropConfig>(ConfigKeys.Props);
             var props = Table(catalog, catalog.Keys.ToArray());
-            var surfaces = Table(configs.LoadTable<SurfaceConfig>(ConfigKeys.Surfaces), new[] { "grass", "dirt", "stone", "sand" });
+            // все поверхности Surfaces.json: карты (CastleTest — cobble, ruins) красят не только базовыми
+            var surfaceTable = configs.LoadTable<SurfaceConfig>(ConfigKeys.Surfaces);
+            var surfaces = Table(surfaceTable, surfaceTable.Keys.ToArray());
             foreach (var file in Directory.GetFiles(Path.Combine(TestPaths.ConfigsRoot(), LevelKeys.VoxelFolder), "*.json"))
             {
                 var key = LevelKeys.VoxelFolder + "/" + Path.GetFileNameWithoutExtension(file);
