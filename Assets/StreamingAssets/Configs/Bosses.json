@@ -105,6 +105,7 @@
         "reverseAt": 0.5,
         "reverseBlend": 0.6,
         "interval": 0.3,
+        "ends": 4,
         "shotSpeed": 4,
         "shotDamage": 15,
         "shotKnockback": 0.6,

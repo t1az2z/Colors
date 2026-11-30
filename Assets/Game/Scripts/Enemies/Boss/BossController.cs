@@ -115,8 +115,19 @@ namespace ColorsAction.Unity
         /// <summary>Снаряды спирали в воздухе (для автотестов).</summary>
         public IReadOnlyList<BossSpiralShot> SpiralShots => spiralShots;
 
-        /// <summary>Конец ромба (0 — верхний, 1 — нижний по его собственной оси): лёжа на боку — откуда летят снаряды спирали.</summary>
-        public Vector3 CrystalTip(int end) => CrystalCenter + (crystal != null ? crystal.up : Vector3.up) * (config.Crystal.Height * 0.5f) * (end == 0 ? 1f : -1f);
+        /// <summary>
+        /// Конец ромба: 0, 1 — длинные (верх и низ по его собственной оси), 2, 3 — боковые углы (по его оси X).
+        /// Лёжа на боку все четыре смотрят вбок крестом — отсюда летят снаряды спирали.
+        /// </summary>
+        public Vector3 CrystalTip(int end)
+        {
+            var up = crystal != null ? crystal.up : Vector3.up;
+            var right = crystal != null ? crystal.right : Vector3.right;
+            var sign = end % 2 == 0 ? 1f : -1f;
+            return end < 2
+                ? CrystalCenter + up * (config.Crystal.Height * 0.5f) * sign
+                : CrystalCenter + right * (config.Crystal.Width * 0.5f) * sign;
+        }
 
         private float B => config.BodySize;
         private float H => config.HandSize;
@@ -1115,7 +1126,7 @@ namespace ColorsAction.Unity
             GameAudio.Play("boss.shot", from);
         }
 
-        /// <summary>Спираль: оба конца лежащего ромба выпускают по медленному зелёному снаряду наружу.</summary>
+        /// <summary>Спираль: концы лежащего ромба (2 длинных и, если <see cref="BossSpiralConfig.Ends"/> = 4, 2 боковых) выпускают по медленному зелёному снаряду наружу.</summary>
         private void OnSpiralShot(int index)
         {
             if (player == null || crystal == null)
@@ -1131,7 +1142,8 @@ namespace ColorsAction.Unity
             }
 
             var center = CrystalCenter;
-            for (int end = 0; end < 2; end++)
+            var ends = config.Crystal.Spiral.ShotEnds;
+            for (int end = 0; end < ends; end++)
             {
                 var tip = CrystalTip(end);
                 var outward = tip - center;

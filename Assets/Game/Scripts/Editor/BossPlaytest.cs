@@ -717,14 +717,23 @@ namespace ColorsAction.Unity.Editor
                 Check(crystal != null && crystal.Accepts("sword"), "the lying crystal can be hit with the sword");
                 CloseShot("c9_spiral_lying", boss.CrystalCenter, boss.FacingRotation * Vector3.forward, 7f);
 
-                // Оба конца стреляют: снаряды летят парами в противоположные стороны и опускаются на высоту полёта.
+                // Стреляют все концы: залп крестом (длинные концы — в противоположные стороны, боковые — поперёк), снаряды опускаются на высоту полёта.
                 yield return 1.2f;
                 var shots = boss.SpiralShots;
-                var opposite = false;
-                for (int a = 0; a + 1 < shots.Count; a += 2)
-                    if (shots[a] != null && shots[a + 1] != null && Vector3.Dot(shots[a].Direction, shots[a + 1].Direction) < -0.95f)
-                        opposite = true;
-                Check(shots.Count >= 6 && opposite, $"shots fly out of both ends: {shots.Count} in the air", ">= 6, pairs back to back");
+                var ends = sc.ShotEnds;
+                var cross = false;
+                for (int a = 0; a + ends - 1 < shots.Count; a += ends)
+                {
+                    if (shots[a] == null || shots[a + 1] == null)
+                        continue;
+                    var ok = Vector3.Dot(shots[a].Direction, shots[a + 1].Direction) < -0.95f;
+                    if (ends == 4)
+                        ok &= shots[a + 2] != null && shots[a + 3] != null && Mathf.Abs(Vector3.Dot(shots[a].Direction, shots[a + 2].Direction)) < 0.1f &&
+                              Vector3.Dot(shots[a + 2].Direction, shots[a + 3].Direction) < -0.95f;
+                    cross |= ok;
+                }
+
+                Check(shots.Count >= ends * 3 && cross, $"shots fly out of {ends} ends: {shots.Count} in the air", $">= {ends * 3}, {(ends == 4 ? "a cross" : "back to back")}");
                 var low = 0;
                 foreach (var shot in shots)
                     if (shot != null && Mathf.Abs(shot.transform.position.y - (boss.transform.position.y + sc.ShotHeight)) < 0.15f)

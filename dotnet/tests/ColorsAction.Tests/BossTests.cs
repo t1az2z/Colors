@@ -460,6 +460,7 @@ namespace ColorsAction.Tests
             Assert.That(c.Spiral.Interval, Is.GreaterThan(0f));
             Assert.That(c.Spiral.ShotSpeed, Is.GreaterThan(0f));
             Assert.That(c.Spiral.Weight, Is.GreaterThan(0f), "spiral is in the phase 2 cycle");
+            Assert.That(c.Spiral.ShotEnds, Is.EqualTo(4), "shots fly out of four ends: a cross");
         }
 
         [Test]

@@ -56,7 +56,7 @@ namespace ColorsAction.Combat
         /// <summary>Атака «спираль»: опускается низко над землёй и ложится на бок.</summary>
         CrystalSpiralDown,
 
-        /// <summary>Лежит на боку, медленно вращается и стреляет зелёными снарядами с обоих концов. Меч достаёт.</summary>
+        /// <summary>Лежит на боку, медленно вращается и стреляет зелёными снарядами с концов (крестом). Меч достаёт.</summary>
         CrystalSpiral,
 
         /// <summary>Встаёт и поднимается обратно в воздух.</summary>
@@ -251,7 +251,7 @@ namespace ColorsAction.Combat
         /// <summary>Сколько лучей уже выпущено в текущем залпе.</summary>
         public int VolleyFired => volleyFired;
 
-        /// <summary>Сколько пар снарядов (оба конца) уже выпущено в текущей спирали.</summary>
+        /// <summary>Сколько залпов (все концы разом) уже выпущено в текущей спирали.</summary>
         public int SpiralFired => spiralFired;
 
         /// <summary>
@@ -307,7 +307,7 @@ namespace ColorsAction.Combat
         /// <summary>Выпущен луч (номер в залпе).</summary>
         public event Action<int> BeamFired;
 
-        /// <summary>Спираль: оба конца ромба выпустили по снаряду (номер пары).</summary>
+        /// <summary>Спираль: все стреляющие концы ромба (<see cref="BossSpiralConfig.ShotEnds"/>) выпустили по снаряду (номер залпа).</summary>
         public event Action<int> SpiralShot;
 
         /// <summary>Шкала выносливости заполнилась.</summary>

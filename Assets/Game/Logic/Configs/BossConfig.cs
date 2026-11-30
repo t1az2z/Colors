@@ -262,7 +262,7 @@ namespace ColorsAction.Configs
     /// <summary>
     /// Стадия 2, вторая атака ромба — «спираль»: опускается низко над землёй (<see cref="Lower"/>), ложится на бок
     /// (<see cref="Tilt"/>), <see cref="Duration"/> медленно вращается вокруг вертикали и выпускает медленные зелёные снаряды
-    /// из обоих концов — на полу закручиваются две руки спирали. Потом встаёт (<see cref="Tilt"/>) и поднимается (<see cref="Rise"/>).
+    /// из концов (<see cref="Ends"/>: два длинных конца и два боковых угла) — на полу закручиваются четыре руки спирали. Потом встаёт (<see cref="Tilt"/>) и поднимается (<see cref="Rise"/>).
     /// Снаряды блокируются щитом, перекат проходит сквозь них, перепрыгнуть можно; не парируются. Пока ромб лежит низко,
     /// его достаёт и меч.
     /// </summary>
@@ -290,8 +290,13 @@ namespace ColorsAction.Configs
         /// <summary>За столько секунд до смены направления ромб замедляется до нуля и столько же разгоняется обратно.</summary>
         public float ReverseBlend { get; set; } = 0.6f;
 
-        /// <summary>Пауза между выстрелами: каждый раз стреляют оба конца.</summary>
+        /// <summary>Пауза между выстрелами: каждый раз стреляют все концы сразу.</summary>
         public float Interval { get; set; } = 0.3f;
+
+        /// <summary>
+        /// Сколько концов стреляет: 2 — только длинные концы ромба, 4 — ещё и два боковых угла (крест, четыре руки спирали).
+        /// </summary>
+        public int Ends { get; set; } = 4;
 
         /// <summary>Снаряд: скорость, урон, отброс, дальность, высота полёта над землёй, радиус попадания, размер.</summary>
         public float ShotSpeed { get; set; } = 4f;
@@ -301,6 +306,9 @@ namespace ColorsAction.Configs
         public float ShotHeight { get; set; } = 0.6f;
         public float ShotRadius { get; set; } = 0.45f;
         public float ShotSize { get; set; } = 0.55f;
+
+        /// <summary>Концы, которые стреляют (<see cref="Ends"/>: 2 или 4).</summary>
+        public int ShotEnds => Ends >= 4 ? 4 : 2;
 
         /// <summary>Выстрелов с каждого конца за всю спираль.</summary>
         public int Shots => Math.Max(1, (int)Math.Floor(Math.Max(0f, Duration) / Math.Max(0.01f, Interval) + 1e-3));
