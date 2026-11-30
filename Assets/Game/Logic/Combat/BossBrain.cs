@@ -12,7 +12,7 @@ namespace ColorsAction.Combat
         /// <summary>Медленно поднимается: начинается тема босса, появляется полоса здоровья. Неуязвим.</summary>
         Waking,
 
-        /// <summary>Пауза после атаки: окно для удара или лечения.</summary>
+        /// <summary>Пауза после атаки: окно для удара или лечения. Босс стоит и к игроку не поворачивается.</summary>
         Rest,
 
         /// <summary>Идёт к игроку, чтобы ударить кулаками.</summary>
@@ -330,9 +330,10 @@ namespace ColorsAction.Combat
                     return new BossIntent(0f, StateProgress > 0.5f);
 
                 case BossState.Rest:
+                    // Пауза между атаками: босс стоит как стоял и к игроку не поворачивается (зайти сбоку — честное окно).
                     if (StateTime >= stateDuration && playerAvailable)
                         ChooseAttack(distance);
-                    return new BossIntent(0f, true);
+                    return new BossIntent(0f, false);
 
                 case BossState.Approach:
                     if (!playerAvailable)

@@ -268,6 +268,14 @@ namespace ColorsAction.Unity.Editor
             }
             Check(brain.State == BossState.Rest, $"after rising the boss pauses: {brain.State}", "Rest");
 
+            // В паузе между атаками босс к игроку не поворачивается: игрок обходит сбоку — поворот тела тот же.
+            var restYaw = boss.FacingRotation.eulerAngles.y;
+            var side = boss.FacingRotation * Vector3.right;
+            player.Teleport(boss.transform.position + side * 3f, 0f);
+            yield return 0.4f;
+            Check(brain.State != BossState.Rest || Mathf.Abs(Mathf.DeltaAngle(restYaw, boss.FacingRotation.eulerAngles.y)) < 1f,
+                $"boss does not turn to the player during the pause: {Mathf.DeltaAngle(restYaw, boss.FacingRotation.eulerAngles.y):F1}°", "0°");
+
             // 2б. Смерть игрока — бой заново целиком: босс снова лежит с полным здоровьем, музыки нет.
             brain.HitHand(0, 20f, 0f);
             Face(boss.transform.position);

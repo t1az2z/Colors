@@ -148,6 +148,21 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Rest_DoesNotTurnToPlayer()
+        {
+            var brain = Brain();
+            WakeAndRest(brain);
+            for (int i = 0; i < 20 && brain.State == BossState.Rest; i++)
+            {
+                var intent = brain.Tick(Dt, 2f);
+                if (brain.State != BossState.Rest)
+                    break;
+                Assert.That(intent.FacePlayer, Is.False, "the boss stands still between attacks");
+                Assert.That(intent.MoveSpeed, Is.EqualTo(0f));
+            }
+        }
+
+        [Test]
         public void SlamWindup_WalksTowardPlayer()
         {
             var config = Golem();
