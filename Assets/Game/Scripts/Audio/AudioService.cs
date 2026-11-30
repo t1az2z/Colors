@@ -69,6 +69,9 @@ namespace ColorsAction.Unity
             public AudioSource Source;
             public AmbienceLoopConfig Config;
             public float Level = 1f;
+
+            /// <summary>Своя фаза наплывов громкости и высоты (<see cref="AmbienceLoopConfig.VolumeDrift"/>).</summary>
+            public float Phase;
         }
 
         private sealed class Emitter
@@ -154,7 +157,8 @@ namespace ColorsAction.Unity
             {
                 if (pair.Value == null)
                     continue;
-                var a = new Ambience { Source = NewSource("Ambience_" + pair.Key, true), Config = pair.Value, Level = pair.Value.Driven ? 0f : 1f };
+                var a = new Ambience { Source = NewSource("Ambience_" + pair.Key, true), Config = pair.Value, Level = pair.Value.Driven ? 0f : 1f,
+                    Phase = UnityEngine.Random.value * 6.28f };
                 a.Source.clip = Clip(pair.Value.Clip);
                 ambience[pair.Key] = a;
             }
@@ -594,8 +598,12 @@ namespace ColorsAction.Unity
             {
                 if (a.Source.clip == null)
                     continue;
-                var volume = AudioMix.Volume(a.Config.Volume, EffectsVolume, a.Config.Menu ? muffled * menuLoops : m, a.Level);
-                Loop(a.Source, volume, pitch, 0f);
+                // Наплывы: громкость и высота медленно и неровно гуляют, у каждого лупа своя фаза.
+                var c = a.Config;
+                var swell = 1f + AudioMix.Drift(now, c.DriftSpeed, a.Phase, c.VolumeDrift);
+                var bend = 1f + AudioMix.Drift(now, c.DriftSpeed * 0.6f, a.Phase + 2.3f, c.PitchDrift);
+                var volume = AudioMix.Volume(Mathf.Min(1f, c.Volume * swell), EffectsVolume, c.Menu ? muffled * menuLoops : m, a.Level);
+                Loop(a.Source, volume, pitch * bend, 0f);
             }
 
             for (int i = emitters.Count - 1; i >= 0; i--)

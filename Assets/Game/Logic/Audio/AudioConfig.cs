@@ -214,5 +214,14 @@ namespace ColorsAction.Audio
 
         /// <summary>Эмбиент главного меню (волны): звучит только в меню, после старта игры гаснет; лупы мира — наоборот.</summary>
         public bool Menu { get; set; }
+
+        /// <summary>Громкость плавно гуляет ± эта доля (0.35 — наплывы 65…135 %, сверху не громче 1): короткий луп не монотонный.</summary>
+        public float VolumeDrift { get; set; }
+
+        /// <summary>Высота плавно гуляет ± столько (0.04 — 0.96…1.04): повторы лупа не совпадают по ритму.</summary>
+        public float PitchDrift { get; set; }
+
+        /// <summary>Скорость колебаний, раз в секунду (0.07 — наплыв ~14 с, с неровным вторым колебанием).</summary>
+        public float DriftSpeed { get; set; } = 0.1f;
     }
 }
