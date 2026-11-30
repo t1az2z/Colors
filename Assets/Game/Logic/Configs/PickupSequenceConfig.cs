@@ -30,12 +30,15 @@ namespace ColorsAction.Configs
 
         public PickupFxConfig Fx { get; set; } = new PickupFxConfig();
 
-        /// <summary>Играть ли сцену для предмета: новое оружие (его ещё нет на колесе) или новая лечилка.</summary>
+        /// <summary>
+        /// Играть ли сцену для предмета: новое оружие (его ещё нет на колесе), новая лечилка или особый предмет
+        /// (<see cref="ItemConfig.PickupScene"/> — награда за босса).
+        /// </summary>
         public bool Plays(ItemConfig item, bool alreadyOwned)
         {
             if (!Enabled || item == null || alreadyOwned || item.IsKey)
                 return false;
-            return item.IsWeapon || (item.Kind == ItemKind.Consumable && item.Heal != null);
+            return item.IsWeapon || (item.Kind == ItemKind.Consumable && item.Heal != null) || item.PickupScene;
         }
 
         // ------------------------------------------------------------------ кривые по времени сцены

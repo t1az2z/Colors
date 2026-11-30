@@ -31,7 +31,7 @@ namespace ColorsAction.Unity.Editor
         private const long StreamFromBytes = 1024 * 1024;
 
         /// <summary>
-        /// Музыка или длинный луп: папки Music/Ambience, или «_loop» в имени (боевой слой и темы босса лежат в корне пака)
+        /// Музыка или длинный луп: папки Music/Ambience, или «_loop» в имени (боевой слой и темы босса — в корне пака и в BossBattle)
         /// и файл больше <see cref="StreamFromBytes"/>.
         /// </summary>
         public static bool IsLoop(string path)
@@ -39,7 +39,8 @@ namespace ColorsAction.Unity.Editor
             path = path.Replace('\\', '/');
             if (path.Contains("/Music/") || path.Contains("/Ambience/"))
                 return true;
-            if (!Path.GetFileNameWithoutExtension(path).Contains("_loop"))
+            // Регистр не важен: темы босса — «01_Stone_Golem_Loop».
+            if (Path.GetFileNameWithoutExtension(path).IndexOf("_loop", System.StringComparison.OrdinalIgnoreCase) < 0)
                 return false;
             var info = new FileInfo(path);
             return !info.Exists || info.Length > StreamFromBytes;

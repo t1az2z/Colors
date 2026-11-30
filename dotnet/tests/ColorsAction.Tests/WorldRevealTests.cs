@@ -105,6 +105,34 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void BossZone_RevealedByPickingUpTheDrop_NotByVictory()
+        {
+            var level = new VoxelLevel();
+            level.PutObject(new LevelObject { Id = "boss_1", Kind = LevelObjectKind.Boss, Cell = new Int3(0, 1, 0), Item = "golem" });
+            var zone = new RevealZone { Id = "z_boss", Trigger = "boss_1" };
+            zone.Cells.Add(new Column(0, 5));
+            level.PutZone(zone);
+            var session = Session();
+            var reveal = new WorldReveal(level, session);
+            session.DefeatedBosses.Add("boss_1");
+            Assert.That(reveal.Check(), Is.Zero, "победа ещё не раскрывает зону — награда лежит на земле");
+            session.PickedItems.Add(LevelBoss.DropSaveIdOf("boss_1"));
+            Assert.That(reveal.Check(), Is.EqualTo(1), "подобран зелёный осколок — зона босса раскрыта");
+            Assert.That(session.RevealedZones, Is.EquivalentTo(new[] { "z_boss" }));
+        }
+
+        [Test]
+        public void GreenShard_PlaysPickupScene()
+        {
+            var configs = Configs();
+            var items = new ItemDatabase(configs);
+            var scene = configs.Load<PickupSequenceConfig>(PickupSequenceConfig.Key);
+            Assert.That(scene.Plays(items.Get("green_shard"), false), Is.True, "награда босса подбирается сценой, как фласка");
+            Assert.That(scene.Plays(items.Get("green_shard"), true), Is.False, "второй осколок — без сцены");
+            Assert.That(scene.Plays(items.Get("metal"), false), Is.False, "обычный ресурс — без сцены");
+        }
+
+        [Test]
         public void KeyDoorLine_AnyDoorOpened_RevealsZone()
         {
             var session = Session();

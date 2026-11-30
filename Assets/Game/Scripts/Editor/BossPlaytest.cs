@@ -29,6 +29,12 @@ namespace ColorsAction.Unity.Editor
         private static int lastFrame;
         private static string shotDir;
         private static readonly StringBuilder report = new StringBuilder();
+
+        /// <summary>Часы звука идут (Play Mode не на паузе степпера) — можно проверять, что источники реально играют.</summary>
+        private static bool audioRunning;
+
+        /// <summary>События звука, прозвучавшие за прогон (из <see cref="AudioService.DebugRecent"/>).</summary>
+        private static readonly HashSet<string> heard = new HashSet<string>();
         private static readonly PlaytestResultFile result = new PlaytestResultFile("BossPlaytest", "boss_playtest_result.txt");
 
         public static string LastReport { get; private set; } = "not run";
@@ -82,6 +88,8 @@ namespace ColorsAction.Unity.Editor
             if (!UnityEditorInternal.InternalEditorUtility.isApplicationActive)
                 PlayModeStepper.Enable();
             report.Clear();
+            heard.Clear();
+            AudioService.DebugRecent.Clear();
             result.Begin();
             LastReport = "running";
             shotDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "BossPlaytest_" + System.DateTime.Now.ToString("HHmmss")));
@@ -111,6 +119,7 @@ namespace ColorsAction.Unity.Editor
             // Окно Unity потеряло фокус посреди прогона — без степпера Play Mode встал бы.
             if (!UnityEditorInternal.InternalEditorUtility.isApplicationActive && !PlayModeStepper.Enabled)
                 PlayModeStepper.Enable();
+            CollectHeard();
             if (Time.frameCount == lastFrame || Time.frameCount < waitUntil || Time.time < waitUntilTime)
                 return;
             lastFrame = Time.frameCount;
@@ -143,6 +152,42 @@ namespace ColorsAction.Unity.Editor
                 Debug.Log(LastReport);
             else
                 Debug.LogError(LastReport);
+        }
+
+        /// <summary>«кадр событие → клип»: запоминаем события (журнал держит только последние 64).</summary>
+        private static void CollectHeard()
+        {
+            foreach (var line in AudioService.DebugRecent)
+            {
+                var a = line.IndexOf(' ');
+                var b = line.IndexOf(" → ", System.StringComparison.Ordinal);
+                if (a > 0 && b > a)
+                    heard.Add(line.Substring(a + 1, b - a - 1));
+            }
+        }
+
+        /// <summary>Играющий источник музыки с клипом <paramref name="clip"/> (ключ "BossBattle/01_…" — имя после «/»).</summary>
+        private static AudioSource MusicSource(string clip)
+        {
+            if (AudioService.Instance == null || string.IsNullOrEmpty(clip))
+                return null;
+            var name = clip.Substring(clip.LastIndexOf('/') + 1);
+            foreach (var s in AudioService.Instance.GetComponentsInChildren<AudioSource>())
+                if (s.gameObject.name.StartsWith("Music") && s.isPlaying && s.clip != null && s.clip.name == name)
+                    return s;
+            return null;
+        }
+
+        /// <summary>Состояние источников звука для отчёта, когда проверка звука не прошла.</summary>
+        private static string AudioState()
+        {
+            if (AudioService.Instance == null)
+                return "no AudioService";
+            var sb = new StringBuilder($"dsp {AudioSettings.dspTime:F2}, rate {AudioSettings.outputSampleRate}; ");
+            foreach (var s in AudioService.Instance.GetComponentsInChildren<AudioSource>(true))
+                if (s.gameObject.name.StartsWith("Music") || s.gameObject.name.StartsWith("Loop_"))
+                    sb.Append($"{s.gameObject.name}={(s.clip != null ? s.clip.name : "-")}/{(s.isPlaying ? "on" : "off")}/v{s.volume:F2}/t{s.time:F2}; ");
+            return sb.ToString();
         }
 
         private static void Check(bool ok, string what, string expected = null)
@@ -533,7 +578,37 @@ namespace ColorsAction.Unity.Editor
             }
             Check(brain.Phase == 2 && brain.State == BossState.Transform, $"both hands broken — transformation: {brain.State}", "Transform");
             Check(MusicOverride.BossTheme == music.BossTheme(2), $"boss theme 2 plays: {MusicOverride.BossTheme}", music.BossTheme(2));
-            yield return config.TransformDuration * 0.8f;
+            // Стадии — части одной темы: вторая вступает с того же места, где звучит первая (кроссфейд в такт).
+            // Звук идёт, только пока Play Mode не на паузе: под степпером (редактор в фоне) часы звука стоят — тогда
+            // такт не проверить, остаётся заметка.
+            var dspBefore = AudioSettings.dspTime;
+            yield return 0.4f;
+            audioRunning = AudioSettings.dspTime > dspBefore + 0.05;
+            if (audioRunning)
+            {
+                var part1 = MusicSource(music.BossTheme(1));
+                var part2 = MusicSource(music.BossTheme(2));
+                var drift = part1 != null && part2 != null
+                    ? Mathf.Abs((float)part1.timeSamples / part1.clip.frequency - (float)part2.timeSamples / part2.clip.frequency)
+                    : -1f;
+                Check(drift >= 0f && drift < 0.1f,
+                    $"phase 2 music crossfades in time with phase 1: {(part1 != null ? part1.clip.name : "none")} / {(part2 != null ? part2.clip.name : "none")}, drift {drift:F3}s" +
+                    (drift >= 0f && drift < 0.1f ? "" : " — " + AudioState()),
+                    "both playing, drift < 0.1 s");
+            }
+            else
+            {
+                report.AppendLine("  note audio clock is stopped (Play Mode stepped while the editor is in the background) — music sync not checked");
+            }
+
+            foreach (var key in new[] { music.BossTheme(1), music.BossTheme(2) })
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Sounds/" + key + ".wav");
+                Check(clip != null && clip.channels == 2 && clip.loadType == AudioClipLoadType.Streaming,
+                    $"boss music {key} imported as stereo streaming: {(clip != null ? clip.channels + " ch, " + clip.loadType : "none")}", "2 ch, Streaming");
+            }
+
+            yield return Mathf.Max(0f, config.TransformDuration * 0.8f - 0.4f);
             Shot("6_transform");
             for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && brain.State != BossState.CrystalWindow; i++)
             {
@@ -555,10 +630,19 @@ namespace ColorsAction.Unity.Editor
             var gotHit = false;
             var reflectedHealth = brain.BodyHealth;
             var reflected = false;
+            var ringHum = false;
             for (float fEnd = Time.time + 20f, f = 0; Time.time < fEnd && !(gotHit && reflected); f++)
             {
                 if (!gotHit)
                 {
+                    if (brain.State == BossState.CrystalVolley && !ringHum)
+                    {
+                        // Луп кольца заведён (а если часы звука идут — и звучит).
+                        var loop = GameObject.Find("Loop_boss.shards_loop");
+                        var source = loop != null ? loop.GetComponent<AudioSource>() : null;
+                        ringHum = source != null && source.clip != null && (!audioRunning || source.isPlaying);
+                    }
+
                     if (brain.Phase == 2 && boss.Beams.Count > 0 && session.Vitals.Health.Current.Value < session.Vitals.Health.Max - 0.01f)
                     {
                         gotHit = true;
@@ -590,6 +674,7 @@ namespace ColorsAction.Unity.Editor
 
             input.ScriptHold(GameAction.Secondary, false);
             Check(gotHit, "a beam hits the player without a block");
+            Check(ringHum, "the shard ring hums while it spins (boss.shards_loop)" + (ringHum ? "" : " — " + AudioState()));
             Check(reflected, $"a parried beam flies back and damages the crystal: {brain.BodyHealth:F0}", $"< {reflectedHealth:F0}");
 
             // Уголки ромба отваливаются по мере урона.
@@ -625,6 +710,50 @@ namespace ColorsAction.Unity.Editor
             Check(session.DefeatedBosses.Contains(boss.Id), "victory is stored for the save");
             Check(GameObject.Find("Pickup_" + config.Drop) != null, $"drop lies on the ground: Pickup_{config.Drop}");
             Check(MusicOverride.BossTheme == null && !boss.Bar.Visible, "boss theme and bar are gone");
+
+            // Звуки боя (Sounds/BossBattle) прозвучали по своим событиям.
+            CollectHeard();
+            var missing = new List<string>();
+            foreach (var id in new[] { "boss.wake", "boss.step", "boss.windup", "boss.slam", "boss.hurt", "boss.stun", "boss.transition", "boss.shot", "boss.death" })
+                if (!heard.Contains(id))
+                    missing.Add(id);
+            Check(missing.Count == 0, $"boss fight sounds played ({9 - missing.Count}/9){(missing.Count > 0 ? ", missing: " + string.Join(", ", missing) : "")}", "all 9");
+
+            // Награда: зелёный осколок подбирается сценой подбора (как фласка); раскрытие зон босса — по его подбору.
+            var drop = GameObject.Find("Pickup_" + config.Drop);
+            var dropPickup = drop != null ? drop.GetComponent<Pickup>() : null;
+            if (dropPickup != null)
+            {
+                Check(!session.PickedItems.Contains(boss.Id + ":drop"), "the drop is not counted as picked before the player takes it");
+                var to = drop.transform.position - player.transform.position;
+                to.y = 0f;
+                var stand = drop.transform.position - (to.sqrMagnitude > 0.01f ? to.normalized : Vector3.forward) * 1.1f;
+                player.Teleport(new Vector3(stand.x, drop.transform.position.y, stand.z), 0f);
+                yield return 0.3f;
+                for (float iEnd = Time.time + 2f, i = 0; Time.time < iEnd && !player.Grounded; i++)
+                    yield return 1;
+                Face(drop.transform.position);
+                yield return 0.2f;
+                var shardsBefore = session.Inventory.CountOf(config.Drop);
+                input.ScriptPress(GameAction.Interact);
+                yield return 2;
+                Check(PickupSequence.Playing, "F on the green shard starts the pickup scene (like a flask)", "PickupSequence.Playing");
+                // Кадр, когда осколок поднялся и висит перед персонажем (сцена идёт по реальному времени).
+                var scene = player.GetComponent<PickupSequence>();
+                for (float iEnd = Time.time + 10f, i = 0; Time.time < iEnd && PickupSequence.Playing && scene != null &&
+                                                         scene.Elapsed < scene.Config.Item.RiseEnd; i++)
+                    yield return 1;
+                Shot("10_shard_pickup");
+                for (float iEnd = Time.time + 10f, i = 0; Time.time < iEnd && PickupSequence.Playing; i++)
+                    yield return 1;
+                Check(!PickupSequence.Playing && session.Inventory.CountOf(config.Drop) == shardsBefore + 1,
+                    $"the green shard is in the inventory after the scene: {session.Inventory.CountOf(config.Drop)}", (shardsBefore + 1).ToString());
+                Check(session.PickedItems.Contains(boss.Id + ":drop"), "the picked shard is stored for the save (reveals the boss zones)");
+            }
+            else
+            {
+                Check(false, "green shard pickup found", "Pickup_" + config.Drop);
+            }
             player.Teleport(new Vector3(13.5f, 0f, 1.5f), 0f);
             yield return 0.3f;
             Check(!MusicOverride.Quiet, "music returns at the bonfire after the victory");

@@ -7,7 +7,8 @@ namespace ColorsAction.Level
     /// Раскрытие мира на карте: какие зоны (<see cref="VoxelLevel.Zones"/>) уже раскрыты и что их раскрывает.
     /// Состояние — <see cref="GameSession.RevealedZones"/> (уходит в сохранение). Зона раскрывается один раз:
     /// когда срабатывает её триггер — событие объекта карты (<see cref="Fire"/>: первый отдых у костра, смерть врага)
-    /// или набор сессии (<see cref="Check"/>: подобранные предметы, открытые сундуки, двери-срезки и двери на ключ).
+    /// или набор сессии (<see cref="Check"/>: подобранные предметы, открытые сундуки, двери-срезки и двери на ключ,
+    /// подобранная награда босса — триггер-босс срабатывает не на победе, а на подборе того, что от него осталось).
     /// Триггер-дверь выполнен, когда открыта любая дверь её линии (<see cref="RevealTriggers.DoorLine"/>): так и в
     /// сохранении, где записаны id клеток дверей, — после загрузки зона узнаётся по любой открытой клетке.
     /// Зоны "start" раскрыты всегда. Карта без зон раскрыта целиком (<see cref="AllOpen"/>) — старые и тестовые карты.
@@ -20,6 +21,9 @@ namespace ColorsAction.Level
         /// <summary>Для каждой зоны — id объектов, событие любого из которых выполняет её триггер (линия дверей).</summary>
         private readonly string[][] triggers;
 
+        /// <summary>Для триггеров-боссов — id их награды в <see cref="GameSession.PickedItems"/> (у остальных null).</summary>
+        private readonly string[][] drops;
+
         /// <summary>Зона раскрыта: номер для шейдера (с 1), зона, анимировать ли (false — из сохранения или "start").</summary>
         public event Action<int, RevealZone, bool> Revealed;
 
@@ -28,12 +32,17 @@ namespace ColorsAction.Level
             this.level = level ?? throw new ArgumentNullException(nameof(level));
             this.session = session ?? throw new ArgumentNullException(nameof(session));
             triggers = new string[level.Zones.Count][];
+            drops = new string[level.Zones.Count][];
             for (int i = 0; i < triggers.Length; i++)
             {
                 var zone = level.Zones[i];
                 triggers[i] = zone.OpenAtStart || string.IsNullOrEmpty(zone.Trigger)
                     ? Array.Empty<string>()
                     : RevealTriggers.DoorLine(level, zone.Trigger);
+                drops[i] = new string[triggers[i].Length];
+                for (int j = 0; j < triggers[i].Length; j++)
+                    if (level.FindObject(triggers[i][j])?.Kind == LevelObjectKind.Boss)
+                        drops[i][j] = ColorsAction.Configs.LevelBoss.DropSaveIdOf(triggers[i][j]);
             }
         }
 
@@ -90,10 +99,13 @@ namespace ColorsAction.Level
                 var zone = level.Zones[i];
                 if (zone.OpenAtStart || string.IsNullOrEmpty(zone.Trigger) || session.RevealedZones.Contains(zone.Id))
                     continue;
-                foreach (var id in triggers[i])
+                for (int j = 0; j < triggers[i].Length; j++)
                 {
+                    var id = triggers[i][j];
+                    var drop = drops[i][j];
                     if (!session.PickedItems.Contains(id) && !session.OpenedChests.Contains(id) &&
-                        !session.OpenedShortcuts.Contains(id) && !session.OpenedKeyDoors.Contains(id))
+                        !session.OpenedShortcuts.Contains(id) && !session.OpenedKeyDoors.Contains(id) &&
+                        (drop == null || !session.PickedItems.Contains(drop)))
                         continue;
                     count += Fire(id, animate);
                     break;

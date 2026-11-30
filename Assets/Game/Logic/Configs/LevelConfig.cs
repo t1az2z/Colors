@@ -309,8 +309,14 @@ namespace ColorsAction.Configs
         public string Id { get; set; }
         public string Type { get; set; }
 
-        /// <summary>Id предмета, который остаётся после победы (<see cref="GameSession.PickedItems"/>).</summary>
-        public string DropSaveId => (Id ?? "boss") + ":drop";
+        /// <summary>
+        /// Id предмета, который остаётся после победы (<see cref="GameSession.PickedItems"/>). Его подбор раскрывает зоны
+        /// мира с триггером-боссом (<see cref="ColorsAction.Level.WorldReveal.Check"/>).
+        /// </summary>
+        public string DropSaveId => DropSaveIdOf(Id);
+
+        /// <summary>Id награды босса с id <paramref name="bossId"/>.</summary>
+        public static string DropSaveIdOf(string bossId) => (bossId ?? "boss") + ":drop";
     }
 
     /// <summary>

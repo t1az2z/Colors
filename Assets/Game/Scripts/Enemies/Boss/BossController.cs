@@ -189,6 +189,7 @@ namespace ColorsAction.Unity
         private void OnDestroy()
         {
             all.Remove(this);
+            StopShardsLoop();
             foreach (var s in subscriptions)
                 s.Dispose();
             subscriptions.Clear();
@@ -453,6 +454,33 @@ namespace ColorsAction.Unity
             var vBefore = motor.VerticalVelocity;
             motor.VerticalVelocity = Mathf.Max(vBefore - 30f * (vBefore < 0f ? 1.4f : 1f) * dt, -25f);
             motor.Move(velocity * dt, dt, (vBefore + motor.VerticalVelocity) * 0.5f * dt);
+            // Тяжёлый шаг каждые StepStride кубов пути (каменное тело ходит только в стадии 1).
+            if (motor.Grounded && !shellBroken && velocity.sqrMagnitude > 0.09f)
+            {
+                stepTravel += velocity.magnitude * dt;
+                if (stepTravel >= StepStride)
+                {
+                    stepTravel -= StepStride;
+                    GameAudio.Play("boss.step", transform.position);
+                }
+            }
+        }
+
+        /// <summary>Путь между звуками шагов, кубы.</summary>
+        private const float StepStride = 1.2f;
+
+        private float stepTravel;
+
+        /// <summary>Звучит луп гула кольца осколков вокруг ромба (пока кольцо видно).</summary>
+        private bool shardsLoop;
+
+        private void StopShardsLoop()
+        {
+            if (!shardsLoop)
+                return;
+            shardsLoop = false;
+            if (shards != null)
+                GameAudio.RemoveEmitter(shards);
         }
 
         private void Turn(Vector3 toward, float dt)
@@ -758,6 +786,14 @@ namespace ColorsAction.Unity
             // Кольцо осколков (референс 3): проявляется на раскрутке, держится в залпе, гаснет при замедлении.
             var ring = state == BossState.CrystalSpinUp ? p : state == BossState.CrystalVolley ? 1f : state == BossState.CrystalSpinDown ? 1f - p : 0f;
             shards.gameObject.SetActive(ring > 0.01f);
+            // Гул кольца — пока кольцо видно (луп следует за ромбом).
+            if (ring > 0.01f && !shardsLoop)
+            {
+                shardsLoop = true;
+                GameAudio.AddEmitter("boss.shards_loop", shards);
+            }
+            else if (ring <= 0.01f)
+                StopShardsLoop();
             if (ring > 0.01f)
             {
                 shards.localScale = Vector3.one * (0.4f + 0.6f * ring) / Mathf.Max(0.01f, scale);
@@ -824,7 +860,7 @@ namespace ColorsAction.Unity
             {
                 case BossState.Waking:
                     ScatterPile();
-                    GameAudio.Play("enemy.aggro", transform.position);
+                    GameAudio.Play("boss.wake", transform.position);
                     MusicOverride.BossTheme = music.BossTheme(1);
                     bar.Show(true);
                     break;
@@ -845,10 +881,11 @@ namespace ColorsAction.Unity
                     shake = 0.08f;
                     break;
                 case BossState.Transform:
-                    GameAudio.Play("enemy.stagger", transform.position);
+                    GameAudio.Play("boss.transition", transform.position);
                     break;
-                case BossState.CrystalFall:
-                    GameAudio.Play("enemy.stagger", CrystalCenter);
+                case BossState.CrystalFallen:
+                    // Ромб упал на землю (звук стана уже прозвучал, когда лопнула шкала).
+                    GameAudio.Play("boss.slam", CrystalCenter);
                     break;
                 case BossState.Dying:
                     ClearBeams();
@@ -866,7 +903,7 @@ namespace ColorsAction.Unity
                 h.SlamGround = GroundAt(h.SlamTarget);
             }
 
-            GameAudio.Play("enemy.windup", h.T.position);
+            GameAudio.Play("boss.windup", h.T.position);
         }
 
         private void OnJumpTakeoff()
@@ -947,7 +984,7 @@ namespace ColorsAction.Unity
         private void GroundFx(Vector3 point, float radius, Color color)
         {
             ParticleFx.Play(ParticleFx.EliteSlam, point, Facing, Color.Lerp(color, Color.white, 0.2f), radius);
-            GameAudio.Play("elite.aoe_impact", point);
+            GameAudio.Play("boss.slam", point);
             if (playerCombat != null && player != null)
             {
                 var near = 1f - Mathf.Clamp01(Vector3.Distance(player.transform.position, point) / Mathf.Max(1f, radius * 4f));
@@ -969,7 +1006,7 @@ namespace ColorsAction.Unity
 
         private void OnPoiseBroken()
         {
-            GameAudio.Play("enemy.stagger", brain.Phase == 1 ? transform.position : CrystalCenter);
+            GameAudio.Play("boss.stun", brain.Phase == 1 ? transform.position : CrystalCenter);
         }
 
         private void OnPhaseChanged(int phase)
@@ -1010,7 +1047,7 @@ namespace ColorsAction.Unity
             var color = HasArt && art.Shard != null ? art.Shard.color : crystalColor;
             var beam = BossBeam.Fire(this, config.Crystal, from + dir * (config.Crystal.Width * 0.6f), dir, color, art, index);
             beams.Add(beam);
-            GameAudio.Play("enemy.windup", from);
+            GameAudio.Play("boss.shot", from);
         }
 
         /// <summary>Отражённый луч долетел до ромба: урон и шкала стана.</summary>
@@ -1024,7 +1061,10 @@ namespace ColorsAction.Unity
             ParticleFx.Play(ParticleFx.ColorHit, point, Quaternion.identity, Color.Lerp(crystalColor, Color.white, 0.3f), 1.4f);
             GameAudio.Play("enemy.club_impact", point);
             if (dealt > 0f)
+            {
+                GameAudio.Play("boss.hurt", point);
                 events.Publish(new DamageDealt(point + Vector3.up * 0.8f, dealt, ColorEffect.Strong, crystalColor));
+            }
         }
 
         private void OnDied()
@@ -1035,7 +1075,8 @@ namespace ColorsAction.Unity
             MusicOverride.BossTheme = null;
             marker.Set(false);
             ParticleFx.Flash(center, 2.5f);
-            GameAudio.Play("enemy.death", center);
+            StopShardsLoop();
+            GameAudio.Play("boss.death", center);
             var pieces = Burst(center, crystalColor, 40, 0.22f, 6f, 3f);
             var shardsCount = Mathf.Min(config.ExperiencePieces, pieces.Count);
             var per = shardsCount > 0 ? Mathf.Max(1, config.Experience / shardsCount) : 0;
@@ -1064,6 +1105,7 @@ namespace ColorsAction.Unity
                 Debug.Log($"[Boss] {Id}: fight reset — {reason ?? "reset"}");
             brain.Reset();
             ClearBeams();
+            StopShardsLoop();
             motor.Teleport(home);
             yaw = homeYaw;
             velocity = Vector3.zero;
@@ -1203,6 +1245,8 @@ namespace ColorsAction.Unity
             }
 
             var point = HitPointOf(part);
+            if (dealt > 0f)
+                GameAudio.Play("boss.hurt", point);
             var d = hit.Direction;
             d.y = 0f;
             var rotation = Quaternion.LookRotation(d.sqrMagnitude > 0.0001f ? d.normalized : Facing * Vector3.forward);

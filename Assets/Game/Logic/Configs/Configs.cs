@@ -706,6 +706,12 @@ namespace ColorsAction.Configs
         /// </summary>
         public int MaxStack { get; set; }
 
+        /// <summary>
+        /// Подбирать со сценой подбора (<see cref="PickupSequenceConfig.Plays"/>), как новое оружие и лечилку: особые
+        /// предметы — награда за босса (зелёный осколок).
+        /// </summary>
+        public bool PickupScene { get; set; }
+
         public bool IsWeapon => Kind == ItemKind.Weapon || Kind == ItemKind.Shield;
         public bool IsRanged => Ranged != null;
         public bool IsResource => Kind == ItemKind.Resource;

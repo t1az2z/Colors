@@ -17,6 +17,36 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 75616b3a9bfb514488e7982e6fce9efb, type: 3}
   - Key: Ambience/wind_loop
     Clip: {fileID: 8300000, guid: 405119c65ecb2b346bc72ceaf5c2d1da, type: 3}
+  - Key: BossBattle/01_Stone_Golem_Loop
+    Clip: {fileID: 8300000, guid: 80da385ceb4a28b419b8b9a0b0cb93da, type: 3}
+  - Key: BossBattle/02_Crystal_Core_Loop
+    Clip: {fileID: 8300000, guid: 114662d896a52164c8438f581f07b875, type: 3}
+  - Key: BossBattle/FistWindUp
+    Clip: {fileID: 8300000, guid: 9c990803f61ae744ca936ffd68c92975, type: 3}
+  - Key: BossBattle/FixtHit
+    Clip: {fileID: 8300000, guid: 5e657ae5ab45bbd4d83f791a0d8c6609, type: 3}
+  - Key: BossBattle/GreenDeath
+    Clip: {fileID: 8300000, guid: 7e554da20139b9d4cb84c1196399228b, type: 3}
+  - Key: BossBattle/GreenPhaseLoop
+    Clip: {fileID: 8300000, guid: 4f482c8f093e6f746983286d86b377b2, type: 3}
+  - Key: BossBattle/GreenShot
+    Clip: {fileID: 8300000, guid: 0dfe37f3a10baa546b43d56e54eedfdd, type: 3}
+  - Key: BossBattle/Step1
+    Clip: {fileID: 8300000, guid: d866736289dc0f043a4c69d7d26198c9, type: 3}
+  - Key: BossBattle/Step2
+    Clip: {fileID: 8300000, guid: a0c8959dbb9f3864ab11179feb2d9a68, type: 3}
+  - Key: BossBattle/Step3
+    Clip: {fileID: 8300000, guid: e23e2bce5fc18834f9d014a2b5d36f04, type: 3}
+  - Key: BossBattle/Step4
+    Clip: {fileID: 8300000, guid: 7f9ceae0812a3554d96c0ea0ceb1f03a, type: 3}
+  - Key: BossBattle/Stun
+    Clip: {fileID: 8300000, guid: 7969fe3a75f2a1b4088740371d45043f, type: 3}
+  - Key: BossBattle/TakeDamade
+    Clip: {fileID: 8300000, guid: 4862c691ccecbc84886caeb916b652cd, type: 3}
+  - Key: BossBattle/Transition
+    Clip: {fileID: 8300000, guid: 8a7eec05e4aef654192883f59caf0e45, type: 3}
+  - Key: BossBattle/Wake
+    Clip: {fileID: 8300000, guid: 88d061072cb34de4ab104861e6d29630, type: 3}
   - Key: ColorHits/shotgun_normal
     Clip: {fileID: 8300000, guid: 838a4cfab2b0f164d9b55ad6b65dbd48, type: 3}
   - Key: ColorHits/shotgun_normal_v2

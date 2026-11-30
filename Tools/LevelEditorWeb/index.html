@@ -3322,7 +3322,7 @@ const ZONE_START = 'start';
 /** Виды объектов-триггеров и их событие (RevealTriggers.CanTrigger): враг — только настоящий, не манекен. */
 const TRIGGER_EVENTS = {
   Bonfire: 'первый отдых у костра', WeaponPedestal: 'подбор оружия', Item: 'подбор предмета', Chest: 'открытие сундука',
-  ShortcutDoor: 'открытие двери-срезки', KeyDoor: 'открытие двери на ключ', EnemySpawn: 'смерть врага', Boss: 'победа над боссом',
+  ShortcutDoor: 'открытие двери-срезки', KeyDoor: 'открытие двери на ключ', EnemySpawn: 'смерть врага', Boss: 'подбор награды босса',
 };
 function canTrigger(o) { return !!o && (o.kind === 'EnemySpawn' ? isEnemy(o) : Object.prototype.hasOwnProperty.call(TRIGGER_EVENTS, o.kind)); }
 /** Двери линии триггера (RevealTriggers.DoorLine): открытие любой двери линии срезок или дверей на ключ выполняет триггер. */

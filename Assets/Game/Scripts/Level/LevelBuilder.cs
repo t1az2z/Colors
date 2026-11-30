@@ -624,25 +624,31 @@ namespace ColorsAction.Unity
                 boss.Defeated += at =>
                 {
                     session?.DefeatedBosses.Add(spawnPoint.Id);
-                    // Победа над боссом раскрывает его зоны мира.
-                    reveal?.Fire(spawnPoint.Id);
-                    SpawnBossDrop(spawnPoint, at);
+                    // Зоны мира босса раскрывает подбор его награды (WorldReveal.Check), а не сама победа;
+                    // награды нет — раскрывает победа.
+                    if (!SpawnBossDrop(spawnPoint, at))
+                        reveal?.Fire(spawnPoint.Id);
                 };
             }
         }
 
-        /// <summary>Награда за босса (Bosses.json <c>drop</c>) на земле, пока её не подобрали (<see cref="LevelBoss.DropSaveId"/>).</summary>
-        private void SpawnBossDrop(LevelBoss boss, Vector3 position)
+        /// <summary>
+        /// Награда за босса (Bosses.json <c>drop</c>) на земле, пока её не подобрали (<see cref="LevelBoss.DropSaveId"/>).
+        /// Подбирается сценой подбора (Items.json <c>pickupScene</c>), её подбор раскрывает зоны босса.
+        /// false — награды у босса нет.
+        /// </summary>
+        private bool SpawnBossDrop(LevelBoss boss, Vector3 position)
         {
-            if (root == null || session == null || session.PickedItems.Contains(boss.DropSaveId))
-                return;
             if (bossTypes == null || !bossTypes.TryGetValue(boss.Type ?? string.Empty, out var type) || type == null || string.IsNullOrEmpty(type.Drop))
-                return;
+                return false;
+            if (root == null || session == null || session.PickedItems.Contains(boss.DropSaveId))
+                return true;
             var go = new GameObject($"Pickup_{type.Drop}");
             go.transform.SetParent(root, false);
             go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, boss.Yaw, 0f));
             go.AddComponent<Pickup>().Init(type.Drop, boss.DropSaveId);
             bootstrap.Inject(go);
+            return true;
         }
 
         /// <summary>

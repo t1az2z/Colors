@@ -295,6 +295,7 @@ namespace ColorsAction.Unity
             voice.MaxDistance = e.MaxDistance;
             voice.Source.clip = clip;
             voice.Source.loop = e.Loop;
+            voice.Source.time = e.Start > 0f ? Mathf.Min(e.Start, Mathf.Max(0f, clip.length - 0.02f)) : 0f;
             ApplyVoice(voice);
             voice.Source.Play();
             PlayedCount++;
@@ -436,7 +437,7 @@ namespace ColorsAction.Unity
                     combatLayer.PlayScheduled(at);
                     combatSlot = started;
                 }
-                else if (s.clip != null)
+                else if (s.clip != null && !ContinueTheme(s, music[1 - started], crossfade.Track(started), crossfade.Track(1 - started)))
                 {
                     s.Play();
                 }
@@ -473,6 +474,24 @@ namespace ColorsAction.Unity
                 if (i == combatSlot)
                     combatLayer.volume = AudioMix.Volume(cfg.Volume * cfg.CombatVolume, MusicVolume, m, gain * combatGain);
             }
+        }
+
+        /// <summary>
+        /// Стадии боя с боссом — части одной темы одинаковой длины (<see cref="MusicConfig.BossPhases"/>): новая часть
+        /// вступает с того же места, где звучит уходящая, и переход идёт в такт. true — запущено здесь.
+        /// </summary>
+        private bool ContinueTheme(AudioSource incoming, AudioSource outgoing, string track, string previous)
+        {
+            var phases = config.Music.BossPhases;
+            if (phases == null || track == null || previous == null || System.Array.IndexOf(phases, track) < 0 ||
+                System.Array.IndexOf(phases, previous) < 0 || outgoing == null || !outgoing.isPlaying || outgoing.clip == null ||
+                incoming.clip == null || Mathf.Abs(outgoing.clip.length - incoming.clip.length) > 0.05f)
+                return false;
+            var at = AudioSettings.dspTime + ScheduleLead;
+            var seconds = (double)outgoing.timeSamples / outgoing.clip.frequency + ScheduleLead;
+            incoming.timeSamples = (int)(seconds * incoming.clip.frequency) % Mathf.Max(1, incoming.clip.samples);
+            incoming.PlayScheduled(at);
+            return true;
         }
 
         private AudioSource cinematicTheme;
