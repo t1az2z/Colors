@@ -253,6 +253,14 @@ namespace ColorsAction.Configs
         public float Fallen { get; set; } = 5f;
         public float Recover { get; set; } = 1.5f;
 
+        /// <summary>
+        /// Свечение второй стадии (HDR-множители, выше 1 — ловит bloom): тело ромба (свет = чистый тон его цвета × <see cref="Glow"/>),
+        /// светящиеся грани и трещины ромба (× <see cref="EdgeGlow"/>), янтарные осколки кольца и залпа (× <see cref="ShardGlow"/>).
+        /// </summary>
+        public float Glow { get; set; } = 0.9f;
+        public float EdgeGlow { get; set; } = 1.2f;
+        public float ShardGlow { get; set; } = 1.2f;
+
         /// <summary>Вес выбора залпа после окна (вторая атака — <see cref="Spiral"/>, её вес — <see cref="BossSpiralConfig.Weight"/>).</summary>
         public float VolleyWeight { get; set; } = 1f;
 
@@ -306,6 +314,9 @@ namespace ColorsAction.Configs
         public float ShotHeight { get; set; } = 0.6f;
         public float ShotRadius { get; set; } = 0.45f;
         public float ShotSize { get; set; } = 0.55f;
+
+        /// <summary>Свечение снаряда: свет = чистый зелёный ромба × множитель (выше 1 — ловит bloom).</summary>
+        public float ShotGlow { get; set; } = 1.8f;
 
         /// <summary>Концы, которые стреляют (<see cref="Ends"/>: 2 или 4).</summary>
         public int ShotEnds => Ends >= 4 ? 4 : 2;

@@ -49,8 +49,9 @@ namespace ColorsAction.Unity
         public bool Reflected => reflected;
 
         /// <param name="art">Вид босса: есть — луч из светящегося осколка со шлейфом, нет — светлый брусок.</param>
+        /// <param name="shardMaterial">Материал осколка (светящаяся копия из <see cref="BossController"/>); null — из ассета.</param>
         public static BossBeam Fire(BossController owner, BossCrystalConfig config, Vector3 from, Vector3 direction, Color color, BossArt art = null,
-            int index = 0)
+            int index = 0, Material shardMaterial = null)
         {
             var go = new GameObject("BossBeam");
             go.layer = Debris.Layer;
@@ -71,8 +72,8 @@ namespace ColorsAction.Unity
                 body.transform.localScale = Vector3.one * 0.7f;
                 body.AddComponent<MeshFilter>().sharedMesh = shard;
                 beam.view = body.AddComponent<MeshRenderer>();
-                beam.view.sharedMaterial = art.Shard;
-                beam.reflectedView = art.Shard;
+                beam.view.sharedMaterial = shardMaterial != null ? shardMaterial : art.Shard;
+                beam.reflectedView = beam.view.sharedMaterial;
                 beam.spinner = body.transform;
                 if (art.BeamTrail != null)
                 {

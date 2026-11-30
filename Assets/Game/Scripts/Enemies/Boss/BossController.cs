@@ -228,6 +228,7 @@ namespace ColorsAction.Unity
                 if (h?.Bars != null)
                     Destroy(h.Bars.gameObject);
             ClearBeams();
+            DestroyOwnMaterials();
             // Разлетевшиеся камни груды живут в мире отдельно от босса.
             foreach (var r in rocks)
                 if (r?.T != null)
@@ -322,6 +323,8 @@ namespace ColorsAction.Unity
                 view.AddComponent<MeshFilter>().sharedMesh = Octahedron();
                 crystalRenderer = view.AddComponent<MeshRenderer>();
                 crystalRenderer.sharedMaterial = LitMaterial("BossCrystal (runtime)", crystalColor, true);
+                if (crystalRenderer.sharedMaterial.HasProperty("_EmissionColor"))
+                    crystalRenderer.sharedMaterial.SetColor("_EmissionColor", Pure(crystalColor) * config.Crystal.Glow);
             }
             var box = view.AddComponent<BoxCollider>();
             box.isTrigger = true;
@@ -1121,7 +1124,7 @@ namespace ColorsAction.Unity
             var dir = (aim - from).normalized;
             // Ромб стреляет теми же янтарными осколками, что кружат вокруг него.
             var color = HasArt && art.Shard != null ? art.Shard.color : crystalColor;
-            var beam = BossBeam.Fire(this, config.Crystal, from + dir * (config.Crystal.Width * 0.6f), dir, color, art, index);
+            var beam = BossBeam.Fire(this, config.Crystal, from + dir * (config.Crystal.Width * 0.6f), dir, color, art, index, shardMaterial);
             beams.Add(beam);
             GameAudio.Play("boss.shot", from);
         }
@@ -1135,10 +1138,11 @@ namespace ColorsAction.Unity
                 shotMesh = Octahedron();
             if (shotMaterial == null)
             {
-                // Насыщенный зелёный со своим свечением: на белом полу снаряд не должен выцветать в мятный.
-                shotMaterial = LitMaterial("BossSpiralShot (runtime)", crystalColor, true);
+                // Насыщенный зелёный с ярким свечением (crystal.spiral.shotGlow, ловит bloom): снаряд бросается в глаза на белом полу.
+                // Тёмная основа и свет чистым зелёным: снаряд светится сам, а не выбеливается светом сцены.
+                shotMaterial = LitMaterial("BossSpiralShot (runtime)", crystalColor * 0.35f, true);
                 if (shotMaterial.HasProperty("_EmissionColor"))
-                    shotMaterial.SetColor("_EmissionColor", crystalColor * 0.9f);
+                    shotMaterial.SetColor("_EmissionColor", Pure(crystalColor) * config.Crystal.Spiral.ShotGlow);
             }
 
             var center = CrystalCenter;

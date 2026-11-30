@@ -93,6 +93,9 @@
       "fall": 0.6,
       "fallen": 5,
       "recover": 1.5,
+      "glow": 0.9,
+      "edgeGlow": 1.2,
+      "shardGlow": 1.2,
       "volleyWeight": 1,
       "spiral": {
         "weight": 1,
@@ -112,7 +115,8 @@
         "shotRange": 18,
         "shotHeight": 0.6,
         "shotRadius": 0.45,
-        "shotSize": 0.55
+        "shotSize": 0.55,
+        "shotGlow": 1.8
       }
     },
     "dyingDuration": 1.2,

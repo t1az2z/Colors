@@ -85,7 +85,12 @@ namespace ColorsAction.Unity
                 return;
             stoneMaterial = Glowing(art.Stone);
             coreMaterial = Glowing(art.Core);
-            crystalMaterial = Glowing(art.Crystal);
+            // Вторая стадия светится ярко (Bosses.json crystal.glow/edgeGlow/shardGlow): копии материалов, ассеты не меняются.
+            var c = config.Crystal;
+            // Свет — чистый тон цвета (насыщенность и яркость 100 %): с белым светом сцены bloom иначе выбеливает в пастель.
+            crystalMaterial = art.Crystal != null ? GlowCopy(art.Crystal, art.Crystal.color, Pure(art.Crystal.color) * c.Glow, " (Bright)") : null;
+            crystalEdgeMaterial = art.CrystalGlow != null ? BrightCopy(art.CrystalGlow, c.EdgeGlow) : null;
+            shardMaterial = art.Shard != null ? GlowCopy(art.Shard, art.Shard.color * 0.6f, Pure(art.Shard.color) * c.ShardGlow, " (Bright)") : null;
             bodyMesh = art.Body;
             bodyMaterials = new[] { stoneMaterial, art.Eyes, coreMaterial, art.Brow };
             eyeBlock = new MaterialPropertyBlock();
@@ -96,6 +101,54 @@ namespace ColorsAction.Unity
         private Material stoneMaterial;
         private Material coreMaterial;
         private Material crystalMaterial;
+        private Material crystalEdgeMaterial;
+        private Material shardMaterial;
+        private readonly List<Material> ownMaterials = new List<Material>();
+
+        /// <summary>Янтарный осколок кольца и залпа: светящаяся копия материала из ассета (или null — вида нет).</summary>
+        public Material ShardMaterial => shardMaterial;
+
+        /// <summary>Чистый тон цвета: та же краска, насыщенность и яркость 100 %.</summary>
+        public static Color Pure(Color color)
+        {
+            Color.RGBToHSV(color, out var h, out _, out _);
+            return Color.HSVToRGB(h, 1f, 1f);
+        }
+
+        /// <summary>Копия материала с цветом <paramref name="baseColor"/> и своим светом <paramref name="emission"/> (HDR): ассет не меняется.</summary>
+        private Material GlowCopy(Material source, Color baseColor, Color emission, string suffix)
+        {
+            var m = new Material(source) { name = source.name + suffix };
+            if (m.HasProperty(BaseColorId))
+                m.SetColor(BaseColorId, baseColor);
+            m.color = baseColor;
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            m.SetColor(EmissionColorId, emission);
+            ownMaterials.Add(m);
+            return m;
+        }
+
+        /// <summary>Копия неосвещённого светящегося материала с цветом ярче в <paramref name="factor"/> раз (HDR).</summary>
+        private Material BrightCopy(Material source, float factor)
+        {
+            var m = new Material(source) { name = source.name + " (Bright)" };
+            var color = m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : m.color;
+            color = new Color(color.r * factor, color.g * factor, color.b * factor, color.a);
+            if (m.HasProperty(BaseColorId))
+                m.SetColor(BaseColorId, color);
+            m.color = color;
+            ownMaterials.Add(m);
+            return m;
+        }
+
+        private void DestroyOwnMaterials()
+        {
+            foreach (var m in ownMaterials)
+                if (m != null)
+                    Destroy(m);
+            ownMaterials.Clear();
+        }
 
         /// <summary>
         /// Материал со светом (трещины, ядро, ромб): без keyword _EMISSION свет из MaterialPropertyBlock не рисуется.
@@ -153,7 +206,7 @@ namespace ColorsAction.Unity
                 return false;
             view.gameObject.AddComponent<MeshFilter>().sharedMesh = art.CrystalCore;
             crystalRenderer = view.gameObject.AddComponent<MeshRenderer>();
-            crystalRenderer.sharedMaterials = new[] { crystalMaterial, art.CrystalGlow, art.CrystalCap };
+            crystalRenderer.sharedMaterials = new[] { crystalMaterial, crystalEdgeMaterial, art.CrystalCap };
             crystalTips = new Renderer[art.CrystalTips.Length];
             for (int i = 0; i < art.CrystalTips.Length; i++)
             {
@@ -164,7 +217,7 @@ namespace ColorsAction.Unity
                 tip.transform.SetParent(view, false);
                 tip.AddComponent<MeshFilter>().sharedMesh = art.CrystalTips[i];
                 crystalTips[i] = tip.AddComponent<MeshRenderer>();
-                crystalTips[i].sharedMaterials = new[] { crystalMaterial, art.CrystalGlow, art.CrystalCap };
+                crystalTips[i].sharedMaterials = new[] { crystalMaterial, crystalEdgeMaterial, art.CrystalCap };
             }
 
             crystalCracks = new GameObject[art.CrystalCracks.Length];
@@ -177,7 +230,7 @@ namespace ColorsAction.Unity
                 crack.transform.SetParent(view, false);
                 crack.AddComponent<MeshFilter>().sharedMesh = art.CrystalCracks[i];
                 var r = crack.AddComponent<MeshRenderer>();
-                r.sharedMaterial = art.CrystalGlow;
+                r.sharedMaterial = crystalEdgeMaterial;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 crack.SetActive(false);
                 crystalCracks[i] = crack;
@@ -209,7 +262,7 @@ namespace ColorsAction.Unity
                 s.transform.localScale = Vector3.one * (0.45f + (float)rng.NextDouble() * 0.35f);
                 s.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = s.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = art.Shard;
+                mr.sharedMaterial = shardMaterial;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
