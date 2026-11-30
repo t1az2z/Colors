@@ -53,6 +53,15 @@ namespace ColorsAction.Combat
         /// <summary>Замедляется после залпа.</summary>
         CrystalSpinDown,
 
+        /// <summary>Атака «спираль»: опускается низко над землёй и ложится на бок.</summary>
+        CrystalSpiralDown,
+
+        /// <summary>Лежит на боку, медленно вращается и стреляет зелёными снарядами с обоих концов. Меч достаёт.</summary>
+        CrystalSpiral,
+
+        /// <summary>Встаёт и поднимается обратно в воздух.</summary>
+        CrystalSpiralUp,
+
         /// <summary>Шкала заполнилась: падает на землю…</summary>
         CrystalFall,
 
@@ -89,7 +98,13 @@ namespace ColorsAction.Combat
         None,
         Slam,
         Punch,
-        Jump
+        Jump,
+
+        /// <summary>Стадия 2: залп лучей с раскруткой.</summary>
+        Volley,
+
+        /// <summary>Стадия 2: ромб лежит на боку и выпускает спираль снарядов.</summary>
+        Spiral
     }
 
     /// <summary>Что босс хочет сделать в этом кадре: адаптер двигает и поворачивает тело.</summary>
@@ -128,6 +143,8 @@ namespace ColorsAction.Combat
         private int handCursor;
         private int volleyFired;
         private float volleyClock;
+        private BossAttack lastCrystalAttack;
+        private int spiralFired;
 
         public BossConfig Config { get; }
 
@@ -203,7 +220,10 @@ namespace ColorsAction.Combat
         /// <summary>Ромб в воздухе: мечом с земли его не достать.</summary>
         public bool CrystalAirborne => Phase == 2 && State != BossState.Transform && State != BossState.CrystalFallen &&
                                       !(State == BossState.CrystalFall && StateProgress >= 1f) && State != BossState.Dying &&
-                                      State != BossState.Dead;
+                                      State != BossState.Dead && State != BossState.CrystalSpiral;
+
+        /// <summary>Ромб в атаке «спираль» (спуск, сама спираль, подъём).</summary>
+        public bool InSpiral => State == BossState.CrystalSpiralDown || State == BossState.CrystalSpiral || State == BossState.CrystalSpiralUp;
 
         /// <summary>Скорость вращения ромба сейчас, градусы в секунду.</summary>
         public float SpinSpeed
@@ -216,6 +236,9 @@ namespace ColorsAction.Combat
                     case BossState.CrystalSpinUp: return Lerp(c.SlowSpin, c.FastSpin, StateProgress);
                     case BossState.CrystalVolley: return c.FastSpin;
                     case BossState.CrystalSpinDown: return Lerp(c.FastSpin, c.SlowSpin, StateProgress);
+                    case BossState.CrystalSpiralDown: return Lerp(c.SlowSpin, c.Spiral.Spin, StateProgress);
+                    case BossState.CrystalSpiral: return SpiralSpin(StateTime);
+                    case BossState.CrystalSpiralUp: return Lerp(SpiralSpin(c.Spiral.Duration), c.SlowSpin, StateProgress);
                     case BossState.CrystalWindow:
                     case BossState.CrystalRise:
                     case BossState.CrystalRecover: return c.SlowSpin;
@@ -227,6 +250,23 @@ namespace ColorsAction.Combat
 
         /// <summary>Сколько лучей уже выпущено в текущем залпе.</summary>
         public int VolleyFired => volleyFired;
+
+        /// <summary>Сколько пар снарядов (оба конца) уже выпущено в текущей спирали.</summary>
+        public int SpiralFired => spiralFired;
+
+        /// <summary>
+        /// Скорость вращения лежащего ромба через <paramref name="time"/> секунд спирали, градусы в секунду (со знаком):
+        /// на доле <see cref="BossSpiralConfig.ReverseAt"/> направление меняется, вокруг смены — плавное замедление до нуля.
+        /// </summary>
+        public float SpiralSpin(float time)
+        {
+            var s = Config.Crystal.Spiral;
+            if (s.ReverseAt <= 0f || s.ReverseAt >= 1f)
+                return s.Spin;
+            var at = s.ReverseAt * s.Duration;
+            var blend = s.ReverseBlend > 0f ? Clamp01(Math.Abs(time - at) / s.ReverseBlend) : 1f;
+            return s.Spin * blend * (time < at ? 1f : -1f);
+        }
 
         // ------------------------------------------------------------------ урон: множители для цифр урона
 
@@ -267,6 +307,9 @@ namespace ColorsAction.Combat
         /// <summary>Выпущен луч (номер в залпе).</summary>
         public event Action<int> BeamFired;
 
+        /// <summary>Спираль: оба конца ромба выпустили по снаряду (номер пары).</summary>
+        public event Action<int> SpiralShot;
+
         /// <summary>Шкала выносливости заполнилась.</summary>
         public event Action PoiseBroken;
 
@@ -296,6 +339,7 @@ namespace ColorsAction.Combat
             StepPhase = BossStepPhase.None;
             handCursor = 0;
             lastAttack = BossAttack.None;
+            lastCrystalAttack = BossAttack.None;
             SetState(BossState.Dormant, 0f);
         }
 
@@ -415,7 +459,7 @@ namespace ColorsAction.Combat
 
                 case BossState.CrystalWindow:
                     if (StateTime >= stateDuration && playerAvailable)
-                        SetState(BossState.CrystalSpinUp, Config.Crystal.SpinUp);
+                        ChooseCrystalAttack();
                     return new BossIntent(0f, false);
 
                 case BossState.CrystalSpinUp:
@@ -433,6 +477,25 @@ namespace ColorsAction.Combat
                     return new BossIntent(0f, false);
 
                 case BossState.CrystalSpinDown:
+                    if (StateTime >= stateDuration)
+                        SetState(BossState.CrystalWindow, Config.Crystal.Window);
+                    return new BossIntent(0f, false);
+
+                case BossState.CrystalSpiralDown:
+                    if (StateTime >= stateDuration)
+                    {
+                        spiralFired = 0;
+                        SetState(BossState.CrystalSpiral, Math.Max(0.01f, Config.Crystal.Spiral.Duration));
+                        TickSpiral(playerAvailable); // первая пара — сразу, как ромб лёг
+                    }
+
+                    return new BossIntent(0f, false);
+
+                case BossState.CrystalSpiral:
+                    TickSpiral(playerAvailable);
+                    return new BossIntent(0f, false);
+
+                case BossState.CrystalSpiralUp:
                     if (StateTime >= stateDuration)
                         SetState(BossState.CrystalWindow, Config.Crystal.Window);
                     return new BossIntent(0f, false);
@@ -740,6 +803,39 @@ namespace ColorsAction.Combat
                 SetState(BossState.CrystalSpinDown, Config.Crystal.SpinDown);
         }
 
+        /// <summary>Окно кончилось: залп или спираль по весам; та же атака второй раз подряд — с половинным весом.</summary>
+        private void ChooseCrystalAttack()
+        {
+            var c = Config.Crystal;
+            var volley = Math.Max(0f, c.VolleyWeight) * (lastCrystalAttack == BossAttack.Volley ? 0.5f : 1f);
+            var spiral = Math.Max(0f, c.Spiral.Weight) * (lastCrystalAttack == BossAttack.Spiral ? 0.5f : 1f);
+            var pick = spiral <= 0f ? BossAttack.Volley
+                : volley <= 0f ? BossAttack.Spiral
+                : random.NextDouble() * (volley + spiral) < volley ? BossAttack.Volley : BossAttack.Spiral;
+            lastCrystalAttack = pick;
+            if (pick == BossAttack.Spiral)
+                SetState(BossState.CrystalSpiralDown, Math.Max(0f, c.Spiral.Lower) + Math.Max(0f, c.Spiral.Tilt));
+            else
+                SetState(BossState.CrystalSpinUp, c.SpinUp);
+        }
+
+        private void TickSpiral(bool playerAvailable)
+        {
+            var s = Config.Crystal.Spiral;
+            var interval = Math.Max(0.01f, s.Interval);
+            var count = s.Shots;
+            // Пара — оба конца сразу; недоступному игроку снаряды не летят, но спираль идёт до конца.
+            while (spiralFired < count && StateTime >= spiralFired * interval)
+            {
+                var index = spiralFired++;
+                if (playerAvailable)
+                    SpiralShot?.Invoke(index);
+            }
+
+            if (StateTime >= stateDuration)
+                SetState(BossState.CrystalSpiralUp, Math.Max(0f, s.Tilt) + Math.Max(0f, s.Rise));
+        }
+
         /// <summary>Добавить в шкалу; заполнилась — стан (стадия 1) или падение ромба (стадия 2). true — шкала лопнула.</summary>
         private bool AddPoise(float amount)
         {
@@ -768,6 +864,7 @@ namespace ColorsAction.Combat
         private void BeginTransform()
         {
             Phase = 2;
+            lastCrystalAttack = BossAttack.None;
             Poise = new Poise(Config.Crystal.Poise, poiseConfig);
             SetState(BossState.Transform, Config.TransformDuration);
             PhaseChanged?.Invoke(2);

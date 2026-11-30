@@ -623,7 +623,11 @@ namespace ColorsAction.Unity.Editor
                     crystal = part;
             Check(crystal != null && !crystal.Accepts("sword") && crystal.Accepts("shotgun"), "sword cannot reach the flying crystal, shotgun can");
 
-            // 8. Залп: луч бьёт игрока без блока, парированный луч ранит ромб.
+            // 8. Залп: луч бьёт игрока без блока, парированный луч ранит ромб. Спираль пока выключена — у неё своя проверка ниже.
+            var spiralWeight = config.Crystal.Spiral.Weight;
+            var volleyWeight = config.Crystal.VolleyWeight;
+            config.Crystal.Spiral.Weight = 0f;
+            config.Crystal.VolleyWeight = 1f;
             Place(6f);
             Heal();
             input.ClearScripted();
@@ -676,6 +680,143 @@ namespace ColorsAction.Unity.Editor
             Check(gotHit, "a beam hits the player without a block");
             Check(ringHum, "the shard ring hums while it spins (boss.shards_loop)" + (ringHum ? "" : " — " + AudioState()));
             Check(reflected, $"a parried beam flies back and damages the crystal: {brain.BodyHealth:F0}", $"< {reflectedHealth:F0}");
+
+            // 8б. Спираль: ромб опускается, ложится на бок, 15 с крутится и стреляет зелёными снарядами с обоих концов.
+            config.Crystal.Spiral.Weight = 1f;
+            config.Crystal.VolleyWeight = 0f;
+            foreach (var e in SpiralChecks())
+                yield return e;
+            config.Crystal.Spiral.Weight = spiralWeight;
+            config.Crystal.VolleyWeight = volleyWeight;
+
+            IEnumerable SpiralChecks()
+            {
+                var sc = config.Crystal.Spiral;
+                for (float iEnd = Time.time + config.Crystal.Window + 25f, i = 0; Time.time < iEnd && brain.State != BossState.CrystalSpiralDown; i++)
+                {
+                    Heal();
+                    yield return 1;
+                }
+
+                Check(brain.State == BossState.CrystalSpiralDown, $"after the window the crystal starts the spiral: {brain.State}", "CrystalSpiralDown");
+                if (brain.State != BossState.CrystalSpiralDown)
+                    yield break;
+                Place(5.5f);
+                Heal();
+                yield return sc.Lower * 0.6f;
+                var crystalUp = boss.transform.Find("Crystal").up;
+                Check(crystalUp.y > 0.95f && boss.CrystalCenter.y < boss.transform.position.y + config.Crystal.HoverHeight - 0.3f,
+                    $"it first comes down upright: up.y {crystalUp.y:F2}, height {boss.CrystalCenter.y - boss.transform.position.y:F2}", "upright, lower than hover");
+                for (float iEnd = Time.time + sc.Lower + sc.Tilt + 2f, i = 0; Time.time < iEnd && brain.State != BossState.CrystalSpiral; i++)
+                    yield return 1;
+                yield return 0.15f;
+                crystalUp = boss.transform.Find("Crystal").up;
+                var height = boss.CrystalCenter.y - boss.transform.position.y;
+                Check(brain.State == BossState.CrystalSpiral && Mathf.Abs(crystalUp.y) < 0.1f && Mathf.Abs(height - sc.Height) < 0.2f,
+                    $"then it lies on its side low above the ground: {brain.State}, up.y {crystalUp.y:F2}, height {height:F2}", $"CrystalSpiral, up.y≈0, height≈{sc.Height}");
+                Check(crystal != null && crystal.Accepts("sword"), "the lying crystal can be hit with the sword");
+                CloseShot("c9_spiral_lying", boss.CrystalCenter, boss.FacingRotation * Vector3.forward, 7f);
+
+                // Оба конца стреляют: снаряды летят парами в противоположные стороны и опускаются на высоту полёта.
+                yield return 1.2f;
+                var shots = boss.SpiralShots;
+                var opposite = false;
+                for (int a = 0; a + 1 < shots.Count; a += 2)
+                    if (shots[a] != null && shots[a + 1] != null && Vector3.Dot(shots[a].Direction, shots[a + 1].Direction) < -0.95f)
+                        opposite = true;
+                Check(shots.Count >= 6 && opposite, $"shots fly out of both ends: {shots.Count} in the air", ">= 6, pairs back to back");
+                var low = 0;
+                foreach (var shot in shots)
+                    if (shot != null && Mathf.Abs(shot.transform.position.y - (boss.transform.position.y + sc.ShotHeight)) < 0.15f)
+                        low++;
+                Check(low > 0, $"shots settle at flight height {sc.ShotHeight}: {low}", "> 0");
+
+                // Без блока снаряд попадает.
+                var before = session.Vitals.Health.Current.Value;
+                var hit = false;
+                for (float iEnd = Time.time + 6f, i = 0; Time.time < iEnd && !hit; i++)
+                {
+                    hit = session.Vitals.Health.Current.Value < before - 0.01f;
+                    yield return 1;
+                }
+
+                Check(hit, $"a spiral shot hits the player without a block: {session.Vitals.Health.Current.Value:F0}/{before:F0}", "damaged");
+                SpiralTopShot("9a_spiral_top_first_half");
+                Shot("9b_spiral_game_camera");
+
+                // Под блоком снаряд гасится: урона нет, тратится выносливость.
+                Heal();
+                Face(boss.transform.position);
+                input.ScriptHold(GameAction.Secondary, true);
+                yield return 0.2f;
+                before = session.Vitals.Health.Current.Value;
+                var stamina = session.Stamina.Current.Value;
+                var blocked = false;
+                for (float iEnd = Time.time + 6f, i = 0; Time.time < iEnd && !blocked && brain.State == BossState.CrystalSpiral; i++)
+                {
+                    Face(boss.transform.position);
+                    blocked = combat.Blocking && session.Stamina.Current.Value < stamina - 0.5f;
+                    yield return 1;
+                }
+
+                var unhurt = session.Vitals.Health.Current.Value >= before - 0.01f;
+                input.ScriptHold(GameAction.Secondary, false);
+                Check(blocked && unhurt, $"the shield blocks a spiral shot: stamina {session.Stamina.Current.Value:F0}/{stamina:F0}, health {session.Vitals.Health.Current.Value:F0}/{before:F0}",
+                    "stamina spent, no damage");
+
+                // Вращение меняет направление на середине.
+                var spinBefore = brain.SpinSpeed;
+                for (float iEnd = Time.time + sc.Duration, i = 0; Time.time < iEnd && brain.State == BossState.CrystalSpiral && brain.StateTime < sc.ReverseAt * sc.Duration + sc.ReverseBlend + 0.5f; i++)
+                {
+                    Heal();
+                    yield return 1;
+                }
+
+                Check(sc.ReverseAt <= 0f || sc.ReverseAt >= 1f || Mathf.Sign(brain.SpinSpeed) != Mathf.Sign(spinBefore),
+                    $"spin turns around halfway: {spinBefore:F0} → {brain.SpinSpeed:F0} °/s", "opposite sign");
+                yield return 2.5f;
+                SpiralTopShot("9c_spiral_top_after_turn");
+
+                for (float iEnd = Time.time + sc.Duration + 2f, i = 0; Time.time < iEnd && brain.State == BossState.CrystalSpiral; i++)
+                {
+                    Heal();
+                    yield return 1;
+                }
+
+                Check(brain.SpiralFired == sc.Shots, $"pairs fired over the whole spiral: {brain.SpiralFired}", sc.Shots.ToString());
+                Check(brain.State == BossState.CrystalSpiralUp, $"after {sc.Duration} s it stands up: {brain.State}", "CrystalSpiralUp");
+                for (float iEnd = Time.time + sc.Tilt + sc.Rise + 2f, i = 0; Time.time < iEnd && brain.State != BossState.CrystalWindow; i++)
+                {
+                    Heal();
+                    yield return 1;
+                }
+
+                yield return 0.2f;
+                crystalUp = boss.transform.Find("Crystal").up;
+                height = boss.CrystalCenter.y - boss.transform.position.y;
+                Check(brain.State == BossState.CrystalWindow && crystalUp.y > 0.95f && height > config.Crystal.HoverHeight - 0.5f && brain.CrystalAirborne,
+                    $"and rises back into the air: {brain.State}, up.y {crystalUp.y:F2}, height {height:F2}", "CrystalWindow, upright, at hover height");
+            }
+
+            // Кадр сверху: вся арена вокруг босса, видна спираль снарядов.
+            void SpiralTopShot(string name)
+            {
+                var main = Camera.main;
+                if (main == null)
+                    return;
+                var go = new GameObject("BossTopCamera");
+                var cam = go.AddComponent<Camera>();
+                cam.CopyFrom(main);
+                cam.orthographic = true;
+                cam.orthographicSize = 11f;
+                cam.ResetCullingMatrix();
+                go.transform.position = boss.transform.position + Vector3.up * 30f;
+                go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                cam.nearClipPlane = 0.3f;
+                cam.farClipPlane = 80f;
+                Render(name, cam);
+                Object.DestroyImmediate(go);
+            }
 
             // Уголки ромба отваливаются по мере урона.
             if (art != null && art.HasCrystal)

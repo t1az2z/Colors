@@ -252,5 +252,57 @@ namespace ColorsAction.Configs
         public float Fall { get; set; } = 0.6f;
         public float Fallen { get; set; } = 5f;
         public float Recover { get; set; } = 1.5f;
+
+        /// <summary>Вес выбора залпа после окна (вторая атака — <see cref="Spiral"/>, её вес — <see cref="BossSpiralConfig.Weight"/>).</summary>
+        public float VolleyWeight { get; set; } = 1f;
+
+        public BossSpiralConfig Spiral { get; set; } = new BossSpiralConfig();
+    }
+
+    /// <summary>
+    /// Стадия 2, вторая атака ромба — «спираль»: опускается низко над землёй (<see cref="Lower"/>), ложится на бок
+    /// (<see cref="Tilt"/>), <see cref="Duration"/> медленно вращается вокруг вертикали и выпускает медленные зелёные снаряды
+    /// из обоих концов — на полу закручиваются две руки спирали. Потом встаёт (<see cref="Tilt"/>) и поднимается (<see cref="Rise"/>).
+    /// Снаряды блокируются щитом, перекат проходит сквозь них, перепрыгнуть можно; не парируются. Пока ромб лежит низко,
+    /// его достаёт и меч.
+    /// </summary>
+    [Preserve]
+    public sealed class BossSpiralConfig
+    {
+        /// <summary>Вес выбора после окна (против <see cref="BossCrystalConfig.VolleyWeight"/>); 0 — атаки нет.</summary>
+        public float Weight { get; set; } = 1f;
+
+        /// <summary>Центр ромба над землёй, пока он лежит на боку (нижний край — на половину ширины ниже).</summary>
+        public float Height { get; set; } = 1.4f;
+
+        /// <summary>Спуск, поворот на бок (и обратно), сама спираль, подъём — секунды.</summary>
+        public float Lower { get; set; } = 1.2f;
+        public float Tilt { get; set; } = 0.8f;
+        public float Duration { get; set; } = 15f;
+        public float Rise { get; set; } = 1.2f;
+
+        /// <summary>Скорость вращения лежащего ромба, градусы в секунду.</summary>
+        public float Spin { get; set; } = 45f;
+
+        /// <summary>Доля <see cref="Duration"/>, на которой вращение меняет направление (0 или ≥ 1 — не меняет).</summary>
+        public float ReverseAt { get; set; } = 0.5f;
+
+        /// <summary>За столько секунд до смены направления ромб замедляется до нуля и столько же разгоняется обратно.</summary>
+        public float ReverseBlend { get; set; } = 0.6f;
+
+        /// <summary>Пауза между выстрелами: каждый раз стреляют оба конца.</summary>
+        public float Interval { get; set; } = 0.3f;
+
+        /// <summary>Снаряд: скорость, урон, отброс, дальность, высота полёта над землёй, радиус попадания, размер.</summary>
+        public float ShotSpeed { get; set; } = 4f;
+        public float ShotDamage { get; set; } = 15f;
+        public float ShotKnockback { get; set; } = 0.6f;
+        public float ShotRange { get; set; } = 18f;
+        public float ShotHeight { get; set; } = 0.6f;
+        public float ShotRadius { get; set; } = 0.45f;
+        public float ShotSize { get; set; } = 0.55f;
+
+        /// <summary>Выстрелов с каждого конца за всю спираль.</summary>
+        public int Shots => Math.Max(1, (int)Math.Floor(Math.Max(0f, Duration) / Math.Max(0.01f, Interval) + 1e-3));
     }
 }

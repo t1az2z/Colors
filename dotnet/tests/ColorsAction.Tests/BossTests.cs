@@ -310,7 +310,9 @@ namespace ColorsAction.Tests
         [Test]
         public void Crystal_Cycle_WindowSpinUpTenBeamsSpinDown()
         {
-            var brain = Phase2();
+            var config = Golem();
+            config.Crystal.Spiral.Weight = 0f; // только залп: спираль проверяют свои тесты
+            var brain = Phase2(config);
             var beams = new List<int>();
             brain.BeamFired += i => beams.Add(i);
             RunUntil(brain, () => brain.State == BossState.CrystalSpinUp);
@@ -340,6 +342,124 @@ namespace ColorsAction.Tests
             Assert.That(brain.BodyDamageMultiplier, Is.EqualTo(brain.Config.StunDamageMultiplier).Within(1e-4));
             RunUntil(brain, () => brain.State == BossState.CrystalWindow);
             Assert.That(brain.Poise.Current, Is.EqualTo(0f));
+        }
+
+        // ------------------------------------------------------------------ спираль (вторая атака ромба)
+
+        private static BossConfig SpiralOnly()
+        {
+            var c = Golem();
+            c.Crystal.VolleyWeight = 0f;
+            c.Crystal.Spiral.Weight = 1f;
+            c.Crystal.Spiral.Lower = 1.2f;
+            c.Crystal.Spiral.Tilt = 0.8f;
+            c.Crystal.Spiral.Duration = 15f;
+            c.Crystal.Spiral.Rise = 1.2f;
+            c.Crystal.Spiral.Spin = 45f;
+            c.Crystal.Spiral.ReverseAt = 0.5f;
+            c.Crystal.Spiral.ReverseBlend = 0.6f;
+            c.Crystal.Spiral.Interval = 0.3f;
+            return c;
+        }
+
+        [Test]
+        public void Spiral_LowersLiesDown_FifteenSecondsOfShotPairs_ThenRisesToWindow()
+        {
+            var brain = Phase2(SpiralOnly());
+            var s = brain.Config.Crystal.Spiral;
+            var shots = new List<int>();
+            var shotTimes = new List<float>();
+            brain.SpiralShot += i =>
+            {
+                shots.Add(i);
+                shotTimes.Add(brain.StateTime);
+            };
+            RunUntil(brain, () => brain.State == BossState.CrystalSpiralDown);
+            Assert.That(brain.InSpiral, Is.True);
+            Assert.That(brain.StateDuration, Is.EqualTo(s.Lower + s.Tilt).Within(1e-4));
+            Assert.That(brain.CrystalAirborne, Is.True, "still high while lowering");
+            RunUntil(brain, () => brain.State == BossState.CrystalSpiral);
+            Assert.That(shots, Is.EqualTo(new[] { 0 }), "first pair fires as soon as it lies down");
+            Assert.That(brain.CrystalAirborne, Is.False, "lying low: the sword reaches it");
+            Assert.That(brain.StateDuration, Is.EqualTo(15f).Within(1e-4));
+            RunUntil(brain, () => brain.State == BossState.CrystalSpiralUp, limit: 16f);
+            Assert.That(shots, Is.EqualTo(Enumerable.Range(0, 50).ToArray()), "a pair every 0.3 s for 15 s");
+            for (int i = 1; i < shotTimes.Count; i++)
+                Assert.That(shotTimes[i] - shotTimes[i - 1], Is.EqualTo(0.3f).Within(Dt + 1e-4));
+            Assert.That(brain.StateDuration, Is.EqualTo(s.Tilt + s.Rise).Within(1e-4));
+            RunUntil(brain, () => brain.State == BossState.CrystalWindow);
+            Assert.That(brain.InSpiral, Is.False);
+            Assert.That(brain.CrystalAirborne, Is.True);
+        }
+
+        [Test]
+        public void Spiral_SpinReversesHalfway_SlowingThroughZero()
+        {
+            var brain = Brain(SpiralOnly());
+            Assert.That(brain.SpiralSpin(0f), Is.EqualTo(45f).Within(1e-3));
+            Assert.That(brain.SpiralSpin(5f), Is.EqualTo(45f).Within(1e-3));
+            Assert.That(brain.SpiralSpin(7.2f), Is.EqualTo(22.5f).Within(1e-2), "slowing before the turn");
+            Assert.That(brain.SpiralSpin(7.5f), Is.EqualTo(0f).Within(1e-3));
+            Assert.That(brain.SpiralSpin(7.8f), Is.EqualTo(-22.5f).Within(1e-2));
+            Assert.That(brain.SpiralSpin(14f), Is.EqualTo(-45f).Within(1e-3));
+            brain.Config.Crystal.Spiral.ReverseAt = 0f;
+            Assert.That(brain.SpiralSpin(14f), Is.EqualTo(45f).Within(1e-3), "reverse off");
+        }
+
+        [Test]
+        public void Spiral_PlayerUnavailable_NoShots_ButAttackRunsToTheEnd()
+        {
+            var brain = Phase2(SpiralOnly());
+            var shots = 0;
+            brain.SpiralShot += _ => shots++;
+            RunUntil(brain, () => brain.State == BossState.CrystalSpiral);
+            RunUntil(brain, () => brain.State == BossState.CrystalSpiralUp, limit: 16f, available: false);
+            Assert.That(shots, Is.EqualTo(1), "only the pair fired on lying down, while the player was there");
+        }
+
+        [Test]
+        public void Spiral_SwordHitsFillPoise_CrystalFallsFromTheSpiral()
+        {
+            var brain = Phase2(SpiralOnly());
+            RunUntil(brain, () => brain.State == BossState.CrystalSpiral);
+            var multiplier = brain.Config.Crystal.HitPoiseMultiplier;
+            var hits = 0;
+            while (brain.State == BossState.CrystalSpiral && hits < 100)
+            {
+                brain.HitBody(1f, brain.Config.Crystal.Poise / multiplier / 4f);
+                hits++;
+            }
+
+            Assert.That(brain.State, Is.EqualTo(BossState.CrystalFall));
+            RunUntil(brain, () => brain.State == BossState.CrystalWindow);
+        }
+
+        [Test]
+        public void CrystalAttacks_AlternateBetweenVolleyAndSpiral()
+        {
+            var config = SpiralOnly();
+            config.Crystal.VolleyWeight = 1f;
+            var brain = Phase2(config);
+            var picks = new List<BossState>();
+            brain.StateChanged += st =>
+            {
+                if (st == BossState.CrystalSpinUp || st == BossState.CrystalSpiralDown)
+                    picks.Add(st);
+            };
+            RunUntil(brain, () => picks.Count >= 12, limit: 600f);
+            Assert.That(picks, Has.Some.EqualTo(BossState.CrystalSpinUp));
+            Assert.That(picks, Has.Some.EqualTo(BossState.CrystalSpiralDown));
+        }
+
+        [Test]
+        public void SpiralConfig_LoadsFromBossesJson()
+        {
+            var c = Golem().Crystal;
+            Assert.That(c.Spiral, Is.Not.Null);
+            Assert.That(c.Spiral.Duration, Is.GreaterThan(0f));
+            Assert.That(c.Spiral.Interval, Is.GreaterThan(0f));
+            Assert.That(c.Spiral.ShotSpeed, Is.GreaterThan(0f));
+            Assert.That(c.Spiral.Weight, Is.GreaterThan(0f), "spiral is in the phase 2 cycle");
         }
 
         [Test]

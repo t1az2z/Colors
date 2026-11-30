@@ -69,6 +69,15 @@ namespace ColorsAction.Unity
         private float crystalFlash;
         private Vector3 crystalShake;
 
+        /// <summary>Атака «спираль»: наклон на бок (вокруг своей оси X, вращение — вокруг вертикали мира), высота перед спуском,
+        /// наклон, с которым ромб упал (сбит из спирали — падает лёжа), вид снарядов.</summary>
+        private float spiralTilt;
+        private float spiralFrom;
+        private float fallSpiralTilt;
+        private Mesh shotMesh;
+        private Material shotMaterial;
+        private readonly List<BossSpiralShot> spiralShots = new List<BossSpiralShot>();
+
         private UnblockableMarker marker;
         private BossBar bar;
         private readonly List<BossBeam> beams = new List<BossBeam>();
@@ -102,6 +111,12 @@ namespace ColorsAction.Unity
 
         /// <summary>Сколько лучей сейчас в воздухе (для автотестов).</summary>
         public IReadOnlyList<BossBeam> Beams => beams;
+
+        /// <summary>Снаряды спирали в воздухе (для автотестов).</summary>
+        public IReadOnlyList<BossSpiralShot> SpiralShots => spiralShots;
+
+        /// <summary>Конец ромба (0 — верхний, 1 — нижний по его собственной оси): лёжа на боку — откуда летят снаряды спирали.</summary>
+        public Vector3 CrystalTip(int end) => CrystalCenter + (crystal != null ? crystal.up : Vector3.up) * (config.Crystal.Height * 0.5f) * (end == 0 ? 1f : -1f);
 
         private float B => config.BodySize;
         private float H => config.HandSize;
@@ -166,6 +181,7 @@ namespace ColorsAction.Unity
             brain.JumpTakeoff += OnJumpTakeoff;
             brain.HandBroken += OnHandBroken;
             brain.BeamFired += OnBeamFired;
+            brain.SpiralShot += OnSpiralShot;
             brain.PoiseBroken += OnPoiseBroken;
             brain.PhaseChanged += OnPhaseChanged;
             brain.Died += OnDied;
@@ -439,6 +455,9 @@ namespace ColorsAction.Unity
             for (int i = beams.Count - 1; i >= 0; i--)
                 if (beams[i] == null)
                     beams.RemoveAt(i);
+            for (int i = spiralShots.Count - 1; i >= 0; i--)
+                if (spiralShots[i] == null)
+                    spiralShots.RemoveAt(i);
         }
 
         private float FromHome(Vector3 p)
@@ -752,22 +771,49 @@ namespace ColorsAction.Unity
 
                     crystalHeight = B * 0.5f;
                     crystalTilt = 0f;
+                    spiralTilt = 0f;
                     break;
                 case BossState.CrystalRise:
                     crystalHeight = Mathf.Lerp(B * 0.5f, hover, Smooth(p));
                     break;
                 case BossState.CrystalFall:
+                    // Сбит из спирали — уже лежит на боку и просто падает; иначе заваливается на бок.
                     crystalHeight = Mathf.Lerp(crystalHeight, low, p * p);
-                    crystalTilt = Mathf.Lerp(0f, 78f, Smooth(p));
+                    crystalTilt = Mathf.Lerp(0f, FallTilt, Smooth(p));
                     break;
                 case BossState.CrystalFallen:
                     crystalHeight = low;
-                    crystalTilt = 78f + Mathf.Sin(Time.time * 9f) * 2f * (1f - p);
+                    crystalTilt = FallTilt + Mathf.Sin(Time.time * 9f) * 2f * (1f - p);
                     break;
                 case BossState.CrystalRecover:
                     crystalHeight = Mathf.Lerp(low, hover, Smooth(p));
-                    crystalTilt = Mathf.Lerp(78f, 0f, Smooth(p));
+                    crystalTilt = Mathf.Lerp(FallTilt, 0f, Smooth(p));
+                    spiralTilt = Mathf.Lerp(fallSpiralTilt, 0f, Smooth(p));
                     break;
+                case BossState.CrystalSpiralDown:
+                {
+                    // Спуск к земле, потом поворот на бок.
+                    var s = c.Spiral;
+                    var t = brain.StateTime;
+                    crystalHeight = Mathf.Lerp(spiralFrom, s.Height, Smooth(t / Mathf.Max(0.01f, s.Lower)));
+                    spiralTilt = Mathf.Lerp(0f, 90f, Smooth((t - s.Lower) / Mathf.Max(0.01f, s.Tilt)));
+                    crystalTilt = Mathf.MoveTowards(crystalTilt, 0f, dt * 90f);
+                    break;
+                }
+                case BossState.CrystalSpiral:
+                    crystalHeight = c.Spiral.Height + Mathf.Sin(Time.time * 2f) * 0.05f;
+                    spiralTilt = 90f;
+                    crystalTilt = 0f;
+                    break;
+                case BossState.CrystalSpiralUp:
+                {
+                    // Встаёт, потом поднимается в воздух.
+                    var s = c.Spiral;
+                    var t = brain.StateTime;
+                    spiralTilt = Mathf.Lerp(90f, 0f, Smooth(t / Mathf.Max(0.01f, s.Tilt)));
+                    crystalHeight = Mathf.Lerp(s.Height, hover, Smooth((t - s.Tilt) / Mathf.Max(0.01f, s.Rise)));
+                    break;
+                }
                 case BossState.Dying:
                     crystalShake = Random.insideUnitSphere * 0.12f * p;
                     scale = 1f + Mathf.Sin(Time.time * 40f) * 0.05f * p;
@@ -775,12 +821,15 @@ namespace ColorsAction.Unity
                 default:
                     crystalHeight = Mathf.MoveTowards(crystalHeight, hover, dt * 3f);
                     crystalTilt = Mathf.MoveTowards(crystalTilt, 0f, dt * 90f);
+                    spiralTilt = Mathf.MoveTowards(spiralTilt, 0f, dt * 90f);
                     break;
             }
 
             crystalSpin += brain.SpinSpeed * dt;
             crystal.position = transform.position + Vector3.up * crystalHeight + crystalShake;
-            crystal.rotation = Quaternion.AngleAxis(crystalTilt, Facing * Vector3.right) * Quaternion.Euler(0f, crystalSpin, 0f);
+            // Наклон спирали — вокруг своей оси X до вращения: лёжа на боку ромб крутится вокруг вертикали мира, концы метут по кругу.
+            crystal.rotation = Quaternion.AngleAxis(crystalTilt, Facing * Vector3.right) * Quaternion.Euler(0f, crystalSpin, 0f) *
+                               Quaternion.AngleAxis(spiralTilt, Vector3.right);
             crystal.localScale = Vector3.one * scale;
 
             // Кольцо осколков (референс 3): проявляется на раскрутке, держится в залпе, гаснет при замедлении.
@@ -812,6 +861,9 @@ namespace ColorsAction.Unity
                 crystalRenderer.SetPropertyBlock(mpb, 0);
             }
         }
+
+        /// <summary>Наклон упавшего ромба: сбит из спирали (уже лежит на боку) — без наклона, иначе заваливается на 78°.</summary>
+        private float FallTilt => fallSpiralTilt > 45f ? 0f : 78f;
 
         private void ApplyBodyColor()
         {
@@ -882,6 +934,17 @@ namespace ColorsAction.Unity
                     break;
                 case BossState.Transform:
                     GameAudio.Play("boss.transition", transform.position);
+                    break;
+                case BossState.CrystalFall:
+                    fallSpiralTilt = spiralTilt;
+                    break;
+                case BossState.CrystalSpiralDown:
+                    spiralFrom = crystalHeight;
+                    fallSpiralTilt = 0f;
+                    GameAudio.Play("boss.windup", CrystalCenter);
+                    break;
+                case BossState.CrystalWindow:
+                    fallSpiralTilt = 0f;
                     break;
                 case BossState.CrystalFallen:
                     // Ромб упал на землю (звук стана уже прозвучал, когда лопнула шкала).
@@ -1016,6 +1079,8 @@ namespace ColorsAction.Unity
             crystalTilt = 0f;
             crystalSpin = 0f;
             crystalShake = Vector3.zero;
+            spiralTilt = 0f;
+            fallSpiralTilt = 0f;
             crystalStartHealth = Mathf.Max(1f, brain.BodyHealth);
             crystalStage = -1;
             tipsBroken = 0;
@@ -1048,6 +1113,38 @@ namespace ColorsAction.Unity
             var beam = BossBeam.Fire(this, config.Crystal, from + dir * (config.Crystal.Width * 0.6f), dir, color, art, index);
             beams.Add(beam);
             GameAudio.Play("boss.shot", from);
+        }
+
+        /// <summary>Спираль: оба конца лежащего ромба выпускают по медленному зелёному снаряду наружу.</summary>
+        private void OnSpiralShot(int index)
+        {
+            if (player == null || crystal == null)
+                return;
+            if (shotMesh == null)
+                shotMesh = Octahedron();
+            if (shotMaterial == null)
+            {
+                // Насыщенный зелёный со своим свечением: на белом полу снаряд не должен выцветать в мятный.
+                shotMaterial = LitMaterial("BossSpiralShot (runtime)", crystalColor, true);
+                if (shotMaterial.HasProperty("_EmissionColor"))
+                    shotMaterial.SetColor("_EmissionColor", crystalColor * 0.9f);
+            }
+
+            var center = CrystalCenter;
+            for (int end = 0; end < 2; end++)
+            {
+                var tip = CrystalTip(end);
+                var outward = tip - center;
+                outward.y = 0f;
+                if (outward.sqrMagnitude < 1e-4f)
+                    outward = Facing * (end == 0 ? Vector3.forward : Vector3.back);
+                outward.Normalize();
+                var shot = BossSpiralShot.Fire(this, config.Crystal.Spiral, tip + outward * 0.15f, outward, transform.position.y,
+                    shotMesh, shotMaterial, HasArt ? art.BeamTrail : null, crystalColor);
+                spiralShots.Add(shot);
+            }
+
+            GameAudio.Play("boss.shot", center);
         }
 
         /// <summary>Отражённый луч долетел до ромба: урон и шкала стана.</summary>
@@ -1141,6 +1238,10 @@ namespace ColorsAction.Unity
                 if (b != null)
                     Destroy(b.gameObject);
             beams.Clear();
+            foreach (var s in spiralShots)
+                if (s != null)
+                    Destroy(s.gameObject);
+            spiralShots.Clear();
         }
 
         // ------------------------------------------------------------------ части (BossPart)

@@ -92,7 +92,27 @@
       "hitPoiseMultiplier": 0.25,
       "fall": 0.6,
       "fallen": 5,
-      "recover": 1.5
+      "recover": 1.5,
+      "volleyWeight": 1,
+      "spiral": {
+        "weight": 1,
+        "height": 1.4,
+        "lower": 1.2,
+        "tilt": 0.8,
+        "duration": 15,
+        "rise": 1.2,
+        "spin": 45,
+        "reverseAt": 0.5,
+        "reverseBlend": 0.6,
+        "interval": 0.3,
+        "shotSpeed": 4,
+        "shotDamage": 15,
+        "shotKnockback": 0.6,
+        "shotRange": 18,
+        "shotHeight": 0.6,
+        "shotRadius": 0.45,
+        "shotSize": 0.55
+      }
     },
     "dyingDuration": 1.2,
     "experience": 300,
