@@ -51,7 +51,23 @@
     "shieldForward": 0.75,
     "shieldSide": -0.55,
     "shieldHeight": 0.06,
-    "shieldYaw": 20
+    "shieldYaw": 20,
+    "snore": {
+      "period": 1.5,
+      "life": 3.0,
+      "height": 0.8,
+      "toHead": 0.25,
+      "rise": 0.9,
+      "drift": 0.25,
+      "sway": 0.1,
+      "tilt": 14,
+      "swayRate": 0.7,
+      "sizeFrom": 0.14,
+      "sizeTo": 0.36,
+      "fadeIn": 0.15,
+      "fadeOut": 0.45,
+      "alpha": 0.85
+    }
   },
   "pickup": {
     "from": 0.9,

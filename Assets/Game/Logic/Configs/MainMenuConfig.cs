@@ -173,6 +173,47 @@ namespace ColorsAction.Configs
         public float ShieldSide { get; set; } = -0.55f;
         public float ShieldHeight { get; set; } = 0.06f;
         public float ShieldYaw { get; set; } = 20f;
+
+        /// <summary>Буквы Z над головой спящего.</summary>
+        public MainMenuSnoreConfig Snore { get; set; } = new MainMenuSnoreConfig();
+    }
+
+    /// <summary>
+    /// Буквы Z над спящим (только поза сна в меню): кубическая Z появляется над головой каждые <see cref="Period"/> секунд,
+    /// поднимается, покачивается, растёт и тает за <see cref="Life"/> секунд.
+    /// </summary>
+    [Preserve]
+    public sealed class MainMenuSnoreConfig
+    {
+        /// <summary>Пауза между буквами, секунды (0 — букв нет).</summary>
+        public float Period { get; set; } = 1.5f;
+
+        /// <summary>Сколько живёт одна буква, секунды.</summary>
+        public float Life { get; set; } = 3.0f;
+
+        /// <summary>Откуда вылетает: от ног вверх и от центра к голове (персонаж лежит на боку), метры.</summary>
+        public float Height { get; set; } = 0.8f;
+        public float ToHead { get; set; } = 0.25f;
+
+        /// <summary>Подъём за жизнь и снос в сторону головы, метры.</summary>
+        public float Rise { get; set; } = 0.9f;
+        public float Drift { get; set; } = 0.25f;
+
+        /// <summary>Покачивание: амплитуда вбок (метры) и наклон (градусы), частота, Гц.</summary>
+        public float Sway { get; set; } = 0.1f;
+        public float Tilt { get; set; } = 14f;
+        public float SwayRate { get; set; } = 0.7f;
+
+        /// <summary>Высота буквы в начале и в конце, метры.</summary>
+        public float SizeFrom { get; set; } = 0.14f;
+        public float SizeTo { get; set; } = 0.36f;
+
+        /// <summary>Доля жизни на проявление и на таяние.</summary>
+        public float FadeIn { get; set; } = 0.15f;
+        public float FadeOut { get; set; } = 0.45f;
+
+        /// <summary>Непрозрачность в пике.</summary>
+        public float Alpha { get; set; } = 0.85f;
     }
 
     /// <summary>

@@ -41,6 +41,8 @@ namespace ColorsAction.Unity.Editor
 
         public static string LastReport { get; private set; } = "not run";
 
+        private const string MutedKey = "ColorsAction.SavePlaytest.WasMuted";
+
         public static string SaveFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "SavePlaytest"));
 
         [MenuItem("ColorsAction/Debug/Run Save Playtest")]
@@ -58,6 +60,9 @@ namespace ColorsAction.Unity.Editor
             report.Clear();
             result.Begin();
             LastReport = "running";
+            // Звук выключен на время прогона и возвращается как был.
+            SessionState.SetBool(MutedKey, EditorUtility.audioMasterMute);
+            EditorUtility.audioMasterMute = true;
             stage = 1;
             Enter();
         }
@@ -92,6 +97,7 @@ namespace ColorsAction.Unity.Editor
                     EditorApplication.playModeStateChanged -= OnPlayModeChanged;
                     result.Abort($"play mode exited during stage {stage}");
                     LastReport = "aborted";
+                    EditorUtility.audioMasterMute = SessionState.GetBool(MutedKey, false);
                     return;
                 }
 
@@ -140,6 +146,7 @@ namespace ColorsAction.Unity.Editor
 
         private static void Finish()
         {
+            EditorUtility.audioMasterMute = SessionState.GetBool(MutedKey, false);
             result.Finish();
             var failures = result.Failures;
             LastReport = (failures == 0 ? $"SAVE PLAYTEST PASSED {result.Total}/{result.Total}\n" : $"SAVE PLAYTEST FAILED ({failures}/{result.Total})\n")
@@ -219,11 +226,22 @@ namespace ColorsAction.Unity.Editor
                     Check(stageView.Posture == MainMenuStage.MenuPose.Sleep, "night: sleeps", stageView.Posture.ToString());
                     yield return 1.5f;
                     Check(combat.GroundWeight > 0.99f, "night: weapons lie on the ground", combat.GroundWeight.ToString("0.00"));
+                    var zs = stageView.GetComponentInChildren<SleepZs>();
+                    Check(zs != null && zs.Visible > 0, "night: Z letters rise over the sleeper", zs != null ? zs.Visible + " letters" : "no SleepZs");
                     Shot("1_night_sleep");
+                    // Кадры для гифки с буквами Z.
+                    for (var i = 0; i < 30; i++)
+                    {
+                        Shot($"zz_{i:00}");
+                        yield return 0.1f;
+                    }
+
                     menu.StartGame();
                     yield return 0.55f;
                     Shot("2_night_wakeup");
                     yield return 1.5f;
+                    yield return 1.5f;
+                    Check(zs == null || zs.Visible == 0, "after waking no Z letters are left", zs != null ? zs.Visible + " letters" : "-");
                     Check(combat.GroundWeight <= 0f && combat.HeldId(Hand.Right) == "sword", "after the pull-back the sword is in hands",
                         $"ground {combat.GroundWeight:0.00}, held {combat.HeldId(Hand.Right)}");
                     clock.Restore(12f, 3);

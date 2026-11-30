@@ -54,6 +54,7 @@ namespace ColorsAction.Unity
         private PlayerController player;
         private CameraRig rig;
         private CanvasGroup hudGroup;
+        private SleepZs zs;
 
         /// <summary>1 — меню, 0 — игра; между ними — переход.</summary>
         private float weight;
@@ -176,6 +177,7 @@ namespace ColorsAction.Unity
             wasInMenu = inMenu;
             Leaving = !inMenu && weight > 0f;
             UpdateHud();
+            UpdateSnore(inMenu);
             if (weight <= 0f)
             {
                 if (shot)
@@ -367,6 +369,8 @@ namespace ColorsAction.Unity
             if (player != null)
                 player.SetSit(default);
             ReleaseWeapons();
+            if (zs != null)
+                zs.Clear();
             if (hudGroup != null)
             {
                 hudGroup.alpha = 1f;
@@ -399,6 +403,24 @@ namespace ColorsAction.Unity
             var distance = Mathf.Exp(Mathf.Lerp(Mathf.Log(Mathf.Max(0.1f, rig.Distance)), Mathf.Log(Mathf.Max(0.1f, c.Distance)), e));
             rig.SetShot(yaw, pitch, distance, Vector3.Lerp(rig.FollowPoint, look, e));
             shot = true;
+        }
+
+        /// <summary>
+        /// Буквы Z над головой спящего (<see cref="SleepZs"/>): выпускаются только в меню в позе сна, после старта игры
+        /// новые не появляются, а летящие тают вместе с весом меню.
+        /// </summary>
+        private void UpdateSnore(bool inMenu)
+        {
+            if (!Sleeping || (weight <= 0f && zs == null))
+                return;
+            if (zs == null)
+                zs = SleepZs.Create(transform, config.Sleep.Snore);
+            var facing = Quaternion.Euler(0f, faceYaw, 0f);
+            // Лежит на боку: макушка смотрит вбок (как в позе с дробовиком).
+            var headDir = facing * (config.Sleep.Roll >= 0f ? Vector3.left : Vector3.right);
+            var c = config.Sleep.Snore;
+            var head = player.transform.position + Vector3.up * c.Height + headDir * c.ToHead;
+            zs.Tick(inMenu, weight, head, headDir);
         }
 
         private void StandUp()
