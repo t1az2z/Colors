@@ -1,30 +1,26 @@
 using System.Collections.Generic;
 using ColorsAction.Configs;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Буквы Z над спящим персонажем в главном меню (<see cref="MainMenuStage"/>, позы сна). Каждая Z — пиксельная, из
-    /// квадратов 5×5, повёрнута к камере; появляется над головой, поднимается, покачивается, растёт и тает. Числа —
+    /// Буквы Z над спящим персонажем в главном меню (<see cref="MainMenuStage"/>, позы сна). Каждая Z — буква шрифтом
+    /// интерфейса (<see cref="UiFonts.Main"/>), повёрнута к камере; появляется над головой, поднимается, покачивается, растёт и тает. Числа —
     /// MainMenu.json → sleep.snore. <see cref="Tick"/> зовёт сцена меню каждый кадр: <c>spawn</c> — можно ли выпускать
     /// новые, <c>alpha</c> — общая прозрачность (уходит к нулю, когда персонаж встаёт).
     /// </summary>
     public sealed class SleepZs : MonoBehaviour
     {
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-
-        /// <summary>Пиксели буквы сверху вниз (5×5).</summary>
-        private static readonly string[] Glyph = { "#####", "...#.", "..#..", ".#...", "#####" };
-
-        private static Mesh mesh;
-        private static Material material;
+        /// <summary>Размер шрифта, при котором заглавная Z — примерно 1 м (дальше масштаб — высота буквы).</summary>
+        private const float FontSize = 14f;
 
         private sealed class Letter
         {
             public GameObject Go;
-            public MeshRenderer Renderer;
+            public TextMeshPro Text;
             public float Age;
             public float Phase;
             public Vector3 Origin;
@@ -32,7 +28,6 @@ namespace ColorsAction.Unity
         }
 
         private readonly List<Letter> letters = new List<Letter>();
-        private MaterialPropertyBlock block;
         private MainMenuSnoreConfig config;
         private float timer;
         private int count;
@@ -85,7 +80,6 @@ namespace ColorsAction.Unity
             var cam = Camera.main;
             var camRot = cam != null ? cam.transform.rotation : Quaternion.identity;
             var camRight = camRot * Vector3.right;
-            block ??= new MaterialPropertyBlock();
             var life = Mathf.Max(0.1f, c.Life);
             foreach (var l in letters)
             {
@@ -115,8 +109,7 @@ namespace ColorsAction.Unity
                 var fadeIn = c.FadeIn > 0f ? Mathf.Clamp01(t / c.FadeIn) : 1f;
                 var fadeOut = c.FadeOut > 0f ? Mathf.Clamp01((1f - t) / c.FadeOut) : 1f;
                 var a = c.Alpha * fadeIn * fadeOut * Mathf.Clamp01(alpha);
-                block.SetColor(BaseColorId, new Color(1f, 1f, 1f, a));
-                l.Renderer.SetPropertyBlock(block);
+                l.Text.alpha = a;
             }
         }
 
@@ -134,12 +127,19 @@ namespace ColorsAction.Unity
             {
                 var go = new GameObject("Z") { layer = Debris.Layer };
                 go.transform.SetParent(transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = Mesh;
-                var r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = Material;
+                var text = go.AddComponent<TextMeshPro>();
+                text.font = UiFonts.Main;
+                text.text = "Z";
+                text.fontSize = FontSize;
+                text.fontStyle = FontStyles.Bold;
+                text.alignment = TextAlignmentOptions.Center;
+                text.textWrappingMode = TextWrappingModes.NoWrap;
+                text.rectTransform.sizeDelta = new Vector2(2f, 2f);
+                text.color = Color.white;
+                var r = text.GetComponent<MeshRenderer>();
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 r.receiveShadows = false;
-                letter = new Letter { Go = go, Renderer = r };
+                letter = new Letter { Go = go, Text = text };
                 letters.Add(letter);
             }
 
@@ -162,81 +162,6 @@ namespace ColorsAction.Unity
             }
 
             timer = 0f;
-        }
-
-        private static Material Material
-        {
-            get
-            {
-                if (material != null)
-                    return material;
-                material = new Material(CurvedWorld.FindUnlit()) { name = "SleepZ (runtime)" };
-                material.SetFloat("_Surface", 1f);
-                material.SetFloat("_Blend", 0f);
-                material.SetOverrideTag("RenderType", "Transparent");
-                material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-                material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-                material.SetFloat("_ZWrite", 0f);
-                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                material.renderQueue = (int)RenderQueue.Transparent;
-                if (material.HasProperty(BaseColorId))
-                    material.SetColor(BaseColorId, Color.white);
-                return material;
-            }
-        }
-
-        /// <summary>Z из квадратиков: высота буквы — 1, центр — в нуле.</summary>
-        private static Mesh Mesh
-        {
-            get
-            {
-                if (mesh != null)
-                    return mesh;
-                var verts = new List<Vector3>();
-                var tris = new List<int>();
-                var rows = Glyph.Length;
-                var cols = Glyph[0].Length;
-                var px = 1f / rows;
-                for (var y = 0; y < rows; y++)
-                for (var x = 0; x < cols; x++)
-                {
-                    if (Glyph[y][x] != '#')
-                        continue;
-                    var center = new Vector3((x - (cols - 1) * 0.5f) * px, ((rows - 1) * 0.5f - y) * px, 0f);
-                    AddPixel(verts, tris, center, px * 0.5f);
-                }
-
-                mesh = new Mesh { name = "SleepZ" };
-                mesh.SetVertices(verts);
-                mesh.SetTriangles(tris, 0);
-                mesh.RecalculateNormals();
-                mesh.RecalculateBounds();
-                return mesh;
-            }
-        }
-
-        /// <summary>
-        /// Пиксель — квадрат лицом к камере (объект повёрнут как камера, к ней смотрит −Z). Кубик с гранями здесь не нужен:
-        /// буква неосвещённая и прозрачная, грани только наложились бы друг на друга пятнами.
-        /// </summary>
-        private static void AddPixel(List<Vector3> verts, List<int> tris, Vector3 c, float h) =>
-            AddFace(verts, tris, c, h, Vector3.back, Vector3.up);
-
-        private static void AddFace(List<Vector3> verts, List<int> tris, Vector3 c, float h, Vector3 n, Vector3 up)
-        {
-            var right = Vector3.Cross(n, up);
-            var o = c;
-            var i = verts.Count;
-            verts.Add(o + (-right - up) * h);
-            verts.Add(o + (-right + up) * h);
-            verts.Add(o + (right + up) * h);
-            verts.Add(o + (right - up) * h);
-            tris.Add(i);
-            tris.Add(i + 1);
-            tris.Add(i + 2);
-            tris.Add(i);
-            tris.Add(i + 2);
-            tris.Add(i + 3);
         }
     }
 }
