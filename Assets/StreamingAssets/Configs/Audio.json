@@ -478,7 +478,7 @@
     },
     "world.bridge_lower": {
       "clips": [
-        "World/bridge_lower"
+        "World/bridge_fall"
       ],
       "volume": 0.9,
       "pitch": 0.0,
@@ -486,6 +486,28 @@
       "category": "World",
       "maxDistance": 40,
       "minDistance": 10
+    },
+    "world.bridge_land": {
+      "clips": [
+        "World/bridge_land"
+      ],
+      "volume": 1.0,
+      "pitch": 0.0,
+      "priority": 75,
+      "category": "World",
+      "maxDistance": 40,
+      "minDistance": 10
+    },
+    "world.bridge_chain_snap": {
+      "clips": [
+        "World/bridge_chain_snap"
+      ],
+      "volume": 0.85,
+      "pitch": 0.03,
+      "priority": 72,
+      "category": "World",
+      "maxDistance": 40,
+      "minDistance": 8
     },
     "world.key_door": {
       "clips": [

@@ -356,7 +356,7 @@ namespace ColorsAction.Unity
         public void ChainSnapped()
         {
             session?.OpenedBridges.Add(id);
-            // Звук целиком: дрожь створки, падение и удар о берег.
+            // Скрип механизма и перебор цепи на время падения; удар о берег — отдельно, в момент касания (Land).
             GameAudio.Play("world.bridge_lower", transform.position);
             chain = null;
             if (leafTarget != null)
@@ -441,6 +441,8 @@ namespace ColorsAction.Unity
         private void Land(float speed, bool first)
         {
             var strength = first ? 1f : Mathf.Clamp01(speed / 400f);
+            if (first)
+                GameAudio.Play("world.bridge_land", transform.TransformPoint(new Vector3(Far - LeafLength, 0f, WidthMid)));
             var dust = Mathf.RoundToInt(config.LandDust * (first ? 1f : 0.35f));
             if (dust > 0)
             {

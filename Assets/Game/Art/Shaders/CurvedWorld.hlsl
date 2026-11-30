@@ -18,6 +18,15 @@ float3 CurvedWorldBendWS(float3 positionWS)
     return positionWS;
 }
 
+// Обратно к плоскому миру (xz изгиб не трогает — обращение точное).
+float3 CurvedWorldUnbendWS(float3 positionWS)
+{
+    float2 d = positionWS.xz - _CurvedWorldCenter.xz;
+    float r = max(0.0, length(d) - _CurvedWorldParams.y);
+    positionWS.y += _CurvedWorldParams.x * r * r;
+    return positionWS;
+}
+
 float3 CurvedWorldBendOS(float3 positionOS)
 {
     // Без кривизны — ничего не трогаем (и не теряем точность на двойном преобразовании).

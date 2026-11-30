@@ -10,6 +10,7 @@
 #include "Assets/Game/Art/Shaders/FoliageInput.hlsl"
 #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
 #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
+#include "Assets/Game/Art/Shaders/GroundGlow.hlsl"
 
 struct FoliageAttributes
 {
@@ -101,6 +102,8 @@ void FoliageFragment(FoliageVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
     surface.normalTS = half3(0, 0, 1);
 
     half4 color = UniversalFragmentPBR(inputData, surface);
+    // свет костров — как у земли под листвой
+    color.rgb += albedo.rgb * GroundGlow(CurvedWorldUnbendWS(input.positionWS), inputData.normalWS);
     color.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * input.reveal.x);
     color.rgb = ApplyAtmosphereFog(color.rgb, input.positionWS);
     color.a = 1;

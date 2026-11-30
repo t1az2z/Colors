@@ -13,7 +13,7 @@
 // Вид верха (Surfaces.json "look", SampleTop): свой размер текстуры, плитка с поворотом, стохастика, вариант пятнами,
 // разброс оттенка и яркости, крупный шум.
 // Бок: текстура боков поверхности; у травы сверху бока — неровная травяная кромка (_LipWidth).
-// Свет — как у URP Lit (UniversalFragmentPBR), плюс изгиб мира и атмосферный туман.
+// Свет — как у URP Lit (UniversalFragmentPBR), плюс свет костров (GroundGlow.hlsl), изгиб мира и атмосферный туман.
 #ifndef COLORSACTION_TERRAIN_FORWARD_INCLUDED
 #define COLORSACTION_TERRAIN_FORWARD_INCLUDED
 
@@ -21,6 +21,7 @@
 #include "Assets/Game/Art/Shaders/TerrainInput.hlsl"
 #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
 #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
+#include "Assets/Game/Art/Shaders/GroundGlow.hlsl"
 
 struct TerrainAttributes
 {
@@ -343,6 +344,7 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
     surface.normalTS = half3(0, 0, 1);
 
     half4 color = UniversalFragmentPBR(inputData, surface);
+    color.rgb += albedo.rgb * GroundGlow(input.flatWS, normalWS);
     color.rgb += glow;
     color.rgb = ApplyAtmosphereFog(color.rgb, input.positionWS);
     color.a = 1;

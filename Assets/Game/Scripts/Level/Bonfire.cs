@@ -7,8 +7,8 @@ namespace ColorsAction.Unity
 {
     /// <summary>
     /// Костёр (Dark Souls): кольцо серых камней, поленья, тлеющие кубики-угли и пламя на частицах (префаб
-    /// Resources/Fx/Campfire: гранёные лепестки огня, угольки, дымок, тёплое пятно на полу вместо настоящего света —
-    /// дешевле на телефоне). Пламя «дышит» (цикл ~1.4 с), на отдыхе вспыхивает выше и ярче. На F / X игрок садится
+    /// Resources/Fx/Campfire: гранёные лепестки огня, угольки, дымок). Тёплый свет на земле — <see cref="GroundGlow"/>
+    /// (считает шейдер мира, дешевле настоящего света на телефоне); квад «FloorGlow» из префаба — только на земле без него. Пламя «дышит» (цикл ~1.4 с), на отдыхе вспыхивает выше и ярче. На F / X игрок садится
     /// отдохнуть (<see cref="BonfireRestRequested"/>): игра переходит в меню костра (апгрейды оружия), здоровье и
     /// выносливость восстанавливаются, враги уровня возрождаются, костёр становится точкой возрождения после смерти.
     /// </summary>
@@ -46,6 +46,10 @@ namespace ColorsAction.Unity
 
         /// <summary>Период «дыхания» пламени, секунды (медленнее концептного 1.4 с — спокойный огонь для меню).</summary>
         private const float BreathPeriod = 2.6f;
+
+        /// <summary>Свет на земле: радиус (м) и цвет с яркостью (множитель альбедо поверх обычного света).</summary>
+        private const float GlowRadius = 2.8f;
+        private static readonly Color GroundGlowColor = new Color(1.9f, 0.8f, 0.27f);
         private Material fireMaterial;
         private float flare;
 
@@ -75,7 +79,11 @@ namespace ColorsAction.Unity
         }
 
         private void OnEnable() => Interactables.Register(this);
-        private void OnDisable() => Interactables.Unregister(this);
+        private void OnDisable()
+        {
+            Interactables.Unregister(this);
+            GroundGlow.Remove(this);
+        }
 
         private void OnDestroy()
         {
@@ -242,11 +250,15 @@ namespace ColorsAction.Unity
                 }
             }
 
+            var flicker = 0.88f + 0.24f * Mathf.PerlinNoise(t * 1.4f, 0.3f);
+            var glowLevel = flicker * breath * (1f + 0.6f * flare);
+            GroundGlow.Set(this, transform.position, GlowRadius * (1f + 0.15f * flare), GroundGlowColor * glowLevel);
             if (floorGlow != null)
+                floorGlow.enabled = !GroundGlow.TerrainShaded;
+            if (floorGlow != null && floorGlow.enabled)
             {
-                var flicker = 0.88f + 0.24f * Mathf.PerlinNoise(t * 1.4f, 0.3f);
                 floorGlow.GetPropertyBlock(glowBlock);
-                glowBlock.SetColor(ColorId, glowColor * (flicker * breath * (1f + 0.6f * flare)));
+                glowBlock.SetColor(ColorId, glowColor * glowLevel);
                 floorGlow.SetPropertyBlock(glowBlock);
             }
         }

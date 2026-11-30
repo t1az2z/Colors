@@ -87,6 +87,9 @@ namespace ColorsAction.Unity.Voxel
             ClearMaterials();
             ClearMaps();
             painted = art != null && level != null && art.Layers.AnyPainted(level);
+            // Свет костров на земле считает шейдер мира (у неокрашенного уровня — квад костра).
+            if (Application.isPlaying)
+                GroundGlow.TerrainShaded = painted;
             mapsDirty = painted;
             if (level != null)
             {

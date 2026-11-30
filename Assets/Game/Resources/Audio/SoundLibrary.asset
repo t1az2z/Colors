@@ -251,6 +251,12 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 71e7a7f1c0e44d24abb213bec375e7dc, type: 3}
   - Key: UI/wheel_sector_yellow
     Clip: {fileID: 8300000, guid: f08ab30b6f57199448cca48d7d8ee6b8, type: 3}
+  - Key: World/bridge_chain_snap
+    Clip: {fileID: 8300000, guid: 1beba2efa9394fb589483892973e893a, type: 3}
+  - Key: World/bridge_fall
+    Clip: {fileID: 8300000, guid: 05f666cfa3af4e6b8c741d41dd6a2f42, type: 3}
+  - Key: World/bridge_land
+    Clip: {fileID: 8300000, guid: f124509352ac4e889d44a705b145aa88, type: 3}
   - Key: World/bridge_lower
     Clip: {fileID: 8300000, guid: fef7f321c3e76404fa12d842d33878c4, type: 3}
   - Key: World/campfire_loop
