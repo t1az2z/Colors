@@ -477,10 +477,7 @@ const SCHEMA = {
         { k: 'pitch', l: 'Наклон', d: 'Угол камеры над горизонтом. Классическая изометрия ≈ 30–35°.', u: U.deg, min: 5, max: 89, step: 1 },
         { k: 'startYaw', l: 'Начальный поворот', d: 'Угол вокруг вертикали при старте (45° — классическая диагональ).', u: U.deg, min: 0, max: 360, step: 1 },
         { k: 'fieldOfView', l: 'Поле зрения (FOV)', d: 'Вертикальный угол обзора. Маленький FOV + большая дистанция ≈ почти ортографический вид.', u: U.deg, min: 5, max: 90, step: 1 },
-        { k: 'distance', l: 'Дистанция', d: 'Начальное расстояние от камеры до куба.', u: U.bl, min: 2, max: 80, step: 0.5 },
-        { k: 'minDistance', l: 'Мин. дистанция', d: 'Ближе колесом не приблизить.', u: U.bl, min: 1, max: 80, step: 0.5 },
-        { k: 'maxDistance', l: 'Макс. дистанция', d: 'Дальше колесом не отдалить.', u: U.bl, min: 2, max: 120, step: 0.5 },
-        { k: 'zoomStep', l: 'Шаг зума', d: 'Изменение дистанции за один щелчок колеса.', u: U.bl, min: 0.1, max: 10, step: 0.1 },
+        { k: 'distance', l: 'Дистанция', d: 'Расстояние от камеры до куба (зума колесом нет: колесо переключает цель при фиксации).', u: U.bl, min: 2, max: 80, step: 0.5 },
         { k: 'followDamping', l: 'Сглаживание слежения', d: 'Демпфирование следования за кубом (Cinemachine). 0 — жёстко.', u: U.s, min: 0, max: 2, step: 0.01 },
       ] },
       { title: 'Искривление мира', fields: [
@@ -491,8 +488,6 @@ const SCHEMA = {
     ],
     validate(d) {
       const w = [];
-      if (num(d.minDistance) > num(d.maxDistance)) w.push('Мин. дистанция больше максимальной.');
-      if (num(d.distance) < num(d.minDistance) || num(d.distance) > num(d.maxDistance)) w.push('Дистанция вне пределов мин./макс. — зум сразу её обрежет.');
       return w;
     },
   },
@@ -2617,16 +2612,12 @@ function vizDeform({ d }) {
 
 function vizCamera({ d }) {
   const P = num(d.pitch, 35) * Math.PI / 180, dist = num(d.distance, 26), fov = num(d.fieldOfView, 25) * Math.PI / 180;
-  const minD = num(d.minDistance, 14), maxD = num(d.maxDistance, 40);
   const W = 560, H = 230;
-  const span = Math.max(maxD, dist) * 1.05;
+  const span = dist * 1.3;
   const s = Math.min((W - 60) / (span * Math.cos(P) + span * 0.35), (H - 40) / (span * Math.sin(P) + 2));
   const ox = W - 40 - span * 0.3 * s, oy = H - 22;
   const X = x => ox + x * s, Y = y => oy - y * s;
   let g = `<rect x="0" y="${oy}" width="${W}" height="${H - oy}" fill="${C.ground}"/>`;
-  // зона зума
-  const arc = (r, col, dash) => `<path d="M${X(-r)},${Y(0)} A${r * s},${r * s} 0 0 1 ${X(0)},${Y(r)}" fill="none" stroke="${col}" ${dash ? 'stroke-dasharray="3 3"' : ''}/>`;
-  g += arc(minD, C.grid2, true) + arc(maxD, C.grid2, true);
   const cam = [-dist * Math.cos(P), dist * Math.sin(P)];
   // лучи FOV до земли
   const ray = a => { const dx = Math.cos(a), dy = -Math.sin(a); const t = dy < -1e-4 ? -cam[1] / dy : null; return t && t < span * 4 ? [cam[0] + dx * t, 0] : [cam[0] + dx * span * 2, cam[1] + dy * span * 2]; };
@@ -2638,7 +2629,6 @@ function vizCamera({ d }) {
   g += `<g transform="translate(${X(cam[0])},${Y(cam[1])}) rotate(${P * 180 / Math.PI})"><rect x="-12" y="-7" width="18" height="14" rx="2" fill="${C.dark}"/><path d="M6,-5 L14,-9 L14,9 L6,5 Z" fill="${C.dark}"/></g>`;
   g += `<path d="M${X(-Math.min(6, dist * 0.25))},${Y(0)} A${Math.min(6, dist * 0.25) * s},${Math.min(6, dist * 0.25) * s} 0 0 1 ${X(-Math.min(6, dist * 0.25) * Math.cos(P))},${Y(Math.min(6, dist * 0.25) * Math.sin(P))}" fill="none" stroke="${C.orange}" stroke-width="1.5"/>`;
   g += T(X(-Math.min(6, dist * 0.25)) - 4, Y(0) - 6, `${r2(num(d.pitch), 0)}°`, { anchor: 'end', fill: C.orange, size: 11 });
-  g += T(X(-minD) + 4, Y(0) - 4, `мин ${r2(minD)}`, { size: 10 }) + T(X(-maxD) + 4, Y(0) - 4, `макс ${r2(maxD)}`, { size: 10 });
   const visH = 2 * dist * Math.tan(fov / 2), visW = visH * 16 / 9;
   const groundDepth = far[1] === 0 && near[1] === 0 ? Math.abs(far[0] - near[0]) : Infinity;
   // вид сверху: yaw
@@ -2648,7 +2638,7 @@ function vizCamera({ d }) {
   const yr = (yaw - 90) * Math.PI / 180; const cx = 60 - Math.cos(yr) * R, cy = 60 + Math.sin(yr) * R;
   top += `<line x1="${cx}" y1="${cy}" x2="60" y2="60" stroke="${C.blue}" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="6" fill="${C.dark}"/>` + T(60, 10, 'С', { anchor: 'middle', size: 9 }) + T(60, 118, '', {});
   return `<h4>Сбоку: камера, наклон и поле зрения (масштаб общий)</h4>` + svgWrap(W, H, g)
-    + facts([['В кадре по вертикали у куба', `≈ ${r2(visH, 1)} бл`], ['По горизонтали (16:9)', `≈ ${r2(visW, 1)} бл`], ['Глубина видимой земли', Number.isFinite(groundDepth) ? `≈ ${r2(groundDepth, 1)} бл` : 'до горизонта'], ['Высота камеры', `${r2(cam[1], 1)} бл`], ['Щелчков колеса от мин. до макс.', r2(Math.ceil((maxD - minD) / Math.max(0.01, num(d.zoomStep, 2))), 0)]])
+    + facts([['В кадре по вертикали у куба', `≈ ${r2(visH, 1)} бл`], ['По горизонтали (16:9)', `≈ ${r2(visW, 1)} бл`], ['Глубина видимой земли', Number.isFinite(groundDepth) ? `≈ ${r2(groundDepth, 1)} бл` : 'до горизонта'], ['Высота камеры', `${r2(cam[1], 1)} бл`]]])
     + `<div style="display:flex;gap:16px;align-items:center;margin-top:8px">${svgWrap(120, 122, top)}<div style="font-size:12.5px;color:var(--muted)">Вид сверху: камера (●) смотрит на куб под углом <b style="color:var(--text)">${r2(yaw, 0)}°</b>.${d.scheme === 'FixedAngles' ? ` Точки — фиксированные углы через ${r2(stp, 0)}°.` : ' FreeOrbit: поворот свободный.'}</div></div>`;
 }
 

@@ -354,9 +354,6 @@ namespace ColorsAction.Configs
         public float StartYaw { get; set; } = 45f;
         public float FieldOfView { get; set; } = 25f;
         public float Distance { get; set; } = 26f;
-        public float MinDistance { get; set; } = 14f;
-        public float MaxDistance { get; set; } = 40f;
-        public float ZoomStep { get; set; } = 2f;
         /// <summary>Градусов поворота на пиксель движения мыши (камера вращается мышью без зажатых кнопок).</summary>
         public float MouseRotateSpeed { get; set; } = 0.15f;
 

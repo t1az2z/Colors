@@ -25,6 +25,10 @@ namespace ColorsAction.Unity
         private System.Func<bool> done;
         private System.Action completed;
         private bool finished;
+        private bool builtForGamepad;
+
+        /// <summary>Окончание ключа текста для геймпада ("hint.switchTarget.gamepad"), если жест там другой.</summary>
+        public const string GamepadSuffix = ".gamepad";
 
         /// <summary>Ключ текста подсказки действия в файле языка: "hint.jump", "hint.interact"…</summary>
         public static string KeyFor(string action) => "hint." + action;
@@ -86,8 +90,10 @@ namespace ColorsAction.Unity
         private void Refresh()
         {
             var strings = glyphs?.Strings;
+            builtForGamepad = glyphs != null && glyphs.UsingGamepad;
+            var key = builtForGamepad && strings != null && strings.Has(textKey + GamepadSuffix) ? textKey + GamepadSuffix : textKey;
             // Нет строки для действия — хотя бы кнопка.
-            var text = strings != null && strings.Has(textKey) ? strings.Get(textKey) : "{action:" + action + "}";
+            var text = strings != null && strings.Has(key) ? strings.Get(key) : "{action:" + action + "}";
             line.SetText(text);
         }
 
@@ -142,6 +148,10 @@ namespace ColorsAction.Unity
                     return;
                 player = pc.transform;
             }
+
+            // Сменилось устройство — у подсказки может быть своя строка для геймпада.
+            if (glyphs != null && glyphs.UsingGamepad != builtForGamepad)
+                Refresh();
 
             if (!finished && done != null && done())
             {

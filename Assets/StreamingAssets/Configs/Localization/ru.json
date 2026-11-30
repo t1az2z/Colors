@@ -15,7 +15,8 @@
     "hint.heal": "{action:heal} использовать лечение",
     "hint.run": "{action:run} бег",
     "hint.lockOn": "{action:lockOn} фиксация",
-    "hint.switchTarget": "{action:switchTarget} влево / вправо — сменить цель",
+    "hint.switchTarget": "{action:switchTarget} — сменить цель",
+    "hint.switchTarget.gamepad": "{action:switchTarget} влево / вправо — сменить цель",
     "hint.cameraTurn": "{action:cameraTurn} поворот камеры",
     "hint.unblockable": "Атаки со знаком {icon:unblockable}\nнельзя блокировать",
 

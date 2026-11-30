@@ -14,7 +14,8 @@ namespace ColorsAction.Unity
     /// если цель ушла дальше <see cref="CombatConfig.LockOnBreakRange"/>. Если цель-враг умерла, фиксация переходит
     /// на врага, ближайшего к погибшему (в радиусе <see cref="CombatConfig.LockOnRetargetRange"/> от игрока), а если такого нет — снимается.
     /// Цель обведена белым контуром силуэта (<see cref="LockOnOutline"/>).
-    /// Цели — враги, манекены и цепи разводных мостов (<see cref="BridgeChain"/>). Переключение на соседнюю цель — рывок правым стиком или мышью влево/вправо. Числа — Configs/Combat.json.
+    /// Цели — враги, манекены и цепи разводных мостов (<see cref="BridgeChain"/>). Переключение на соседнюю цель — рывок правым стиком влево/вправо, колесо мыши
+    /// (вниз — вправо, вверх — влево; зума колесом в игре нет) или рывок мышью влево/вправо в свободной камере. Числа — Configs/Combat.json.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     [RequireComponent(typeof(PlayerController))]
@@ -36,6 +37,10 @@ namespace ColorsAction.Unity
         private bool switchArmed = true;
         private float mouseSwipe;
         private float mouseSwipeTimer;
+        private float wheelCooldown;
+
+        /// <summary>Пауза между переключениями колесом: тачпад шлёт прокрутку много кадров подряд.</summary>
+        private const float WheelCooldown = 0.12f;
 
 
         /// <summary>Текущая цель (враг или манекен), null — фиксации нет.</summary>
@@ -130,8 +135,20 @@ namespace ColorsAction.Unity
                 switchArmed = true;
             }
 
-            // Мышь — только в свободной камере (в схеме Б мышь задаёт взгляд курсором).
+            // Колесо мыши — в любой схеме камеры: вниз — следующая цель вправо, вверх — влево.
             var mouse = Mouse.current;
+            wheelCooldown -= Time.unscaledDeltaTime;
+            if (direction == 0 && mouse != null && !input.UsingGamepad)
+            {
+                var wheel = mouse.scroll.ReadValue().y;
+                if (Mathf.Abs(wheel) > 0.01f && wheelCooldown <= 0f)
+                {
+                    direction = wheel < 0f ? 1 : -1;
+                    wheelCooldown = WheelCooldown;
+                }
+            }
+
+            // Рывок мышью — только в свободной камере (в схеме Б мышь задаёт взгляд курсором).
             if (direction == 0 && mouse != null && !input.UsingGamepad && !player.FixedAnglesScheme
                 && Cursor.lockState == CursorLockMode.Locked)
             {

@@ -64,12 +64,11 @@ namespace ColorsAction.Unity
         public InputAction LockOn { get; private set; }
 
         /// <summary>
-        /// Смена цели при фиксации: правый стик / рывок мышью в сторону. Только для подсказок (кнопки под устройство):
+        /// Смена цели при фиксации: правый стик / колесо мыши (и рывок мышью в сторону). Только для подсказок (кнопки под устройство):
         /// само переключение читает <see cref="PlayerLockOn"/> из <see cref="AimStick"/> и мыши.
         /// </summary>
         public InputAction SwitchTarget { get; private set; }
 
-        public InputAction Zoom { get; private set; }
         public InputAction[] QuickItems { get; private set; }
 
         public InputAction Navigate { get; private set; }
@@ -255,14 +254,12 @@ namespace ColorsAction.Unity
 
             SwitchTarget = player.AddAction("SwitchTarget", InputActionType.Value, expectedControlLayout: "Vector2");
             SwitchTarget.AddBinding("<Gamepad>/rightStick");
-            SwitchTarget.AddBinding("<Mouse>/delta");
+            SwitchTarget.AddBinding("<Mouse>/scroll");
 
             Wheel = player.AddAction("Wheel", InputActionType.Button);
             Wheel.AddBinding("<Keyboard>/tab");
             Wheel.AddBinding("<Gamepad>/buttonNorth");
 
-            Zoom = player.AddAction("Zoom", InputActionType.Value, expectedControlLayout: "Vector2");
-            Zoom.AddBinding("<Mouse>/scroll");
 
             QuickItems = new InputAction[4];
             string[] pads = { "<Gamepad>/dpad/up", "<Gamepad>/dpad/right", "<Gamepad>/dpad/down", "<Gamepad>/dpad/left" };

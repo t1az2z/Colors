@@ -199,15 +199,13 @@ namespace ColorsAction.Unity
                     StartTurn(targetYaw - config.FixedAngleStep);
                 if (input.Pressed(GameAction.CameraRight))
                     StartTurn(targetYaw + config.FixedAngleStep);
-                Zoom();
             }
             else if (control && LockedYaw(out var lockedYaw))
             {
                 // Фиксация на цели: камера плавно уходит за спину персонажу, цель — в кадре.
-                // Мышь и правый стик в это время переключают цель, камеру не крутят.
+                // Мышь, колесо и правый стик в это время переключают цель, камеру не крутят.
                 var speed = lockOn.Config.LockOnCameraSpeed;
                 yaw = Mathf.LerpAngle(yaw, lockedYaw, 1f - Mathf.Exp(-speed * Time.unscaledDeltaTime));
-                Zoom();
                 targetYaw = yaw;
             }
             else if (control)
@@ -217,8 +215,6 @@ namespace ColorsAction.Unity
                     yaw += mouse.delta.ReadValue().x * config.MouseRotateSpeed;
                 var stick = input.CameraStick.ReadValue<Vector2>();
                 yaw += stick.x * config.StickRotateSpeed * Time.deltaTime;
-
-                Zoom();
                 targetYaw = yaw;
             }
 
@@ -295,13 +291,6 @@ namespace ColorsAction.Unity
             var step = Mathf.Max(1f, config.FixedAngleStep);
             var k = Mathf.Round(Mathf.DeltaAngle(config.StartYaw, current) / step);
             return config.StartYaw + k * step;
-        }
-
-        private void Zoom()
-        {
-            var scroll = input.Zoom.ReadValue<Vector2>().y;
-            if (Mathf.Abs(scroll) > 0.01f)
-                distance = Mathf.Clamp(distance - Mathf.Sign(scroll) * config.ZoomStep, config.MinDistance, config.MaxDistance);
         }
 
         private void Apply()
