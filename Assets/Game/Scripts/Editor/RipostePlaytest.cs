@@ -29,8 +29,17 @@ namespace ColorsAction.Unity.Editor
         public static string LastReport { get; private set; } = "not run";
         public static string ShotDir => shotDir;
 
+        private const string EliteKey = "ColorsAction.RipostePlaytest.Elite";
+        private const string MutedKey = "ColorsAction.RipostePlaytest.WasMuted";
+
         [MenuItem("ColorsAction/Debug/Run Riposte Playtest (fresh)")]
-        public static void RunFresh()
+        public static void RunFresh() => Launch(false);
+
+        /// <summary>То же на элитном враге: шкала больше, парировать приходится несколько раз.</summary>
+        [MenuItem("ColorsAction/Debug/Run Riposte Playtest Elite (fresh)")]
+        public static void RunEliteFresh() => Launch(true);
+
+        private static void Launch(bool elite)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -46,6 +55,10 @@ namespace ColorsAction.Unity.Editor
                 SaveFolder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "RipostePlaytestSave"))
             };
             LastReport = "starting";
+            SessionState.SetBool(EliteKey, elite);
+            // Звук выключен на время прогона и возвращается как был (переживает перезагрузку домена).
+            SessionState.SetBool(MutedKey, EditorUtility.audioMasterMute);
+            EditorUtility.audioMasterMute = true;
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             EditorApplication.EnterPlaymode();
@@ -63,6 +76,7 @@ namespace ColorsAction.Unity.Editor
             {
                 EditorApplication.playModeStateChanged -= OnPlayModeChanged;
                 LaunchOptionsStore.NextRunOverride = null;
+                EditorUtility.audioMasterMute = SessionState.GetBool(MutedKey, false);
             }
         }
 
@@ -222,12 +236,14 @@ namespace ColorsAction.Unity.Editor
                 yield break;
             var config = sword.Riposte;
 
-            // Обычный враг: одно парирование заполняет шкалу.
+            // Обычный враг: одно парирование заполняет шкалу; элитному — несколько.
+            var elite = SessionState.GetBool(EliteKey, false);
+            report.AppendLine(elite ? "  (elite enemy)" : "  (regular enemy)");
             EnemyController foe = null;
             var best = float.MaxValue;
             foreach (var e in EnemyController.All)
             {
-                if (e == null || e.Dead || e.Brain.Config.Elite)
+                if (e == null || e.Dead || e.Brain.Config.Elite != elite)
                     continue;
                 var d = Vector3.Distance(e.transform.position, player.transform.position);
                 if (d < best)
@@ -237,13 +253,14 @@ namespace ColorsAction.Unity.Editor
                 }
             }
 
-            Check(foe != null, "found a regular enemy", "club cube on the arena");
+            Check(foe != null, elite ? "found an elite enemy" : "found a regular enemy", "enemy on the arena");
             if (foe == null)
                 yield break;
 
             // Парируем удар, когда он в окне.
             var parried = false;
-            for (int attempt = 0; attempt < 6 && !parried; attempt++)
+            var parries = 0;
+            for (int attempt = 0; attempt < (elite ? 20 : 6) && !parried; attempt++)
             {
                 if (foe == null || foe.Dead)
                     break;
@@ -263,6 +280,8 @@ namespace ColorsAction.Unity.Editor
                         player.Teleport(player.transform.position, Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg);
                         input.ScriptHold(GameAction.Secondary, true);
                         yield return 2;
+                        if (foe.Brain.State == EnemyState.Parried)
+                            parries++;
                         parried = foe.Brain.State == EnemyState.Parried && foe.Brain.ParryStunned;
                         break;
                     }
@@ -274,7 +293,7 @@ namespace ColorsAction.Unity.Editor
                 yield return 2;
             }
 
-            Check(parried, $"parried a regular enemy and stunned it: {(foe != null ? foe.Brain.State.ToString() : "gone")}", "Parried, ParryStunned");
+            Check(parried, $"parried the enemy ({parries} parries) and stunned it: {(foe != null ? foe.Brain.State.ToString() : "gone")}, poise {(foe != null ? foe.Brain.Poise.Current.ToString("F0") : "-")}", "Parried, ParryStunned");
             if (!parried)
                 yield break;
             yield return 12;
