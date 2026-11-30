@@ -39,7 +39,7 @@ namespace ColorsAction.Unity
 
         private TMP_Text charges;
 
-        /// <summary>Заряды лечилки «1/2» крупно под ячейкой; пустая лечилка бледнеет.</summary>
+        /// <summary>Заряды лечилки «1/2» крупно и жирно над ячейкой; пустая лечилка бледнеет.</summary>
         private void SetCharges(Item item)
         {
             var show = item != null && item.MaxCharges > 0;
@@ -52,13 +52,14 @@ namespace ColorsAction.Unity
 
             if (charges == null)
             {
-                charges = UiFactory.Text(transform, "Charges", string.Empty, 28, TextAnchor.UpperCenter, UiFactory.TextColor);
-                // Под ячейкой, по центру: верх надписи у нижнего края ячейки.
+                charges = UiFactory.Text(transform, "Charges", string.Empty, 28, TextAnchor.LowerCenter, UiFactory.TextColor);
+                // Над ячейкой, по центру: низ надписи у верхнего края ячейки.
                 var r = charges.rectTransform;
-                r.anchorMin = r.anchorMax = new Vector2(0.5f, 0f);
-                r.pivot = new Vector2(0.5f, 1f);
+                r.anchorMin = r.anchorMax = new Vector2(0.5f, 1f);
+                r.pivot = new Vector2(0.5f, 0f);
                 r.sizeDelta = new Vector2(120f, 34f);
-                r.anchoredPosition = new Vector2(0f, -2f);
+                r.anchoredPosition = new Vector2(0f, 2f);
+                UiFactory.Bold(charges);
                 UiFactory.Outline(charges);
             }
 
