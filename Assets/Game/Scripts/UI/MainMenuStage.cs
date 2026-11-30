@@ -74,6 +74,9 @@ namespace ColorsAction.Unity
 
         public static bool InMenu { get; private set; }
 
+        /// <summary>Игра уже началась, но камера ещё отъезжает от персонажа (<see cref="MainMenuConfig.StartBlend"/>): музыка ждёт.</summary>
+        public static bool Leaving { get; private set; }
+
         /// <summary>Поза под меню (выбирается в первом кадре меню).</summary>
         public MenuPose Posture { get; private set; }
 
@@ -171,6 +174,7 @@ namespace ColorsAction.Unity
             }
 
             wasInMenu = inMenu;
+            Leaving = !inMenu && weight > 0f;
             UpdateHud();
             if (weight <= 0f)
             {
@@ -356,6 +360,7 @@ namespace ColorsAction.Unity
         {
             weight = 0f;
             wasInMenu = false;
+            Leaving = false;
             if (shot && rig != null)
                 rig.ClearShot();
             shot = false;
@@ -423,6 +428,7 @@ namespace ColorsAction.Unity
         private void OnDisable()
         {
             InMenu = false;
+            Leaving = false;
             if (GameTimeScale.Paused)
                 GameTimeScale.SetPaused(-1f);
             if (shot && rig != null)

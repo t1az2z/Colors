@@ -454,6 +454,9 @@ namespace ColorsAction.Unity
             {
                 // Бой с боссом — его тема вместо остальной музыки; у костра перед боссом — тишина (остаётся эмбиент).
                 var track = state is MainMenuState ? (string.IsNullOrEmpty(cfg.Menu) ? null : cfg.Menu) : cfg.Exploration;
+                // После старта из меню тема исследования вступает, когда камера отъехала от персонажа (MainMenuStage).
+                if (!(state is MainMenuState) && (MainMenuStage.InMenu || MainMenuStage.Leaving))
+                    track = null;
                 if (MusicOverride.BossTheme != null)
                     track = MusicOverride.BossTheme;
                 else if (MusicOverride.Quiet)
