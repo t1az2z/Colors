@@ -179,9 +179,9 @@
     },
     "shield.parry": {
       "clips": [
-        "SwordShield/parry_v4"
+        "SwordShield/parry_v5"
       ],
-      "volume": 0.9,
+      "volume": 1.0,
       "pitch": 0.02,
       "priority": 100,
       "category": "World",
@@ -386,7 +386,7 @@
     },
     "enemy.aggro": {
       "clips": [
-        "Enemies/aggro_v3"
+        "Enemies/aggro_v4"
       ],
       "volume": 0.85,
       "pitch": 0.05,

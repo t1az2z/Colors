@@ -430,7 +430,29 @@ def hurt(seed):
     return lowpass(1.0 * grunt + split + knock, 7000)
 
 
-finish(aggro_v3(), "Enemies/aggro", fade_out=0.05, suffix="_v3")
+def aggro_v4():
+    """
+    Заметил игрока (v4, мультяшнее и выше v3, без паузы в начале): сразу щелчок-«поп», короткое «уп?!» — голос
+    взлетает 330 → 760 Гц через форманты «у» → «и», сверху лёгкий стеклянный «динь» на вершине подъёма. 0.3 с.
+    """
+    rng = np.random.default_rng(1401)
+    dur = 0.3
+    t = t_of(dur)
+    pitch = 330 + 430 * (1 - np.exp(-t / 0.055))
+    phase = 2 * np.pi * np.cumsum(pitch) / SR
+    buzz = sum(np.sin(k * phase) / k ** 1.6 for k in range(1, 12))
+    mix = np.clip(t / 0.1, 0, 1)                                     # «у» → «и»
+    u = formant(buzz, [(380, 90, 1.0), (900, 140, 0.45), (2300, 300, 0.1)])
+    i = formant(buzz, [(420, 90, 0.9), (2200, 260, 0.75), (3000, 350, 0.3)])
+    v = (1 - mix) * u / (np.abs(u).max() + 1e-9) + mix * i / (np.abs(i).max() + 1e-9)
+    env = np.clip(t / 0.004, 0, 1) * np.exp(-np.clip(t - 0.09, 0, None) / 0.06)
+    pop = click(rng, dur, 1.5, 2500) * 0.5 + 0.6 * thump(dur, 180, 0.018, 0.4)
+    ding = 0.22 * np.sin(2 * np.pi * 1520 * t) * np.clip((t - 0.06) / 0.005, 0, 1) * np.exp(-np.clip(t - 0.06, 0, None) / 0.07)
+    return lowpass(v * env + pop + ding, 8000)
+
+
+finish(aggro_v3(), "Enemies/aggro", fade_out=0.05, suffix="_v3")
+finish(aggro_v4(), "Enemies/aggro", fade_in=0.0002, fade_out=0.04, suffix="_v4")
 for i in range(3):
     finish(hurt(1300 + i), f"Enemies/hurt_{i + 1:02d}", fade_out=0.04, suffix="")
 

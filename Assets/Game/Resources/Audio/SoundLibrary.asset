@@ -85,6 +85,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 5123a77fac86b4b4ebffe09753523a28, type: 3}
   - Key: Enemies/aggro_v3
     Clip: {fileID: 8300000, guid: 048587eab26a50e4fb737299601ba396, type: 3}
+  - Key: Enemies/aggro_v4
+    Clip: {fileID: 8300000, guid: 151ed894b3597ec4b9e76e1b86030836, type: 3}
   - Key: Enemies/club_impact
     Clip: {fileID: 8300000, guid: 8891a9c2c459f724fb0c6ea1e9bea552, type: 3}
   - Key: Enemies/death_shatter
@@ -213,6 +215,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 87bfb9485d0eb5b43b21c5f7d3e6fc6b, type: 3}
   - Key: SwordShield/parry_v4
     Clip: {fileID: 8300000, guid: cc0353a4c9a9d914dad711a51917a89e, type: 3}
+  - Key: SwordShield/parry_v5
+    Clip: {fileID: 8300000, guid: bea55cda86158824f97be8f9c99df45d, type: 3}
   - Key: SwordShield/riposte_shove
     Clip: {fileID: 8300000, guid: 6d34a88a99de21e4990c9d2d88be386c, type: 3}
   - Key: SwordShield/riposte_shove_v2
