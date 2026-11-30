@@ -155,6 +155,25 @@ class Kit:
         for l, u, v in zip(f.loops, us, vs):
             l[self.uv].uv = (u0 + (u_part[0] + (u - u_lo) / du * (u_part[1] - u_part[0])) * s, v0 + (v - v_lo) / dv * s)
 
+    def plank_tile(self, f, tile, grain):
+        """Одна доска плитки (четверть по u) на грань, волокна (v плитки) — вдоль оси grain ("x"/"y").
+        Торцы (грань поперёк волокон) — плитка WOOD_END."""
+        axis = Vector((1, 0, 0)) if grain == "x" else Vector((0, 1, 0))
+        n = f.normal
+        if abs(n.dot(axis)) > 0.7:
+            self.face_tile(f, WOOD_END)
+            return
+        v_axis = axis
+        u_axis = n.cross(v_axis).normalized()
+        us = [l.vert.co.dot(u_axis) for l in f.loops]
+        vs = [l.vert.co.dot(v_axis) for l in f.loops]
+        u_lo, u_hi, v_lo, v_hi = min(us), max(us), min(vs), max(vs)
+        du, dv = max(u_hi - u_lo, 1e-5), max(v_hi - v_lo, 1e-5)
+        u0, v0, s = tile_rect(tile)
+        board = self.r.randrange(4)
+        for l, u, v in zip(f.loops, us, vs):
+            l[self.uv].uv = (u0 + (board + (u - u_lo) / du) / 4 * s, v0 + (v - v_lo) / dv * s)
+
     # ---- тела
 
     def _register(self, faces, planes):
@@ -166,9 +185,11 @@ class Kit:
         return sid
 
     def block(self, lo, hi, tone=None, bevel=0.045, jitter=0.018, moss=False, rot_z=0.0, tilt=(0.0, 0.0), solid=True,
-              top=None, sides=None):
+              top=None, sides=None, grain=None):
         """Блок кладки: коробка lo..hi с фасками; rot_z/tilt — поворот вокруг центра низа (градусы).
-        tone — плитка камня (по умолчанию случайная), moss — мох сверху и подтёки по бокам."""
+        tone — плитка камня (по умолчанию случайная), moss — мох сверху и подтёки по бокам.
+        grain — доска с волокнами вдоль оси "x" или "y" (горизонтальная): на каждой грани одна доска плитки,
+        развёрнутая вдоль длинной стороны."""
         r = self.r
         # Дрожание углов — малое: грани остаются почти плоскими (без «ломаных» треугольников при плоском свете).
         jitter *= 0.25
@@ -210,6 +231,9 @@ class Kit:
                 self.face_tile(f, EDGE)
                 continue
             nz = f.normal.z
+            if grain is not None:
+                self.plank_tile(f, top if nz > 0.7 else (sides if sides is not None else tone), grain)
+                continue
             if nz > 0.7:
                 self.face_tile(f, top if top is not None else tone, r.randint(0, 3))
             elif nz < -0.7:
@@ -616,16 +640,16 @@ def make_crate_small_0():
             # Стороны ±Y: доски снаружи стоек, на всю длину; ±X — между ними.
             y = s_ * (hz + slat * 0.5)
             k.block((-hx - slat, y - slat / 2, z0), (hx + slat, y + slat / 2, z1),
-                    tone=tone, top=WOOD_END, sides=tone, bevel=0.0, jitter=0.0, solid=False)
+                    tone=tone, top=tone, sides=tone, bevel=0.0, jitter=0.0, solid=False, grain="x")
             x = s_ * (hx + slat * 0.5)
             k.block((x - slat / 2, -hz, z0), (x + slat / 2, hz, z1),
-                    tone=tone, top=WOOD_END, sides=tone, bevel=0.0, jitter=0.0, solid=False)
+                    tone=tone, top=tone, sides=tone, bevel=0.0, jitter=0.0, solid=False, grain="y")
     # Дно: три доски вдоль X с просветами — видно сверху через открытый верх.
     bottom_w = (2 * hz - 2 * gap) / 3
     for i in range(3):
         y0 = -hz + i * (bottom_w + gap)
         k.block((-hx + frame, y0, 0.0), (hx - frame, y0 + bottom_w, slat),
-                tone=PLANK, top=PLANK, sides=PLANK2, bevel=0.0, jitter=0.0, solid=False)
+                tone=PLANK, top=PLANK, sides=PLANK2, bevel=0.0, jitter=0.0, solid=False, grain="x")
     k.fallen_leaves((-0.42, -0.5), (0.42, -0.46), 0.0, 1)
     return [k.finish("CastleCrateSmall_0")]
 
