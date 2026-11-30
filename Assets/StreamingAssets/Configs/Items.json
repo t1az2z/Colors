@@ -107,7 +107,7 @@
       "upgrade": 0,
       "damageMultiplier": 8,
       "baseStep": 2,
-      "afterPoiseBreak": false,
+      "afterPoiseBreak": true,
       "range": 2.4,
       "angle": 140,
       "behindAngle": 30,
