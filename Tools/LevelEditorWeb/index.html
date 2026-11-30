@@ -207,7 +207,7 @@ let ENEMY_INFO = { club_cube: { name: 'Куб с дубиной', color: 'green'
 const PLAYER_SIZE = 1;
 let ENEMIES = Object.keys(ENEMY_INFO);
 // Боссы из Bosses.json: id → ключ имени (ru.json) и ребро тела (рисуется спавн в масштабе).
-let BOSS_INFO = { golem: { name: 'boss.golem.name', size: 2.2 } };
+let BOSS_INFO = { golem: { name: 'boss.golem.name', size: 2.2, drop: 'green_shard' } };
 let BOSSES = Object.keys(BOSS_INFO);
 function bossName(id) { const key = BOSS_INFO[id]?.name; return (key && LOC?.strings?.[key]) || (key && !key.startsWith('boss.') ? key : null) || id || '—'; }
 // Тишина у костра перед боссом (Audio.json music.bossBonfireRadius): рисуется голубым кругом.
@@ -1008,7 +1008,7 @@ async function loadSiteData() {
   const bosses = await tryJson('configs/Bosses.json');
   if (bosses && Object.keys(bosses).length) {
     const info = {};
-    for (const [k, v] of Object.entries(bosses)) info[k] = { name: v?.name || k, size: v?.bodySize > 0 ? v.bodySize : 2.2 };
+    for (const [k, v] of Object.entries(bosses)) info[k] = { name: v?.name || k, size: v?.bodySize > 0 ? v.bodySize : 2.2, drop: v?.drop || null };
     BOSS_INFO = info; BOSSES = Object.keys(info);
   }
   const audio = await tryJson('configs/Audio.json');
@@ -3371,10 +3371,13 @@ const TRIGGER_EVENTS = {
 };
 /** Событие триггера для объекта: у предмета — подбор именно его (осколок — «подбор осколка»). */
 function triggerEvent(o) {
+  if (o?.kind === 'Boss') return bossDrop(o) ? `подбор награды босса «${ITEM_NAMES[bossDrop(o)] || bossDrop(o)}» (выпадает при победе)` : 'победа над боссом (награды нет)';
   if (o?.kind === 'Item' && o.item) return Object.prototype.hasOwnProperty.call(SCENE_PICKUPS, o.item)
     ? `подбор «${(ITEM_NAMES[o.item] || o.item)}» (сцена подбора)` : `подбор «${(ITEM_NAMES[o.item] || o.item)}»`;
   return TRIGGER_EVENTS[o?.kind] || '';
 }
+/** Награда босса (Bosses.json drop): её подбор раскрывает зоны босса; null — награды нет, раскрывает победа. */
+function bossDrop(o) { return BOSS_INFO[o?.item]?.drop || null; }
 function canTrigger(o) { return !!o && (o.kind === 'EnemySpawn' ? isEnemy(o) : Object.prototype.hasOwnProperty.call(TRIGGER_EVENTS, o.kind)); }
 /** Двери линии триггера (RevealTriggers.DoorLine): открытие любой двери линии срезок или дверей на ключ выполняет триггер. */
 function doorLine(o) {
@@ -3474,7 +3477,8 @@ function zoneBad() { return new Set(zoneProblems().map(p => p.zone)); }
 const zoneTexts = () => zoneProblems().filter(p => p.text);
 function objLabel(o) {
   const k = OBJECT_KINDS[o.kind];
-  const extra = o.kind === 'EnemySpawn' ? ' · ' + enemyName(o.item) : o.kind === 'Chest' ? ' · ' + chestLabel(o) : o.item && o.kind !== 'Hint' ? ' · ' + (ITEM_NAMES[o.item] || o.item) : '';
+  const extra = o.kind === 'EnemySpawn' ? ' · ' + enemyName(o.item) : o.kind === 'Chest' ? ' · ' + chestLabel(o) :
+    o.kind === 'Boss' ? ' · ' + bossName(o.item) + (bossDrop(o) ? ` → подбор «${ITEM_NAMES[bossDrop(o)] || bossDrop(o)}»` : '') : o.item && o.kind !== 'Hint' ? ' · ' + (ITEM_NAMES[o.item] || o.item) : '';
   return `${k?.mk || '?'} ${o.id}${extra}`;
 }
 /** Подпись триггера зоны: «с начала», объект или чего не хватает. */
@@ -3572,7 +3576,7 @@ function zonesPanel() {
         h('button', { class: cur === ZONE_START ? 'on' : '', title: 'Зона открыта с начала игры (trigger "start")', on: { click: () => editZones(() => { zn.trigger = ZONE_START; }) } }, '▶ Открыта с начала')),
       desc(cur === ZONE_START ? 'Зона раскрашена с начала игры, без анимации.'
         : curObj && canTrigger(curObj) ? `Раскроется: ${triggerEvent(curObj)} ${curObj.id}${doorLine(curObj).length > 1 ? ` или любой другой двери её линии (${doorLine(curObj).length} шт.)` : ''}. Кольцо пойдёт от объекта к самому дальнему столбцу зоны.`
-        : 'Выбери объект в списке или инструментом «Триггер» ⚑ тапни по нему на карте. Подходят: костёр, оружие на постаменте, предмет (лечилка, осколок), сундук, дверь-срезка, дверь на ключ, враг (не манекен).'),
+        : 'Выбери объект в списке или инструментом «Триггер» ⚑ тапни по нему на карте. Подходят: костёр, оружие на постаменте, предмет (лечилка, осколок), босс (подбор выпавшего из него осколка), сундук, дверь-срезка, дверь на ключ, враг (не манекен).'),
       h('div', { class: 'chips', style: 'margin-top:8px' },
         h('button', { title: 'Выше по списку', disabled: i > 0 ? null : 'disabled', on: { click: () => editZones(() => { L.zones.splice(i, 1); L.zones.splice(i - 1, 0, zn); }) } }, '▲'),
         h('button', { title: 'Ниже по списку', disabled: i < L.zones.length - 1 ? null : 'disabled', on: { click: () => editZones(() => { L.zones.splice(i, 1); L.zones.splice(i + 1, 0, zn); }) } }, '▼'),
