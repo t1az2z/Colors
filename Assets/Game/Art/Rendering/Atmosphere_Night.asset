@@ -15,14 +15,14 @@ MonoBehaviour:
   skybox: {fileID: 2100000, guid: 957a5528dfd604441a1e155f862e4c6f, type: 2}
   background: {r: 0.85, g: 0.85, b: 0.83, a: 1}
   sunColor: {r: 0.62, g: 0.72, b: 1, a: 1}
-  sunIntensity: 0.55
+  sunIntensity: 0.8
   sunPitch: 52
   sunYaw: -38
   shadowStrength: 0.6
   ambientMode: 1
-  ambientSky: {r: 0.3, g: 0.34, b: 0.5, a: 1}
-  ambientEquator: {r: 0.24, g: 0.25, b: 0.38, a: 1}
-  ambientGround: {r: 0.12, g: 0.12, b: 0.22, a: 1}
+  ambientSky: {r: 0.42, g: 0.47, b: 0.66, a: 1}
+  ambientEquator: {r: 0.34, g: 0.36, b: 0.52, a: 1}
+  ambientGround: {r: 0.2, g: 0.2, b: 0.32, a: 1}
   ambientIntensity: 1
   reflectionIntensity: 1
   distanceFog: 1

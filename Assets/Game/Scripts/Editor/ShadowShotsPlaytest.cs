@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ColorsAction.Unity.Editor
 {
     /// <summary>
-    /// Кадры теней игровой камерой на карте VerticalSlice3: старт и замок, обычное (22) и максимальное (40) расстояние.
+    /// Кадры теней игровой камерой на карте VerticalSlice3: старт и замок, обычное (22) и максимальное (40) расстояние, день (12 ч) и ночь (1 ч), звук выключен.
     /// Для сравнения настроек теней «до/после». Меню: ColorsAction → Debug → Run Shadow Shots (fresh), или
     /// <see cref="RunFresh(string)"/> с меткой. Кадры — Temp/ShadowShots_&lt;метка&gt;, итог — Logs/shadow_shots_result.txt.
     /// </summary>
@@ -58,6 +58,7 @@ namespace ColorsAction.Unity.Editor
                     PlayModeStepper.Enable();
                 result.Begin();
                 LastReport = "running";
+                EditorUtility.audioMasterMute = true;
                 shotDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "ShadowShots_" + label));
                 routine = Sequence();
                 waitUntilTime = Time.time + 0.5f;
@@ -111,6 +112,7 @@ namespace ColorsAction.Unity.Editor
             EditorApplication.update -= Tick;
             routine = null;
             ShaderUtil.allowAsyncCompilation = true;
+            EditorUtility.audioMasterMute = false;
             result.Finish();
             LastReport = (result.Failures == 0 ? "PASS" : "FAIL") + " → " + shotDir;
             Debug.Log("Shadow shots: " + LastReport);
@@ -160,15 +162,28 @@ namespace ColorsAction.Unity.Editor
                 ("start", start),
                 ("castle", new Vector3(3.5f, 6.1f, 57.5f))
             };
-            foreach (var spot in spots)
+            // Часы: день (12) и ночь (1) — WorldClock из DayNightDriver.
+            var driver = Object.FindAnyObjectByType<DayNightDriver>();
+            var clock = driver != null
+                ? typeof(DayNightDriver).GetField("clock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                    ?.GetValue(driver) as ColorsAction.WorldTime.WorldClock
+                : null;
+            result.Add(clock != null, "world clock found", null);
+            foreach (var hour in new[] { 12f, 1f })
             {
-                player.Teleport(spot.at, 45f);
-                yield return 0.8f;
-                foreach (var distance in new[] { 22f, 40f })
+                clock?.SetHour(hour);
+                var tag = hour >= 6f && hour < 19f ? "day" : "night";
+                foreach (var spot in spots)
                 {
-                    rig.SetShot(rig.Yaw, rig.Pitch, distance, player.transform.position + Vector3.up * 0.5f);
-                    yield return 1.2f;
-                    Shot(Camera.main, $"{spot.name}_{distance:0}");
+                    player.Teleport(spot.at, 45f);
+                    yield return 0.8f;
+                    foreach (var distance in new[] { 22f, 40f })
+                    {
+                        rig.SetShot(rig.Yaw, rig.Pitch, distance, player.transform.position + Vector3.up * 0.5f);
+                        clock?.SetHour(hour);
+                        yield return 1.2f;
+                        Shot(Camera.main, $"{spot.name}_{distance:0}_{tag}");
+                    }
                 }
             }
 
