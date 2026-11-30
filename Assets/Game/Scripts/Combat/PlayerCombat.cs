@@ -740,6 +740,9 @@ namespace ColorsAction.Unity
                 StopChargeMotes();
             var deformer = controller.Deformer;
             var dt = UnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+            // Изгиб куба на цель ствола задаёт поза стрелкового оружия (GunPose); без неё — ноль.
+            AimBodyPitch = 0f;
+            AimEyeLift = 0f;
             foreach (var hand in hands)
             {
                 if (hand.Socket == null)

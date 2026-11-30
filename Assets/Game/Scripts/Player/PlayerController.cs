@@ -641,8 +641,11 @@ namespace ColorsAction.Unity
             var sit = sitPose.Weight;
             deformer.DirectSquash = steps.Squash + idle.BreathSquash + idle.Squash + sitPose.Squash * sit;
             deformer.TwistOffset = idle.Twist;
-            deformer.PitchOffset = idle.Pitch + sitPose.Pitch * sit;
-            deformer.EyeOffset = new Vector2(idle.EyeX, idle.EyeY + sitPose.LookDown * sit);
+            // Прицел дробовика: куб изгибается вверх-вниз на цель, глаза следом (PlayerCombat.AimBodyPitch).
+            var aimPitch = combat != null ? combat.AimBodyPitch : 0f;
+            var aimEyes = combat != null ? combat.AimEyeLift : 0f;
+            deformer.PitchOffset = idle.Pitch + sitPose.Pitch * sit + aimPitch;
+            deformer.EyeOffset = new Vector2(idle.EyeX, idle.EyeY + sitPose.LookDown * sit + aimEyes);
             deformer.EyeBlink = Mathf.Max(idle.Blink, sitPose.EyesClosed * sit);
             deformer.EyeClosedScale = animConfig.Blink.Closed;
             if (rolling)

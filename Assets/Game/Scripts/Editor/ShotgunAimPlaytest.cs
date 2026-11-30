@@ -254,6 +254,9 @@ namespace ColorsAction.Unity.Editor
                 $"[{name}] aim pitch {pitch:F1}° toward the target ({expected:F1}°)", "within 8°");
             Check(Mathf.Abs(barrelPitch - expected) < 8f, $"[{name}] the model's barrel tilts {barrelPitch:F1}° (target {expected:F1}°)", "within 8°");
             Check(miss < 8f, $"[{name}] muzzle points at the target: {miss:F1}° off", "< 8°");
+            var body = combat.AimBodyPitch;
+            Check(Mathf.Abs(body) > 3f && Mathf.Sign(body) == -Mathf.Sign(expected),
+                $"[{name}] the cube bends toward the target: {body:F1}° (minus — back, looks up)", "opposite sign to the aim pitch, > 3°");
             Shot($"{name}_aim", player, dummy.HitPoint);
 
             for (int f = 0; f < 60 && dummy.TotalDamage <= before; f++)

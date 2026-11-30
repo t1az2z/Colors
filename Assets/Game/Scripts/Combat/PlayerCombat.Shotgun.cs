@@ -313,6 +313,20 @@ namespace ColorsAction.Unity
         /// <summary>Наибольший наклон ствола к цели по вертикали, градусы.</summary>
         private const float MaxGunPitch = 60f;
 
+        /// <summary>Изгиб куба на цель: доля угла ствола у верха куба, предел (градусы), сдвиг глаз при 45° (доля куба).</summary>
+        private const float BodyAimShare = 0.45f;
+        private const float MaxBodyAimPitch = 20f;
+        private const float BodyAimEyeShift = 0.1f;
+
+        /// <summary>
+        /// Изгиб куба вслед стволу на прицеле: добавка к поклону деформера, градусы (минус — назад, взгляд вверх).
+        /// Читает <see cref="PlayerController"/> при расчёте формы.
+        /// </summary>
+        public float AimBodyPitch { get; private set; }
+
+        /// <summary>Сдвиг глаз по высоте вслед стволу на прицеле, доля куба (плюс — вверх).</summary>
+        public float AimEyeLift { get; private set; }
+
         /// <summary>Угол ствола по вертикали (+ — вверх), чтобы дуло смотрело на <paramref name="point"/>.</summary>
         private float PitchTo(HandState hand, Vector3 flat, Vector3 point)
         {
@@ -398,6 +412,17 @@ namespace ColorsAction.Unity
                 hand.ShotPitch = 0f;
             hand.GunPitch = Mathf.MoveTowards(hand.GunPitch, GunAimPitch(hand), Time.deltaTime * 240f);
             pitch -= hand.GunPitch * aim;
+
+            // Куб изгибается вслед стволу (верх и глаза — на цель). Изгиб поворачивает и сокет руки
+            // (CubeDeformer.DeformRotation: угол × высота²) — ствол это вычитает, чтобы смотреть ровно в цель.
+            var deformer = controller.Deformer;
+            AimBodyPitch = -Mathf.Clamp(hand.GunPitch * BodyAimShare, -MaxBodyAimPitch, MaxBodyAimPitch) * aim;
+            AimEyeLift = Mathf.Clamp(hand.GunPitch / 45f, -1f, 1f) * BodyAimEyeShift * aim;
+            if (deformer != null)
+            {
+                var t = Mathf.Clamp01(pos.y / Mathf.Max(0.01f, deformer.Height));
+                pitch -= AimBodyPitch * t * t;
+            }
 
             if (charging)
                 pos += Random.insideUnitSphere * (0.008f * gunCharge.Level);
