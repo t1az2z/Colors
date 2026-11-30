@@ -626,7 +626,7 @@ namespace ColorsAction.Unity
                 direction.y = 0f;
                 if (HitGate.Deflects(target, weapon.Id, direction.sqrMagnitude > 0.0001f ? direction.normalized : flat, color))
                     return;
-                var result = StatusDamage.Scale(owner.session.PlayerStatus, target, owner.rules.Calculate(weapon, null, target.ColorId));
+                var result = StatusDamage.Scale(owner.session.PlayerStatus, target, owner.Upgraded(owner.rules.Calculate(weapon, null, target.ColorId), weapon.Id));
                 var damage = result.Damage * shot.DamageMultiplier * multiplier * pellets;
                 // Отзыв цели (отшатывание, деформация, толчок) — один на залп, по первой пуле; остальные — только урон и шкала.
                 tally.TryGetValue(target, out var t);

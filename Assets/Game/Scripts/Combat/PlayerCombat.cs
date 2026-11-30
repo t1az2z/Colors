@@ -100,10 +100,10 @@ namespace ColorsAction.Unity
         public bool IsBusy => attacking != null || Riposting;
 
         /// <summary>
-        /// Руки ничего не делают: нет удара, блока, удара щитом, заряда и выстрела дробовика (и его отдачи) —
+        /// Руки ничего не делают: нет удара, блока, заряда и выстрела дробовика (и его отдачи) —
         /// персонаж может стоять в покое (дыхание, осмотр).
         /// </summary>
-        public bool Calm => attacking == null && !Riposting && !Blocking && !Bashing && !GunCharging && !GunParryShotPending &&
+        public bool Calm => attacking == null && !Riposting && !Blocking && !GunCharging && !GunParryShotPending &&
                             !(hands[0]?.ShotTime < 0.6f) && !(hands[1]?.ShotTime < 0.6f);
 
         public bool Blocking { get; private set; }
@@ -124,8 +124,6 @@ namespace ColorsAction.Unity
                 if (attacking != null && (Plunging || (LeapStep && !leapPending)))
                     return 1f;
                 if (attacking != null)
-                    return playerConfig.AttackMoveMultiplier;
-                if (Bashing)
                     return playerConfig.AttackMoveMultiplier;
                 if (Blocking || GunCharging)
                     return playerConfig.BlockMoveMultiplier;
@@ -255,6 +253,8 @@ namespace ColorsAction.Unity
                 right.Holding = left.Holding = false;
                 Blocking = false;
                 session.Stamina.Blocking = false;
+                // Нажатие щита, начатое до бэкстаба, — уже не короткое: его отпускание после бэкстаба удара не даст.
+                UpdateShieldTap(false, dt);
                 UpdateRiposte(dt);
                 UpdateBodyTwist();
                 return;
@@ -263,17 +263,23 @@ namespace ColorsAction.Unity
             UpdateHand(right, control, input.Pressed(GameAction.Primary), input.Held(GameAction.Primary));
             UpdateHand(left, control, input.Pressed(GameAction.Secondary), input.Held(GameAction.Secondary));
             UpdateGun(control, dt);
-            UpdateShieldBash(control, dt);
+            UpdateShieldTap(control, dt);
+            UpdateAirPlunge(control);
 
             var wasBlocking = Blocking;
             // Блок: щит (кнопкой своей руки) или стрелковое оружие с блоком (доп. атака, пока не копится заряд).
-            Blocking = control && attacking == null && !Bashing &&
+            Blocking = control && attacking == null && !AirShieldAttack &&
                        ((right.Item?.Kind == ItemKind.Shield && right.Holding) || (left.Item?.Kind == ItemKind.Shield && left.Holding) ||
                         (GunBlockHand != null && left.Holding && !GunCharging));
             session.Stamina.Blocking = Blocking;
             var staminaBefore = session.Stamina.Current.Value;
             if (Blocking && !wasBlocking && !session.Stamina.TrySpend(playerConfig.Stamina.BlockStartCost * BlockCostMultiplier))
                 Blocking = false;
+            // Цену подъёма вернёт короткое нажатие щита, если станет ударом (см. UpdateShieldTap).
+            if (Blocking && !wasBlocking)
+                blockStartSpent = staminaBefore - session.Stamina.Current.Value;
+            else if (!Blocking)
+                blockStartSpent = 0f;
             // Парирование: блок поставлен ровно в окно парирования вражеской атаки (удачное — выносливость вернётся).
             if (Blocking && !wasBlocking)
                 TryParry(staminaBefore - session.Stamina.Current.Value);
@@ -286,6 +292,7 @@ namespace ColorsAction.Unity
         private void UpdateHand(HandState hand, bool control, bool pressed, bool held)
         {
             hand.Holding = control && held;
+            // Щит бьёт коротким нажатием (UpdateShieldTap), а не нажатием: удержание — блок.
             if (!control || !pressed || hand.Item == null || hand.Item.Kind == ItemKind.Shield || hand.Item.IsRanged ||
                 hand.Item.Combo.Count == 0)
                 return;
@@ -294,52 +301,68 @@ namespace ColorsAction.Unity
             var actor = hand;
             if (hand.Hand == Hand.Left && TwoHanded(hands[(int)Hand.Right].Item))
                 actor = hands[(int)Hand.Right];
+            PressAttack(actor);
+        }
 
+        /// <summary>
+        /// Нажатие атаки рукой <paramref name="actor"/> (оружие — нажатием кнопки, щит — коротким нажатием).
+        /// true — нажатие что-то запустило или запомнилось (удар, продолжение серии, удар в прыжке после подскока).
+        /// </summary>
+        private bool PressAttack(HandState actor)
+        {
             if (attacking != null)
             {
+                // Удар с подскоком (апперкот щита): нажатие любой рукой — удар в прыжке (щитом о землю или мечом),
+                // как только куб достаточно высоко; до отрыва от земли нажатие запоминается (UpdateAirPlunge).
+                if (LeapStep && actor.Item?.Plunge != null && HasUpgrade(actor.Item, actor.Item.Plunge.Upgrade))
+                {
+                    if (!TryStartPlunge(actor))
+                        airPlungeHand = actor;
+                    return true;
+                }
+
                 if (attacking != actor)
-                    return;
+                    return false;
                 // Окно комбо — фиксация финальной позы: нажатие в ней сразу запускает следующий удар.
                 if (InHold)
-                {
-                    StartAttack(actor, comboIndex + 1);
-                    return;
-                }
+                    return StartAttack(actor, comboIndex + 1);
 
                 // После окна комбо, на возврате: пауза в серии — добивающий удар (если он есть у оружия).
                 if (attackTime >= StrikeEnd && TryStartFinisher(actor))
-                    return;
+                    return true;
 
                 // Раньше — буфер: следующий удар начнётся, когда начнётся фиксация (после короткого акцента).
-                // Позже (на возврате) — серия начнётся заново, когда удар закончится.
-                if (attackTime < StrikeEnd)
+                // Позже (на возврате) — серия начнётся заново, когда удар закончится; у оружия с окном комбо
+                // после удара (ComboWindow, щит) нажатие на возврате тоже продолжает серию.
+                if (attackTime < StrikeEnd || actor.Item.ComboWindow > 0f)
                     queued = true;
                 else
                     queuedRestart = true;
-                return;
+                return true;
             }
 
             // Враг ошеломлён парированием рядом — бэкстаб; в воздухе — удар в прыжке; после паузы в серии — добивающий.
             if (TryStartRiposte(actor) || TryStartPlunge(actor) || TryStartFinisher(actor))
-                return;
-            StartAttack(actor, comboTimer > 0f && lastHand == actor ? comboIndex + 1 : 0);
+                return true;
+            return StartAttack(actor, comboTimer > 0f && lastHand == actor ? comboIndex + 1 : 0);
         }
 
         private HandState lastHand;
 
-        private void StartAttack(HandState hand, int index)
+        private bool StartAttack(HandState hand, int index)
         {
             var combo = hand.Item.Combo;
             var continuing = index > 0;
             // Удары за апгрейдами серия пропускает (меч: четвёртый удар открывает апгрейд 1).
             index = UnlockedComboIndex(hand.Item, index);
             if (index < 0)
-                return;
+                return false;
             var next = combo[index];
             if (!session.Stamina.TrySpend(next.StaminaCost))
-                return;
+                return false;
             BeginStep(hand, next, index);
             finisher.ComboAttack(continuing);
+            return true;
         }
 
         /// <summary>Запустить удар <paramref name="next"/> (из серии или особый: index = -1, следующее нажатие начнёт серию).</summary>
@@ -356,6 +379,7 @@ namespace ColorsAction.Unity
             lungeDone = 0f;
             hitThisSwing.Clear();
             swingSounded = false;
+            airPlungeHand = null;
             // Замах начинается оттуда, где рука сейчас (например, из финальной позы прошлого удара серии),
             // а не из стойки — иначе следующий удар делал лишний взмах через стойку.
             hand.WindupFrom = hand.Current;
@@ -367,6 +391,7 @@ namespace ColorsAction.Unity
         {
             ResetMoves();
             attacking = null;
+            airPlungeHand = null;
             queued = false;
             queuedRestart = false;
             foreach (var hand in hands)
@@ -389,7 +414,10 @@ namespace ColorsAction.Unity
             if (leapPending && attackTime >= step.Windup)
             {
                 leapPending = false;
-                controller.Leap(step.Hop, controller.Forward * step.Lunge);
+                // Подскок — только с земли: апперкот, начатый в воздухе (удар в прыжке не начался — низко или
+                // не хватило выносливости), не даёт второго прыжка.
+                if (controller.Grounded)
+                    controller.Leap(step.Hop, controller.Forward * step.Lunge);
             }
 
             // Окно урона внутри удара (HitFrom..HitTo от длительности Strike), в секундах от начала удара.
@@ -426,6 +454,10 @@ namespace ColorsAction.Unity
             {
                 var hand = attacking;
                 attacking = null;
+                // Удар с подскоком кончился ещё в воздухе: запомненное нажатие ждёт высоты (UpdateAirPlunge),
+                // уже на земле — забывается.
+                if (controller.Grounded)
+                    airPlungeHand = null;
                 comboTimer = hand.Item.ComboWindow;
                 if (queued)
                     StartAttack(hand, comboIndex + 1);
@@ -536,6 +568,11 @@ namespace ColorsAction.Unity
                     deformer.PitchTarget = d.SwingPitchForward * 1.2f * strike - d.SwingPitchBack * wind;
                     break;
                 }
+                case AttackMotion.Uppercut:
+                    // Апперкот: в приседе куб подаётся вперёд, в ударе вверх — запрокидывается назад за щитом.
+                    deformer.TwistTarget = 0f;
+                    deformer.PitchTarget = d.SwingPitchForward * 0.6f * wind - d.SwingPitchBack * 1.3f * strike;
+                    break;
                 default:
                     deformer.TwistTarget = 0f;
                     deformer.PitchTarget = d.SwingPitchForward * strike - d.SwingPitchBack * 0.5f * wind;
@@ -543,7 +580,24 @@ namespace ColorsAction.Unity
             }
         }
 
-        // Стрельба — PlayerCombat.Shotgun.cs; блок, парирование и удар щитом — PlayerCombat.Shield.cs.
+        /// <summary>Урон с прибавкой за уровень прокачки оружия <paramref name="weaponId"/> у костра.</summary>
+        private HitResult Upgraded(HitResult hit, string weaponId) => rules.Upgraded(hit, session.Upgrades.Level(weaponId));
+
+        /// <summary>
+        /// Чьи апгрейды у предмета: вторая рука оружия (щит меча) прокачивается вместе с ним (<see cref="HandState.UpgradeOwner"/>),
+        /// остальное — по своему id.
+        /// </summary>
+        private string UpgradeId(ItemConfig item)
+        {
+            if (item == null)
+                return null;
+            foreach (var hand in hands)
+                if (hand != null && hand.Item == item && !string.IsNullOrEmpty(hand.UpgradeOwner))
+                    return hand.UpgradeOwner;
+            return item.Id;
+        }
+
+        // Стрельба — PlayerCombat.Shotgun.cs; блок, парирование и короткое нажатие щита — PlayerCombat.Shield.cs.
 
         /// <summary>Толчок камеры (попадание по игроку, блок).</summary>
         public void Shake(float strength)
@@ -559,7 +613,7 @@ namespace ColorsAction.Unity
         /// </summary>
         public Vector3 ConsumeLunge(Vector3 forward)
         {
-            var recoil = ConsumeRecoil() + ConsumeBashLunge(forward) + ConsumeRiposteMove();
+            var recoil = ConsumeRecoil() + ConsumeRiposteMove();
             // Отрицательный выпад — шаг назад. У удара с подскоком выпад отдаётся полётом.
             if (attacking == null || LeapStep || Charging || Mathf.Abs(step.Lunge) < 1e-4f)
                 return recoil;
@@ -619,7 +673,7 @@ namespace ColorsAction.Unity
                     continue;
                 }
 
-                var result = StatusDamage.Scale(session.PlayerStatus, target, WithCharge(rules.Calculate(weapon, step, target.ColorId)));
+                var result = StatusDamage.Scale(session.PlayerStatus, target, Upgraded(WithCharge(rules.Calculate(weapon, step, target.ColorId)), UpgradeId(weapon)));
                 target.ReceiveHit(new HitInfo
                 {
                     Damage = result.Damage,
@@ -756,8 +810,8 @@ namespace ColorsAction.Unity
                     pose = AttackPose(hand, StepT);
                 else if (gunHand)
                     pose = GunPose(hand);
-                else if (bashHand == hand)
-                    pose = BashPose(hand);
+                else if (ShieldAttacking && hand.Item != null && hand.Item.Kind == ItemKind.Weapon)
+                    pose = WeaponAsidePose(hand);
                 else if (Blocking && hand.Item?.Kind == ItemKind.Shield && hand.Holding)
                     pose = BlockPose(hand);
                 else
@@ -766,7 +820,7 @@ namespace ColorsAction.Unity
                     pose = Blend(pose, CheerPose(hand), Cheer);
 
                 // Плавный возврат после отмены удара и при смене позы.
-                var k = attacking == hand || gunHand || bashHand == hand || riposting ? 1f : 1f - Mathf.Exp(-dt * 25f);
+                var k = attacking == hand || gunHand || riposting ? 1f : 1f - Mathf.Exp(-dt * 25f);
                 if (hand.ResetPose)
                 {
                     k = 1f;
@@ -904,6 +958,8 @@ namespace ColorsAction.Unity
         /// <summary>Траектория удара, p = 0..1 — от начала замаха до конца удара. Координаты меша: +Z вперёд, +X вправо.</summary>
         private Pose ArcPose(HandState hand, float p)
         {
+            if (hand.Item != null && hand.Item.Kind == ItemKind.Shield)
+                return ShieldArcPose(hand, p);
             var s = hand.Side;
             switch (step.Motion)
             {

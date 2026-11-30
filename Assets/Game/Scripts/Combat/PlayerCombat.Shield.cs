@@ -7,36 +7,31 @@ using UnityEngine;
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Щит: блок, парирование и апгрейды (<see cref="ShieldConfig"/>; ступени — BlockCostUpgrade / ParryWidenUpgrade /
-    /// BashUpgrade, 0 — нет). Щит меча — его вторая рука (<see cref="ItemConfig.Offhand"/>), ступени берутся у меча:
+    /// Щит: блок, парирование, апгрейды блока (<see cref="ShieldConfig"/>; ступени — BlockCostUpgrade / ParryWidenUpgrade,
+    /// 0 — нет) и короткое нажатие — удар щитом. Щит меча — его вторая рука (<see cref="ItemConfig.Offhand"/>), ступени
+    /// берутся у меча:
     /// <list type="bullet">
     /// <item>блок дешевле по выносливости (<see cref="BlockCostMultiplier"/>);</item>
     /// <item>окно парирования шире поровну в обе стороны (<see cref="ShieldConfig.ParryWindowBonus"/>);</item>
-    /// <item>удар щитом (у меча — ступень 2): отпустить блок и сразу нажать снова; попал в окно парирования —
-    /// атака парирована, урон и отбрасывание умножены (<see cref="ShieldConfig.BashParryMultiplier"/>).</item>
+    /// <item>кнопка щита: удержание — блок, короткое нажатие (<see cref="ShieldConfig.TapTime"/>) — удар серии щита
+    /// (<see cref="ItemConfig.Combo"/>: слева направо, наотмашь, апперкот с подлётом), в воздухе — удар щитом о землю
+    /// (<see cref="ItemConfig.Plunge"/>). Удары открываются своими ступенями (у меча — 2).</item>
     /// </list>
     /// Парирование подаётся так: враг ещё начинает удар и встречает щит на полпути (<see cref="EnemyController.TryParry"/>);
     /// фриз-кадры, толчок камеры и <see cref="ParrySucceeded"/> — в момент столкновения (<see cref="OnParryContact"/>).
     /// </summary>
     public sealed partial class PlayerCombat
     {
-        private readonly ShieldBashTrigger bashTrigger = new ShieldBashTrigger();
-        private readonly HashSet<IHittable> bashHits = new HashSet<IHittable>();
-        private HandState bashHand;
-        private float bashSpent;
-        private float bashTime;
-        private bool bashHitDone;
-        private float bashLungeDone;
+        private readonly ShieldTap shieldTap = new ShieldTap();
 
-        /// <summary>Сколько атак парировано за игру (щит, удар щитом, блок дробовика; для автотестов).</summary>
+        /// <summary>Цена подъёма блока, ещё не возвращённая: короткое нажатие, ставшее ударом щитом, её возвращает.</summary>
+        private float blockStartSpent;
+
+        /// <summary>Сколько атак парировано за игру (щит, блок дробовика; для автотестов).</summary>
         public int ParryCount { get; private set; }
 
-        /// <summary>Ударов щитом и попаданий ими за игру (для автотестов).</summary>
-        public int BashCount { get; private set; }
-        public int BashHitCount { get; private set; }
-
-        /// <summary>Идёт удар щитом.</summary>
-        public bool Bashing => bashHand != null;
+        /// <summary>Коротких нажатий щита, запустивших удар, за игру (для автотестов).</summary>
+        public int ShieldTapCount { get; private set; }
 
         /// <summary>Рука со щитом (null — щита нет).</summary>
         private HandState ShieldHand
@@ -156,6 +151,7 @@ namespace ColorsAction.Unity
                 return;
             ParryCount += count;
             session.Stamina.Refund(spent);
+            blockStartSpent = 0f;
             // Щит рывком навстречу удару; отдача — в момент столкновения.
             controller.Deformer.Impulse(-0.3f, new Vector2(0f, 1.2f));
         }
@@ -177,184 +173,136 @@ namespace ColorsAction.Unity
             GameAudio.Play("shield.parry");
         }
 
-        // ------------------------------------------------------------------ удар щитом
+        // ------------------------------------------------------------------ удар щитом (короткое нажатие)
 
-        /// <summary>Ход удара щитом и его запуск: блок отпущен и сразу нажат снова (апгрейд BashUpgrade).</summary>
-        private void UpdateShieldBash(bool control, float dt)
+        /// <summary>
+        /// Кнопка щита: удержание — блок (его ставит Update), короткое нажатие — удар щитом: серия щита, в воздухе —
+        /// удар о землю (<see cref="PressAttack"/>). Удар начался — цена подъёма блока возвращается.
+        /// </summary>
+        private void UpdateShieldTap(bool control, float dt)
         {
-            if (bashHand != null)
-            {
-                if (!control || bashHand.Item?.Shield == null)
-                    bashHand = null;
-                else
-                    TickBash(dt);
-            }
-
             var hand = ShieldHand;
-            if (hand == null)
+            var config = hand?.Item?.Shield;
+            // Физически зажата ли кнопка руки щита (без контроля Holding сброшен, а кнопка может быть зажата).
+            var held = hand != null && input.Held(hand.Hand == Hand.Left ? GameAction.Secondary : GameAction.Primary);
+            if (config == null || !control)
             {
-                bashTrigger.Reset();
+                shieldTap.Reset(held);
                 return;
             }
 
-            var config = hand.Item.Shield;
-            if (config == null || !bashTrigger.Tick(dt, hand.Holding, config.BashMaxGap))
-                return;
-            if (bashHand != null || attacking != null || !control || !HasShieldUpgrade(hand, config.BashUpgrade))
-                return;
-            var before = session.Stamina.Current.Value;
-            if (!session.Stamina.TrySpend(config.BashStaminaCost))
-                return;
-            bashSpent = before - session.Stamina.Current.Value;
-
-            bashHand = hand;
-            bashTime = 0f;
-            bashHitDone = false;
-            bashLungeDone = 0f;
-            bashHits.Clear();
-            BashCount++;
-            // Замах: куб подбирается перед толчком.
-            controller.Deformer.SetSquash(-0.15f, -1f);
-        }
-
-        private void TickBash(float dt)
-        {
-            var config = bashHand.Item.Shield;
-            var previous = bashTime;
-            bashTime += dt;
-            if (previous < config.BashWindup && bashTime >= config.BashWindup)
-                controller.Deformer.Impulse(-0.8f, new Vector2(0f, 3f)); // толчок вперёд
-            if (!bashHitDone && bashTime >= config.BashWindup + config.BashStrike * 0.6f)
+            // В воздухе с открытым ударом щитом блока нет: любое нажатие — сразу удар (о землю или серия).
+            if (AirShieldAttack)
             {
-                bashHitDone = true;
-                BashImpact(bashHand);
+                shieldTap.Reset(held);
+                if (input.Pressed(hand.Hand == Hand.Left ? GameAction.Secondary : GameAction.Primary) && PressAttack(hand))
+                    ShieldTapCount++;
+                return;
             }
 
-            if (bashTime >= config.BashDuration)
-                bashHand = null;
-        }
-
-        /// <summary>Удар щитом: урон и отбрасывание в секторе перед игроком; в окне парирования — парирование и ×множитель.</summary>
-        private void BashImpact(HandState hand)
-        {
-            var shield = hand.Item;
-            var config = shield.Shield;
-            var widen = ParryWiden(hand);
-            var center = transform.position + Vector3.up * playerConfig.ColliderHeight * 0.5f;
-            var forward = controller.Forward;
-            var color = palette.Get(shield.Color);
-            var count = Physics.OverlapSphereNonAlloc(center, config.BashRange + 0.5f, overlap, ~(1 << gameObject.layer),
-                QueryTriggerInteraction.Collide);
-            var hits = 0;
-            var strongest = 1f;
-            for (int i = 0; i < count; i++)
-            {
-                var target = overlap[i].GetComponentInParent<IHittable>();
-                if (target == null || bashHits.Contains(target) || target is EnemyController { Dead: true })
-                    continue;
-                var to = overlap[i].ClosestPoint(center) - center;
-                to.y = 0f;
-                if (to.magnitude > config.BashRange)
-                    continue;
-                var toCenter = overlap[i].bounds.center - center;
-                toCenter.y = 0f;
-                if (to.magnitude > 0.6f && toCenter.sqrMagnitude > 0.0001f && Vector3.Angle(forward, toCenter) > config.BashArc * 0.5f)
-                    continue;
-
-                bashHits.Add(target);
-                if (HitGate.Deflects(target, shield.Id, toCenter.sqrMagnitude > 0.0001f ? toCenter.normalized : forward, color))
-                    continue;
-                var multiplier = 1f;
-                if (target is IParryTarget other && other.InParryWindow(widen))
-                {
-                    // Удар щитом навстречу удару босса: парировано, урон и отбрасывание сильнее.
-                    multiplier = config.BashParryMultiplier;
-                    if (other.TryParry(transform.position, widen, OnParryContact))
-                    {
-                        ParryCount++;
-                        session.Stamina.Refund(bashSpent);
-                        bashSpent = 0f;
-                    }
-                }
-                else if (target is EnemyController enemy && enemy.Brain.IsInParryWindow(widen))
-                {
-                    // Удар щитом навстречу вражескому удару: атака парирована, урон и отбрасывание сильнее.
-                    multiplier = config.BashParryMultiplier;
-                    if (enemy.TryParry(transform.position, widen, OnParryContact))
-                    {
-                        ParryCount++;
-                        // Удачное парирование выносливость не тратит.
-                        session.Stamina.Refund(bashSpent);
-                        bashSpent = 0f;
-                    }
-                }
-
-                var result = StatusDamage.Scale(session.PlayerStatus, target,
-                    rules.Apply(config.BashDamage * multiplier, shield.Color, target.ColorId));
-                var damage = result.Damage;
-                var direction = toCenter.sqrMagnitude > 0.0001f ? toCenter.normalized : forward;
-                target.ReceiveHit(new HitInfo
-                {
-                    Damage = damage,
-                    ColorBonus = result.ColorBonus,
-                    WeaponColor = color,
-                    Direction = direction,
-                    Point = target.HitPoint,
-                    Knockback = config.BashKnockback * multiplier,
-                    WeaponId = shield.Id,
-                    Poise = Poise.HitAmount(combatConfig.Poise, shield, config.BashPoise)
-                });
-                if (HitGate.ShowsDamage(target))
-                {
-                    events.Publish(new DamageDealt(target.HitPoint, damage, result.Effect, color));
-                    GameAudio.Hit(shield, result.Effect, target.HitPoint);
-                }
-
-                hits++;
-                strongest = Mathf.Max(strongest, multiplier);
-            }
-
-            if (hits == 0)
+            if (!shieldTap.Tick(dt, hand.Holding, config.TapTime))
                 return;
-            BashHitCount += hits;
-            controller.Deformer.Impulse(-1.2f * strongest);
-            if (impulse != null && combatConfig.HitShake > 0f)
-                impulse.GenerateImpulseWithVelocity((forward + Vector3.down * 0.4f) * (combatConfig.HitShake * strongest));
-            if (combatConfig.HitStop > 0f)
-                StartHitStop(combatConfig.HitStop * strongest);
+            if (!PressAttack(hand))
+                return;
+            ShieldTapCount++;
+            if (blockStartSpent > 0f)
+            {
+                session.Stamina.Refund(blockStartSpent);
+                blockStartSpent = 0f;
+            }
         }
 
-        /// <summary>Рывок вперёд удара щитом за кадр (добавляется к выпаду в <see cref="ConsumeLunge"/>).</summary>
-        private Vector3 ConsumeBashLunge(Vector3 forward)
+        // ------------------------------------------------------------------ позы ударов щитом
+
+        /// <summary>
+        /// В воздухе, и удар щитом о землю уже открыт прокачкой: кнопка щита не ставит блок, а сразу бьёт.
+        /// </summary>
+        private bool AirShieldAttack
         {
-            if (bashHand == null || bashHand.Item?.Shield == null)
-                return Vector3.zero;
-            var config = bashHand.Item.Shield;
-            // Рывок — только в фазе удара, на замахе щит подтягивается на месте.
-            var t = Mathf.Clamp01((bashTime - config.BashWindup) / Mathf.Max(0.01f, config.BashStrike));
-            var target = config.BashLunge * EaseOut(t);
-            var delta = target - bashLungeDone;
-            bashLungeDone = target;
-            return forward * delta;
+            get
+            {
+                var hand = ShieldHand;
+                var plungeConfig = hand?.Item?.Plunge;
+                return plungeConfig != null && !controller.Grounded && HasUpgrade(hand.Item, plungeConfig.Upgrade);
+            }
         }
 
-        /// <summary>Поза щита при ударе: из блока подтянуть к себе, резко толкнуть вперёд, вернуть в блок.</summary>
-        private Pose BashPose(HandState hand)
+        /// <summary>Наклон щита в ударах (<see cref="ShieldConfig.AttackTilt"/>): поворот вокруг лица щита, к внешней стороне.</summary>
+        private Pose TiltShield(HandState hand, Pose pose)
         {
-            var config = hand.Item.Shield;
+            var tilt = hand.Item?.Shield?.AttackTilt ?? 0f;
+            return Mathf.Abs(tilt) < 0.01f ? pose : new Pose(pose.position, pose.rotation * Quaternion.Euler(0f, 0f, tilt * hand.Side));
+        }
+
+        /// <summary>Идёт удар щитом (серия щита или удар щитом о землю).</summary>
+        public bool ShieldAttacking => attacking != null && attacking.Item?.Kind == ItemKind.Shield;
+
+        /// <summary>Для автотестов: движение текущего удара и его номер в серии (-1 — особый удар; null — удара нет).</summary>
+        public AttackMotion? CurrentMotion => attacking != null ? step?.Motion : null;
+        public int CurrentComboIndex => attacking != null ? comboIndex : -1;
+
+        /// <summary>Радиус дуги горизонтального удара щитом: щит проходит снаружи углов куба (полудиагональ 0.71).</summary>
+        private const float ShieldSwingRadius = 0.84f;
+
+        /// <summary>
+        /// Траектория удара щитом, p = 0..1 — от начала замаха до конца удара. Координаты меша: +Z вперёд, +X вправо;
+        /// лицо щита — его +Z (как в позе блока).
+        /// </summary>
+        private Pose ShieldArcPose(HandState hand, float p) => TiltShield(hand, ShieldArcPoseFlat(hand, p));
+
+        private Pose ShieldArcPoseFlat(HandState hand, float p)
+        {
             var s = hand.Side;
-            var block = BlockPose(hand).position;
-            var back = new Vector3(0.16f * s, 0.54f, 0.6f);
-            var hit = new Vector3(0.06f * s, 0.6f, 1.05f);
-            var strikeEnd = config.BashWindup + config.BashStrike;
-            Vector3 pos;
-            if (bashTime < config.BashWindup)
-                pos = Vector3.Lerp(block, back, EaseOut(bashTime / Mathf.Max(0.001f, config.BashWindup)));
-            else if (bashTime < strikeEnd)
-                pos = Vector3.Lerp(back, hit, EaseOutCubic((bashTime - config.BashWindup) / Mathf.Max(0.001f, config.BashStrike)));
-            else
-                pos = Vector3.Lerp(hit, block, EaseInOut(Mathf.Clamp01((bashTime - strikeEnd) / Mathf.Max(0.001f, config.BashRecovery))));
-            return new Pose(pos, Quaternion.identity);
+            switch (step.Motion)
+            {
+                case AttackMotion.SlashLeft:
+                case AttackMotion.SlashRight:
+                {
+                    // Горизонтальный удар по дуге перед кубом: щит стоит вертикально лицом наружу и чуть по ходу удара.
+                    // SlashLeft — слева направо (щит выходит из-за левого бока), SlashRight — наотмашь справа налево
+                    // (на замахе щит заводится через перед к правому боку).
+                    var leftToRight = step.Motion == AttackMotion.SlashLeft;
+                    var from = leftToRight ? -110f : 105f;
+                    var to = leftToRight ? 60f : -95f;
+                    var yaw = Mathf.Lerp(from, to, p);
+                    var lead = leftToRight ? 30f : -30f;
+                    var tilt = Mathf.Sin(step.Tilt * Mathf.Deg2Rad) * (1f - 2f * p);
+                    var rad = yaw * Mathf.Deg2Rad;
+                    var pos = new Vector3(Mathf.Sin(rad) * ShieldSwingRadius, 0.58f + tilt * 0.25f, Mathf.Cos(rad) * ShieldSwingRadius);
+                    return new Pose(pos, Quaternion.Euler(0f, yaw + lead, leftToRight ? -8f : 8f));
+                }
+                case AttackMotion.Uppercut:
+                {
+                    // Присед: щит низко перед кубом лицом вперёд; удар — дугой вверх перед кубом, в конце щит лежит
+                    // над передом макушки лицом в небо (поза апекса подлёта).
+                    var phi = Mathf.Lerp(-55f, 80f, p) * Mathf.Deg2Rad;
+                    var pos = new Vector3(0.1f * s, 0.72f + Mathf.Sin(phi) * 0.62f, 0.28f + Mathf.Cos(phi) * 0.62f);
+                    return new Pose(pos, Quaternion.Euler(Mathf.Lerp(-5f, -90f, EaseOut(p)), 0f, 0f));
+                }
+                case AttackMotion.DownSmash:
+                {
+                    // Удар щитом о землю: в падении щит под передом куба лицом к земле, в ударе — прижат к земле.
+                    var pos = Vector3.Lerp(new Vector3(0.06f * s, 0.22f, 0.62f), new Vector3(0.04f * s, 0.1f, 0.72f), p);
+                    return new Pose(pos, Quaternion.Euler(Mathf.Lerp(70f, 88f, p), 0f, 0f));
+                }
+                default:
+                {
+                    // Толчок щитом вперёд (из позы блока).
+                    var back = new Vector3(0.16f * s, 0.54f, 0.6f);
+                    var hit = new Vector3(0.06f * s, 0.6f, 1.05f);
+                    return new Pose(Vector3.Lerp(back, hit, p), Quaternion.identity);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Оружие во второй руке, пока бьёт щит: поднято и отведено назад у своего бока (клинок вверх), чтобы щит
+        /// на дуге не проходил сквозь него.
+        /// </summary>
+        private static Pose WeaponAsidePose(HandState hand)
+        {
+            var s = hand.Side;
+            return new Pose(new Vector3(0.7f * s, 0.9f, -0.14f), Quaternion.Euler(-15f, 0f, -8f * s));
         }
     }
 }

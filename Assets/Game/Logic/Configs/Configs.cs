@@ -433,7 +433,13 @@ namespace ColorsAction.Configs
         SlashLeft,
         Chop,
         Thrust,
-        Punch
+        Punch,
+
+        /// <summary>Апперкот снизу вверх (щит: присед, удар вверх, в конце щит над головой лицом в небо).</summary>
+        Uppercut,
+
+        /// <summary>Удар сверху вниз о землю (щит в ударе в прыжке: летит вниз лицом к земле).</summary>
+        DownSmash
     }
 
     /// <summary>Один удар серии (комбо).</summary>
@@ -689,7 +695,7 @@ namespace ColorsAction.Configs
         /// <summary>Щит: угол перед игроком, в котором блок гасит удар.</summary>
         public float BlockAngle { get; set; } = 120f;
 
-        /// <summary>Щит: параметры апгрейдов (дешевле блок, шире окно парирования, удар щитом).</summary>
+        /// <summary>Щит: блок, апгрейды блока и короткое нажатие — удар щитом (серия щита — <see cref="Combo"/>).</summary>
         public ShieldConfig Shield { get; set; }
 
         /// <summary>
@@ -1009,64 +1015,42 @@ namespace ColorsAction.Configs
     }
 
     /// <summary>
-    /// Щит и его апгрейды (id предмета в WeaponUpgrades). 1 — дешевле блок; 2 — шире окно парирования;
-    /// 3 — удар щитом: отпустить блок и сразу нажать снова.
+    /// Щит и его апгрейды (ступени — у оружия-владельца щита, меча). Кнопка щита: удержание — блок, короткое нажатие
+    /// (не дольше <see cref="TapTime"/>) — удар щитом: серия щита (<see cref="ItemConfig.Combo"/>) и удар в прыжке
+    /// (<see cref="ItemConfig.Plunge"/>), открываются своими ступенями (Upgrade ударов). Блок поднимается сразу при
+    /// нажатии (парирование не опаздывает); короткое нажатие, ставшее ударом, цену подъёма блока возвращает.
     /// </summary>
     [Preserve]
     public sealed class ShieldConfig
     {
-        /// <summary>Апгрейд 1: множитель выносливости на блок (поднять щит и принять удар).</summary>
+        /// <summary>Множитель выносливости на блок (поднять щит и принять удар) после апгрейда <see cref="BlockCostUpgrade"/>.</summary>
         public float BlockCostMultiplier { get; set; } = 0.6f;
 
         /// <summary>
-        /// Апгрейд 2: окно парирования шире на эту долю своей длины, поровну в обе стороны
-        /// (0.5 — окно в 1.5 раза длиннее: по 25% длины раньше и позже).
+        /// Окно парирования шире на эту долю своей длины, поровну в обе стороны (0.5 — окно в 1.5 раза длиннее:
+        /// по 25% длины раньше и позже), после апгрейда <see cref="ParryWidenUpgrade"/>.
         /// </summary>
         public float ParryWindowBonus { get; set; } = 0.5f;
 
         /// <summary>
-        /// На какой ступени прокачки (1..3) открываются: дешёвый блок, широкое окно парирования, удар щитом; 0 — никогда.
+        /// На какой ступени прокачки (1..3) открываются дешёвый блок и широкое окно парирования; 0 — никогда.
         /// Ступень берётся у оружия-владельца щита (<see cref="ItemConfig.Offhand"/>), иначе у самого щита.
         /// </summary>
         public int BlockCostUpgrade { get; set; } = 1;
         public int ParryWidenUpgrade { get; set; } = 2;
-        public int BashUpgrade { get; set; } = 3;
 
-        /// <summary>Апгрейд 3: удар щитом, если блок отпущен и нажат снова не позже чем через столько секунд.</summary>
-        public float BashMaxGap { get; set; } = 0.25f;
+        /// <summary>Короткое нажатие: кнопку щита отпустили не позже чем через столько секунд — удар щитом, а не блок.</summary>
+        public float TapTime { get; set; } = 0.2f;
 
-        public float BashStaminaCost { get; set; } = 12f;
-        public float BashDamage { get; set; } = 8f;
-
-        /// <summary>Множитель заполнения шкалы выносливости врага ударом щитом (поверх множителя щита).</summary>
-        public float BashPoise { get; set; } = 1f;
-
-        /// <summary>Отбрасывание врага ударом щитом (как knockback удара).</summary>
-        public float BashKnockback { get; set; } = 2.5f;
-
-        /// <summary>Дальность и ширина сектора удара щитом.</summary>
-        public float BashRange { get; set; } = 1.7f;
-        public float BashArc { get; set; } = 110f;
-
-        /// <summary>Фазы удара щитом, секунды: замах, толчок (в конце — попадание), возврат.</summary>
-        public float BashWindup { get; set; } = 0.06f;
-        public float BashStrike { get; set; } = 0.08f;
-        public float BashRecovery { get; set; } = 0.22f;
-
-        /// <summary>Рывок вперёд при ударе щитом, метры.</summary>
-        public float BashLunge { get; set; } = 0.4f;
-
-        /// <summary>Удар щитом в окно парирования вражеской атаки: множитель урона и отбрасывания (и атака парирована).</summary>
-        public float BashParryMultiplier { get; set; } = 2f;
-
-        public float BashDuration => BashWindup + BashStrike + BashRecovery;
+        /// <summary>Наклон щита во всех ударах щитом, градусы: поворот вокруг лица щита, чтобы он стоял не строго вертикально.</summary>
+        public float AttackTilt { get; set; } = 22f;
 
         public void Validate(string id)
         {
-            if (BlockCostMultiplier < 0f || ParryWindowBonus < 0f || BashMaxGap < 0f || BashStaminaCost < 0f)
-                throw new InvalidOperationException($"shield '{id}': blockCostMultiplier, parryWindowBonus, bashMaxGap, bashStaminaCost must not be negative");
-            if (BashWindup < 0f || BashStrike <= 0f || BashRecovery < 0f || BashRange <= 0f || BashParryMultiplier < 1f)
-                throw new InvalidOperationException($"shield '{id}': bash phases (strike > 0), bashRange > 0, bashParryMultiplier >= 1");
+            if (BlockCostMultiplier < 0f || ParryWindowBonus < 0f)
+                throw new InvalidOperationException($"shield '{id}': blockCostMultiplier and parryWindowBonus must not be negative");
+            if (TapTime <= 0f)
+                throw new InvalidOperationException($"shield '{id}': tapTime must be positive");
         }
     }
 
@@ -1085,6 +1069,9 @@ namespace ColorsAction.Configs
         /// [2] — через один, [3] — напротив. Цвет не на круге (или без цвета) — ×1.
         /// </summary>
         public List<float> ColorDistanceMultipliers { get; set; } = new List<float> { 0.4f, 0.9f, 1.2f, 1.6f };
+
+        /// <summary>Прибавка к урону оружия за каждый купленный уровень прокачки у костра: 0.1 — +10% за уровень.</summary>
+        public float UpgradeDamagePerLevel { get; set; } = 0.1f;
 
         /// <summary>Колесо выбора оружия (TAB / Y).</summary>
         public WeaponWheelConfig WeaponWheel { get; set; } = new WeaponWheelConfig();
@@ -1153,7 +1140,7 @@ namespace ColorsAction.Configs
     {
         /// <summary>
         /// Сколько шкалы заполняет один удар оружием. Умножается на множители оружия (<see cref="ItemConfig.Poise"/>)
-        /// и удара (<see cref="AttackStepConfig.Poise"/>, <see cref="PlungeConfig.Poise"/>, <see cref="ShieldConfig.BashPoise"/>).
+        /// и удара (<see cref="AttackStepConfig.Poise"/>, <see cref="PlungeConfig.Poise"/>).
         /// </summary>
         public float Hit { get; set; } = 25f;
 

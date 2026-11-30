@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using ColorsAction.Combat;
 using ColorsAction.Configs;
 using ColorsAction.Inventory;
@@ -233,7 +234,7 @@ namespace ColorsAction.Tests
                 new ColorsActionInstaller());
 
         [Test]
-        public void Sword_ThrustThird_ChargedChopBehindUpgrade1_FinisherAndChargeBehindUpgrades()
+        public void Sword_ThrustThird_ChargedChopBehindUpgrade1_ChargeBehindUpgrade3_NoFinisher()
         {
             using var host = CreateHost();
             var sword = host.Container.Resolve<ItemDatabase>().Get("sword");
@@ -250,16 +251,50 @@ namespace ColorsAction.Tests
             Assert.That(sword.Charge.HeldMultiplier, Is.LessThan(sword.Charge.DamageMultiplier));
             Assert.That(sword.Combo[3].Motion, Is.EqualTo(AttackMotion.Chop));
             Assert.That(sword.Combo[3].Upgrade, Is.EqualTo(1));
-            Assert.That(sword.Finisher, Is.Not.Null);
-            Assert.That(sword.Finisher.Upgrade, Is.EqualTo(2));
-            Assert.That(sword.Finisher.Step.Hop, Is.GreaterThan(0f));
-            Assert.That(sword.Finisher.Step.Lunge, Is.LessThan(0f), "finisher hops back");
+            Assert.That(sword.Finisher, Is.Null, "tier 2 is the shield combo now, the hop-back attack is gone");
             Assert.That(sword.Plunge, Is.Not.Null);
+            Assert.That(sword.Plunge.Upgrade, Is.Zero, "the sword jump attack needs no upgrade");
+            Assert.That(sword.Plunge.Motion, Is.EqualTo(AttackMotion.Chop));
 
             var upgrades = new WeaponUpgrades();
             Assert.That(ComboSteps.NextUnlocked(sword.Combo, 3, t => upgrades.Has("sword", t)), Is.EqualTo(0));
             upgrades.Set("sword", 1);
             Assert.That(ComboSteps.NextUnlocked(sword.Combo, 3, t => upgrades.Has("sword", t)), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Shield_ComboOfThreeAndAirSmash_OpenWithSwordTier2()
+        {
+            using var host = CreateHost();
+            var items = host.Container.Resolve<ItemDatabase>();
+            var shield = items.Get("shield");
+            Assert.That(items.OffhandOf(items.Get("sword")), Is.SameAs(shield), "the shield is the sword's second hand");
+            Assert.That(shield.Combo.Select(s => s.Motion), Is.EqualTo(new[] { AttackMotion.SlashLeft, AttackMotion.SlashRight, AttackMotion.Uppercut }),
+                "left-to-right, backhand right-to-left, uppercut");
+            Assert.That(shield.Combo.All(s => s.Upgrade == 2), Is.True, "the whole shield combo is sword tier 2");
+            Assert.That(shield.Damage, Is.GreaterThan(0f));
+            var jump = host.Container.Resolve<ConfigService>().Load<PlayerConfig>(ConfigKeys.Player).JumpHeight;
+            Assert.That(shield.Combo[2].Hop, Is.EqualTo(jump).Within(1e-4), "the uppercut lifts the player to the jump height");
+            Assert.That(shield.Combo[0].Hop, Is.Zero);
+            Assert.That(shield.Combo[1].Hop, Is.Zero);
+
+            Assert.That(shield.Plunge, Is.Not.Null, "4th hit: shield smash from the air");
+            Assert.That(shield.Plunge.Upgrade, Is.EqualTo(2));
+            Assert.That(shield.Plunge.Motion, Is.EqualTo(AttackMotion.DownSmash));
+            Assert.That(shield.Plunge.ToStep().Motion, Is.EqualTo(AttackMotion.DownSmash));
+            Assert.That(shield.Plunge.Radius, Is.GreaterThan(items.Get("sword").Plunge.Radius), "area hit, knocks enemies aside");
+            Assert.That(shield.Plunge.Knockback, Is.GreaterThan(0f));
+
+            // Ступени щита — ступени меча: до 2-й серия щита закрыта (короткое нажатие ничего не начинает).
+            var upgrades = new WeaponUpgrades();
+            upgrades.Set("sword", 1);
+            Assert.That(ComboSteps.NextUnlocked(shield.Combo, 0, t => upgrades.Has("sword", t)), Is.EqualTo(-1));
+            upgrades.Set("sword", 2);
+            Assert.That(ComboSteps.NextUnlocked(shield.Combo, 0, t => upgrades.Has("sword", t)), Is.EqualTo(0));
+            Assert.That(ComboSteps.NextUnlocked(shield.Combo, 3, t => upgrades.Has("sword", t)), Is.EqualTo(0), "after the uppercut the combo starts over");
+
+            var tier = host.Container.Resolve<ConfigService>().LoadTable<WeaponUpgradeConfig>(ConfigKeys.Upgrades).Get("sword").Tier(2);
+            Assert.That(tier.Name, Is.EqualTo("Комбо щитом"));
         }
     }
 }

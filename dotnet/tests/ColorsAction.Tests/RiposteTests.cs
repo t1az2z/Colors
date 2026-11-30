@@ -211,6 +211,18 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void UpgradeLevel_AddsTenPercentDamagePerLevel()
+        {
+            var rules = new DamageRules(new CombatConfig());
+            var hit = new HitResult(10f, 1f, ColorEffect.Neutral);
+            Assert.That(rules.Upgraded(hit, 0).Damage, Is.EqualTo(10f).Within(1e-4));
+            Assert.That(rules.Upgraded(hit, 1).Damage, Is.EqualTo(11f).Within(1e-4));
+            Assert.That(rules.Upgraded(hit, 3).Damage, Is.EqualTo(13f).Within(1e-4));
+            var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
+            Assert.That(configs.Load<CombatConfig>(ConfigKeys.Combat).UpgradeDamagePerLevel, Is.EqualTo(0.1f).Within(1e-4), "Combat.json: +10% per level");
+        }
+
+        [Test]
         public void Riposte_OnlyFromBehind_WithinNarrowCone()
         {
             // Враг смотрит в +Z: спина — в -Z.

@@ -49,7 +49,7 @@ namespace ColorsAction.Unity
         {
             var weapon = hand?.Item;
             var config = weapon?.Riposte;
-            if (config == null || Riposting || attacking != null || Bashing || !controller.Grounded || !HasUpgrade(weapon, config.Upgrade))
+            if (config == null || Riposting || attacking != null || !controller.Grounded || !HasUpgrade(weapon, config.Upgrade))
                 return false;
             var target = FindRiposteTarget(config);
             if (target == null || !target.BeginRiposte(config.AfterPoiseBreak))
@@ -163,7 +163,7 @@ namespace ColorsAction.Unity
             var target = riposteTarget;
             var weapon = riposteWeapon;
             var color = palette.Get(weapon.Color);
-            var result = StatusDamage.Scale(session.PlayerStatus, target, RiposteTimeline.Damage(rules, weapon, config, target.ColorId));
+            var result = StatusDamage.Scale(session.PlayerStatus, target, Upgraded(RiposteTimeline.Damage(rules, weapon, config, target.ColorId), UpgradeId(weapon)));
             LastRiposteDamage = result.Damage;
             target.ReceiveHit(new HitInfo
             {

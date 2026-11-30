@@ -49,6 +49,9 @@ namespace ColorsAction.UI
     /// </summary>
     public sealed class BonfireScreenViewModel : ViewModel, IExclusiveScreen
     {
+        /// <summary>Первая строка описания каждой ступени: любой уровень прокачки прибавляет урон (CombatConfig.UpgradeDamagePerLevel).</summary>
+        public const string UpgradeDamageLine = "Увеличивает урон";
+
         private readonly WeaponUpgradeShop shop;
         private readonly List<BonfireWeaponRow> rows = new List<BonfireWeaponRow>();
 
@@ -295,7 +298,7 @@ namespace ColorsAction.UI
             if (!string.IsNullOrEmpty(owned))
                 state += $"   ·   У вас:  {owned}";
 
-            Description.Value = $"{rows[cell.Row].Name} · {cell.Tier}. {tier.Name}\n{tier.Description}";
+            Description.Value = $"{rows[cell.Row].Name} · {cell.Tier}. {tier.Name}\n{UpgradeDamageLine}\n{tier.Description}";
             PriceLine.Value = state;
         }
 

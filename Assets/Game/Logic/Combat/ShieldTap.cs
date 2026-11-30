@@ -1,41 +1,41 @@
 namespace ColorsAction.Combat
 {
     /// <summary>
-    /// Удар щитом (апгрейд 3): блок отпущен и сразу нажат снова — не позже чем через maxGap секунд после отпускания.
-    /// Считает по удержанию кнопки блока, кадр за кадром.
+    /// Кнопка щита: удержание — блок, короткое нажатие — удар щитом. Блок поднимается сразу при нажатии (парирование не
+    /// опаздывает), а удар — в момент отпускания, если кнопку продержали не дольше maxTap секунд.
+    /// Считает по удержанию кнопки, кадр за кадром.
     /// </summary>
-    public sealed class ShieldBashTrigger
+    public sealed class ShieldTap
     {
         private bool wasHeld;
-        private float sinceRelease = float.MaxValue;
+        private float heldFor;
 
-        /// <param name="held">Кнопка блока зажата в этом кадре.</param>
-        /// <param name="maxGap">Наибольшая пауза между отпусканием и новым нажатием, секунды.</param>
-        /// <returns>true — в этом кадре нажатие после быстрого отпускания: удар щитом.</returns>
-        public bool Tick(float dt, bool held, float maxGap)
+        /// <summary>Сколько секунд кнопка зажата сейчас (0 — не зажата).</summary>
+        public float HeldFor => wasHeld ? heldFor : 0f;
+
+        /// <param name="dt">Время кадра, секунды.</param>
+        /// <param name="held">Кнопка щита зажата в этом кадре.</param>
+        /// <param name="maxTap">Самое долгое нажатие, которое ещё считается коротким, секунды.</param>
+        /// <returns>true — в этом кадре кнопку отпустили после короткого нажатия: удар щитом.</returns>
+        public bool Tick(float dt, bool held, float maxTap)
         {
-            if (sinceRelease < float.MaxValue)
-                sinceRelease += dt;
-            var pressed = held && !wasHeld;
-            var released = !held && wasHeld;
+            var tapped = false;
+            if (held)
+                heldFor = wasHeld ? heldFor + dt : 0f;
+            else if (wasHeld)
+                tapped = heldFor <= maxTap;
             wasHeld = held;
-            if (released)
-            {
-                sinceRelease = 0f;
-                return false;
-            }
-
-            if (!pressed || sinceRelease > maxGap)
-                return false;
-            sinceRelease = float.MaxValue;
-            return true;
+            return tapped;
         }
 
-        /// <summary>Забыть отпускание (нет контроля, щит снят): следующее нажатие — обычный блок.</summary>
+        /// <summary>
+        /// Забыть нажатие (нет контроля, щит снят). Кнопка, зажатая в этот момент, — уже не короткое нажатие:
+        /// её отпускание удара не даст.
+        /// </summary>
         public void Reset(bool held = false)
         {
             wasHeld = held;
-            sinceRelease = float.MaxValue;
+            heldFor = held ? float.MaxValue : 0f;
         }
     }
 }

@@ -88,13 +88,7 @@
         "fxTo": 0.75,
         "chargeable": true,
         "poise": 1.1,
-        "slam": {
-          "radius": 1.6,
-          "damageMultiplier": 1,
-          "knockback": 1.5,
-          "poise": 1,
-          "at": 1
-        }
+        "slam": { "radius": 1.6, "damageMultiplier": 1, "knockback": 1.5, "poise": 1, "at": 1 }
       }
     ],
     "charge": {
@@ -108,30 +102,6 @@
       "knockbackMultiplier": 1.6,
       "staminaCost": 12,
       "flash": 1.9
-    },
-    "finisher": {
-      "upgrade": 2,
-      "minHits": 1,
-      "delayMin": 0.08,
-      "delayMax": 0.2,
-      "step": {
-        "motion": "SlashLeft",
-        "tilt": -30,
-        "windup": 0.12,
-        "strike": 0.1,
-        "hold": 0.25,
-        "recovery": 0,
-        "damageMultiplier": 1.8,
-        "lunge": -1.5,
-        "hop": 0.3,
-        "range": 3,
-        "arc": 200,
-        "knockback": 2.5,
-        "staminaCost": 10,
-        "rollLockTo": -1,
-        "fxFrom": 0.15,
-        "fxTo": 0.55
-      }
     },
     "riposte": {
       "upgrade": 0,
@@ -219,7 +189,7 @@
     "name": "Щит",
     "color": "blue",
     "kind": "Shield",
-    "damage": 0,
+    "damage": 4,
     "prefab": "Items/Shield",
     "blockAngle": 120,
     "shield": {
@@ -227,18 +197,74 @@
       "parryWindowBonus": 0.5,
       "blockCostUpgrade": 0,
       "parryWidenUpgrade": 0,
-      "bashUpgrade": 2,
-      "bashMaxGap": 0.25,
-      "bashStaminaCost": 12,
-      "bashDamage": 4,
-      "bashKnockback": 3,
-      "bashRange": 1.7,
-      "bashArc": 110,
-      "bashWindup": 0.06,
-      "bashStrike": 0.08,
-      "bashRecovery": 0.22,
-      "bashLunge": 0.4,
-      "bashParryMultiplier": 2
+      "tapTime": 0.2,
+      "attackTilt": 22
+    },
+    "comboWindow": 0.3,
+    "combo": [
+      {
+        "motion": "SlashLeft",
+        "upgrade": 2,
+        "windup": 0.1,
+        "strike": 0.09,
+        "hold": 0.28,
+        "recovery": 0.12,
+        "damageMultiplier": 1,
+        "lunge": 0.15,
+        "range": 1.75,
+        "arc": 160,
+        "knockback": 1.2,
+        "staminaCost": 12,
+        "rollLockTo": 0.4,
+        "poise": 1.1
+      },
+      {
+        "motion": "SlashRight",
+        "upgrade": 2,
+        "tilt": 10,
+        "windup": 0.13,
+        "strike": 0.09,
+        "hold": 0.28,
+        "recovery": 0.12,
+        "damageMultiplier": 1,
+        "lunge": 0.3,
+        "range": 1.8,
+        "arc": 170,
+        "knockback": 1.8,
+        "staminaCost": 13,
+        "rollLockTo": 0.42,
+        "poise": 1.3
+      },
+      {
+        "motion": "Uppercut",
+        "upgrade": 2,
+        "windup": 0.16,
+        "strike": 0.1,
+        "hold": 0.3,
+        "recovery": 0.2,
+        "damageMultiplier": 1.2,
+        "hop": 1.5,
+        "lunge": 0.15,
+        "range": 1.8,
+        "arc": 100,
+        "knockback": 1.5,
+        "staminaCost": 15,
+        "rollLockTo": -1,
+        "poise": 1.5
+      }
+    ],
+    "plunge": {
+      "upgrade": 2,
+      "motion": "DownSmash",
+      "minHeight": 0.35,
+      "hang": 0.08,
+      "radius": 2.2,
+      "damageMultiplier": 1.8,
+      "knockback": 3.5,
+      "poise": 2,
+      "staminaCost": 16,
+      "landHold": 0.3,
+      "recovery": 0.25
     }
   },
   "flask": {
@@ -247,10 +273,17 @@
     "kind": "Consumable",
     "damage": 0,
     "prefab": "Items/Flask",
-    "heal": { "charges": 3, "healFraction": 0.35, "cooldown": 0.8 }
+    "heal": { "charges": 4, "healFraction": 0.35, "cooldown": 0.8 }
   },
   "metal": { "name": "Металл", "color": "blue", "kind": "Resource", "maxStack": 99 },
   "gears": { "name": "Шестерёнки", "color": "red", "kind": "Resource", "maxStack": 99 },
   "key": { "name": "Ключ", "color": "none", "kind": "Key", "prefab": "Items/Key" },
-  "green_shard": { "name": "Зелёный осколок", "color": "green", "kind": "Resource", "maxStack": 9, "prefab": "Items/GreenShard", "pickupScene": true }
+  "green_shard": {
+    "name": "Зелёный осколок",
+    "color": "green",
+    "kind": "Resource",
+    "maxStack": 9,
+    "prefab": "Items/GreenShard",
+    "pickupScene": true
+  }
 }

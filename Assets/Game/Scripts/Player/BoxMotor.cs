@@ -169,7 +169,9 @@ namespace ColorsAction.Unity
         private Vector3 MoveVertical(Vector3 pos, float dy)
         {
             var center = Center(pos);
-            if (dy > 0f)
+            // Нулевой кадр (фриз-кадры попадания, dt = 0) при скорости вверх — ещё взлёт, а не стояние на земле:
+            // иначе прилипание к земле гасило подскок (апперкот щита, попавший в первом же кадре).
+            if (dy > 0f || (dy == 0f && VerticalVelocity > 0f))
             {
                 Grounded = false;
                 if (Physics.BoxCast(center, CastHalf, Vector3.up, out var up, Quaternion.identity, dy + Skin,

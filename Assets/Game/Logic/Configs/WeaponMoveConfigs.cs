@@ -93,6 +93,9 @@ namespace ColorsAction.Configs
         /// <summary>Доступен только с этим апгрейдом оружия (1..3); 0 — всегда.</summary>
         public int Upgrade { get; set; }
 
+        /// <summary>Движение удара (позы руки): меч — рубящий сверху (Chop), щит — удар вниз о землю (DownSmash).</summary>
+        public AttackMotion Motion { get; set; } = AttackMotion.Chop;
+
         /// <summary>Наименьшая высота над землёй, с которой начинается удар (ниже — обычный удар), блоки.</summary>
         public float MinHeight { get; set; } = 0.35f;
 
@@ -139,7 +142,7 @@ namespace ColorsAction.Configs
         {
             var step = new AttackStepConfig
             {
-                Motion = AttackMotion.Chop,
+                Motion = Motion,
                 Windup = Hang,
                 Strike = 0.1f,
                 Hold = LandHold,

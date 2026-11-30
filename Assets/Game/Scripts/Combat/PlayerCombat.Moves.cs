@@ -12,7 +12,8 @@ namespace ColorsAction.Unity
     /// <item>заряд удержанием кнопки (<see cref="AttackStepConfig.Charge"/>): удар стоит на конце замаха, пока кнопка зажата;</item>
     /// <item>отложенный добивающий (<see cref="ItemConfig.Finisher"/>): пауза после серии и ещё одно нажатие;</item>
     /// <item>удар в прыжке (<see cref="ItemConfig.Plunge"/>): падение вниз и удар по площади при приземлении;</item>
-    /// <item>подскок в начале удара (<see cref="AttackStepConfig.Hop"/>) и окно эффекта (FxFrom/FxTo).</item>
+    /// <item>подскок в начале удара (<see cref="AttackStepConfig.Hop"/>) и окно эффекта (FxFrom/FxTo); нажатие любой рукой
+    /// во время удара с подскоком (апперкот щита) — удар в прыжке этой рукой (щитом о землю или мечом).</item>
     /// </list>
     /// </summary>
     public sealed partial class PlayerCombat
@@ -28,6 +29,10 @@ namespace ColorsAction.Unity
 
         // Подскок удара ждёт начала удара (конец замаха и заряда): см. UpdateAttack.
         private bool leapPending;
+
+        // Рука, нажавшая атаку во время удара с подскоком, пока куб ещё не взлетел: удар в прыжке этой рукой —
+        // как только высота позволит (UpdateAirPlunge). Сбрасывается новым ударом, отменой и приземлением.
+        private HandState airPlungeHand;
 
         /// <summary>Идёт заряд удара (атака стоит на конце замаха).</summary>
         public bool Charging => attacking != null && charge.Active;
@@ -46,7 +51,7 @@ namespace ColorsAction.Unity
 
         private bool HasUpgrade(ItemConfig item, int tier)
         {
-            return ComboSteps.Unlocked(tier, t => item != null && session.Upgrades.Has(item.Id, t));
+            return ComboSteps.Unlocked(tier, t => item != null && session.Upgrades.Has(UpgradeId(item), t));
         }
 
         /// <summary>Кнопка атаки текущей руки зажата (двуручное — любая из двух).</summary>
@@ -56,7 +61,8 @@ namespace ColorsAction.Unity
         /// <summary>Индекс удара серии с учётом апгрейдов: закрытые удары пропускаются, -1 — нечем бить.</summary>
         private int UnlockedComboIndex(ItemConfig item, int index)
         {
-            return ComboSteps.NextUnlocked(item.Combo, index, t => session.Upgrades.Has(item.Id, t));
+            var id = UpgradeId(item);
+            return ComboSteps.NextUnlocked(item.Combo, index, t => session.Upgrades.Has(id, t));
         }
 
         /// <summary>Начат любой удар: сброс заряда и удара в прыжке, подскок.</summary>
@@ -68,8 +74,41 @@ namespace ColorsAction.Unity
             plunge.Reset();
             specialStep = false;
             slamDone = false;
-            // Подскок (отскок добивающего) — не сразу, а в момент удара.
+            // Подскок (апперкот щита) — не сразу, а в момент удара.
             leapPending = next.Hop > 0f;
+            // Апперкот: на замахе куб приседает, набирая силу для подлёта.
+            if (next.Motion == AttackMotion.Uppercut)
+                controller.Deformer.SetSquash(-0.28f, -1.6f);
+        }
+
+        /// <summary>
+        /// Запомненное во время удара с подскоком нажатие (<see cref="airPlungeHand"/>): удар в прыжке, как только куб
+        /// оторвался от земли и поднялся достаточно высоко; приземлились без него — нажатие забыто.
+        /// </summary>
+        private void UpdateAirPlunge(bool control)
+        {
+            if (airPlungeHand == null)
+                return;
+            // Без контроля (колесо оружия, перекат) удар не начинается; запомненное нажатие ждёт или сбрасывается ниже.
+            if (!control && !controller.Grounded)
+                return;
+            if (Plunging || Riposting || airPlungeHand.Item?.Plunge == null)
+            {
+                airPlungeHand = null;
+                return;
+            }
+
+            // На земле: пока идёт удар с подскоком (куб ещё не взлетел) — ждём, без него — забываем.
+            if (controller.Grounded)
+            {
+                if (!(attacking != null && LeapStep))
+                    airPlungeHand = null;
+                return;
+            }
+
+            var hand = airPlungeHand;
+            if (TryStartPlunge(hand))
+                airPlungeHand = null;
         }
 
         /// <summary>
@@ -388,7 +427,7 @@ namespace ColorsAction.Unity
                 if (HitGate.Deflects(target, weapon.Id, direction, color))
                     continue;
                 var raw = rules.Calculate(weapon, damageStep, target.ColorId);
-                var result = StatusDamage.Scale(session.PlayerStatus, target, charged ? WithCharge(raw) : raw);
+                var result = StatusDamage.Scale(session.PlayerStatus, target, Upgraded(charged ? WithCharge(raw) : raw, UpgradeId(weapon)));
                 target.ReceiveHit(new HitInfo
                 {
                     Damage = result.Damage,
@@ -433,6 +472,9 @@ namespace ColorsAction.Unity
         private Vector3 PlungePoint(HandState hand)
         {
             var origin = transform.position;
+            // Щит бьёт о землю под самим кубом: волна расходится во все стороны.
+            if (hand.Item?.Kind == ItemKind.Shield)
+                return origin;
             var forward = controller.Forward;
             forward.y = 0f;
             if (forward.sqrMagnitude < 0.0001f)

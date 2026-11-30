@@ -580,7 +580,7 @@ namespace ColorsAction.Unity
                 var c = e.Config;
                 var swell = 1f + AudioMix.Drift(now, c.DriftSpeed, e.Phase, c.VolumeDrift);
                 var bend = 1f + AudioMix.Drift(now, c.DriftSpeed * 0.7f, e.Phase + 3.1f, c.PitchDrift);
-                var volume = AudioMix.Volume(c.Volume * swell, EffectsVolume, m, gain);
+                var volume = AudioMix.Volume(Mathf.Min(1f, c.Volume * swell), EffectsVolume, m, gain);
                 Loop(e.Source, volume, pitch * e.Pitch * bend, PanOf(point));
             }
         }

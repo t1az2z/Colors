@@ -124,8 +124,36 @@ namespace ColorsAction.Unity.Editor
             muted = false;
         }
 
-        private static bool muted;
-        private static bool wasMuted;
+        /// <summary>Перезагрузка домена посреди прогона (перекомпиляция в Play Mode) не теряет, что звук надо вернуть.</summary>
+        [InitializeOnLoadMethod]
+        private static void ResubscribeRestoreMute()
+        {
+            if (!muted)
+                return;
+            if (!EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                // Play Mode уже закончился без нас: вернуть звук сразу.
+                EditorUtility.audioMasterMute = wasMuted;
+                muted = false;
+                return;
+            }
+
+            EditorApplication.playModeStateChanged -= RestoreMute;
+            EditorApplication.playModeStateChanged += RestoreMute;
+        }
+
+        // Флаги — в SessionState, а не в статических полях: переживают перезагрузку домена.
+        private static bool muted
+        {
+            get => SessionState.GetBool("BossPlaytest.Muted", false);
+            set => SessionState.SetBool("BossPlaytest.Muted", value);
+        }
+
+        private static bool wasMuted
+        {
+            get => SessionState.GetBool("BossPlaytest.WasMuted", false);
+            set => SessionState.SetBool("BossPlaytest.WasMuted", value);
+        }
 
         private static void Tick()
         {

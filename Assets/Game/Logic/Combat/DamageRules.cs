@@ -43,10 +43,22 @@ namespace ColorsAction.Combat
     public sealed class DamageRules
     {
         private readonly ColorWheel wheel;
+        private readonly float upgradeDamagePerLevel;
 
         public DamageRules(CombatConfig config)
         {
             wheel = new ColorWheel(config ?? throw new ArgumentNullException(nameof(config)));
+            upgradeDamagePerLevel = config.UpgradeDamagePerLevel;
+        }
+
+        /// <summary>Множитель урона от уровня прокачки оружия: 1 + <see cref="CombatConfig.UpgradeDamagePerLevel"/> × уровень.</summary>
+        public float UpgradeMultiplier(int level) => 1f + upgradeDamagePerLevel * Math.Max(0, level);
+
+        /// <summary>Попадание с прибавкой за уровень прокачки оружия.</summary>
+        public HitResult Upgraded(HitResult hit, int level)
+        {
+            var multiplier = UpgradeMultiplier(level);
+            return multiplier == 1f ? hit : hit.WithDamage(hit.Damage * multiplier);
         }
 
         public ColorWheel Wheel => wheel;

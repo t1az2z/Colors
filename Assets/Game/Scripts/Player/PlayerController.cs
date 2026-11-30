@@ -398,7 +398,7 @@ namespace ColorsAction.Unity
         public bool InJumpWindup => windupTimer >= 0f;
 
         /// <summary>
-        /// Прыжок удара (отскок добивающего): подскок на <paramref name="height"/> и полёт на <paramref name="distance"/>
+        /// Прыжок удара (апперкот щита): подскок на <paramref name="height"/> и полёт на <paramref name="distance"/>
         /// по горизонтали. Скорость полёта держится до приземления — попадания, фриз-кадры и ввод её не гасят.
         /// </summary>
         public void Leap(float height, Vector3 distance)

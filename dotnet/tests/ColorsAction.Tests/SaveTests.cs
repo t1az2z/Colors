@@ -168,7 +168,7 @@ namespace ColorsAction.Tests
             Assert.That(inv.Weapons[0].Id, Is.EqualTo("sword"), "wheel order is kept");
             Assert.That(inv.Active?.Id, Is.EqualTo("shotgun"));
             Assert.That(inv.Get(SlotRef.Quick(0))?.Id, Is.EqualTo("flask"), "the flask stays in quick slot 1");
-            Assert.That(inv.Get(SlotRef.Quick(0)).Charges, Is.EqualTo(3), "waking at the bonfire refills flasks");
+            Assert.That(inv.Get(SlotRef.Quick(0)).Charges, Is.EqualTo(inv.Get(SlotRef.Quick(0)).MaxCharges), "waking at the bonfire refills flasks");
             Assert.That(inv.CountOf("metal"), Is.EqualTo(7));
             Assert.That(loaded.HasKey("door_a"), Is.True, "keys keep their door");
             Assert.That(loaded.Experience.Value, Is.EqualTo(345));

@@ -88,11 +88,25 @@ namespace ColorsAction.Unity
         private readonly System.Collections.Generic.HashSet<GameAction> scriptedPressed = new System.Collections.Generic.HashSet<GameAction>();
         private int scriptedPressedFrame = -1;
 
+        // Короткие нажатия (ScriptTap): зажато ровно в кадре нажатия, в следующем — отпущено.
+        private readonly System.Collections.Generic.HashSet<GameAction> scriptedTapQueued = new System.Collections.Generic.HashSet<GameAction>();
+        private readonly System.Collections.Generic.HashSet<GameAction> scriptedTapped = new System.Collections.Generic.HashSet<GameAction>();
+
         /// <summary>Скриптовое движение (как левый стик), null — нет.</summary>
         public Vector2? ScriptedMove { get; set; }
 
         /// <summary>Нажать действие на один кадр (следующий).</summary>
         public void ScriptPress(GameAction action) => scriptedQueued.Add(action);
+
+        /// <summary>
+        /// Короткое нажатие: действие нажато и удерживается ровно один кадр (следующий), потом отпущено — не зависит
+        /// от того, сколько кадров проходит между шагами автотеста (короткое нажатие щита — удар, а не блок).
+        /// </summary>
+        public void ScriptTap(GameAction action)
+        {
+            scriptedQueued.Add(action);
+            scriptedTapQueued.Add(action);
+        }
 
         /// <summary>Держать/отпустить действие.</summary>
         public void ScriptHold(GameAction action, bool held)
@@ -112,6 +126,8 @@ namespace ColorsAction.Unity
         {
             scriptedHeld.Clear();
             scriptedQueued.Clear();
+            scriptedTapQueued.Clear();
+            scriptedTapped.Clear();
             ScriptedMove = null;
             ScriptedAim = null;
             ScriptedNavigate = null;
@@ -150,7 +166,7 @@ namespace ColorsAction.Unity
         /// <summary>Удерживается.</summary>
         public bool Held(GameAction action)
         {
-            if (scriptedHeld.Contains(action))
+            if (scriptedHeld.Contains(action) || (scriptedPressedFrame == Time.frameCount && scriptedTapped.Contains(action)))
                 return true;
             var a = ActionOf(action);
             return a != null && a.IsPressed();
@@ -294,6 +310,9 @@ namespace ColorsAction.Unity
             scriptedPressed.Clear();
             scriptedPressed.UnionWith(scriptedQueued);
             scriptedQueued.Clear();
+            scriptedTapped.Clear();
+            scriptedTapped.UnionWith(scriptedTapQueued);
+            scriptedTapQueued.Clear();
             scriptedPressedFrame = Time.frameCount;
 
             var gamepad = Gamepad.current;

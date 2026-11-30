@@ -258,9 +258,7 @@ namespace ColorsAction.Tests
             Assert.That(shield.Shield, Is.Not.Null);
             Assert.That(shield.Shield.BlockCostMultiplier, Is.LessThan(1f), "upgrade 1: cheaper block");
             Assert.That(shield.Shield.ParryWindowBonus, Is.EqualTo(0.5f).Within(1e-5), "upgrade 2: +50% window");
-            Assert.That(shield.Shield.BashMaxGap, Is.GreaterThan(0f));
-            Assert.That(shield.Shield.BashParryMultiplier, Is.EqualTo(2f).Within(1e-5), "bash in the parry window: x2");
-            Assert.That(shield.Shield.BashUpgrade, Is.EqualTo(2), "shield bash opens with sword tier 2");
+            Assert.That(shield.Shield.TapTime, Is.EqualTo(0.2f).Within(1e-5), "a press up to 0.2 s is a shield hit, longer is a block");
             Assert.That(shield.Shield.BlockCostUpgrade, Is.EqualTo(0), "sword upgrades stay as they were");
             Assert.That(shield.Shield.ParryWidenUpgrade, Is.EqualTo(0));
             var items = Configs().LoadTable<ItemConfig>(ConfigKeys.Items);
@@ -271,19 +269,34 @@ namespace ColorsAction.Tests
         }
 
         [Test]
-        public void Bash_ReleaseAndQuickPress()
+        public void ShieldTap_ShortPressHits_HoldBlocks()
         {
-            var bash = new ShieldBashTrigger();
-            Assert.That(bash.Tick(0.016f, true, 0.25f), Is.False, "first press is a normal block");
-            Assert.That(bash.Tick(0.3f, true, 0.25f), Is.False);
-            Assert.That(bash.Tick(0.016f, false, 0.25f), Is.False, "released");
-            Assert.That(bash.Tick(0.1f, false, 0.25f), Is.False);
-            Assert.That(bash.Tick(0.05f, true, 0.25f), Is.True, "pressed again quickly: bash");
-            Assert.That(bash.Tick(0.016f, true, 0.25f), Is.False, "once");
+            var tap = new ShieldTap();
+            Assert.That(tap.Tick(0.016f, true, 0.2f), Is.False, "the press itself raises the block, no hit yet");
+            Assert.That(tap.Tick(0.05f, true, 0.2f), Is.False);
+            Assert.That(tap.HeldFor, Is.EqualTo(0.05f).Within(1e-5));
+            Assert.That(tap.Tick(0.016f, false, 0.2f), Is.True, "released quickly: shield hit");
+            Assert.That(tap.Tick(0.016f, false, 0.2f), Is.False, "once");
+            Assert.That(tap.HeldFor, Is.Zero);
 
-            Assert.That(bash.Tick(0.016f, false, 0.25f), Is.False);
-            Assert.That(bash.Tick(0.3f, false, 0.25f), Is.False);
-            Assert.That(bash.Tick(0.016f, true, 0.25f), Is.False, "too slow: plain block");
+            Assert.That(tap.Tick(0.016f, true, 0.2f), Is.False);
+            Assert.That(tap.Tick(0.15f, true, 0.2f), Is.False);
+            Assert.That(tap.Tick(0.1f, true, 0.2f), Is.False, "held past the tap time: a block");
+            Assert.That(tap.Tick(0.016f, false, 0.2f), Is.False, "releasing a block is not a hit");
+        }
+
+        [Test]
+        public void ShieldTap_ButtonHeldThroughReset_IsNotATap()
+        {
+            var tap = new ShieldTap();
+            tap.Tick(0.016f, true, 0.2f);
+            // Нет контроля (перекат, меню) с зажатой кнопкой: её отпускание — не удар.
+            tap.Reset(held: true);
+            Assert.That(tap.Tick(0.016f, true, 0.2f), Is.False);
+            Assert.That(tap.Tick(0.016f, false, 0.2f), Is.False, "the hold began before the reset");
+            tap.Reset();
+            Assert.That(tap.Tick(0.016f, true, 0.2f), Is.False);
+            Assert.That(tap.Tick(0.016f, false, 0.2f), Is.True, "a fresh short press after the reset hits");
         }
     }
 

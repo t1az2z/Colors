@@ -58,19 +58,20 @@ namespace ColorsAction.Tests
             var c = Golem();
             Assert.That(c, Is.Not.Null);
             Assert.That(c.Name, Is.EqualTo("boss.golem.name"));
-            Assert.That(c.BodySize, Is.EqualTo(2.2f).Within(1e-4));
-            Assert.That(c.HandSize, Is.EqualTo(1.3f).Within(1e-4));
+            // Размеры и числа атак — тюнинг из Bosses.json, тест проверяет только, что они прочитались.
+            Assert.That(c.BodySize, Is.GreaterThan(c.HandSize));
+            Assert.That(c.HandSize, Is.GreaterThan(0f));
             Assert.That(c.HandColor, Is.EqualTo("orange"));
             Assert.That(c.CrystalColor, Is.EqualTo("green"));
             // Руки — по четверти общего здоровья.
             Assert.That(c.HandHealth, Is.EqualTo(c.MaxHealth * 0.25f).Within(1e-3));
             Assert.That(c.BodyHealth + 2f * c.HandHealth, Is.EqualTo(c.MaxHealth).Within(1e-3));
-            Assert.That(c.Slam.Steps, Is.EqualTo(6));
-            Assert.That(c.Punch.Steps, Is.EqualTo(3));
-            Assert.That(c.Jump.MinDistance, Is.EqualTo(6f));
-            Assert.That(c.Crystal.Volley, Is.EqualTo(10));
-            Assert.That(c.RestMin, Is.EqualTo(3f));
-            Assert.That(c.RestMax, Is.EqualTo(4f));
+            Assert.That(c.Slam.Steps, Is.GreaterThan(1));
+            Assert.That(c.Punch.Steps, Is.GreaterThan(0));
+            Assert.That(c.Jump.MinDistance, Is.GreaterThan(0f).And.LessThan(c.Jump.MaxDistance));
+            Assert.That(c.Crystal.Volley, Is.GreaterThan(0));
+            Assert.That(c.RestMin, Is.GreaterThan(0f));
+            Assert.That(c.RestMax, Is.GreaterThanOrEqualTo(c.RestMin));
             // Окно парирования кулака закрывается до удара — урон не ждёт парирования.
             Assert.That(c.Punch.ParryTo, Is.LessThanOrEqualTo(c.Punch.Strike));
             var drop = new ItemDatabase(Configs()).Get(c.Drop);
@@ -121,11 +122,11 @@ namespace ColorsAction.Tests
             Assert.That(takeoffs, Is.EqualTo(1));
             Assert.That(impacts, Is.EqualTo(new[] { BossAttack.Jump }));
             RunUntil(brain, () => brain.State == BossState.Rest, 9f);
-            Assert.That(brain.StateDuration, Is.InRange(3f, 4f), "pause after every attack");
+            Assert.That(brain.StateDuration, Is.InRange(brain.Config.RestMin, brain.Config.RestMax), "pause after every attack");
         }
 
         [Test]
-        public void SlamCombo_SixHitsAlternatingHands_TelegraphWholeCombo_ThenRest()
+        public void SlamCombo_AllStepsAlternatingHands_TelegraphWholeCombo_ThenRest()
         {
             var config = Golem();
             config.PunchWeight = 0f;
@@ -141,9 +142,9 @@ namespace ColorsAction.Tests
                     telegraphAlways &= brain.UnblockableTelegraph;
                 return brain.State == BossState.Rest;
             });
-            Assert.That(hands, Is.EqualTo(new[] { 0, 1, 0, 1, 0, 1 }));
+            Assert.That(hands, Is.EqualTo(Enumerable.Range(0, config.Slam.Steps).Select(i => i % 2).ToArray()));
             Assert.That(telegraphAlways, Is.True);
-            Assert.That(brain.StateDuration, Is.InRange(3f, 4f));
+            Assert.That(brain.StateDuration, Is.InRange(config.RestMin, config.RestMax));
             Assert.That(brain.InParryWindow(1f), Is.False, "slams cannot be parried");
         }
 
@@ -272,7 +273,7 @@ namespace ColorsAction.Tests
             brain.Impact += (a, h, s) => hands.Add(h);
             RunUntil(brain, () => brain.State == BossState.Slam);
             RunUntil(brain, () => brain.State == BossState.Rest);
-            Assert.That(hands, Has.Count.EqualTo(6));
+            Assert.That(hands, Has.Count.EqualTo(config.Slam.Steps));
             Assert.That(hands.All(h => h == 1), Is.True, "only the right hand is left");
         }
 
@@ -308,7 +309,7 @@ namespace ColorsAction.Tests
         }
 
         [Test]
-        public void Crystal_Cycle_WindowSpinUpTenBeamsSpinDown()
+        public void Crystal_Cycle_WindowSpinUpFullVolleySpinDown()
         {
             var config = Golem();
             config.Crystal.Spiral.Weight = 0f; // только залп: спираль проверяют свои тесты
@@ -319,7 +320,7 @@ namespace ColorsAction.Tests
             RunUntil(brain, () => brain.State == BossState.CrystalVolley);
             Assert.That(brain.SpinSpeed, Is.EqualTo(brain.Config.Crystal.FastSpin).Within(1e-3));
             RunUntil(brain, () => brain.State == BossState.CrystalSpinDown);
-            Assert.That(beams, Is.EqualTo(Enumerable.Range(0, 10).ToArray()));
+            Assert.That(beams, Is.EqualTo(Enumerable.Range(0, config.Crystal.Volley).ToArray()));
             RunUntil(brain, () => brain.State == BossState.CrystalWindow);
         }
 
