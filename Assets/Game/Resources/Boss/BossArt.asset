@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 368d8b8e5614a2748a6242a792fe0af5, type: 3}
+  m_Name: BossArt
+  m_EditorClassIdentifier: ColorsAction.Unity::ColorsAction.Unity.BossArt
+  Body: {fileID: -3820302487809681779, guid: 16c2132452ce58a42b9751eea8910cc1, type: 3}
+  Stone: {fileID: 2100000, guid: fa5d7bd99e5f7054197fc96066e29a26, type: 2}
+  Eyes: {fileID: 2100000, guid: 308d269ce4fa81b4eae043ff4501cf49, type: 2}
+  Core: {fileID: 2100000, guid: 6dfaeefdae0da584c9a59a57fcf153b1, type: 2}
+  Brow: {fileID: 2100000, guid: 5701beb998262264b850e5e87cf6a68f, type: 2}
+  Fist: {fileID: 6627789520137959527, guid: 5db257c9e74182248a10986240dce4db, type: 3}
+  StoneStages:
+  - {fileID: 2800000, guid: 755f41bf12c65c74697e5cd1a5595ad1, type: 3}
+  - {fileID: 2800000, guid: d65117d592e91cd478ed7d1c727f0b53, type: 3}
+  - {fileID: 2800000, guid: c841357b4cd561c4588da438f55b34d5, type: 3}
+  GlowStages:
+  - {fileID: 2800000, guid: df8cca178edb32341a36d4662dc433db, type: 3}
+  - {fileID: 2800000, guid: 97f65071ecd62da42a8eef83f4d76939, type: 3}
+  - {fileID: 2800000, guid: 8b90303e94760e7438ee5f5079a4c394, type: 3}
+  GlowColor: {r: 0.45, g: 1.6, b: 0.25, a: 1}
+  EyesNormal: {fileID: 2800000, guid: 72d9fd1d4133a4c49a36d0e990bada1f, type: 3}
+  EyesStun: {fileID: 2800000, guid: 70bb4f3084df99346bb18d39909004c2, type: 3}
+  CrystalCore: {fileID: -2815489707249124204, guid: 354a8e4882778db48b62aced14a4eb58, type: 3}
+  CrystalTips:
+  - {fileID: -9182049581516599411, guid: 354a8e4882778db48b62aced14a4eb58, type: 3}
+  - {fileID: -3836495966791776836, guid: 354a8e4882778db48b62aced14a4eb58, type: 3}
+  - {fileID: -1662354196898000146, guid: 354a8e4882778db48b62aced14a4eb58, type: 3}
+  - {fileID: -1179721208673400595, guid: 354a8e4882778db48b62aced14a4eb58, type: 3}
+  - {fileID: 2651981330771370223, guid: 354a8e4882778db48b62aced14a4eb58, type: 3}
+  - {fileID: 1538923164699217322, guid: 354a8e4882778db48b62aced14a4eb58, type: 3}
+  CrystalCracks:
+  - {fileID: -3476699641398128113, guid: 354a8e4882778db48b62aced14a4eb58, type: 3}
+  - {fileID: -4113063579782208351, guid: 354a8e4882778db48b62aced14a4eb58, type: 3}
+  Crystal: {fileID: 2100000, guid: 6828e14bef4f5c44a99ed3b10454b5ec, type: 2}
+  CrystalGlow: {fileID: 2100000, guid: efb0d1ca115b17e43bdadf9e7a642484, type: 2}
+  CrystalCap: {fileID: 2100000, guid: 1b33e6d19c2baf2469f7e07f830a6fc8, type: 2}
+  Shards:
+  - {fileID: 6767689012563020012, guid: 82e3966522b523c409bca7a756ba6171, type: 3}
+  - {fileID: -1631763006844926471, guid: 82e3966522b523c409bca7a756ba6171, type: 3}
+  - {fileID: 1898548041170381976, guid: 82e3966522b523c409bca7a756ba6171, type: 3}
+  Shard: {fileID: 2100000, guid: 87691e4689e20504898e31419a7bcc17, type: 2}
+  Rocks:
+  - {fileID: -2914064357021361337, guid: 86fa5011020a37b45a40001f849824d4, type: 3}
+  - {fileID: 5406197083451451382, guid: 86fa5011020a37b45a40001f849824d4, type: 3}
+  - {fileID: -6712188897826585161, guid: 86fa5011020a37b45a40001f849824d4, type: 3}
+  Swoosh: {fileID: 2100000, guid: 4cb53ad1396630e47a4d177cdf5295d9, type: 2}
+  Beam: {fileID: 2100000, guid: 5489e4b47683be2468797c19b4dc1917, type: 2}
+  BeamTrail: {fileID: 2100000, guid: 91e5e1dd3d678a04cbcf1e48b63983fd, type: 2}

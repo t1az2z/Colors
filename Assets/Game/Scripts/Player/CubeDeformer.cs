@@ -106,7 +106,13 @@ namespace ColorsAction.Unity
         /// Сколы: вершины у указанных углов (координаты меша) вдавливаются к центру, угол как будто отколот.
         /// null — без сколов.
         /// </summary>
-        public void SetChips(Vector3[] corners, float radius)
+        public void SetChips(Vector3[] corners, float radius) => SetChips(corners, radius, -1);
+
+        /// <summary>
+        /// Сколы только у вершин сабмеша <paramref name="onlySubmesh"/> (-1 — у всех): у босса вдавливается каменная
+        /// оболочка, а зелёное ядро под ней остаётся на месте и проступает в сколе.
+        /// </summary>
+        public void SetChips(Vector3[] corners, float radius, int onlySubmesh)
         {
             if (rest == null)
                 return;
@@ -116,10 +122,15 @@ namespace ColorsAction.Unity
                 return;
             }
 
+            System.Collections.Generic.HashSet<int> only = null;
+            if (onlySubmesh >= 0 && source != null && onlySubmesh < source.subMeshCount)
+                only = new System.Collections.Generic.HashSet<int>(source.GetTriangles(onlySubmesh));
             dents = new Vector3[rest.Length];
             var center = new Vector3(0f, height * 0.5f, 0f);
             for (int i = 0; i < rest.Length; i++)
             {
+                if (only != null && !only.Contains(i))
+                    continue;
                 foreach (var c in corners)
                 {
                     var d = Vector3.Distance(rest[i], c);

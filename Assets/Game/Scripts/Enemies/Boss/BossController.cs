@@ -20,7 +20,7 @@ namespace ColorsAction.Unity
     /// Пока вид — серые кубы (этап 1): тело — тот же скруглённый куб с глазами, что у игрока, кулаки — кубы цвета рук,
     /// ромб — октаэдр. Числа — Configs/Bosses.json.
     /// </summary>
-    public sealed class BossController : GameBehaviour
+    public sealed partial class BossController : GameBehaviour
     {
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly List<BossController> all = new List<BossController>();
@@ -118,6 +118,9 @@ namespace ColorsAction.Unity
             public EnemyBars Bars;
             public MaterialPropertyBlock Block;
             public float Flash;
+            public Transform Mesh;
+            public CubeDeformer Deformer;
+            public int Chips;
             public Vector3 Kick;
             public bool Broken;
             public Vector3 SlamTarget;
@@ -215,6 +218,7 @@ namespace ColorsAction.Unity
             motor.CollisionMask = worldMask;
             motorCollider = transform.Find("MotorCollider")?.GetComponent<Collider>();
 
+            LoadArt();
             body = new GameObject("Body").transform;
             body.SetParent(transform, false);
             var meshGo = new GameObject("Mesh");
@@ -227,9 +231,14 @@ namespace ColorsAction.Unity
             deformer = meshGo.AddComponent<CubeDeformer>();
             deformer.Configure(120f, 8f);
             block = new MaterialPropertyBlock();
-            cracks = meshGo.AddComponent<CrackVisual>();
-            cracks.Init(bodyRenderer, deformer, bodyColor);
+            if (!HasArt)
+            {
+                cracks = meshGo.AddComponent<CrackVisual>();
+                cracks.Init(bodyRenderer, deformer, bodyColor);
+            }
+
             ApplyBodyColor();
+            BuildPile();
 
             bodyPart = gameObject.AddComponent<BossPart>();
             bodyPart.Init(this, BossPartKind.Body);
@@ -245,24 +254,23 @@ namespace ColorsAction.Unity
 
         private HandView BuildHand(int index)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = index == 0 ? "HandLeft" : "HandRight";
+            // Корень кулака — его центр: коллайдер-триггер и часть-цель; вид — дочерний меш (из ассета или серый куб).
+            var go = new GameObject(index == 0 ? "HandLeft" : "HandRight");
             go.layer = gameObject.layer;
             go.transform.SetParent(transform, false);
-            go.transform.localScale = Vector3.one * H;
-            var collider = go.GetComponent<Collider>();
+            var collider = go.AddComponent<BoxCollider>();
+            collider.size = Vector3.one * H;
             // Кулак — цель ударов и пуль, но не стена: игрок и босс сквозь него проходят.
             collider.isTrigger = true;
-            var renderer = go.GetComponent<Renderer>();
-            renderer.sharedMaterial = LitMaterial("BossHand (runtime)", handColor, false);
             var part = go.AddComponent<BossPart>();
             part.Init(this, BossPartKind.Hand, index);
             part.Register();
             var view = new HandView
             {
-                Index = index, Side = index == 0 ? -1f : 1f, T = go.transform, R = renderer, C = collider, Part = part,
+                Index = index, Side = index == 0 ? -1f : 1f, T = go.transform, C = collider, Part = part,
                 Block = new MaterialPropertyBlock()
             };
+            BuildHandMesh(view);
             view.Bars = EnemyBars.Create(go.transform, H * 0.5f + 0.45f, 1.4f, false);
             return view;
         }
@@ -277,9 +285,12 @@ namespace ColorsAction.Unity
             view.layer = gameObject.layer;
             view.transform.SetParent(crystal, false);
             view.transform.localScale = new Vector3(config.Crystal.Width, config.Crystal.Height, config.Crystal.Width);
-            view.AddComponent<MeshFilter>().sharedMesh = Octahedron();
-            crystalRenderer = view.AddComponent<MeshRenderer>();
-            crystalRenderer.sharedMaterial = LitMaterial("BossCrystal (runtime)", crystalColor, true);
+            if (!BuildArtCrystal(view.transform))
+            {
+                view.AddComponent<MeshFilter>().sharedMesh = Octahedron();
+                crystalRenderer = view.AddComponent<MeshRenderer>();
+                crystalRenderer.sharedMaterial = LitMaterial("BossCrystal (runtime)", crystalColor, true);
+            }
             var box = view.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.size = new Vector3(0.8f, 1f, 0.8f);
@@ -290,7 +301,8 @@ namespace ColorsAction.Unity
             shards = new GameObject("Shards").transform;
             shards.SetParent(crystal, false);
             var shardMaterial = LitMaterial("BossShard (runtime)", palette.Get("yellow"), false);
-            for (int i = 0; i < 8; i++)
+            var artRing = BuildArtRing(shards);
+            for (int i = 0; i < 8 && !artRing; i++)
             {
                 var s = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 s.name = "Shard";
@@ -416,6 +428,7 @@ namespace ColorsAction.Unity
 
             body.rotation = Facing;
             ApplyPose(dt, false);
+            UpdateArt(dt);
             UpdateBars();
             marker.Set(brain.UnblockableTelegraph);
             for (int i = beams.Count - 1; i >= 0; i--)
@@ -614,9 +627,9 @@ namespace ColorsAction.Unity
             var k = snap ? 1f : 1f - Mathf.Exp(-sharp * dt);
             h.T.position = Vector3.Lerp(h.T.position, target, k) + (snap ? Vector3.zero : h.Kick * dt * 8f);
             h.T.rotation = Quaternion.Slerp(h.T.rotation, Facing * tilt, snap ? 1f : 1f - Mathf.Exp(-8f * dt));
-            if (h.Flash > 0f || snap)
+            h.Flash = Mathf.Max(0f, h.Flash - dt);
+            if (!HasArt && (h.Flash > 0f || snap))
             {
-                h.Flash = Mathf.Max(0f, h.Flash - dt);
                 h.R.GetPropertyBlock(h.Block);
                 h.Block.SetColor(BaseColorId, Color.Lerp(handColor, Color.white, Mathf.Clamp01(h.Flash / 0.12f) * 0.8f));
                 h.R.SetPropertyBlock(h.Block);
@@ -747,9 +760,10 @@ namespace ColorsAction.Unity
                 crystalFlash = Mathf.Max(0f, crystalFlash - dt);
                 var white = state == BossState.Dying ? 0.5f + 0.5f * Mathf.Sin(Time.time * 30f) : Mathf.Clamp01(crystalFlash / 0.12f);
                 var mpb = new MaterialPropertyBlock();
-                crystalRenderer.GetPropertyBlock(mpb);
-                mpb.SetColor(BaseColorId, Color.Lerp(crystalColor, Color.white, white * 0.8f));
-                crystalRenderer.SetPropertyBlock(mpb);
+                crystalRenderer.GetPropertyBlock(mpb, 0);
+                var baseColor = HasArt && art.Crystal != null ? art.Crystal.color : crystalColor;
+                mpb.SetColor(BaseColorId, Color.Lerp(baseColor, Color.white, white * 0.8f));
+                crystalRenderer.SetPropertyBlock(mpb, 0);
             }
         }
 
@@ -759,6 +773,17 @@ namespace ColorsAction.Unity
             var color = bodyColor;
             if (brain != null && brain.State == BossState.Transform)
                 color = Color.Lerp(bodyColor, crystalColor, 0.5f + 0.5f * Mathf.Sin(Time.time * (6f + 30f * brain.StateProgress)));
+            if (HasArt)
+            {
+                color = brain != null && brain.State == BossState.Transform
+                    ? Color.Lerp(StoneTint(false), crystalColor, 0.5f + 0.5f * Mathf.Sin(Time.time * (6f + 30f * brain.StateProgress)))
+                    : StoneTint(false);
+                // Камень с трещинами стадии; в превращении свечение трещин разгорается.
+                var glow = brain != null && brain.State == BossState.Transform ? 1f + brain.StateProgress : bodyStage <= 0 ? 0f : bodyStage == 1 ? 0.6f : 1f;
+                ApplyStone(bodyRenderer, block, Mathf.Max(0, bodyStage), Color.Lerp(color, Color.white, white * 0.8f), glow);
+                return;
+            }
+
             bodyRenderer.GetPropertyBlock(block, 0);
             block.SetColor(BaseColorId, Color.Lerp(color, Color.white, white * 0.8f));
             bodyRenderer.SetPropertyBlock(block, 0);
@@ -771,7 +796,8 @@ namespace ColorsAction.Unity
             foreach (var h in hands)
                 if (!h.Broken && h.Bars != null)
                     h.Bars.Set(brain.HandFraction(h.Index), 0f, false, 0f);
-            cracks.Refresh(brain.Phase == 1 ? brain.HealthFraction : 1f);
+            if (cracks != null)
+                cracks.Refresh(brain.Phase == 1 ? brain.HealthFraction : 1f);
         }
 
         private static float Smooth(float t)
@@ -787,6 +813,7 @@ namespace ColorsAction.Unity
             switch (state)
             {
                 case BossState.Waking:
+                    ScatterPile();
                     GameAudio.Play("enemy.aggro", transform.position);
                     MusicOverride.BossTheme = music.BossTheme(1);
                     bar.Show(true);
@@ -856,6 +883,7 @@ namespace ColorsAction.Unity
                     var h = hands[hand];
                     var c = config.Slam;
                     AreaHit(h.SlamGround, c.AreaRadius, c.Damage, c.Knockback);
+                    h.Deformer?.SetSquash(-0.35f, -3f);
                     GroundFx(h.SlamGround, c.AreaRadius, handColor);
                     deformer.Impulse(-0.8f);
                     break;
@@ -941,6 +969,9 @@ namespace ColorsAction.Unity
             crystalTilt = 0f;
             crystalSpin = 0f;
             crystalShake = Vector3.zero;
+            crystalStartHealth = Mathf.Max(1f, brain.BodyHealth);
+            crystalStage = -1;
+            tipsBroken = 0;
             crystal.gameObject.SetActive(true);
             shellBroken = false;
         }
@@ -965,7 +996,7 @@ namespace ColorsAction.Unity
             var from = CrystalCenter;
             var aim = player.transform.position + Vector3.up * 0.5f;
             var dir = (aim - from).normalized;
-            var beam = BossBeam.Fire(this, config.Crystal, from + dir * (config.Crystal.Width * 0.6f), dir, crystalColor);
+            var beam = BossBeam.Fire(this, config.Crystal, from + dir * (config.Crystal.Width * 0.6f), dir, crystalColor, art);
             beams.Add(beam);
             GameAudio.Play("enemy.windup", from);
         }
@@ -1005,6 +1036,7 @@ namespace ColorsAction.Unity
                         experience.Value += amount;
                         GameAudio.Play("item.coin");
                     });
+            ExplodeArt(center);
             Defeated?.Invoke(GroundAt(center));
         }
 
@@ -1029,7 +1061,8 @@ namespace ColorsAction.Unity
                 motorCollider.enabled = true;
             deformer.SetChips(null, 0f);
             deformer.TwistTarget = 0f;
-            cracks.Refresh(1f);
+            cracks?.Refresh(1f);
+            ResetArt();
             shellBroken = false;
             crystal.gameObject.SetActive(false);
             foreach (var h in hands)

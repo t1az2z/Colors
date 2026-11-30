@@ -17,6 +17,17 @@ namespace ColorsAction.Unity
         private static Material beamMaterial;
         private static Material reflectedMaterial;
 
+        private static Gradient TrailGradient(Color color)
+        {
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.Lerp(color, Color.white, 0.5f), 0f), new GradientColorKey(color, 1f) },
+                new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+            return g;
+        }
+
+        /// <summary>Материал отражённого луча при виде из ассета (светлее — подсвечивается MPB).</summary>
+        private Material reflectedView;
+
         private BossController owner;
         private BossCrystalConfig config;
         private PlayerController player;
@@ -34,19 +45,51 @@ namespace ColorsAction.Unity
         /// <summary>Луч отражён и летит в ромб.</summary>
         public bool Reflected => reflected;
 
-        public static BossBeam Fire(BossController owner, BossCrystalConfig config, Vector3 from, Vector3 direction, Color color)
+        /// <param name="art">Вид босса: есть — луч из светящегося осколка со шлейфом, нет — светлый брусок.</param>
+        public static BossBeam Fire(BossController owner, BossCrystalConfig config, Vector3 from, Vector3 direction, Color color, BossArt art = null)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = "BossBeam";
-            Destroy(go.GetComponent<Collider>());
+            var go = new GameObject("BossBeam");
             go.layer = Debris.Layer;
-            go.transform.localScale = new Vector3(0.18f, 0.18f, 1.1f);
             var beam = go.AddComponent<BossBeam>();
             beam.owner = owner;
             beam.config = config;
             beam.direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : owner.transform.forward;
-            beam.view = go.GetComponent<Renderer>();
-            beam.view.sharedMaterial = Material(false, color);
+            var body = new GameObject("View");
+            body.layer = Debris.Layer;
+            body.transform.SetParent(go.transform, false);
+            var shard = art != null && art.Beam != null && art.Shards != null && art.Shards.Length > 0 ? art.Shards[0] : null;
+            if (shard != null)
+            {
+                // Осколок вытянут по своей вертикали — кладём его вдоль полёта.
+                body.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                body.transform.localScale = new Vector3(0.45f, 1.3f, 0.45f);
+                body.AddComponent<MeshFilter>().sharedMesh = shard;
+                beam.view = body.AddComponent<MeshRenderer>();
+                beam.view.sharedMaterial = art.Beam;
+                beam.reflectedView = art.Beam;
+                if (art.BeamTrail != null)
+                {
+                    var trail = go.AddComponent<TrailRenderer>();
+                    trail.sharedMaterial = art.BeamTrail;
+                    trail.time = 0.16f;
+                    trail.minVertexDistance = 0.1f;
+                    trail.widthMultiplier = 0.32f;
+                    trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+                    trail.colorGradient = TrailGradient(color);
+                    trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    trail.receiveShadows = false;
+                }
+            }
+            else
+            {
+                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                body.AddComponent<MeshFilter>().sharedMesh = cube.GetComponent<MeshFilter>().sharedMesh;
+                Destroy(cube);
+                body.transform.localScale = new Vector3(0.18f, 0.18f, 1.1f);
+                beam.view = body.AddComponent<MeshRenderer>();
+                beam.view.sharedMaterial = Material(false, color);
+            }
+
             beam.view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.transform.SetPositionAndRotation(from, Quaternion.LookRotation(beam.direction));
             beam.player = FindAnyObjectByType<PlayerController>();
@@ -204,7 +247,15 @@ namespace ColorsAction.Unity
                 return false;
             reflected = true;
             held = false;
-            view.sharedMaterial = Material(true, view.sharedMaterial.color);
+            if (reflectedView != null)
+            {
+                // Отражённый луч светлеет: тот же материал, цвет ближе к белому.
+                var mpb = new MaterialPropertyBlock();
+                mpb.SetColor("_BaseColor", Color.Lerp(reflectedView.color, Color.white, 0.6f));
+                view.SetPropertyBlock(mpb);
+            }
+            else
+                view.sharedMaterial = Material(true, view.sharedMaterial.color);
             var contact = PlayerPoint - direction * HitRadius;
             transform.position = contact;
             ParticleFx.Flash(contact, 0.8f);

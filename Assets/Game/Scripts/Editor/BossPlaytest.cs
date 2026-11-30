@@ -151,9 +151,30 @@ namespace ColorsAction.Unity.Editor
             report.AppendLine((ok ? "  ok   " : "  FAIL ") + what);
         }
 
-        private static void Shot(string name)
+        /// <summary>Крупный план босса: своя камера спереди-сбоку и сверху от точки <paramref name="focus"/>.</summary>
+        private static void CloseShot(string name, Vector3 focus, Vector3 facing, float distance)
         {
-            var camera = Camera.main;
+            var main = Camera.main;
+            if (main == null)
+                return;
+            var go = new GameObject("BossCloseCamera");
+            var cam = go.AddComponent<Camera>();
+            cam.CopyFrom(main);
+            cam.ResetCullingMatrix();
+            facing.y = 0f;
+            facing = facing.sqrMagnitude > 0.01f ? facing.normalized : Vector3.forward;
+            var side = Vector3.Cross(Vector3.up, facing);
+            go.transform.position = focus + facing * distance + side * distance * 0.45f + Vector3.up * distance * 0.55f;
+            go.transform.LookAt(focus);
+            cam.fieldOfView = 35f;
+            Render(name, cam);
+            Object.DestroyImmediate(go);
+        }
+
+        private static void Shot(string name) => Render(name, Camera.main);
+
+        private static void Render(string name, Camera camera)
+        {
             Directory.CreateDirectory(shotDir);
             if (camera == null)
                 return;
@@ -252,6 +273,16 @@ namespace ColorsAction.Unity.Editor
             Check(MusicOverride.Quiet, "no music near the bonfire before the boss", "MusicOverride.Quiet");
             Check(MusicOverride.BossTheme == null && !boss.Bar.Visible, "no boss theme, no boss bar before the fight");
             Shot("0_dormant");
+            var art = BossArt.Instance;
+            var bodyCenter = boss.transform.position + Vector3.up * config.BodySize * 0.5f;
+            if (art != null && art.HasBody)
+            {
+                var bodyMesh = boss.GetComponentInChildren<CubeDeformer>()?.SourceMesh;
+                Check(bodyMesh == art.Body, $"boss body uses the art mesh: {(bodyMesh != null ? bodyMesh.name : "none")}", art.Body.name);
+                var pile = boss.transform.Find("Pile");
+                Check(pile != null && pile.gameObject.activeSelf, "sleeping boss is covered with a pile of rocks");
+                CloseShot("c0_pile", bodyCenter, boss.FacingRotation * Vector3.forward, 7f);
+            }
 
             // 2. Подошёл — поднимается: тема босса, полоса внизу.
             Place(config.WakeRadius - 1f);
@@ -457,7 +488,16 @@ namespace ColorsAction.Unity.Editor
             var stunned = brain.State == BossState.Stunned;
             Check(stunned || brain.Poise.Broken, $"full stun bar stuns the boss: {brain.State}", "Stunned");
             if (stunned)
+            {
                 Shot("5_stunned");
+                CloseShot("c5_stunned_eyes", boss.transform.position + Vector3.up * config.BodySize * 0.5f, boss.FacingRotation * Vector3.forward, 6f);
+            }
+
+            // Трещины и сколы: руки и общий запас почти на исходе.
+            brain.HitHand(0, config.HandHealth * 0.8f, 0f);
+            brain.HitHand(1, config.HandHealth * 0.8f, 0f);
+            yield return 0.3f;
+            CloseShot("c6_cracked", boss.transform.position + Vector3.up * config.BodySize * 0.5f, boss.FacingRotation * Vector3.forward, 7f);
 
             // 7. Руки ломаются, остаётся одна, потом превращение.
             var left = boss.HandTransform(0);
@@ -507,6 +547,7 @@ namespace ColorsAction.Unity.Editor
                     {
                         gotHit = true;
                         Shot("7_volley");
+                        CloseShot("c7_crystal_volley", boss.CrystalCenter, boss.FacingRotation * Vector3.forward, 8f);
                     }
 
                     yield return 1;
@@ -535,8 +576,27 @@ namespace ColorsAction.Unity.Editor
             Check(gotHit, "a beam hits the player without a block");
             Check(reflected, $"a parried beam flies back and damages the crystal: {brain.BodyHealth:F0}", $"< {reflectedHealth:F0}");
 
+            // Уголки ромба отваливаются по мере урона.
+            if (art != null && art.HasCrystal)
+            {
+                brain.HitBody(brain.BodyHealth * 0.6f, 0f);
+                yield return 0.3f;
+                var tip = boss.transform.Find("Crystal/Mesh/Tip2");
+                Check(tip != null && !tip.gameObject.activeSelf, "crystal corners chip off as it loses health");
+                CloseShot("c8_crystal_chipped", boss.CrystalCenter, boss.FacingRotation * Vector3.forward, 7f);
+            }
+
             // 9. Победа: ромб разбит — награда на земле, бой окончен, музыка у костра возвращается.
+            var explodeAt = boss.CrystalCenter;
             brain.HitBody(100000f, 0f);
+            for (float iEnd = Time.time + 3f, i = 0; Time.time < iEnd && brain.State != BossState.Dead; i++)
+            {
+                Heal();
+                yield return 1;
+            }
+
+            yield return 2;
+            CloseShot("c9_explosion", explodeAt, boss.FacingRotation * Vector3.forward, 9f);
             yield return 0.3f;
             Shot("8_dying");
             for (float iEnd = Time.time + 4f, i = 0; Time.time < iEnd && brain.State != BossState.Dead; i++)
