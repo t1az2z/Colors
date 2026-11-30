@@ -385,6 +385,56 @@ finish(riposte_stab(), "SwordShield/riposte_stab", fade_out=0.1)
 finish(riposte_shove(), "SwordShield/riposte_shove", fade_out=0.08)
 
 
+# ------------------------------------------------------------------ реакции врага (v3): заметил игрока, получил урон
+
+def voice(rng, dur, start, p0, p1, glide, vowel, decay, attack=0.012):
+    """Короткий «голос» куба без слов: гудящий источник с плавной сменой высоты через форманты гласной + дыхание."""
+    t = t_of(dur)
+    tv = np.clip(t - start, 0, None)
+    pitch = p0 + (p1 - p0) * (1 - np.exp(-tv / glide))
+    phase = 2 * np.pi * np.cumsum(pitch) / SR
+    buzz = sum(np.sin(k * phase) / k ** 1.15 for k in range(1, 22))
+    src = 0.6 * buzz + 0.45 * lowpass(rng.standard_normal(len(t)), 3000)
+    v = formant(src, vowel)
+    env = np.clip(tv / attack, 0, 1) * np.exp(-tv / decay) * (t >= start)
+    return v * env / (np.abs(v).max() + 1e-9)
+
+
+def aggro_v3():
+    """
+    Заметил игрока: отчётливое короткое «Хм?!» — вдох-подхват, затем голос с подъёмом высоты (130 → 200 Гц) через
+    форманты «э», под ним глухой притоп (куб подпрыгнул) и короткий хруст керамики. Ярче v2 (энергия 1–3 кГц), 0.42 с.
+    """
+    rng = np.random.default_rng(1201)
+    dur = 0.42
+    t = t_of(dur)
+    inhale = bandpass(rng.standard_normal(len(t)), 900, 4500) * np.clip(t / 0.05, 0, 1) * np.exp(-np.clip(t - 0.05, 0, None) / 0.02)
+    hm = voice(rng, dur, 0.05, 130, 205, 0.09, [(520, 90, 1.0), (1750, 220, 0.6), (2600, 320, 0.25)], 0.12)
+    stomp = 0.9 * thump(dur, 72, 0.05, 0.2)
+    tick = 0.35 * crunch(rng, dur, count=4, spread=0.03, lo=1500, hi=5000)
+    s = 0.25 * inhale + 1.0 * hm + stomp + tick
+    return lowpass(s, 6500)
+
+
+def hurt(seed):
+    """
+    Получил урон: короткий сдавленный «кх» (голос падает 210 → 150 Гц, форманты «а» с прижатым верхом) и треск
+    керамики — куб трескается. Варианты — разный треск и чуть разная высота, 0.26 с.
+    """
+    rng = np.random.default_rng(seed)
+    dur = 0.26
+    p = rng.uniform(0.93, 1.08)
+    grunt = voice(rng, dur, 0.008, 215 * p, 150 * p, 0.05, [(700, 110, 1.0), (1200, 160, 0.7), (2500, 300, 0.2)], 0.06, 0.006)
+    split = 0.6 * crack(rng, dur, 5.0, 2500, 7000) + 0.5 * crunch(rng, dur, count=6, spread=0.05, lo=1800, hi=6000)
+    knock = 0.5 * thump(dur, 95 * p, 0.03, 0.2)
+    return lowpass(1.0 * grunt + split + knock, 7000)
+
+
+finish(aggro_v3(), "Enemies/aggro", fade_out=0.05, suffix="_v3")
+for i in range(3):
+    finish(hurt(1300 + i), f"Enemies/hurt_{i + 1:02d}", fade_out=0.04, suffix="")
+
+
 # ------------------------------------------------------------------ опыт 01–06
 
 def xp_tick(f, seed):

@@ -757,8 +757,16 @@ namespace ColorsAction.Unity
 
         // ------------------------------------------------------------------ состояния
 
+        /// <summary>Прошлое состояние мозга: спокойный враг, которого разбудили сразу в погоню, тоже «замечает» игрока звуком.</summary>
+        private EnemyState lastState = EnemyState.Idle;
+
         private void OnStateChanged(EnemyState state)
         {
+            var from = lastState;
+            lastState = state;
+            // Стойкого спокойного врага ударили — он идёт на игрока без «Заметил!»: реакция всё равно слышна.
+            if (from == EnemyState.Idle && state == EnemyState.Chase)
+                GameAudio.Play("enemy.aggro", transform.position);
             switch (state)
             {
                 case EnemyState.Alerted:
@@ -957,6 +965,9 @@ namespace ColorsAction.Unity
             HitFx(hit);
             if (Dead)
                 return;
+            // Голос боли и треск куба поверх звука попадания оружия (смерть — свой звук раскола).
+            if (hit.Damage > 0f)
+                GameAudio.Play("enemy.hurt", transform.position);
             var reaction = hit.Reaction ?? HitReactionConfig.Full;
             var interrupted = brain.OnDamaged(hit.Poise, reaction.Stagger, reaction.InterruptWindup);
             idle?.Interrupt();

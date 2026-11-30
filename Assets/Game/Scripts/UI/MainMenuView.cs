@@ -113,15 +113,12 @@ namespace ColorsAction.Unity
             vm.Revision.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.VibrationEnabled += Buzz;
             vm.GameStarting += PlayStart;
-            // Звуки меню паузы: курсор и смена значения — «наведение»; открытие/закрытие. В главном меню — только эмбиент
-            // (волны) и звук старта игры: навигация там беззвучна.
+            // Звуки меню: курсор и смена значения — «наведение»; пауза — открытие/закрытие; старт игры — свой звук.
+            vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
+            vm.SettingsCursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
+            vm.Revision.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
             if (vm.IsPause)
-            {
-                vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
-                vm.SettingsCursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
-                vm.Revision.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
                 GameAudio.Play("ui.pause_open");
-            }
             if (group != null)
                 group.alpha = fadeIn > 0f ? 0f : 1f;
         }
@@ -295,14 +292,12 @@ namespace ColorsAction.Unity
 
             if (input.Pressed(GameAction.Submit))
             {
-                if (vm.IsPause)
-                    GameAudio.Play("ui.menu_select");
+                GameAudio.Play("ui.menu_select");
                 vm.Confirm();
             }
             else if (input.Pressed(GameAction.Cancel) || (vm.IsPause && input.Pressed(GameAction.Pause)))
             {
-                if (vm.IsPause)
-                    GameAudio.Play("ui.menu_back");
+                GameAudio.Play("ui.menu_back");
                 vm.Cancel();
             }
         }
@@ -313,8 +308,7 @@ namespace ColorsAction.Unity
         {
             if (vm == null)
                 return;
-            if (vm.IsPause)
-                GameAudio.Play("ui.menu_select");
+            GameAudio.Play("ui.menu_select");
             vm.Click(index);
         }
 

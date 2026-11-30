@@ -37,7 +37,7 @@
       "volume": 0.15
     },
     "water": {
-      "clip": "World/water_loop",
+      "clip": "WavesAmbient",
       "volume": 0.15,
       "driven": true
     },
@@ -386,13 +386,28 @@
     },
     "enemy.aggro": {
       "clips": [
-        "Enemies/aggro_v2"
+        "Enemies/aggro_v3"
       ],
-      "volume": 0.75,
+      "volume": 0.85,
       "pitch": 0.05,
       "priority": 60,
       "category": "World",
       "maxDistance": 22,
+      "minDistance": 5
+    },
+    "enemy.hurt": {
+      "clips": [
+        "Enemies/hurt_01",
+        "Enemies/hurt_02",
+        "Enemies/hurt_03"
+      ],
+      "volume": 0.75,
+      "pitch": 0.05,
+      "priority": 55,
+      "category": "World",
+      "maxInstances": 2,
+      "cooldown": 0.06,
+      "maxDistance": 20,
       "minDistance": 5
     },
     "enemy.windup": {

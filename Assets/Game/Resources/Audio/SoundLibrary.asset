@@ -83,6 +83,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 9afdb1a1b44a8364a924d19f1dca5b52, type: 3}
   - Key: Enemies/aggro_v2
     Clip: {fileID: 8300000, guid: 5123a77fac86b4b4ebffe09753523a28, type: 3}
+  - Key: Enemies/aggro_v3
+    Clip: {fileID: 8300000, guid: 048587eab26a50e4fb737299601ba396, type: 3}
   - Key: Enemies/club_impact
     Clip: {fileID: 8300000, guid: 8891a9c2c459f724fb0c6ea1e9bea552, type: 3}
   - Key: Enemies/death_shatter
@@ -95,6 +97,12 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: e3a38694bf8bfe6439f0fc0fae22a03f, type: 3}
   - Key: Enemies/footstep_04
     Clip: {fileID: 8300000, guid: 33f3a7a7c4f20a74a83eecb9a75549ca, type: 3}
+  - Key: Enemies/hurt_01
+    Clip: {fileID: 8300000, guid: 75f9d848b654cd1429c248427565e017, type: 3}
+  - Key: Enemies/hurt_02
+    Clip: {fileID: 8300000, guid: 24e4e175eda6e284aabfc3ffa9d6bffb, type: 3}
+  - Key: Enemies/hurt_03
+    Clip: {fileID: 8300000, guid: acd4ac23819da5b4b938b1ab0235713f, type: 3}
   - Key: Enemies/stagger
     Clip: {fileID: 8300000, guid: 852c7485a388b2b4fb39c05eae4b13ca, type: 3}
   - Key: Enemies/stagger_v2
