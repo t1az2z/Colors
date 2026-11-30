@@ -504,6 +504,22 @@ namespace ColorsAction.Unity.Editor
             brain.HitHand(0, 100000f, 0f);
             yield return 0.2f;
             Check(!brain.HandAlive(0) && (left == null || !left.gameObject.activeSelf), "left hand breaks and falls apart");
+            // Обломки руки падают на землю, а не зависают в воздухе.
+            yield return 2.2f;
+            var hanging = 0;
+            var chips = 0;
+            foreach (var chip in Object.FindObjectsByType<DebrisChip>(FindObjectsSortMode.None))
+            {
+                if (!chip.gameObject.activeInHierarchy || chip.Body == null || chip.Body.isKinematic)
+                    continue;
+                chips++;
+                // Высоко и ни на чём не лежит (под ним пусто на полметра) — завис.
+                if (chip.transform.position.y > boss.transform.position.y + 0.9f &&
+                    !Physics.Raycast(chip.transform.position, Vector3.down, 0.5f, ~(1 << Debris.Layer), QueryTriggerInteraction.Ignore))
+                    hanging++;
+            }
+
+            Check(hanging == 0, $"debris of the broken hand lies on the ground (or on something): {hanging} of {chips} hang in the air", "0");
             for (float iEnd = Time.time + 3f, i = 0; Time.time < iEnd && brain.State == BossState.HandBreak; i++)
             {
                 Heal();

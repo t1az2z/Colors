@@ -200,6 +200,10 @@ namespace ColorsAction.Unity
                 if (h?.Bars != null)
                     Destroy(h.Bars.gameObject);
             ClearBeams();
+            // Разлетевшиеся камни груды живут в мире отдельно от босса.
+            foreach (var r in rocks)
+                if (r?.T != null)
+                    Destroy(r.T.gameObject);
             if (brain != null && brain.Fighting && MusicOverride.BossTheme != null)
                 MusicOverride.BossTheme = null;
         }
@@ -493,10 +497,10 @@ namespace ColorsAction.Unity
 
         private Vector3 Local(float x, float y, float z) => transform.position + Facing * new Vector3(x, y, z);
 
+        /// <summary>Кулак в покое лежит на земле рядом с телом (пауза между атаками, подход, вторая рука в серии).</summary>
         private Vector3 RestPose(HandView h, float bob)
         {
-            var t = Time.time * 1.6f + h.Index * 1.3f;
-            return Local(h.Side * (B * 0.5f + H * 0.5f + 0.2f), H * 0.5f + 0.45f + Mathf.Sin(t) * 0.08f * bob, 0.35f);
+            return Local(h.Side * (B * 0.5f + H * 0.5f + 0.12f), H * 0.5f, 0.35f);
         }
 
         private Vector3 GroundPose(HandView h, float spread) =>
@@ -619,7 +623,7 @@ namespace ColorsAction.Unity
                     break;
                 case BossState.Slam:
                 case BossState.Punch:
-                    target = RestPose(h, 0.3f) + Vector3.down * 0.25f;
+                    target = RestPose(h, 0f);
                     break;
             }
 
@@ -710,8 +714,14 @@ namespace ColorsAction.Unity
             switch (state)
             {
                 case BossState.Transform:
-                    // Ромб проявляется в теле после разлёта оболочки.
-                    scale = Smooth(Mathf.Clamp01((p - 0.5f) / 0.5f));
+                    // Ромб всегда был внутри: до разлёта оболочки его не видно, после — он сразу во весь рост.
+                    if (!shellBroken)
+                    {
+                        if (crystal.gameObject.activeSelf)
+                            crystal.gameObject.SetActive(false);
+                        return;
+                    }
+
                     crystalHeight = B * 0.5f;
                     crystalTilt = 0f;
                     break;
@@ -949,7 +959,7 @@ namespace ColorsAction.Unity
         {
             var h = hands[index];
             h.Broken = true;
-            Debris.Burst(h.T.position, handColor, 18, 0.22f * H, 4.5f, 2.2f);
+            Burst(h.T.position, handColor, 18, 0.22f * H, 4.5f, 2.2f);
             GameAudio.Play("enemy.death", h.T.position);
             h.T.gameObject.SetActive(false);
             if (h.Bars != null)
@@ -972,7 +982,6 @@ namespace ColorsAction.Unity
             crystalStartHealth = Mathf.Max(1f, brain.BodyHealth);
             crystalStage = -1;
             tipsBroken = 0;
-            crystal.gameObject.SetActive(true);
             shellBroken = false;
         }
 
@@ -980,11 +989,12 @@ namespace ColorsAction.Unity
         private void BreakShell()
         {
             shellBroken = true;
-            Debris.Burst(transform.position + Vector3.up * B * 0.5f, bodyColor, 30, 0.3f * B / 2.2f, 5f, 2.4f);
-            Debris.Burst(transform.position + Vector3.up * B * 0.5f, crystalColor, 10, 0.18f, 3f, 1.6f);
+            Burst(transform.position + Vector3.up * B * 0.5f, bodyColor, 30, 0.3f * B / 2.2f, 5f, 2.4f);
+            Burst(transform.position + Vector3.up * B * 0.5f, crystalColor, 10, 0.18f, 3f, 1.6f);
             ParticleFx.Flash(transform.position + Vector3.up * B * 0.5f, 2f);
             GameAudio.Play("enemy.death", transform.position);
             body.gameObject.SetActive(false);
+            crystal.gameObject.SetActive(true);
             if (motorCollider != null)
                 motorCollider.enabled = false;
         }
@@ -996,7 +1006,9 @@ namespace ColorsAction.Unity
             var from = CrystalCenter;
             var aim = player.transform.position + Vector3.up * 0.5f;
             var dir = (aim - from).normalized;
-            var beam = BossBeam.Fire(this, config.Crystal, from + dir * (config.Crystal.Width * 0.6f), dir, crystalColor, art);
+            // Ромб стреляет теми же янтарными осколками, что кружат вокруг него.
+            var color = HasArt && art.Shard != null ? art.Shard.color : crystalColor;
+            var beam = BossBeam.Fire(this, config.Crystal, from + dir * (config.Crystal.Width * 0.6f), dir, color, art, index);
             beams.Add(beam);
             GameAudio.Play("enemy.windup", from);
         }
@@ -1024,7 +1036,7 @@ namespace ColorsAction.Unity
             marker.Set(false);
             ParticleFx.Flash(center, 2.5f);
             GameAudio.Play("enemy.death", center);
-            var pieces = Debris.Burst(center, crystalColor, 40, 0.22f, 6f, 3f);
+            var pieces = Burst(center, crystalColor, 40, 0.22f, 6f, 3f);
             var shardsCount = Mathf.Min(config.ExperiencePieces, pieces.Count);
             var per = shardsCount > 0 ? Mathf.Max(1, config.Experience / shardsCount) : 0;
             var rest = config.Experience - per * shardsCount;

@@ -28,6 +28,9 @@ namespace ColorsAction.Unity
         /// <summary>Материал отражённого луча при виде из ассета (светлее — подсвечивается MPB).</summary>
         private Material reflectedView;
 
+        /// <summary>Вид осколка: крутится вокруг оси полёта.</summary>
+        private Transform spinner;
+
         private BossController owner;
         private BossCrystalConfig config;
         private PlayerController player;
@@ -46,7 +49,8 @@ namespace ColorsAction.Unity
         public bool Reflected => reflected;
 
         /// <param name="art">Вид босса: есть — луч из светящегося осколка со шлейфом, нет — светлый брусок.</param>
-        public static BossBeam Fire(BossController owner, BossCrystalConfig config, Vector3 from, Vector3 direction, Color color, BossArt art = null)
+        public static BossBeam Fire(BossController owner, BossCrystalConfig config, Vector3 from, Vector3 direction, Color color, BossArt art = null,
+            int index = 0)
         {
             var go = new GameObject("BossBeam");
             go.layer = Debris.Layer;
@@ -57,16 +61,19 @@ namespace ColorsAction.Unity
             var body = new GameObject("View");
             body.layer = Debris.Layer;
             body.transform.SetParent(go.transform, false);
-            var shard = art != null && art.Beam != null && art.Shards != null && art.Shards.Length > 0 ? art.Shards[0] : null;
+            var shard = art != null && art.Shard != null && art.Shards != null && art.Shards.Length > 0
+                ? art.Shards[Mathf.Abs(index) % art.Shards.Length]
+                : null;
             if (shard != null)
             {
-                // Осколок вытянут по своей вертикали — кладём его вдоль полёта.
+                // Янтарный осколок из кольца вокруг ромба: вытянут по своей вертикали — кладём его вдоль полёта, крутится.
                 body.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                body.transform.localScale = new Vector3(0.45f, 1.3f, 0.45f);
+                body.transform.localScale = Vector3.one * 0.7f;
                 body.AddComponent<MeshFilter>().sharedMesh = shard;
                 beam.view = body.AddComponent<MeshRenderer>();
-                beam.view.sharedMaterial = art.Beam;
-                beam.reflectedView = art.Beam;
+                beam.view.sharedMaterial = art.Shard;
+                beam.reflectedView = art.Shard;
+                beam.spinner = body.transform;
                 if (art.BeamTrail != null)
                 {
                     var trail = go.AddComponent<TrailRenderer>();
@@ -131,6 +138,8 @@ namespace ColorsAction.Unity
             }
 
             var dt = Time.deltaTime;
+            if (spinner != null)
+                spinner.Rotate(Vector3.up, 900f * dt, Space.Self);
             if (reflected)
             {
                 // Отражённый луч сам доводится на ромб и не промахивается.

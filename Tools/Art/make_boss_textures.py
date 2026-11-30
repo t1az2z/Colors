@@ -55,63 +55,65 @@ def fbm(rng, octaves=(4, 8, 16, 32)):
     return n / total
 
 
-# Раскладка каменных блоков на грани (доли 0..1): ряды и швы между блоками, как на референсе 1.
-BLOCKS = [
-    (0.00, 0.00, 0.55, 0.38), (0.55, 0.00, 1.00, 0.38),
-    (0.00, 0.38, 0.32, 0.72), (0.32, 0.38, 0.78, 0.72), (0.78, 0.38, 1.00, 0.72),
-    (0.00, 0.72, 0.46, 1.00), (0.46, 0.72, 1.00, 1.00),
-]
+def worley_edges(rng, count):
+    """Бесшовные «плиты» камня: F2 − F1 клеточного шума (ближе к нулю — граница плит)."""
+    pts = rng.random((count, 2))
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+    f1 = np.full((SIZE, SIZE), 9.0)
+    f2 = np.full((SIZE, SIZE), 9.0)
+    for ox in (-1, 0, 1):
+        for oy in (-1, 0, 1):
+            for px, py in pts:
+                d = np.sqrt((xx - px - ox) ** 2 + (yy - py - oy) ** 2)
+                f2 = np.where(d < f1, f1, np.minimum(f2, d))
+                f1 = np.minimum(f1, d)
+    return f2 - f1
 
 
 def stone_base(seed):
+    """Камень без кирпичей (референс 1): крупные пятна тона, мягкие границы плит, светлые сколы-грани, мох сверху.
+    Картинка бесшовная, без резких деталей у краёв — стыки граней куба не видны."""
     rng = np.random.default_rng(seed)
-    n = fbm(rng)
+    n = fbm(rng, (3, 6, 12, 24))
     fine = fbm(rng, (32, 64, 128))
-    img = STONE[None, None, :] * (0.82 + 0.3 * n[..., None]) + (fine[..., None] - 0.5) * 0.08
-    seam_mask = Image.new("L", (SIZE, SIZE), 0)
-    edge_mask = Image.new("L", (SIZE, SIZE), 0)
-    shade = np.zeros((SIZE, SIZE))
-    ds = ImageDraw.Draw(seam_mask)
-    de = ImageDraw.Draw(edge_mask)
-    for k, (x0, y0, x1, y1) in enumerate(BLOCKS):
-        a = [int(x0 * SIZE), int(y0 * SIZE), int(x1 * SIZE) - 1, int(y1 * SIZE) - 1]
-        ds.rectangle(a, outline=255, width=7)
-        de.rectangle([a[0] + 7, a[1] + 7, a[2] - 7, a[3] - 7], outline=255, width=6)
-        # Блоки чуть разные по тону.
-        shade[a[1]:a[3], a[0]:a[2]] = rng.uniform(-0.06, 0.06)
-    img = img + shade[..., None]
-    seam = np.asarray(seam_mask.filter(ImageFilter.GaussianBlur(1.5)), dtype=float)[..., None] / 255.0
-    edge = np.asarray(edge_mask.filter(ImageFilter.GaussianBlur(2.5)), dtype=float)[..., None] / 255.0
-    img = img * (1 - edge * 0.5) + EDGE[None, None, :] * edge * 0.5
-    img = img * (1 - seam) + SEAM[None, None, :] * seam
-    # Мох пятнами: больше сверху картинки (верх грани).
-    moss = fbm(rng, (6, 12, 24))
-    top = np.linspace(1.0, 0.35, SIZE)[:, None]
-    m = np.clip((moss * top - 0.5) * 5.0, 0, 1)[..., None]
-    img = img * (1 - m * 0.75) + MOSS[None, None, :] * m * 0.75
+    tone = np.clip((n - 0.5) * 1.6 + 0.5, 0, 1)[..., None]
+    img = STONE_DARK[None, None, :] * (1 - tone) + STONE[None, None, :] * tone
+    img = img + (fine[..., None] - 0.5) * 0.07
+    # Плиты: тёмная граница, у границы с одной стороны — светлая кромка (скол на ребре плиты).
+    edges = worley_edges(rng, 7)
+    seam = np.clip(1 - edges / 0.018, 0, 1) ** 2
+    rim = np.clip(1 - np.abs(edges - 0.035) / 0.02, 0, 1) * 0.5
+    light = fbm(rng, (8, 16))
+    rim = rim * (light > 0.5)
+    img = img * (1 - seam[..., None] * 0.18) + SEAM[None, None, :] * seam[..., None] * 0.18
+    img = img * (1 - rim[..., None] * 0.2) + EDGE[None, None, :] * rim[..., None] * 0.2
+    # Мох редкими пятнами (без полосы сверху — иначе картинка перестанет быть бесшовной).
+    moss = fbm(rng, (5, 10, 20))
+    m = np.clip((moss - 0.68) * 6.0, 0, 1)[..., None] * 0.8
+    img = img * (1 - m * 0.7) + MOSS[None, None, :] * m * 0.7
     return np.clip(img, 0, 1)
 
 
 def crack_paths(rng, count, length):
-    """Трещины: ломаные от шва или края внутрь блока, иногда с ответвлением."""
+    """Трещины: ломаные, иногда с ответвлением; могут уходить за край — рисуются с переносом (картинка бесшовная)."""
     paths = []
     for _ in range(count):
-        x, y = rng.uniform(0.1, 0.9) * SIZE, rng.uniform(0.1, 0.9) * SIZE
+        x, y = rng.uniform(0, 1) * SIZE, rng.uniform(0, 1) * SIZE
         ang = rng.uniform(0, 2 * np.pi)
         pts = [(x, y)]
         for _ in range(length):
-            ang += rng.normal(0, 0.55)
+            ang += rng.normal(0, 0.5)
             step = rng.uniform(18, 34)
-            x = np.clip(x + np.cos(ang) * step, 4, SIZE - 4)
-            y = np.clip(y + np.sin(ang) * step, 4, SIZE - 4)
+            x = x + np.cos(ang) * step
+            y = y + np.sin(ang) * step
             pts.append((x, y))
             if rng.random() < 0.18 and len(pts) > 2:
                 bx, by, bang = x, y, ang + rng.choice([-1, 1]) * rng.uniform(0.6, 1.2)
                 branch = [(bx, by)]
                 for _ in range(rng.integers(2, 5)):
                     bang += rng.normal(0, 0.5)
-                    bx = np.clip(bx + np.cos(bang) * 18, 4, SIZE - 4)
-                    by = np.clip(by + np.sin(bang) * 18, 4, SIZE - 4)
+                    bx = bx + np.cos(bang) * 18
+                    by = by + np.sin(bang) * 18
                     branch.append((bx, by))
                 paths.append((branch, 0.6))
         paths.append((pts, 1.0))
@@ -122,7 +124,9 @@ def draw_paths(paths, width):
     mask = Image.new("L", (SIZE, SIZE), 0)
     d = ImageDraw.Draw(mask)
     for pts, w in paths:
-        d.line(pts, fill=255, width=max(2, int(width * w)), joint="curve")
+        for ox in (-SIZE, 0, SIZE):
+            for oy in (-SIZE, 0, SIZE):
+                d.line([(x + ox, y + oy) for x, y in pts], fill=255, width=max(2, int(width * w)), joint="curve")
     return mask
 
 

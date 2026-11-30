@@ -51,11 +51,13 @@ namespace ColorsAction.Unity
         private sealed class Rock
         {
             public Transform T;
+            public Rigidbody Body;
+            public Collider Box;
             public Vector3 Home;
             public Quaternion HomeRotation;
-            public Vector3 Velocity;
-            public Vector3 Spin;
             public float Scale;
+
+            /// <summary>Время с разлёта; меньше нуля — лежит на спящем боссе.</summary>
             public float Life;
         }
 
@@ -240,7 +242,10 @@ namespace ColorsAction.Unity
             return mesh;
         }
 
-        /// <summary>Груда камней на спящем боссе: лежат на теле и вокруг, разлетаются, когда он встаёт.</summary>
+        /// <summary>
+        /// Груда камней на спящем боссе: лежат на теле и вокруг. Когда он встаёт, камни разлетаются по-настоящему
+        /// (физика), падают на землю и остаются лежать, потом уходят в землю.
+        /// </summary>
         private void BuildPile()
         {
             if (!HasArt || art.Rocks == null || art.Rocks.Length == 0 || art.Rocks[0] == null)
@@ -268,9 +273,19 @@ namespace ColorsAction.Unity
                 var block = new MaterialPropertyBlock();
                 block.SetColor(BaseColorId, Color.white * (0.85f + (float)rng.NextDouble() * 0.2f));
                 mr.SetPropertyBlock(block);
+                var box = go.AddComponent<BoxCollider>();
+                box.center = mesh.bounds.center;
+                box.size = mesh.bounds.size * 0.92f;
+                var body = go.AddComponent<Rigidbody>();
+                body.mass = 20f;
+                body.isKinematic = true;
+                body.interpolation = RigidbodyInterpolation.Interpolate;
+                // Камни не толкают босса и его кулаки: только мир.
+                if (motorCollider != null)
+                    Physics.IgnoreCollision(box, motorCollider);
                 var rock = new Rock
                 {
-                    T = go.transform,
+                    T = go.transform, Body = body, Box = box,
                     Home = spots[i] * (B / 2.2f),
                     HomeRotation = Quaternion.Euler((float)rng.NextDouble() * 40f - 20f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 40f - 20f),
                     Scale = (0.45f + (float)rng.NextDouble() * 0.35f) * (B / 2.2f)
@@ -288,16 +303,18 @@ namespace ColorsAction.Unity
             pile.gameObject.SetActive(true);
             foreach (var r in rocks)
             {
+                r.Body.isKinematic = true;
+                r.Box.enabled = false;
+                r.T.SetParent(pile, false);
                 r.T.gameObject.SetActive(true);
                 r.T.localPosition = r.Home;
                 r.T.localRotation = r.HomeRotation;
                 r.T.localScale = Vector3.one * r.Scale;
-                r.Velocity = Vector3.zero;
                 r.Life = -1f;
             }
         }
 
-        /// <summary>Босс встаёт: камни груды скатываются и разлетаются в стороны, потом тают.</summary>
+        /// <summary>Босс встаёт: камни груды разлетаются в стороны и падают на землю (физика).</summary>
         private void ScatterPile()
         {
             if (pile == null)
@@ -308,8 +325,13 @@ namespace ColorsAction.Unity
                 var away = r.Home;
                 away.y = 0f;
                 away = away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward;
-                r.Velocity = (away * (2.5f + (float)rng.NextDouble() * 2f) + Vector3.up * (3f + (float)rng.NextDouble() * 2f));
-                r.Spin = new Vector3((float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() - 0.5f) * 720f;
+                away = Facing * away;
+                // Камни живут в мире сами по себе: босс встаёт и уходит, они остаются лежать.
+                r.T.SetParent(null, true);
+                r.Box.enabled = true;
+                r.Body.isKinematic = false;
+                r.Body.linearVelocity = away * (2f + (float)rng.NextDouble() * 1.5f) + Vector3.up * (2.5f + (float)rng.NextDouble() * 1.5f);
+                r.Body.angularVelocity = new Vector3((float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() - 0.5f) * 6f;
                 r.Life = 0f;
             }
         }
@@ -423,48 +445,52 @@ namespace ColorsAction.Unity
                 // Уголок откололся: кусок летит, на ромбе остаётся светлый скол.
                 var at = tip.bounds.center;
                 tip.gameObject.SetActive(false);
-                Debris.Burst(at, crystalColor, 6, 0.16f, 4f, 1.6f);
+                Burst(at, crystalColor, 6, 0.16f, 4f, 1.6f);
                 ParticleFx.Play(ParticleFx.ColorHit, at, Quaternion.identity, Color.Lerp(crystalColor, Color.white, 0.4f), 1f);
             }
         }
 
+        /// <summary>Лежат несколько секунд, потом медленно уходят в землю и пропадают.</summary>
         private void UpdatePile(float dt)
         {
-            if (pile == null || !pile.gameObject.activeSelf)
+            if (pile == null)
                 return;
-            var alive = false;
             foreach (var r in rocks)
             {
-                if (r.Life < 0f)
-                {
-                    alive = true;
-                    continue;
-                }
-
-                if (!r.T.gameObject.activeSelf)
+                if (r.Life < 0f || !r.T.gameObject.activeSelf)
                     continue;
                 r.Life += dt;
-                r.Velocity += Vector3.down * 18f * dt;
-                var p = r.T.localPosition + r.Velocity * dt;
-                if (p.y < r.Scale * 0.35f && r.Velocity.y < 0f)
+                if (r.Life < 6f)
+                    continue;
+                if (!r.Body.isKinematic)
                 {
-                    p.y = r.Scale * 0.35f;
-                    r.Velocity = new Vector3(r.Velocity.x * 0.5f, -r.Velocity.y * 0.3f, r.Velocity.z * 0.5f);
+                    r.Body.isKinematic = true;
+                    r.Box.enabled = false;
                 }
 
-                r.T.localPosition = p;
-                r.T.localRotation = Quaternion.Euler(r.Spin * dt) * r.T.localRotation;
-                // Полежали — тают.
-                var fade = Mathf.Clamp01((r.Life - 1.6f) / 0.6f);
-                r.T.localScale = Vector3.one * (r.Scale * (1f - fade));
-                if (fade >= 1f)
+                r.T.position += Vector3.down * (0.35f * dt);
+                if (r.Life > 9f)
                     r.T.gameObject.SetActive(false);
-                else
-                    alive = true;
+            }
+        }
+
+        /// <summary>
+        /// Обломки босса (<see cref="Debris.Burst"/>), которые не задевают его тело: иначе они ложились на крышку
+        /// куба и зависали в воздухе, когда босс уходил. Живут дольше обычных — успевают упасть на землю.
+        /// </summary>
+        private List<DebrisChip> Burst(Vector3 at, Color color, int count, float size, float force, float life)
+        {
+            var list = Debris.Burst(at, color, count, size, force, Mathf.Max(life, 3f));
+            if (motorCollider == null)
+                return list;
+            foreach (var chip in list)
+            {
+                var c = chip != null ? chip.GetComponent<Collider>() : null;
+                if (c != null)
+                    Physics.IgnoreCollision(c, motorCollider);
             }
 
-            if (!alive)
-                pile.gameObject.SetActive(false);
+            return list;
         }
 
         private static Vector3[] Take(Vector3[] list, int count)
@@ -480,7 +506,7 @@ namespace ColorsAction.Unity
             if (d == null)
                 return;
             var at = d.transform.TransformPoint(corner);
-            Debris.Burst(at, stone, 6, 0.12f * Mathf.Max(1f, d.transform.lossyScale.y), 4f, 1.6f);
+            Burst(at, stone, 6, 0.12f * Mathf.Max(1f, d.transform.lossyScale.y), 4f, 1.6f);
             ParticleFx.Play(ParticleFx.ColorHit, at, Quaternion.identity, Color.Lerp(crystalColor, Color.white, 0.3f), 0.9f);
         }
 
@@ -516,7 +542,7 @@ namespace ColorsAction.Unity
             ParticleFx.Play(ParticleFx.ColorHit, center, Quaternion.identity, Color.Lerp(crystalColor, Color.white, 0.25f), 3f);
             ParticleFx.Play(ParticleFx.EliteSlam, GroundAt(center), Quaternion.identity, crystalColor, 4f);
             if (HasArt)
-                Debris.Burst(center, palette.Get("yellow"), 12, 0.2f, 7f, 2.5f);
+                Burst(center, palette.Get("yellow"), 12, 0.2f, 7f, 2.5f);
             if (playerCombat != null)
                 playerCombat.Shake(1.2f);
         }
