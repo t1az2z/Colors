@@ -38,10 +38,7 @@
     },
     "water": {
       "clip": "WavesAmbient",
-      "volume": 0.1,
-      "volumeDrift": 0.35,
-      "pitchDrift": 0.04,
-      "driftSpeed": 0.07,
+      "volume": 0.15,
       "driven": true
     },
     "menu_waves": {
