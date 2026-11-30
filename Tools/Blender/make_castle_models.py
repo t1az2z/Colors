@@ -595,41 +595,38 @@ def make_barrel_side_0():
 
 
 def make_crate_small_0():
-    """Маленький ящик из досок (дерево как у бочки): коробка 0.75×0.75×0.75, ящик 0.7 × 0.68.
-    Угловые стойки, по три доски на сторону с щелями, крышка из трёх досок; внутри — тёмный короб (щели не сквозные)."""
+    """Малый ящик-решётка 1×1 по образцу стопки ящиков (CrateStack): коробка 1×1×1, ящик 0.88 × 0.96.
+    Четыре угловые стойки (темнее), на каждой стороне три доски с просветами, дно из трёх досок, верх открыт."""
     k = Kit(32)
-    s, h, post, slat = 0.35, 0.68, 0.075, 0.035
-    gap = 0.03
-    # Тёмный короб внутри: в щелях видно темноту, а не землю за ящиком.
-    k.block((-s + slat, -s + slat, 0.0), (s - slat, s - slat, h - 0.03), tone=GAP, top=GAP, sides=GAP, bevel=0.0,
-            jitter=0.0, solid=False)
+    hx = hz = 0.44           # половина ящика (как HalfZ у CrateStack)
+    h = 0.96                 # высота (2 × HalfY)
+    slat, frame, gap = 0.05, 0.12, 0.09
+    slat_h = (h - 2 * gap) / 3
+    post_x, post_z = hx - frame * 0.5, hz - frame * 0.5
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x0, y0 = (s - post) * sx, (s - post) * sy
-            k.block((min(x0, s * sx), min(y0, s * sy), 0.0), (max(x0, s * sx), max(y0, s * sy), h - slat),
-                    tone=PLANK2, top=WOOD_END, sides=PLANK2, bevel=0.0, jitter=0.0)
-    rows = 3
-    row_h = (h - slat - gap * (rows - 1)) / rows
-    for i in range(rows):
-        z0 = i * (row_h + gap)
-        z1 = z0 + row_h
-        tone = PLANK if (i % 2) == 0 else PLANK2
-        for sy in (-1, 1):
-            y_in, y_out = (s - 0.001) * sy, (s + slat) * sy
-            k.block((-s + post * 0.5, min(y_in, y_out), z0), (s - post * 0.5, max(y_in, y_out), z1),
-                    tone=tone, top=WOOD_END, sides=tone, bevel=0.0, jitter=0.0, rot_z=k.r.uniform(-1.0, 1.0))
-        for sx in (-1, 1):
-            x_in, x_out = (s - 0.001) * sx, (s + slat) * sx
-            k.block((min(x_in, x_out), -s + post * 0.5, z0), (max(x_in, x_out), s - post * 0.5, z1),
-                    tone=tone, top=WOOD_END, sides=tone, bevel=0.0, jitter=0.0, rot_z=k.r.uniform(-1.0, 1.0))
-    # Крышка: три доски поперёк, чуть разной высоты и поворота.
-    lid_w = (2 * s + 2 * slat - gap * 2) / 3
+            cx, cy = sx * post_x, sy * post_z
+            k.block((cx - frame / 2, cy - frame / 2, 0.0), (cx + frame / 2, cy + frame / 2, h),
+                    tone=PLANK2, top=WOOD_END, sides=PLANK2, bevel=0.0, jitter=0.0, solid=False)
     for i in range(3):
-        y0 = -s - slat + i * (lid_w + gap)
-        k.block((-s - slat, y0, h - slat), (s + slat, y0 + lid_w, h + k.r.uniform(0.0, 0.006)),
-                tone=PLANK if i % 2 else PLANK2, top=PLANK if i % 2 else PLANK2, sides=WOOD_END, bevel=0.0,
-                jitter=0.0, rot_z=k.r.uniform(-1.5, 1.5))
-    k.fallen_leaves((-0.36, -0.42), (0.36, -0.36), 0.0, 1)
+        z0 = i * (slat_h + gap)
+        z1 = z0 + slat_h
+        tone = PLANK if i % 2 == 0 else PLANK2
+        for s_ in (-1, 1):
+            # Стороны ±Y: доски снаружи стоек, на всю длину; ±X — между ними.
+            y = s_ * (hz + slat * 0.5)
+            k.block((-hx - slat, y - slat / 2, z0), (hx + slat, y + slat / 2, z1),
+                    tone=tone, top=WOOD_END, sides=tone, bevel=0.0, jitter=0.0, solid=False)
+            x = s_ * (hx + slat * 0.5)
+            k.block((x - slat / 2, -hz, z0), (x + slat / 2, hz, z1),
+                    tone=tone, top=WOOD_END, sides=tone, bevel=0.0, jitter=0.0, solid=False)
+    # Дно: три доски вдоль X с просветами — видно сверху через открытый верх.
+    bottom_w = (2 * hz - 2 * gap) / 3
+    for i in range(3):
+        y0 = -hz + i * (bottom_w + gap)
+        k.block((-hx + frame, y0, 0.0), (hx - frame, y0 + bottom_w, slat),
+                tone=PLANK, top=PLANK, sides=PLANK2, bevel=0.0, jitter=0.0, solid=False)
+    k.fallen_leaves((-0.42, -0.5), (0.42, -0.46), 0.0, 1)
     return [k.finish("CastleCrateSmall_0")]
 
 

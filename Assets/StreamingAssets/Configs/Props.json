@@ -281,11 +281,11 @@
     "breakable": true
   },
   "castle_crate_small": {
-    "name": "Ящик малый",
+    "name": "Ящик",
     "category": "Руины замка",
     "icon": "#8A6A4A",
     "blocking": true,
-    "size": "0.75,0.75,0.75",
+    "size": "1,1,1",
     "variants": 1,
     "asset": "Props/Castle/castle_crate_small",
     "fit": "origin",
