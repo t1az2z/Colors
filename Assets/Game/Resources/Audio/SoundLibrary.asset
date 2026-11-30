@@ -137,6 +137,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 3c27c6d48995ca7449508ccf37c7611b, type: 3}
   - Key: Items/heal
     Clip: {fileID: 8300000, guid: af54efb58964cf847aa9ed6c8a4ccf30, type: 3}
+  - Key: Items/heal_v2
+    Clip: {fileID: 8300000, guid: ae3b0f1b9c7d9864ea33e327a8d3cbae, type: 3}
   - Key: Items/key_pickup
     Clip: {fileID: 8300000, guid: d954c6cd8b28ea042a335c0eb2e96728, type: 3}
   - Key: Items/pickup_cinematic_full

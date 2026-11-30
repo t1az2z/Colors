@@ -68,6 +68,7 @@ P0;Items;pickup_cinematic_punch;P0/Items/pickup_cinematic_punch.wav;0.45;1;false
 P0;Items;pickup_cinematic_joy;P0/Items/pickup_cinematic_joy.wav;1.6;1;false;Мажорная радость
 P0;Items;pickup_cinematic_full;P0/Items/pickup_cinematic_full.wav;2.5;1;false;Полная кат-сцена
 P0;Items;heal;P0/Items/heal.wav;1.15;1;false;Мерцание и чистый звон
+P0;Items;heal_v2;P0/Items/heal_v2.wav;0.42;1;false;heal без звона в конце (обрезан с фейдом 30 мс)
 P0;UI;wheel_open;P0/UI/wheel_open.wav;0.5;1;false;Раскрытие колеса
 P0;UI;wheel_close;P0/UI/wheel_close.wav;0.4;1;false;Закрытие колеса
 P0;UI;wheel_sector_red;P0/UI/wheel_sector_red.wav;0.18;1;false;Нота сектора red

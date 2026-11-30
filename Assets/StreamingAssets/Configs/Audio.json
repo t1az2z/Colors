@@ -738,7 +738,7 @@
     },
     "item.heal": {
       "clips": [
-        "Items/heal"
+        "Items/heal_v2"
       ],
       "volume": 0.85,
       "pitch": 0.0,
