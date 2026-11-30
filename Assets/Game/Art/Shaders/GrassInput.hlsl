@@ -17,7 +17,7 @@ half4 _GrassRoot;     // rgb — цвет у корня
 half4 _GrassTip;      // rgb — цвет кончика
 half4 _GrassDry;      // rgb — сухой кончик, a — доля сухих пучков
 float4 _GrassWind;    // x — смещение порывом (доля высоты на 1 м), y — скорость волн, м/с, z — длина волны, м, w — дрожание, м
-float4 _GrassWindDir; // xy — направление ветра (xz)
+float4 _GrassWindDir; // xy — направление ветра (xz), z — разброс высоты травинки (доля)
 float4 _GrassPush;    // x — сила, y — высота отсечки, м, z — число толкателей, w — разброс цвета
 half _Smoothness;
 CBUFFER_END
@@ -97,7 +97,9 @@ float3 GrassVertex(GrassAttributes input, out float3 normalWS, out float t, out 
     glow = RevealGlow(zone, inside);
     float grow = RevealPunch(inside / max(zone.w, 0.01));
 
-    float height = g.height * input.blade.w * grow;
+    // своя высота у каждой травинки каждого пучка: случайное число от пучка и номера травинки
+    float bladeRnd = frac(sin(g.seed * 173.31 + input.blade.z * 37.719) * 43758.5453) * 2.0 - 1.0;
+    float height = g.height * input.blade.w * (1.0 + bladeRnd * _GrassWindDir.z) * grow;
     float width = g.width * grow;
     t = input.uv.y;
 

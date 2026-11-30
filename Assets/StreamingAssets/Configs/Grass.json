@@ -7,6 +7,7 @@
   "wallRadius": 3,
   "heightJitter": 0.25,
   "widthJitter": 0.25,
+  "bladeHeightJitter": 0.2,
   "propWallHeight": 0.5,
   "margin": 0.03,
   "blades": 5,

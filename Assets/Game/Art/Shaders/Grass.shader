@@ -10,7 +10,7 @@ Shader "ColorsAction/Grass"
         _GrassTip("Tip Color", Color) = (0.66, 0.79, 0.36, 1)
         _GrassDry("Dry Tip Color (a = share)", Color) = (0.79, 0.77, 0.42, 0.15)
         _GrassWind("Wind (sway m, speed, wave m, flutter m)", Vector) = (0.12, 2.2, 7, 0.025)
-        _GrassWindDir("Wind Dir (xz)", Vector) = (0.866, 0.5, 0, 0)
+        _GrassWindDir("Wind Dir (xz), Blade Height Jitter (z)", Vector) = (0.866, 0.5, 0.2, 0)
         _GrassPush("Push (strength, height, count, color jitter)", Vector) = (1.1, 0.9, 0, 0.12)
         _Smoothness("Smoothness", Range(0.0, 1.0)) = 0.15
     }

@@ -181,7 +181,7 @@ namespace ColorsAction.Unity.Voxel
             m.SetColor("_GrassDry", dry);
             m.SetVector("_GrassWind", new Vector4(config.Wind, config.WindSpeed, config.WindWave, config.WindFlutter));
             var a = config.WindAngle * Mathf.Deg2Rad;
-            m.SetVector("_GrassWindDir", new Vector4(Mathf.Cos(a), Mathf.Sin(a), 0f, 0f));
+            m.SetVector("_GrassWindDir", new Vector4(Mathf.Cos(a), Mathf.Sin(a), config.BladeHeightJitter, 0f));
             m.SetVector(PushId, new Vector4(config.PushStrength, config.PushHeight, 0f, config.ColorJitter));
         }
 

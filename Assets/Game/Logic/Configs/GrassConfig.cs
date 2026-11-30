@@ -35,6 +35,9 @@ namespace ColorsAction.Configs
         /// <summary>Разброс высоты пучка, доля (0.25 — ±25%).</summary>
         public float HeightJitter { get; set; } = 0.25f;
 
+        /// <summary>Разброс высоты каждой травинки внутри пучка, доля (0.2 — ±20%), считается в шейдере.</summary>
+        public float BladeHeightJitter { get; set; } = 0.2f;
+
         /// <summary>Разброс ширины пучка, доля.</summary>
         public float WidthJitter { get; set; } = 0.25f;
 
@@ -121,6 +124,7 @@ namespace ColorsAction.Configs
             WallRadius = Math.Max(0.01f, WallRadius);
             HeightJitter = Clamp01(HeightJitter);
             WidthJitter = Clamp01(WidthJitter);
+            BladeHeightJitter = Clamp01(BladeHeightJitter);
             Margin = Math.Max(0f, Math.Min(0.45f, Margin));
             Blades = Math.Max(1, Math.Min(12, Blades));
             BladeWidth = Math.Max(0.005f, BladeWidth);
