@@ -713,7 +713,8 @@ function fromJSON(d, file) {
     targetPoint: get(p, 'targetPoint') || null, targetObject: get(p, 'targetObject') || null,
     targetFloor: get(p, 'targetFloor') || null, twoWay: !!get(p, 'twoWay'),
   }));
-  // Реквизит (формат 3): сдвиг "dx,dz" и размер "w,d,h" — числами; к шагам не приводится, пока его не правят.
+  // Реквизит (формат 3): сдвиг "dx,dz" и размер "w,d,h" — числами; к шагам не приводится, пока его не правят,
+  // кроме выравнивания блокирующего по сетке (alignLoadedProps — так его ставит и игра, PropRules.Normalize).
   L.props = (get(d, 'props') || []).map(p => {
     const off = get(p, 'offset'), size = get(p, 'size');
     const o = off ? parseNums(off, 2) : [0, 0], sz = size ? parseNums(size, 3) : null;
@@ -722,6 +723,7 @@ function fromJSON(d, file) {
     return { id: String(get(p, 'id') ?? ''), type: get(p, 'type') || '', cell: parseCell(get(p, 'cell')), off: o, size: sz,
       yaw: +(get(p, 'yaw') || 0), variant: Math.max(0, +(get(p, 'variant') || 0) | 0) };
   });
+  alignLoadedProps();
   // Зоны раскрытия (формат 4): в файлах 1–3 их нет — весь мир серый.
   L.zones = (get(d, 'zones') || []).map(z => {
     const id = String(get(z, 'id') ?? ''), t = get(z, 'trigger');
@@ -1009,7 +1011,7 @@ async function loadSiteData() {
   const surfaces = await tryJson('configs/Surfaces.json');
   if (surfaces && Object.keys(surfaces).length) { SURFACES = surfaces; if (st.surface && !SURFACES[st.surface]) st.surface = Object.keys(SURFACES)[0]; }
   const props = await tryJson('configs/Props.json');
-  if (props && Object.keys(props).length) { PROP_TYPES = props; fixPropTypes(); }
+  if (props && Object.keys(props).length) { PROP_TYPES = props; fixPropTypes(); alignLoadedProps(); }
   const bridges = await tryJson('configs/Bridges.json');
   if (bridges) { if (bridges.gearRadius > 0) BRIDGE_GEAR_R = bridges.gearRadius; if (bridges.gantryHeight > 0) BRIDGE_GANTRY_H = bridges.gantryHeight; }
   const idx = await tryJson('levels/index.json'); if (Array.isArray(idx)) siteLevels = idx;
@@ -1401,7 +1403,7 @@ function propToolPanel() {
     if (p) {
       const T = propType(p.type);
       out.push(H3('Выбран: ' + p.id),
-        h('div', { class: 'note' + (T ? '' : ' warn') }, `${T ? T.name : 'тип «' + p.type + '» нет в Props.json'} · клетка ${cellStr(p.cell)} · опора ${fmtNum(standHeight(p.cell))}`),
+        h('div', { class: 'note' + (T ? '' : ' warn') }, `${T ? T.name : 'тип «' + p.type + '» нет в Props.json'} · клетка ${cellStr(p.cell)} · опора ${fmtNum(propBase(p))}`),
         row('Тип', selectInput(p.type, [...new Set([...Object.keys(PROP_TYPES), p.type])].map(id => [id, (PROP_TYPES[id]?.name || id) + (PROP_TYPES[id] ? '' : ' — нет в Props.json')]),
           v => v && editSelectedProp(q => { if (q.type !== v) { q.type = v; q.size = null; } }))),
         propControls(() => p, editSelectedProp),
@@ -3026,8 +3028,42 @@ function normalizeProp(p) {
   if (p.size) p.size = p.size.map(snapPropSize);
   p.yaw = snapPropYaw(p.yaw, isBlockingType(p.type));
   p.variant = Math.max(0, Math.min(propVariants(p.type) - 1, p.variant | 0));
+  if (isBlockingType(p.type)) { const [ex, ez] = propExtents(p); p.off = [alignPropOff(p.off[0], ex), alignPropOff(p.off[1], ez)]; }
   return p;
 }
+/** PropRules.AlignOffset: сторона целой длины ложится на клетки — нечётная по центру клетки, чётная по границе (±0.5). */
+function alignPropOff(off, ext) {
+  const whole = Math.round(ext);
+  if (Math.abs(ext - whole) > PROP_EPS) return off;
+  return whole % 2 === 1 ? 0 : off < 0 ? -PROP_MAX_OFF : PROP_MAX_OFF;
+}
+/** Блокирующий реквизит карты — по сетке (каталог мог загрузиться после карты: зовётся и после Props.json). */
+function alignLoadedProps() {
+  for (const p of L.props) if (isBlockingType(p.type)) { const [ex, ez] = propExtents(p); p.off = [alignPropOff(p.off[0], ex), alignPropOff(p.off[1], ez)]; }
+}
+/** Стороны пятна по X и Z с учётом поворота (PropRules.Extents). */
+function propExtents(p) { const [w, d] = propSize(p), q = Math.round(snapPropYaw(p.yaw, true) / 90) & 1; return q ? [d, w] : [w, d]; }
+/** Столбцы пятна [x0, x1, z0, z1] (PropRules.Columns). */
+function propColumns(p) {
+  const [ex, ez] = propExtents(p), cx = p.cell[0] + .5 + p.off[0], cz = p.cell[2] + .5 + p.off[1];
+  return [Math.floor(cx - ex / 2 + PROP_EPS), Math.floor(cx + ex / 2 - PROP_EPS), Math.floor(cz - ez / 2 + PROP_EPS), Math.floor(cz + ez / 2 - PROP_EPS)];
+}
+/**
+ * Низ реквизита (PropRules.Base): декор — опора своей клетки; блокирующий — самая низкая опора под пятном, но не ниже
+ * опоры своей клетки больше чем на полблока (врастает в приподнятый пол, над обрывом нависает).
+ */
+function propBase(p) {
+  const own = standHeight(p.cell);
+  if (!isBlockingType(p.type)) return own;
+  const [x0, x1, z0, z1] = propColumns(p); let low = own;
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    const hgt = standHeight([x, p.cell[1], z]);
+    if (hgt >= own - 0.5 - PROP_EPS) low = Math.min(low, hgt);
+  }
+  return low;
+}
+/** Верх твёрдого блока клетки по центру или null. */
+function solidTopAt(x, y, z) { const b = getB(x, y, z); return b && isSolid(b.s) ? y + topAt(b.s, b.r, .5, .5) : null; }
 /** Свой размер; совпал с размером типа — null (в файл не пишется). */
 function setPropSize(p, s) { s = s.map(snapPropSize); const d = typeSize(p.type); p.size = s.every((v, i) => Math.abs(v - d[i]) < 1e-6) ? null : s; }
 /** Если типы из каталога сменились — выбранные в инструментах типы должны в нём быть. */
@@ -3038,20 +3074,20 @@ function fixPropTypes() {
 /** Клетки блокирующего реквизита (PropRules.Cells): основание w×d (при 90/270 — d×w) от центра клетки + сдвиг, в высоту ⌈h⌉. */
 function propCells(p) {
   if (!isBlockingType(p.type)) return [];
-  const [w, d, hgt] = propSize(p);
-  const q = Math.round(snapPropYaw(p.yaw, true) / 90) & 1, ex = q ? d : w, ez = q ? w : d;
-  const cx = p.cell[0] + .5 + p.off[0], cz = p.cell[2] + .5 + p.off[1];
-  const x0 = Math.floor(cx - ex / 2 + PROP_EPS), x1 = Math.floor(cx + ex / 2 - PROP_EPS);
-  const z0 = Math.floor(cz - ez / 2 + PROP_EPS), z1 = Math.floor(cz + ez / 2 - PROP_EPS);
+  const hgt = propSize(p)[2], [x0, x1, z0, z1] = propColumns(p);
   const n = Math.max(1, Math.ceil(hgt - PROP_EPS)), out = [];
   for (let y = 0; y < n; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) out.push([x, p.cell[1] + y, z]);
   return out;
 }
 /** Есть ли на чём стоять: неполный блок в своей клетке или твёрдый блок под ней (как standHeight). */
 function propSupported(p) {
-  const [x, y, z] = p.cell, own = getB(x, y, z);
-  if (own && isSolid(own.s) && own.s !== 'F') return true;
-  const b = getB(x, y - 1, z); return !!b && isSolid(b.s);
+  const at = ([x, y, z]) => { const own = getB(x, y, z); if (own && isSolid(own.s) && own.s !== 'F') return true; const b = getB(x, y - 1, z); return !!b && isSolid(b.s); };
+  if (at(p.cell)) return true;
+  // блокирующий может стоять на любой опоре под пятном
+  if (!isBlockingType(p.type)) return false;
+  const [x0, x1, z0, z1] = propColumns(p), y = p.cell[1];
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (at([x, y, z])) return true;
+  return false;
 }
 /**
  * Предупреждения (PropRules.Problems + опора): повторный id, неизвестный тип, вариант вне каталога, блокирующий в блоке
@@ -3067,8 +3103,11 @@ function propProblems() {
     if (!T) { add(`типа «${p.type}» нет в Props.json`); continue; }
     if (p.variant >= propVariants(p.type)) add(`варианта ${p.variant} нет (у «${p.type}» их ${propVariants(p.type)})`);
     if (!T.blocking && fullAt(...p.cell)) add('внутри блока');
+    const base = propBase(p);
     for (const c of propCells(p)) {
-      if (solidAt(...c)) { add(`клетка ${cellStr(c)} занята блоком`); break; }
+      // пол, в который реквизит врастает не больше чем на полблока (PropRules.MaxSink), не мешает
+      const top = solidTopAt(...c);
+      if (top !== null && top > base + 0.5 + PROP_EPS) { add(`клетка ${cellStr(c)} занята блоком`); break; }
       const other = taken.get(K(...c));
       if (other) { add(`клетка ${cellStr(c)} занята реквизитом ${other}`); break; }
       taken.set(K(...c), p.id);
@@ -3121,7 +3160,7 @@ function addPropMesh(group, p, { ghost = false, selected = false, bad = false } 
     new THREE.MeshLambertMaterial({ color: color.clone().multiplyScalar(0.45), transparent: true, opacity: op }));
   notch.position.set(0, hgt * 0.82, d / 2 + 0.016);
   g.add(notch);
-  g.position.set(p.cell[0] + .5 + p.off[0], standHeight(p.cell), p.cell[2] + .5 + p.off[1]);
+  g.position.set(p.cell[0] + .5 + p.off[0], propBase(p), p.cell[2] + .5 + p.off[1]);
   g.rotation.y = (p.yaw || 0) * Math.PI / 180;
   g.visible = !(faded && st.upper === 'hide');
   group.add(g);
@@ -3303,7 +3342,7 @@ function drawPropOverlay() {
     const isSel = sel.prop === p.id;
     if (!isSel && !probs.has(p.id)) continue;
     if (floorIndexOf(p.cell[1]) > activeFloor && st.upper === 'hide') continue;
-    const [sx, sy] = project(p.cell[0] + .5 + p.off[0], standHeight(p.cell) + propSize(p)[2] + 0.25, p.cell[2] + .5 + p.off[1]);
+    const [sx, sy] = project(p.cell[0] + .5 + p.off[0], propBase(p) + propSize(p)[2] + 0.25, p.cell[2] + .5 + p.off[1]);
     if (probs.has(p.id)) { octx.font = '700 16px system-ui'; octx.fillStyle = '#e8413c'; octx.fillText('⚠', sx, sy - (isSel ? 18 : 0)); }
     if (isSel) {
       const t = `${p.id} · ${fmtNum(p.yaw)}° · вар. ${p.variant}`;

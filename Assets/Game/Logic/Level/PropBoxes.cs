@@ -88,8 +88,8 @@ namespace ColorsAction.Level
     public static class PropBoxes
     {
         /// <summary>
-        /// Коробки реквизита по каталогу: сдвиг, размер и поворот приводятся к шагам (<see cref="PropRules.Normalize"/>,
-        /// карта не меняется), высота — от верха опоры клетки. Тип не из каталога — декоративный 1×1×1 (или свой размер).
+        /// Коробки реквизита по каталогу: сдвиг, размер и поворот приводятся к шагам, блокирующий — к сетке
+        /// (<see cref="PropRules.Normalize"/>, карта не меняется), низ — опора пятна (<see cref="PropRules.Base"/>). Тип не из каталога — декоративный 1×1×1 (или свой размер).
         /// </summary>
         public static List<PropBox> Build(VoxelLevel level, IReadOnlyDictionary<string, PropConfig> catalog)
         {
@@ -104,7 +104,7 @@ namespace ColorsAction.Level
                 var prop = source.Clone();
                 PropRules.Normalize(prop, type);
                 var size = PropRules.SizeOf(prop, type);
-                var baseY = VoxelPlayLayout.StandHeight(level, prop.Cell);
+                var baseY = PropRules.Base(level, prop, type);
                 boxes.Add(new PropBox(prop.Id, prop.Type, prop.Cell.X + 0.5f + prop.OffsetX, prop.Cell.Z + 0.5f + prop.OffsetZ,
                     baseY, size, prop.Yaw, type != null && type.Blocking));
             }

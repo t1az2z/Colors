@@ -104,8 +104,12 @@ namespace ColorsAction.Level
         public static PropSize SizeOf(LevelProp prop, PropConfig type) =>
             prop.Size ?? (type != null ? type.SizeValue : new PropSize(1f, 1f, 1f));
 
+        /// <summary>Насколько пол под пятном блокирующего реквизита может подниматься над его опорой (реквизит в него врастает).</summary>
+        public const float MaxSink = 0.5f;
+
         /// <summary>
         /// Приводит реквизит к правилам типа: сдвиг, размер и поворот — к своим шагам, вариант — в пределах каталога.
+        /// Блокирующий ещё и выравнивается по сетке (<see cref="AlignOffset"/>): пятно накрывает целые клетки.
         /// Тип не найден — шаги как у декоративного.
         /// </summary>
         public static void Normalize(LevelProp prop, PropConfig type)
@@ -114,10 +118,78 @@ namespace ColorsAction.Level
             prop.OffsetZ = SnapOffset(prop.OffsetZ);
             if (prop.Size.HasValue)
                 prop.Size = prop.Size.Value.Snapped();
-            prop.Yaw = SnapYaw(prop.Yaw, type?.Blocking ?? false);
+            var blocking = type?.Blocking ?? false;
+            prop.Yaw = SnapYaw(prop.Yaw, blocking);
             var variants = Math.Max(1, type?.Variants ?? 1);
             prop.Variant = Math.Max(0, Math.Min(variants - 1, prop.Variant));
+            if (!blocking)
+                return;
+            Extents(prop, type, out var ex, out var ez);
+            prop.OffsetX = AlignOffset(prop.OffsetX, ex);
+            prop.OffsetZ = AlignOffset(prop.OffsetZ, ez);
         }
+
+        /// <summary>
+        /// Сдвиг по оси, при котором сторона длиной <paramref name="extent"/> ложится на целые клетки: нечётная — 0 (центр
+        /// в центре клетки), чётная — ±0.5 (центр на границе клеток; знак сохраняется, 0 → +0.5). Дробная — как есть
+        /// (ограда 0.25 и подобное двигают сдвигом сами).
+        /// </summary>
+        public static float AlignOffset(float offset, float extent)
+        {
+            var whole = (float)Math.Round(extent);
+            if (Math.Abs(extent - whole) > Eps)
+                return offset;
+            return ((int)whole & 1) == 1 ? 0f : offset < 0f ? -MaxOffset : MaxOffset;
+        }
+
+        /// <summary>Стороны пятна по X и Z с учётом поворота (при 90/270 ширина и глубина меняются местами).</summary>
+        public static void Extents(LevelProp prop, PropConfig type, out float ex, out float ez)
+        {
+            var size = SizeOf(prop, type);
+            var quarter = (int)Math.Round(SnapYaw(prop.Yaw, true) / 90f) & 1;
+            ex = quarter == 0 ? size.W : size.D;
+            ez = quarter == 0 ? size.D : size.W;
+        }
+
+        /// <summary>Столбцы x0..x1, z0..z1, которые задевает пятно (больше чем на 1 мм).</summary>
+        public static void Columns(LevelProp prop, PropConfig type, out int x0, out int x1, out int z0, out int z1)
+        {
+            Extents(prop, type, out var ex, out var ez);
+            var cx = prop.Cell.X + 0.5f + prop.OffsetX;
+            var cz = prop.Cell.Z + 0.5f + prop.OffsetZ;
+            x0 = (int)Math.Floor(cx - ex * 0.5f + Eps);
+            x1 = (int)Math.Floor(cx + ex * 0.5f - Eps);
+            z0 = (int)Math.Floor(cz - ez * 0.5f + Eps);
+            z1 = (int)Math.Floor(cz + ez * 0.5f - Eps);
+        }
+
+        /// <summary>
+        /// Опора реквизита (низ коробки): у декоративного — верх опоры его клетки; у блокирующего — самая низкая опора
+        /// под пятном не ниже опоры его клетки больше чем на <see cref="MaxSink"/>: на неровном полу (полублоки, ступени,
+        /// слопы) реквизит не висит над низкой стороной, а врастает в приподнятую; обрыв глубже (ограда на краю уступа)
+        /// не опускает — реквизит нависает. Пол выше опоры больше <see cref="MaxSink"/> — в <see cref="Problems"/>.
+        /// </summary>
+        public static float Base(VoxelLevel level, LevelProp prop, PropConfig type)
+        {
+            var own = VoxelPlayLayout.StandHeight(level, prop.Cell);
+            if (type == null || !type.Blocking)
+                return own;
+            Columns(prop, type, out var x0, out var x1, out var z0, out var z1);
+            var low = own;
+            for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++)
+            {
+                var h = VoxelPlayLayout.StandHeight(level, new Int3(x, prop.Cell.Y, z));
+                if (h >= own - MaxSink - Eps)
+                    low = Math.Min(low, h);
+            }
+
+            return low;
+        }
+
+        /// <summary>Верх твёрдого блока в клетке (по центру), нет блока — null.</summary>
+        private static float? SolidTop(VoxelLevel level, Int3 cell) =>
+            level.TryGet(cell, out var b) && BlockShapes.IsSolid(b.Shape) ? cell.Y + BlockShapes.TopAt(b.Shape, b.Rotation, 0.5f, 0.5f) : (float?)null;
 
         /// <summary>
         /// Клетки, которые занимает блокирующий реквизит: прямоугольник основания (W по X, D по Z при yaw 0, при 90/270
@@ -131,15 +203,7 @@ namespace ColorsAction.Level
             if (type == null || !type.Blocking)
                 return cells;
             var size = SizeOf(prop, type);
-            var quarter = (int)Math.Round(SnapYaw(prop.Yaw, true) / 90f) & 1;
-            var ex = quarter == 0 ? size.W : size.D;
-            var ez = quarter == 0 ? size.D : size.W;
-            var cx = prop.Cell.X + 0.5f + prop.OffsetX;
-            var cz = prop.Cell.Z + 0.5f + prop.OffsetZ;
-            var x0 = (int)Math.Floor(cx - ex * 0.5f + Eps);
-            var x1 = (int)Math.Floor(cx + ex * 0.5f - Eps);
-            var z0 = (int)Math.Floor(cz - ez * 0.5f + Eps);
-            var z1 = (int)Math.Floor(cz + ez * 0.5f - Eps);
+            Columns(prop, type, out var x0, out var x1, out var z0, out var z1);
             var height = Math.Max(1, (int)Math.Ceiling(size.H - Eps));
             for (int y = 0; y < height; y++)
             for (int z = z0; z <= z1; z++)
@@ -189,9 +253,14 @@ namespace ColorsAction.Level
                     continue;
                 if (prop.Variant < 0 || prop.Variant >= Math.Max(1, type.Variants))
                     problems.Add($"реквизит '{prop.Id}': варианта {prop.Variant} нет (у '{type.Id}' их {Math.Max(1, type.Variants)})");
-                foreach (var cell in Cells(prop, type))
+                var aligned = prop.Clone();
+                Normalize(aligned, type);
+                var baseY = Base(level, aligned, type);
+                foreach (var cell in Cells(aligned, type))
                 {
-                    if (level.IsSolid(cell))
+                    // пол, в который реквизит врастает не больше чем на MaxSink, не мешает
+                    var top = SolidTop(level, cell);
+                    if (top.HasValue && top.Value > baseY + MaxSink + Eps)
                     {
                         problems.Add($"реквизит '{prop.Id}': клетка {cell} занята блоком");
                         break;
