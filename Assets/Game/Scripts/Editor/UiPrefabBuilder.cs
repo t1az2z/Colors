@@ -583,8 +583,14 @@ namespace ColorsAction.Unity.Editor
         {
             var back = AtlasImage(parent, "Quick" + (index + 1), "Slot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, 0.56f);
             back.type = Image.Type.Simple;
-            var label = UiFactory.Text(back.transform, "Key", (index + 1).ToString(), 17, TextAnchor.LowerRight, UiFactory.TextColor);
-            UiFactory.Stretch(label.rectTransform, 9);
+            // Номер клавиши — над ячейкой по центру, жирный (заряды лечилки — под ячейкой, HudItemSlot).
+            var label = UiFactory.Text(back.transform, "Key", (index + 1).ToString(), 22, TextAnchor.LowerCenter, UiFactory.TextColor);
+            var lr = label.rectTransform;
+            lr.anchorMin = lr.anchorMax = new Vector2(0.5f, 1f);
+            lr.pivot = new Vector2(0.5f, 0f);
+            lr.sizeDelta = new Vector2(60f, 28f);
+            lr.anchoredPosition = new Vector2(0f, 2f);
+            UiFactory.Bold(label);
             UiFactory.Outline(label);
             var icon = IconImage(back.transform, 56f);
             var slot = back.gameObject.AddComponent<HudItemSlot>();
