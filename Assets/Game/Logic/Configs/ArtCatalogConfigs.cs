@@ -200,6 +200,13 @@ namespace ColorsAction.Configs
         /// </summary>
         public List<string> Solids { get; set; }
 
+        /// <summary>
+        /// Разрушаемый (бочки, малые ящики): ломается любым оружием и кувырком игрока, правила — Configs/PropBreak.json
+        /// (<see cref="PropBreakConfig"/>). Пока цел — препятствие (и для карты пути врагов клетка закрыта, как барьером),
+        /// разбитый пропадает навсегда (<c>GameSession.BrokenCrates</c>). Цвет щепок — <see cref="Icon"/>.
+        /// </summary>
+        public bool Breakable { get; set; }
+
         /// <summary>Разобранный <see cref="Size"/>.</summary>
         public PropSize SizeValue { get; private set; } = new PropSize(1f, 1f, 1f);
 

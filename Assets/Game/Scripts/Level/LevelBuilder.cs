@@ -206,8 +206,14 @@ namespace ColorsAction.Unity
             FoliagePalette.Apply(foliage);
             var zones = RevealTriggers.IndexByColumn(source);
             var boxes = PropBoxes.Build(source, props);
-            var withArt = PropArtView.Build(source, props, boxes, root, zones);
+            // Разрушаемый реквизит (бочки, малые ящики) — не в общем запечённом куске: свой объект, модель и коллайдер.
+            var whole = new List<PropBox>();
+            var breakable = new List<PropBox>();
+            foreach (var box in boxes)
+                (IsBreakable(box) ? breakable : whole).Add(box);
+            var withArt = PropArtView.Build(source, props, whole, root, zones);
             BuildPropBlocks(source, withArt);
+            BuildBreakableProps(source, breakable, zones);
             if (surfaces == null)
             {
                 if (withArt.Count > 0)
@@ -261,10 +267,50 @@ namespace ColorsAction.Unity
             var parts = new List<PropBox>();
             foreach (var whole in PropBoxes.Build(source, props))
             {
+                if (IsBreakable(whole))
+                    continue;
                 parts.Clear();
                 PropBoxes.AddSolids(whole, props, parts);
                 for (int i = 0; i < parts.Count; i++)
                     BuildPropBlock(parts[i], parts.Count > 1 ? $"Prop_{whole.Id}_{i}" : $"Prop_{whole.Id}", parent, material, withArt);
+            }
+        }
+
+        private bool IsBreakable(PropBox box) => props != null && props.TryGetValue(box.Type, out var t) && t.Breakable;
+
+        /// <summary>
+        /// Разрушаемый реквизит (<see cref="PropConfig.Breakable"/>): объект <see cref="BreakableProp"/> в начале корня
+        /// со своей моделью (<see cref="PropArtView.BuildOne"/>) и коллайдером. Разбитые раньше не строятся.
+        /// </summary>
+        private void BuildBreakableProps(VoxelLevel source, List<PropBox> boxes, Dictionary<Column, int> zones)
+        {
+            if (boxes.Count == 0)
+                return;
+            var parent = new GameObject("BreakableProps").transform;
+            parent.SetParent(root, false);
+            Material greybox = null;
+            var variants = new Dictionary<string, int>();
+            foreach (var p in source.Props)
+                variants[p.Id] = p.Variant;
+            foreach (var box in boxes)
+            {
+                if (Application.isPlaying && session != null && session.BrokenCrates.Contains(box.Id))
+                    continue;
+                var go = new GameObject($"Breakable_{box.Id}");
+                go.transform.SetParent(parent, false);
+                var model = PropArtView.BuildOne(source, props, box, variants.TryGetValue(box.Id, out var v) ? v : 0, go.transform, zones);
+                if (model == null && greybox == null)
+                {
+                    greybox = new Material(CurvedWorld.FindLit()) { name = "PropGreybox (runtime)" };
+                    var grey = palette != null ? palette.Get("none") : new Color(0.62f, 0.63f, 0.65f);
+                    if (greybox.HasProperty("_BaseColor"))
+                        greybox.SetColor("_BaseColor", grey);
+                }
+
+                var type = props[box.Type];
+                go.AddComponent<BreakableProp>().Init(box, Palette.Parse(type.Icon), model, greybox);
+                if (Application.isPlaying && bootstrap != null)
+                    bootstrap.Inject(go);
             }
         }
 

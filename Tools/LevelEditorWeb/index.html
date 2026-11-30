@@ -1341,7 +1341,7 @@ function numStepper(val, set, min, max, step, fmt) {
     h('button', { disabled: val >= max - 1e-6 ? 'disabled' : null, on: { click: () => go(val + step) } }, '+'));
 }
 const fmtM = v => fmtNum(v).replace(/^(-?)0\./, '$1.');
-/** Список типов из Props.json по группам: коробка цвета значка, имя, размер, блокирующий или декор. */
+/** Список типов из Props.json по группам: коробка цвета значка, имя, размер, блокирующий или декор, разрушаемый. */
 function propTypeList(cur, set) {
   const groups = new Map();
   for (const [id, t] of Object.entries(PROP_TYPES)) { const g = t.category || 'Прочее'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([id, t]); }
@@ -1351,7 +1351,7 @@ function propTypeList(cur, set) {
     out.push(h('div', { class: 'list' }, list.map(([id, t]) =>
       h('button', { class: cur === id ? 'on' : '', title: id, on: { click: () => { set(id); renderPanel(); hud(); requestRender(); } } },
         h('span', { class: 'mk sq', style: `background:${t.icon || UNKNOWN_SURFACE}` }, t.blocking ? '■' : '·'),
-        h('span', {}, t.name || id, h('small', {}, ` ${typeSize(id).map(fmtM).join('×')} · ${t.blocking ? 'блокирует' : 'декор'}${propVariants(id) > 1 ? ` · ${propVariants(id)} вар.` : ''}`))))));
+        h('span', {}, t.name || id, h('small', {}, ` ${typeSize(id).map(fmtM).join('×')} · ${t.blocking ? 'блокирует' : 'декор'}${t.breakable ? ' · разрушаемый' : ''}${propVariants(id) > 1 ? ` · ${propVariants(id)} вар.` : ''}`))))));
   }
   return out;
 }

@@ -266,7 +266,30 @@
     "size": "1,1,1",
     "variants": 2,
     "asset": "Props/Castle/castle_barrel",
-    "fit": "origin"
+    "fit": "origin",
+    "breakable": true
+  },
+  "castle_barrel_side": {
+    "name": "Бочка на боку",
+    "category": "Руины замка",
+    "icon": "#8A6A4A",
+    "blocking": true,
+    "size": "1,0.75,0.75",
+    "variants": 1,
+    "asset": "Props/Castle/castle_barrel_side",
+    "fit": "origin",
+    "breakable": true
+  },
+  "castle_crate_small": {
+    "name": "Ящик малый",
+    "category": "Руины замка",
+    "icon": "#8A6A4A",
+    "blocking": true,
+    "size": "0.75,0.75,0.75",
+    "variants": 1,
+    "asset": "Props/Castle/castle_crate_small",
+    "fit": "origin",
+    "breakable": true
   },
   "castle_ivy": {
     "name": "Плющ",

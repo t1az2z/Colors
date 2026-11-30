@@ -19,9 +19,14 @@ namespace ColorsAction.Unity.Editor
     {
         private const string Level = "VoxelLevels/CastleTest";
 
-        /// <summary>Коллайдеров у блокирующего реквизита CastleTest: части арок 3+4+3+3, стен 1+1+3+3, колонн 4+1+1,
-        /// лестниц 4+12, бочек 3, деревьев 2.</summary>
-        private const int ExpectedColliders = 48;
+        /// <summary>Коллайдеров у блокирующего реквизита CastleTest (корень «Props»): части арок 3+4+3+3, стен 1+1+3+3,
+        /// колонн 4+1+1, лестниц 4+12, деревьев 2. Бочки и малые ящики разрушаемые — у них свои объекты.</summary>
+        private const int ExpectedColliders = 45;
+
+        /// <summary>Разрушаемого реквизита на CastleTest: 3 бочки, бочка на боку, 2 малых ящика.</summary>
+        private const int ExpectedBreakables = 6;
+
+        private static bool wasMuted;
 
         private static IEnumerator routine;
         private static float waitUntilTime;
@@ -48,6 +53,9 @@ namespace ColorsAction.Unity.Editor
                 SaveFolder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "CastleShotsSave"))
             };
             LastReport = "starting";
+            // Звук игры на время прогона выключен, после — как был.
+            wasMuted = EditorUtility.audioMasterMute;
+            EditorUtility.audioMasterMute = true;
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             EditorApplication.EnterPlaymode();
@@ -75,6 +83,25 @@ namespace ColorsAction.Unity.Editor
                 EditorApplication.playModeStateChanged -= OnPlayModeChanged;
                 LaunchOptionsStore.NextRunOverride = null;
             }
+
+            if (change == PlayModeStateChange.EnteredEditMode)
+            {
+                EditorApplication.playModeStateChanged -= RestoreMute;
+                EditorUtility.audioMasterMute = wasMuted;
+            }
+            else if (change == PlayModeStateChange.EnteredPlayMode)
+            {
+                EditorApplication.playModeStateChanged -= RestoreMute;
+                EditorApplication.playModeStateChanged += RestoreMute;
+            }
+        }
+
+        private static void RestoreMute(PlayModeStateChange change)
+        {
+            if (change != PlayModeStateChange.EnteredEditMode)
+                return;
+            EditorApplication.playModeStateChanged -= RestoreMute;
+            EditorUtility.audioMasterMute = wasMuted;
         }
 
         private static void Tick()
@@ -173,6 +200,19 @@ namespace ColorsAction.Unity.Editor
                     what = hit.collider.name;
                     return true;
                 }
+            }
+
+            return false;
+        }
+
+        /// <summary>Есть ли на пути коробки (0.9) коллайдер разрушаемого реквизита <paramref name="id"/>.</summary>
+        private static bool PropHitAny(Vector3 from, Vector3 dir, float distance, string id)
+        {
+            foreach (var hit in Physics.BoxCastAll(from, Vector3.one * 0.45f, dir, Quaternion.identity, distance))
+            {
+                var prop = hit.collider.GetComponentInParent<BreakableProp>();
+                if (prop != null && prop.Id == id)
+                    return true;
             }
 
             return false;
@@ -299,6 +339,49 @@ namespace ColorsAction.Unity.Editor
             Aim(shooter, new Vector3(9f, 4.5f, 4.5f), new Vector3(11f, 2.5f, 13.5f));
             Shot(shooter, "10_arches_closed");
             PushAll(1e6f);
+
+            // Разрушаемый реквизит: свои объекты с моделью и коллайдером, ломаются ударом и кувырком.
+            var breakables = Object.FindObjectsByType<BreakableProp>(FindObjectsInactive.Exclude);
+            Check(breakables.Length == ExpectedBreakables, $"breakable props built: {breakables.Length}", ExpectedBreakables.ToString());
+            BreakableProp Find(string id) => System.Array.Find(breakables, b => b != null && b.Id == id);
+            var withModels = System.Array.FindAll(breakables, b => b.GetComponentInChildren<MeshRenderer>() != null &&
+                                                                   b.transform.Find("Collider/Greybox") == null).Length;
+            Check(withModels == ExpectedBreakables, $"breakable props have kit models: {withModels}", ExpectedBreakables.ToString());
+            Aim(shooter, new Vector3(11f, 3.2f, 10.5f), new Vector3(14f, 1.4f, 5.5f));
+            Shot(shooter, "11_breakables");
+            var session = bootstrap.Resolver.Resolve<GameSession>();
+            var barrel = Find("barrel_1");
+            Check(barrel != null && PropHitAny(new Vector3(14.5f, 1.55f, 7.5f), Vector3.back, 3f, "barrel_1"), "barrel blocks before break", "hit");
+            barrel?.ReceiveHit(new HitInfo { Damage = 1f, Direction = Vector3.back, WeaponId = "sword", Point = barrel.HitPoint });
+            yield return 0.15f;
+            Shot(shooter, "12_barrel_hit");
+            Check(barrel != null && barrel.IsBroken && session.BrokenCrates.Contains("barrel_1"), "barrel breaks from one sword hit, saved as broken", "broken");
+            Check(!PropHitAny(new Vector3(14.5f, 1.55f, 7.5f), Vector3.back, 3f, "barrel_1"), "broken barrel no longer blocks", "no hit");
+            var side = Find("barrel_side_1");
+            side?.ReceiveHit(new HitInfo { Damage = 0.2f, Direction = Vector3.right, WeaponId = "shotgun" });
+            Check(side != null && side.IsBroken, "weak hit from another weapon also breaks", "broken");
+
+            // Кувырок назад от дорожки (z 10.5) к ящику crate_small_2 (z 7.5).
+            var input = Object.FindAnyObjectByType<GameInput>();
+            var crate = Find("crate_small_2");
+            player.Teleport(new Vector3(12.5f, 1.1f, 10.5f), 0f);
+            yield return 0.4f;
+            session.Stamina.Current.Value = session.Stamina.Max;
+            input.ClearScripted();
+            input.ScriptPress(GameAction.Roll);
+            var started = false;
+            for (int i = 0; i < 90 && !(crate != null && crate.IsBroken); i++)
+            {
+                started |= player.Rolling;
+                yield return 0.02f;
+            }
+
+            Check(started, "player rolled", "rolling");
+            Check(crate != null && crate.IsBroken && session.BrokenCrates.Contains("crate_small_2"), $"roll breaks the small crate (player z {player.transform.position.z:F2})", "broken");
+            Check(Find("crate_small_1") != null && !Find("crate_small_1").IsBroken, "neighbour crate untouched", "intact");
+            Aim(shooter, new Vector3(11f, 3.2f, 10.5f), new Vector3(13f, 1.4f, 6.5f));
+            Shot(shooter, "13_crate_rolled");
+            yield return 2f;
 
             Object.Destroy(shooter.gameObject);
             Check(true, "shots saved to " + shotDir);

@@ -45,6 +45,12 @@ namespace ColorsAction.Unity
         bool ShowsDamageNumbers { get; }
     }
 
+    /// <summary>То, что ломается кувырком игрока (бочки, малые ящики): вызывается, когда кувырок упирается в цель.</summary>
+    public interface IRollBreakable
+    {
+        void RollInto(Vector3 direction);
+    }
+
     /// <summary>Проверки <see cref="IWeaponGate"/> в местах, где игрок наносит урон.</summary>
     public static class HitGate
     {

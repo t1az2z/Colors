@@ -1,0 +1,12 @@
+{
+  "hp": 1,
+  "roll": true,
+  "pieces": 9,
+  "chips": 8,
+  "force": 4,
+  "debrisLife": 2.2,
+  "shakeAmount": 0.05,
+  "shakeTime": 0.2,
+  "hitSound": "world.crate_hit",
+  "breakSound": "world.prop_break"
+}

@@ -619,6 +619,16 @@
       "priority": 70,
       "category": "World"
     },
+    "world.prop_break": {
+      "clips": [
+        "World/crate_break"
+      ],
+      "volume": 0.75,
+      "pitch": 0.12,
+      "priority": 60,
+      "category": "World",
+      "maxInstances": 3
+    },
     "world.bridge_lower": {
       "clips": [
         "World/bridge_fall"

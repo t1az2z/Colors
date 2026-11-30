@@ -236,7 +236,7 @@ namespace ColorsAction.Level.Navigation
                         Corners = corners,
                         Prop = prop?.Id
                     };
-                    node.Barrier = level.BarrierAt(node.Stand)?.Id;
+                    node.Barrier = level.BarrierAt(node.Stand)?.Id ?? BreakableOnCell(cell.X, cell.Z, surface);
                     nodes.Add(node);
                     byBlock[cell] = node.Index;
                     if (!columns.TryGetValue(kv.Key, out var col))
@@ -377,6 +377,12 @@ namespace ColorsAction.Level.Navigation
             {
                 if (!box.Blocking)
                     continue;
+                if (s.Props.TryGetValue(box.Type, out var type) && type.Breakable)
+                {
+                    AddBreakable(box);
+                    continue;
+                }
+
                 var x0 = (int)Math.Floor(box.MinX + PropBox.Eps);
                 var x1 = (int)Math.Floor(box.MaxX - PropBox.Eps);
                 var z0 = (int)Math.Floor(box.MinZ + PropBox.Eps);
@@ -389,6 +395,44 @@ namespace ColorsAction.Level.Navigation
                     list.Add(box);
                 }
             }
+        }
+
+        /// <summary>Разрушаемый реквизит (<see cref="PropConfig.Breakable"/>) по столбцам, чей центр он накрывает.</summary>
+        private readonly Dictionary<(int x, int z), List<PropBox>> breakablesByColumn = new Dictionary<(int x, int z), List<PropBox>>();
+
+        /// <summary>
+        /// Разрушаемый реквизит узел не поднимает и переходы не перегораживает: клетка под ним закрыта барьером с id
+        /// реквизита (<see cref="NavNode.Barrier"/>), пока он цел — разбитый открывает её через <see cref="INavContext.IsOpen"/>.
+        /// </summary>
+        private void AddBreakable(PropBox box)
+        {
+            var x0 = (int)Math.Floor(box.MinX + PropBox.Eps);
+            var x1 = (int)Math.Floor(box.MaxX - PropBox.Eps);
+            var z0 = (int)Math.Floor(box.MinZ + PropBox.Eps);
+            var z1 = (int)Math.Floor(box.MaxZ - PropBox.Eps);
+            for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++)
+            {
+                if (!box.Covers(x + 0.5f, z + 0.5f))
+                    continue;
+                if (!breakablesByColumn.TryGetValue((x, z), out var list))
+                    breakablesByColumn[(x, z)] = list = new List<PropBox>();
+                list.Add(box);
+            }
+        }
+
+        /// <summary>Id разрушаемого реквизита, стоящего на полу <paramref name="surface"/> в клетке, или null.</summary>
+        private string BreakableOnCell(int x, int z, float surface)
+        {
+            if (!breakablesByColumn.TryGetValue((x, z), out var list))
+                return null;
+            foreach (var box in list)
+            {
+                if (box.Base >= surface - 0.3f && box.Base < surface + 0.5f)
+                    return box.Id;
+            }
+
+            return null;
         }
 
         /// <summary>

@@ -548,8 +548,25 @@ namespace ColorsAction.Unity
                 rollHalvesLanded = pose.Stage;
             }
 
+            RollSmash();
             if (t >= 1f)
                 FinishRoll();
+        }
+
+        private readonly Collider[] rollOverlap = new Collider[16];
+
+        /// <summary>
+        /// Кувырок ломает то, во что упирается (<see cref="IRollBreakable"/>: бочки, малые ящики): сфера чуть впереди куба
+        /// по направлению отскока — цель ломается раньше, чем коллайдер остановит кувырок.
+        /// </summary>
+        private void RollSmash()
+        {
+            var half = config.ColliderHeight * 0.5f;
+            var center = transform.position + Vector3.up * half + rollDirection * (half * 0.8f);
+            var count = Physics.OverlapSphereNonAlloc(center, half + 0.05f, rollOverlap, ~(1 << gameObject.layer),
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                rollOverlap[i].GetComponentInParent<IRollBreakable>()?.RollInto(rollDirection);
         }
 
         private void FinishRoll()

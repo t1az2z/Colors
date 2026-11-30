@@ -38,36 +38,8 @@ namespace ColorsAction.Unity.Voxel
             var batch = new RevealMeshBatch(level);
             foreach (var box in boxes)
             {
-                if (!catalog.TryGetValue(box.Type, out var type) || string.IsNullOrEmpty(type.Asset))
-                    continue;
-                var key = type.AssetFor(variants.TryGetValue(box.Id, out var v) ? v : 0);
-                if (!sources.TryGetValue(key, out var src))
-                    sources[key] = src = Resolve(key);
-                if (src.Mesh == null)
-                    continue;
-
-                var b = src.Mesh.bounds;
-                var size = b.size;
-                Vector3 scale;
-                if (type.Fit == PropFit.Origin)
-                    scale = new Vector3(box.Size.W / type.SizeValue.W, box.Size.H / type.SizeValue.H, box.Size.D / type.SizeValue.D);
-                else if (type.Fit == PropFit.Box)
-                    scale = new Vector3(box.Size.W / Mathf.Max(size.x, 1e-3f), box.Size.H / Mathf.Max(size.y, 1e-3f), box.Size.D / Mathf.Max(size.z, 1e-3f));
-                else if (type.Fit == PropFit.Contain)
-                    scale = Vector3.one * Mathf.Min(box.Size.H / Mathf.Max(b.max.y, 1e-3f),
-                        Mathf.Min(box.Size.W / Mathf.Max(size.x, 1e-3f), box.Size.D / Mathf.Max(size.z, 1e-3f)));
-                else
-                    scale = Vector3.one * (box.Size.H / Mathf.Max(b.max.y, 1e-3f)); // корни ниже нуля в землю
-                var rot = Quaternion.Euler(0f, box.Yaw, 0f);
-                var bottom = new Vector3(box.CenterX, box.Base, box.CenterZ);
-                // по горизонтали — центр модели в центре коробки, по высоте — ноль модели (у камня — низ) на опоре
-                // у модели по коробке (Origin) её ноль и есть центр низа коробки
-                var anchor = type.Fit == PropFit.Origin ? Vector3.zero : new Vector3(b.center.x, type.Fit == PropFit.Box ? b.min.y : 0f, b.center.z);
-                var matrix = Matrix4x4.TRS(bottom, rot, Vector3.one) * Matrix4x4.Scale(scale) * Matrix4x4.Translate(-anchor);
-                var cell = new Int3(Mathf.FloorToInt(box.CenterX), Mathf.FloorToInt(box.Base + 0.01f), Mathf.FloorToInt(box.CenterZ));
-                var zone = zones != null && zones.TryGetValue(Column.Of(cell), out var z) ? z : 0;
-                batch.Add(src.Mesh, src.Materials, matrix, cell, bottom, zone, type.Shadows);
-                built.Add(box.Id);
+                if (Add(batch, catalog, box, variants.TryGetValue(box.Id, out var v) ? v : 0, sources, zones))
+                    built.Add(box.Id);
             }
 
             if (batch.Empty)
@@ -78,6 +50,64 @@ namespace ColorsAction.Unity.Voxel
             root.hideFlags = parent != null ? parent.gameObject.hideFlags : HideFlags.None;
             batch.Build(root.transform, "Props", stats);
             return built;
+        }
+
+        /// <summary>
+        /// Модель одного реквизита отдельным объектом под <paramref name="parent"/> (разрушаемый: его модель пропадает,
+        /// а общий запечённый кусок трогать нельзя). null — модели нет. Меши — <see cref="HideFlags.DontSave"/>,
+        /// уничтожать вместе с объектом.
+        /// </summary>
+        public static GameObject BuildOne(VoxelLevel level, IReadOnlyDictionary<string, PropConfig> catalog, PropBox box,
+            int variant, Transform parent, Dictionary<Column, int> zones = null)
+        {
+            if (catalog == null)
+                return null;
+            var batch = new RevealMeshBatch(level);
+            if (!Add(batch, catalog, box, variant, new Dictionary<string, Source>(), zones) || batch.Empty)
+                return null;
+            var root = new GameObject("Art");
+            root.transform.SetParent(parent, false);
+            root.hideFlags = parent != null ? parent.gameObject.hideFlags : HideFlags.None;
+            batch.Build(root.transform, $"Prop_{box.Id}");
+            foreach (Transform child in root.transform)
+                child.gameObject.isStatic = false;
+            return root;
+        }
+
+        /// <summary>Добавить модель реквизита в пакет: префаб варианта, вписанный в коробку по <see cref="PropConfig.Fit"/>.</summary>
+        private static bool Add(RevealMeshBatch batch, IReadOnlyDictionary<string, PropConfig> catalog, PropBox box, int variant,
+            Dictionary<string, Source> sources, Dictionary<Column, int> zones)
+        {
+            if (!catalog.TryGetValue(box.Type, out var type) || string.IsNullOrEmpty(type.Asset))
+                return false;
+            var key = type.AssetFor(variant);
+            if (!sources.TryGetValue(key, out var src))
+                sources[key] = src = Resolve(key);
+            if (src.Mesh == null)
+                return false;
+
+            var b = src.Mesh.bounds;
+            var size = b.size;
+            Vector3 scale;
+            if (type.Fit == PropFit.Origin)
+                scale = new Vector3(box.Size.W / type.SizeValue.W, box.Size.H / type.SizeValue.H, box.Size.D / type.SizeValue.D);
+            else if (type.Fit == PropFit.Box)
+                scale = new Vector3(box.Size.W / Mathf.Max(size.x, 1e-3f), box.Size.H / Mathf.Max(size.y, 1e-3f), box.Size.D / Mathf.Max(size.z, 1e-3f));
+            else if (type.Fit == PropFit.Contain)
+                scale = Vector3.one * Mathf.Min(box.Size.H / Mathf.Max(b.max.y, 1e-3f),
+                    Mathf.Min(box.Size.W / Mathf.Max(size.x, 1e-3f), box.Size.D / Mathf.Max(size.z, 1e-3f)));
+            else
+                scale = Vector3.one * (box.Size.H / Mathf.Max(b.max.y, 1e-3f)); // корни ниже нуля в землю
+            var rot = Quaternion.Euler(0f, box.Yaw, 0f);
+            var bottom = new Vector3(box.CenterX, box.Base, box.CenterZ);
+            // по горизонтали — центр модели в центре коробки, по высоте — ноль модели (у камня — низ) на опоре
+            // у модели по коробке (Origin) её ноль и есть центр низа коробки
+            var anchor = type.Fit == PropFit.Origin ? Vector3.zero : new Vector3(b.center.x, type.Fit == PropFit.Box ? b.min.y : 0f, b.center.z);
+            var matrix = Matrix4x4.TRS(bottom, rot, Vector3.one) * Matrix4x4.Scale(scale) * Matrix4x4.Translate(-anchor);
+            var cell = new Int3(Mathf.FloorToInt(box.CenterX), Mathf.FloorToInt(box.Base + 0.01f), Mathf.FloorToInt(box.CenterZ));
+            var zone = zones != null && zones.TryGetValue(Column.Of(cell), out var z) ? z : 0;
+            batch.Add(src.Mesh, src.Materials, matrix, cell, bottom, zone, type.Shadows);
+            return true;
         }
 
         private static Source Resolve(string key)

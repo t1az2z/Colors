@@ -68,6 +68,31 @@ namespace ColorsAction.Tests
         private static NavLink LinkTo(NavGraph graph, NavNode from, int x, int z) =>
             from.Links.Single(l => l.Kind == NavLinkKind.Move && graph.Nodes[l.To].Block.X == x && graph.Nodes[l.To].Block.Z == z);
 
+        /// <summary>
+        /// Разрушаемая бочка в коридоре 1 × 5 закрывает клетку барьером со своим id (узел не поднят — на неё не запрыгнуть),
+        /// разбитая (контекст открыт для её id) — проход свободен.
+        /// </summary>
+        [Test]
+        public void BreakableBarrel_ClosesCellUntilBroken()
+        {
+            var barrel = Type("barrel", true, "1,1,0.75");
+            barrel.Breakable = true;
+            var catalog = new Dictionary<string, PropConfig>(Catalog) { ["barrel"] = barrel };
+            var level = Floor(1, 5);
+            Prop(level, "b", "barrel", 0, 2);
+            var broken = false;
+            var version = 0;
+            var reach = new EnemyReach(level, id => broken && id == "b", () => version, catalog);
+            var node = Node(reach.Graph, 0, 2);
+            Assert.That(node.Prop, Is.Null, "разрушаемый реквизит узел не поднимает");
+            Assert.That(node.Barrier, Is.EqualTo("b"));
+            Assert.That(node.Surface, Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(Reaches(reach, Jumper, 0, 0, 0, 4), Is.False, "целая бочка закрывает коридор даже прыгуну");
+            broken = true;
+            version++;
+            Assert.That(Reaches(reach, Walker, 0, 0, 0, 4), Is.True, "разбитая — проход свободен");
+        }
+
         /// <summary>Ряд ограды поперёк коридора 1 × 5 по середине клетки закрывает клетку: без прыжка не пройти.</summary>
         [Test]
         public void CenterCoveringFence_ClosesCell_ForWalker()

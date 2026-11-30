@@ -575,6 +575,66 @@ def make_barrel_0():
     """Бочка (дерево с обручами, мох на крышке): коробка 1×1×1, бочка Ø~0.8 × 0.95.
     Клёпка = одна грань кольца (одна доска плитки, сквозная по высоте), крышка — 4 доски с щелями."""
     k = Kit(5)
+    barrel_body(k, moss=True)
+    k.fallen_leaves((-0.45, -0.5), (0.45, -0.38), 0.0, 2)
+    return [k.finish("CastleBarrel_0")]
+
+
+def make_barrel_side_0():
+    """Бочка на боку: коробка 1×0.75×0.75 — та же бочка, уменьшенная до 0.9, ось вдоль X, у торцов — днища."""
+    k = Kit(31)
+    before = set(k.bm.verts)
+    barrel_body(k, moss=False, bottom=True)
+    scale = 0.9
+    verts = [v for v in k.bm.verts if v not in before]
+    # Z → X: ось бочки лежит вдоль X, середина — в начале координат, нижняя клёпка касается земли.
+    m = Matrix.Translation((-0.95 * scale * 0.5, 0.0, 0.41 * scale)) @ Matrix.Rotation(math.radians(90), 4, "Y") @         Matrix.Scale(scale, 4)
+    bmesh.ops.transform(k.bm, matrix=m, verts=verts)
+    k.fallen_leaves((-0.45, -0.36), (0.45, -0.3), 0.0, 2)
+    return [k.finish("CastleBarrelSide_0")]
+
+
+def make_crate_small_0():
+    """Маленький ящик из досок (дерево как у бочки): коробка 0.75×0.75×0.75, ящик 0.7 × 0.68.
+    Угловые стойки, по три доски на сторону с щелями, крышка из трёх досок; внутри — тёмный короб (щели не сквозные)."""
+    k = Kit(32)
+    s, h, post, slat = 0.35, 0.68, 0.075, 0.035
+    gap = 0.03
+    # Тёмный короб внутри: в щелях видно темноту, а не землю за ящиком.
+    k.block((-s + slat, -s + slat, 0.0), (s - slat, s - slat, h - 0.03), tone=GAP, top=GAP, sides=GAP, bevel=0.0,
+            jitter=0.0, solid=False)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x0, y0 = (s - post) * sx, (s - post) * sy
+            k.block((min(x0, s * sx), min(y0, s * sy), 0.0), (max(x0, s * sx), max(y0, s * sy), h - slat),
+                    tone=PLANK2, top=WOOD_END, sides=PLANK2, bevel=0.0, jitter=0.0)
+    rows = 3
+    row_h = (h - slat - gap * (rows - 1)) / rows
+    for i in range(rows):
+        z0 = i * (row_h + gap)
+        z1 = z0 + row_h
+        tone = PLANK if (i % 2) == 0 else PLANK2
+        for sy in (-1, 1):
+            y_in, y_out = (s - 0.001) * sy, (s + slat) * sy
+            k.block((-s + post * 0.5, min(y_in, y_out), z0), (s - post * 0.5, max(y_in, y_out), z1),
+                    tone=tone, top=WOOD_END, sides=tone, bevel=0.0, jitter=0.0, rot_z=k.r.uniform(-1.0, 1.0))
+        for sx in (-1, 1):
+            x_in, x_out = (s - 0.001) * sx, (s + slat) * sx
+            k.block((min(x_in, x_out), -s + post * 0.5, z0), (max(x_in, x_out), s - post * 0.5, z1),
+                    tone=tone, top=WOOD_END, sides=tone, bevel=0.0, jitter=0.0, rot_z=k.r.uniform(-1.0, 1.0))
+    # Крышка: три доски поперёк, чуть разной высоты и поворота.
+    lid_w = (2 * s + 2 * slat - gap * 2) / 3
+    for i in range(3):
+        y0 = -s - slat + i * (lid_w + gap)
+        k.block((-s - slat, y0, h - slat), (s + slat, y0 + lid_w, h + k.r.uniform(0.0, 0.006)),
+                tone=PLANK if i % 2 else PLANK2, top=PLANK if i % 2 else PLANK2, sides=WOOD_END, bevel=0.0,
+                jitter=0.0, rot_z=k.r.uniform(-1.5, 1.5))
+    k.fallen_leaves((-0.36, -0.42), (0.36, -0.36), 0.0, 1)
+    return [k.finish("CastleCrateSmall_0")]
+
+
+def barrel_body(k, moss=True, bottom=False):
+    """Бочка Ø~0.8 × 0.95, низ — z = 0. bottom — днище снизу (у лежащей бочки торец виден)."""
     sides = 12
     top = 0.95
     rings = [(0.0, 0.34), (0.2, 0.39), (0.47, 0.41), (0.74, 0.39), (top, 0.34)]
@@ -647,9 +707,19 @@ def make_barrel_0():
     for z, r_ in ((0.16, 0.39), (0.76, 0.39)):
         k.cylinder((0, 0), r_ + 0.022, z - 0.035, z + 0.035, sides=sides, bevel=0.0, jitter=0.0, solid=False,
                    tiles=lambda f, b: HOOP)
-    k.moss_pad(Vector((-0.08, 0.1, lid_z)), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.17, 0.14, 0.07)
-    k.fallen_leaves((-0.45, -0.5), (0.45, -0.38), 0.0, 2)
-    return [k.finish("CastleBarrel_0")]
+    if moss:
+        k.moss_pad(Vector((-0.08, 0.1, lid_z)), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.17, 0.14, 0.07)
+    if bottom:
+        # Днище: доски торца на уровне нижнего кольца, чуть утоплены.
+        base = [bm.verts.new((v.co.x * 0.97, v.co.y * 0.97, 0.025)) for v in loops[0]]
+        f = bm.faces.new(list(reversed(base)))
+        f.material_index = STONE
+        k.face_tile(f, WOOD_END)
+        for i in range(sides):
+            j = (i + 1) % sides
+            g = bm.faces.new((loops[0][j], loops[0][i], base[i], base[j]))
+            g.material_index = STONE
+            k.face_tile(g, PLANK2, u_part=(0.0, 0.25))
 
 
 def make_ivy_0():
@@ -997,6 +1067,8 @@ BUILDERS = {
     "CastleWallCorner_0": make_wall_corner,
     "CastleBarrel_0": make_barrel_0,
     "CastleBarrel_1": make_barrel_1,
+    "CastleBarrelSide_0": make_barrel_side_0,
+    "CastleCrateSmall_0": make_crate_small_0,
     "CastleIvy_0": make_ivy_0,
     "CastleIvy_1": make_ivy_1,
     "CastleIvy_2": make_ivy_2,
@@ -1008,7 +1080,7 @@ SHEETS = {
     "CastleColumns": ["CastleColumn_0", "CastleColumn_1", "CastleColumn_2", "CastleColumn_3", "CastleColumnFallen_0",
                       "CastlePedestal_0"],
     "CastleWalls": ["CastleWall_0", "CastleWall_1", "CastleWall_2", "CastleWallCorner_0", "CastleStairs_0", "CastleStairs_1"],
-    "CastleProps": ["CastleBarrel_0", "CastleBarrel_1", "CastleIvy_0", "CastleIvy_1", "CastleIvy_2"],
+    "CastleProps": ["CastleBarrel_0", "CastleBarrel_1", "CastleBarrelSide_0", "CastleCrateSmall_0", "CastleIvy_0", "CastleIvy_1", "CastleIvy_2"],
 }
 
 
