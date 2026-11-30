@@ -75,6 +75,8 @@ namespace ColorsAction.Unity.Voxel
                 if (writeTerrain)
                 {
                     var pair = layersOf(block);
+                    if (block.Surface == null && block.Body == null)
+                        pair = InheritedFromAbove(level, cell, sameBand, layersOf, pair);
                     curTop = pair.Top;
                     curSide = pair.Side;
                     curLip = pair.Top;
@@ -146,6 +148,25 @@ namespace ColorsAction.Unity.Voxel
             if (side1 && side2)
                 return 0f;
             return 1f - ((side1 ? 1 : 0) + (side2 ? 1 : 0) + (corner ? 1 : 0)) / 3f;
+        }
+
+        /// <summary>
+        /// Некрашеный блок под раскрашенным (нижний ряд стены, который не докрасили): бока — тело ближайшего
+        /// раскрашенного блока выше в том же столбце и этаже; верх остаётся своим (он закрыт или блок сам по себе серый).
+        /// Иначе такой блок остаётся грейбоксом и в раскрытой зоне выглядит нераскрытым.
+        /// </summary>
+        private static SurfaceLayers.Pair InheritedFromAbove(VoxelLevel level, Int3 cell, Func<Int3, bool> sameBand,
+            Func<Block, SurfaceLayers.Pair> layersOf, SurfaceLayers.Pair own)
+        {
+            for (var up = cell.Above; sameBand(up) && level.TryGet(up, out var b); up = up.Above)
+            {
+                if (b.Surface == null && b.Body == null)
+                    continue;
+                var above = layersOf(b);
+                return above.Side == SurfaceLayers.Grey ? own : new SurfaceLayers.Pair(own.Top, above.Side);
+            }
+
+            return own;
         }
 
         // ------------------------------------------------------------------ формы
