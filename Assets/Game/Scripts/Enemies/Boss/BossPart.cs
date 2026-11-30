@@ -20,7 +20,7 @@ namespace ColorsAction.Unity
     /// владелец: цвет части, броня (<see cref="IDamageTakenScale"/>), можно ли взять в фиксацию, достаёт ли оружие
     /// (ромб в воздухе мечом не достать), окно парирования удара кулаком.
     /// </summary>
-    public sealed class BossPart : MonoBehaviour, IHittable, IDamageTakenScale, ILockable, IWeaponGate, IParryTarget
+    public sealed class BossPart : MonoBehaviour, IHittable, IDamageTakenScale, IFixedDamageTaken, ILockable, IWeaponGate, IParryTarget
     {
         public BossController Owner { get; private set; }
         public BossPartKind Kind { get; private set; }
@@ -66,6 +66,8 @@ namespace ColorsAction.Unity
         }
 
         public float DamageTakenMultiplier => Owner != null ? Owner.DamageMultiplierOf(this) : 1f;
+
+        public float FixedDamage => Owner != null ? Owner.FixedDamageOf(this) : 0f;
 
         public bool Lockable => Owner != null && Owner.IsLockable(this);
 

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using ColorsAction.Audio;
 using ColorsAction.Combat;
@@ -398,6 +399,9 @@ namespace ColorsAction.Unity.Editor
                 yield return 1;
             }
             Check(brain.State == BossState.Rest, $"after rising the boss pauses: {brain.State}", "Rest");
+            var parts = boss.GetComponentsInChildren<BossPart>(true);
+            Check(parts.Any(x => x.Kind == BossPartKind.Hand && x.Lockable) && !parts.Any(x => x.Kind == BossPartKind.Body && x.Lockable),
+                "lock-on takes only the fists, not the body", "hands lockable, body not");
 
             // В паузе между атаками босс к игроку не поворачивается: игрок обходит сбоку — поворот тела тот же.
             var restYaw = boss.FacingRotation.eulerAngles.y;
@@ -574,6 +578,34 @@ namespace ColorsAction.Unity.Editor
             Check(jumped, $"boss jumps at a far player: {brain.State}", "JumpAir");
             yield return 0.3f;
             Shot("4_jump");
+
+            // 5б. Игрок под боссом, когда тот опускается: тело выталкивает его, а не вдавливает в пол (раньше — смерть в воде).
+            for (float wEnd = Time.time + 2f, w = 0; Time.time < wEnd && brain.State == BossState.JumpAir && brain.StateProgress < 0.6f; w++)
+            {
+                Heal();
+                yield return 1;
+            }
+
+            if (brain.State == BossState.JumpAir)
+            {
+                var floorY = player.transform.position.y;
+                var b0 = boss.transform.position;
+                player.Teleport(new Vector3(b0.x, floorY, b0.z), 0f);
+                var minY = floorY;
+                for (float wEnd = Time.time + 2.5f, w = 0; Time.time < wEnd && brain.State != BossState.Rest; w++)
+                {
+                    Heal();
+                    minY = Mathf.Min(minY, player.transform.position.y);
+                    yield return 1;
+                }
+
+                var outside = FlatDistance(player.transform.position, boss.transform.position) > 0.45f * config.BodySize;
+                Check(!damage.Dead && minY > floorY - 0.3f && outside,
+                    $"player under the landing boss is pushed out: dead {damage.Dead}, lowest {minY - floorY:F2} m, distance {FlatDistance(player.transform.position, boss.transform.position):F2}",
+                    "alive, not below the floor, outside the body");
+            }
+            else
+                Check(false, $"boss still in the air to test landing on the player: {brain.State}", "JumpAir");
             for (float iEnd = Time.time + 3f, i = 0; Time.time < iEnd && brain.State != BossState.Rest; i++)
             {
                 Heal();

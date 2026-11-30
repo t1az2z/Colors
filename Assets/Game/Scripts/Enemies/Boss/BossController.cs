@@ -88,6 +88,12 @@ namespace ColorsAction.Unity
         private Vector3 velocity;
         private Vector3 jumpFrom;
         private Vector3 jumpTo;
+        private BoxMotor playerMotor;
+
+        /// <summary>Сглаженная горизонтальная скорость игрока (по смещению за кадр) — для упреждения прыжка и залпа.</summary>
+        private Vector3 playerVelocity;
+        private Vector3 lastPlayerPos;
+        private bool playerTracked;
         private bool shellBroken;
         private float shake;
         private int worldMask;
@@ -411,9 +417,12 @@ namespace ColorsAction.Unity
                 player = FindAnyObjectByType<PlayerController>();
                 playerDamage = player != null ? player.GetComponent<PlayerDamageReceiver>() : null;
                 playerCombat = player != null ? player.GetComponent<PlayerCombat>() : null;
+                playerMotor = player != null ? player.GetComponent<BoxMotor>() : null;
+                playerTracked = false;
             }
 
             var dt = Time.deltaTime;
+            TrackPlayer(dt);
             var toPlayer = player != null ? player.transform.position - transform.position : Vector3.forward * 1000f;
             var vertical = Mathf.Abs(toPlayer.y);
             toPlayer.y = 0f;
@@ -443,6 +452,8 @@ namespace ColorsAction.Unity
                 var p = brain.StateProgress;
                 transform.position = Vector3.Lerp(jumpFrom, jumpTo, p) + Vector3.up * (4f * config.Jump.Height * p * (1f - p));
                 motor.VerticalVelocity = 0f;
+                if (p > 0.5f)
+                    PushPlayerOut(); // спуск: тело не опускается на игрока, а выталкивает его из-под себя
             }
             else if (brain.Phase == 1 || brain.State == BossState.Transform)
             {
@@ -456,6 +467,8 @@ namespace ColorsAction.Unity
                 Move(Vector3.zero, dt);
             }
 
+            if (brain.State == BossState.JumpLand && !shellBroken)
+                PushPlayerOut();
             body.rotation = Facing;
             ApplyPose(dt, false);
             UpdateArt(dt);
@@ -979,7 +992,8 @@ namespace ColorsAction.Unity
         private void OnJumpTakeoff()
         {
             jumpFrom = transform.position;
-            var v = PlayerFoot - transform.position;
+            // Целится не в игрока, а туда, где он будет к приземлению (скорость × время полёта × jump.lead).
+            var v = PredictPlayer(config.Jump.Air, config.Jump.Lead) - transform.position;
             v.y = 0f;
             if (v.magnitude > config.Jump.MaxDistance)
                 v = v.normalized * config.Jump.MaxDistance;
@@ -1049,6 +1063,78 @@ namespace ColorsAction.Unity
                 GameAudio.Play("enemy.club_impact", player.transform.position);
         }
 
+        /// <summary>Скорость игрока по горизонтали: смещение за кадр, сглаженное; телепорт (большой скачок) не считается.</summary>
+        private void TrackPlayer(float dt)
+        {
+            if (player == null)
+                return;
+            var position = player.transform.position;
+            if (playerTracked && dt > 0f)
+            {
+                var v = (position - lastPlayerPos) / dt;
+                v.y = 0f;
+                if (v.magnitude > 30f)
+                    v = Vector3.zero;
+                playerVelocity = Vector3.Lerp(playerVelocity, v, 1f - Mathf.Exp(-10f * dt));
+            }
+
+            lastPlayerPos = position;
+            playerTracked = true;
+        }
+
+        /// <summary>Где будут ноги игрока через <paramref name="time"/> секунд, если он продолжит двигаться так же (× <paramref name="lead"/>).</summary>
+        private Vector3 PredictPlayer(float time, float lead) =>
+            PlayerFoot + playerVelocity * (Mathf.Max(0f, time) * Mathf.Max(0f, lead));
+
+        /// <summary>
+        /// Игрок под телом босса (прыжок на него, приземление): выталкиваем наружу по горизонтали — от центра, а если путь
+        /// туда занят или там нет земли, в другую сторону. Иначе тело вдавливало игрока в пол, и он проваливался в воду.
+        /// </summary>
+        private void PushPlayerOut()
+        {
+            if (player == null || playerMotor == null || (playerDamage != null && playerDamage.Dead))
+                return;
+            var pp = player.transform.position;
+            var boss = transform.position;
+            var height = player.Config != null ? player.Config.ColliderHeight : 1f;
+            if (pp.y + height < boss.y - 0.05f || pp.y > boss.y + B)
+                return;
+            var half = motor != null ? 0.45f * B : 0.5f * B;
+            var reach = half + PlayerHalfWidth + 0.02f;
+            var off = pp - boss;
+            off.y = 0f;
+            if (Mathf.Abs(off.x) >= reach || Mathf.Abs(off.z) >= reach)
+                return;
+
+            var away = off.sqrMagnitude > 0.0001f ? off.normalized : -(Facing * Vector3.forward);
+            var mask = worldMask & ~(1 << player.gameObject.layer);
+            var box = new Vector3(PlayerHalfWidth, height * 0.5f, PlayerHalfWidth) * 0.95f;
+            Vector3? fallback = null;
+            for (int i = 0; i < 8; i++)
+            {
+                // 0, +45, -45, +90, -90, +135, -135, 180
+                var angle = i == 0 ? 0f : i == 7 ? 180f : ((i + 1) / 2) * 45f * (i % 2 == 1 ? 1f : -1f);
+                var dir = Quaternion.Euler(0f, angle, 0f) * away;
+                // До края квадрата тела по этому направлению + зазор.
+                var scale = (reach + 0.1f) / Mathf.Max(Mathf.Abs(dir.x), Mathf.Abs(dir.z));
+                var target = boss + dir * scale;
+                if (!Physics.Raycast(new Vector3(target.x, Mathf.Max(pp.y, boss.y) + 2f, target.z), Vector3.down, out var ground, 5f, mask,
+                        QueryTriggerInteraction.Ignore))
+                    continue;
+                var foot = new Vector3(target.x, ground.point.y, target.z);
+                fallback ??= foot;
+                if (ground.point.y > pp.y + 1.2f)
+                    continue; // стена
+                if (Physics.CheckBox(foot + Vector3.up * (height * 0.5f + 0.05f), box, Quaternion.identity, mask, QueryTriggerInteraction.Ignore))
+                    continue;
+                playerMotor.Teleport(foot);
+                return;
+            }
+
+            if (fallback.HasValue)
+                playerMotor.Teleport(fallback.Value);
+        }
+
         private float PlayerHalfWidth => player != null && player.Config != null ? player.Config.ColliderWidth * 0.5f : 0.4f;
 
         private void GroundFx(Vector3 point, float radius, Color color)
@@ -1110,7 +1196,15 @@ namespace ColorsAction.Unity
             if (player == null)
                 return;
             var from = CrystalCenter;
+            // Упреждение (crystal.volleyLead): точка, где игрок окажется к прилёту луча; две итерации хватает.
             var aim = player.transform.position + Vector3.up * 0.5f;
+            var speed = Mathf.Max(0.1f, config.Crystal.BeamSpeed);
+            for (int i = 0; i < 2; i++)
+            {
+                var flight = Vector3.Distance(from, aim) / speed;
+                aim = player.transform.position + Vector3.up * 0.5f + playerVelocity * (flight * Mathf.Max(0f, config.Crystal.VolleyLead));
+            }
+
             var dir = (aim - from).normalized;
             // Ромб стреляет теми же янтарными осколками, что кружат вокруг него.
             var color = HasArt && art.Shard != null ? art.Shard.color : crystalColor;
@@ -1280,6 +1374,14 @@ namespace ColorsAction.Unity
             return part.Kind == BossPartKind.Hand ? brain.HandDamageMultiplier : brain.BodyDamageMultiplier;
         }
 
+        /// <summary>Тело в стадии 1: любой удар снимает ровно <see cref="BossConfig.Phase1BodyDamage"/> (0 — обычный урон).</summary>
+        public float FixedDamageOf(BossPart part)
+        {
+            if (brain == null || !brain.Vulnerable || part.Kind != BossPartKind.Body || brain.Phase != 1)
+                return 0f;
+            return Mathf.Max(0f, config.Phase1BodyDamage);
+        }
+
         public bool ShowsDamage(BossPart part)
         {
             if (brain == null || !brain.Vulnerable)
@@ -1300,7 +1402,7 @@ namespace ColorsAction.Unity
             {
                 case BossPartKind.Hand: return brain.Phase == 1 && brain.HandAlive(part.Hand);
                 case BossPartKind.Crystal: return brain.Phase == 2 && brain.State != BossState.Transform;
-                default: return brain.Phase == 1;
+                default: return false; // тело в фиксацию не берётся: цель — руки, потом ромб
             }
         }
 

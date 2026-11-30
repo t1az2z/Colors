@@ -29,6 +29,8 @@ namespace ColorsAction.Unity
 
         public static HitResult Scale(StatusEffects attacker, IHittable target, HitResult result)
         {
+            if (target is IFixedDamageTaken fixedTaken && fixedTaken.FixedDamage > 0f)
+                return result.WithDamage(fixedTaken.FixedDamage);
             var multiplier = Multiplier(attacker, target);
             return multiplier == 1f ? result : result.WithDamage(result.Damage * multiplier);
         }

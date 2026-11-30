@@ -278,6 +278,8 @@ namespace ColorsAction.Combat
         {
             get
             {
+                if (Phase == 1 && Config.Phase1BodyDamage > 0f)
+                    return 1f; // урон фиксированный (Phase1BodyDamage), адаптер подменяет цифру — множитель не нужен
                 if (Phase == 1)
                     return State == BossState.Stunned ? Config.StunnedBodyArmor * Config.StunDamageMultiplier : Config.BodyArmor;
                 return State == BossState.CrystalFallen ? Config.StunDamageMultiplier : 1f;
@@ -538,7 +540,20 @@ namespace ColorsAction.Combat
             if (hands[hand] <= 0f)
             {
                 hands[hand] = 0f;
+                if (ReachedPhase2())
+                {
+                    HandBroken?.Invoke(hand);
+                    EnterPhase2();
+                    return dealt;
+                }
+
                 BreakHand(hand);
+                return dealt;
+            }
+
+            if (ReachedPhase2())
+            {
+                EnterPhase2();
                 return dealt;
             }
 
@@ -558,8 +573,15 @@ namespace ColorsAction.Combat
             if (Phase == 1)
             {
                 var floor = Config.BodyHealth * Clamp01(Config.Phase1BodyFloor);
-                dealt = Math.Max(0f, Math.Min(damage, body - floor));
+                var amount = Config.Phase1BodyDamage > 0f ? Config.Phase1BodyDamage : damage;
+                dealt = Math.Max(0f, Math.Min(amount, body - floor));
                 body -= dealt;
+                if (ReachedPhase2())
+                {
+                    EnterPhase2();
+                    return dealt;
+                }
+
                 AddPoise(poise * Config.HitPoiseMultiplier);
                 return dealt;
             }
@@ -859,6 +881,29 @@ namespace ColorsAction.Combat
             // Стан сбивается: рука развалилась, босс вздрагивает.
             Poise.Reset();
             SetState(BossState.HandBreak, Config.HandBreakPause);
+        }
+
+        /// <summary>Общее здоровье опустилось до <see cref="BossConfig.Phase2At"/> (стадия 1).</summary>
+        private bool ReachedPhase2() => Phase == 1 && Config.Phase2At > 0f && HealthFraction <= Config.Phase2At + 1e-4f;
+
+        /// <summary>
+        /// Стадия 2 по порогу здоровья: оставшиеся руки разваливаются вместе с оболочкой, их остаток здоровья переходит
+        /// в ромб — полоса здоровья не прыгает.
+        /// </summary>
+        private void EnterPhase2()
+        {
+            for (int hand = 0; hand < 2; hand++)
+            {
+                if (!HandAlive(hand))
+                    continue;
+                body += hands[hand];
+                hands[hand] = 0f;
+                HandBroken?.Invoke(hand);
+            }
+
+            Attack = BossAttack.None;
+            StepPhase = BossStepPhase.None;
+            BeginTransform();
         }
 
         private void BeginTransform()

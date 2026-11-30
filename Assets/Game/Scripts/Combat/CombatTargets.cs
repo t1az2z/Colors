@@ -13,6 +13,15 @@ namespace ColorsAction.Unity
     }
 
     /// <summary>
+    /// Цель, которая получает фиксированный урон за удар любым оружием (тело босса в стадии 1). <see cref="FixedDamage"/> ≤ 0 —
+    /// обычный урон. Учитывается в <see cref="StatusDamage"/>, чтобы цифра урона совпадала.
+    /// </summary>
+    public interface IFixedDamageTaken
+    {
+        float FixedDamage { get; }
+    }
+
+    /// <summary>
     /// Цель фиксации кроме врагов, манекенов и цепей мостов (части босса). Регистрируется в <see cref="LockTargets"/>;
     /// <see cref="Lockable"/> = false — сейчас взять нельзя (сломанная рука, превращение).
     /// </summary>

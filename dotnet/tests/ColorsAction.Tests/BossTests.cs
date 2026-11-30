@@ -243,13 +243,54 @@ namespace ColorsAction.Tests
         [Test]
         public void Body_AlmostImmuneInPhase1_AndHasFloor()
         {
-            var brain = Brain();
+            var config = Golem();
+            config.Phase1BodyDamage = 0f; // старый режим: броня множителем
+            var brain = Brain(config);
             WakeAndRest(brain);
             Assert.That(brain.BodyDamageMultiplier, Is.EqualTo(brain.Config.BodyArmor).Within(1e-4));
             for (int i = 0; i < 1000; i++)
                 brain.HitBody(50f, 0f);
             Assert.That(brain.BodyHealth, Is.EqualTo(brain.Config.BodyHealth * brain.Config.Phase1BodyFloor).Within(1e-2));
             Assert.That(brain.Phase, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Body_Phase1_TakesFixedDamagePerHit()
+        {
+            var brain = Brain();
+            WakeAndRest(brain);
+            Assert.That(brain.Config.Phase1BodyDamage, Is.EqualTo(1f));
+            var before = brain.BodyHealth;
+            Assert.That(brain.HitBody(500f, 0f), Is.EqualTo(1f).Within(1e-4));
+            Assert.That(brain.HitBody(3f, 0f), Is.EqualTo(1f).Within(1e-4));
+            Assert.That(brain.BodyHealth, Is.EqualTo(before - 2f).Within(1e-4));
+        }
+
+        [Test]
+        public void Phase2_StartsAtHalfHealth_EvenWithHandsAlive()
+        {
+            var brain = Brain();
+            WakeAndRest(brain);
+            Assert.That(brain.Config.Phase2At, Is.EqualTo(0.5f).Within(1e-4));
+            var broken = new List<int>();
+            var phases = new List<int>();
+            brain.HandBroken += h => broken.Add(h);
+            brain.PhaseChanged += p => phases.Add(p);
+            // Обе руки ранены почти до конца, но целы: суммарно здоровье опускается до половины.
+            // Тело по 1 за удар, руки ранены, но целы: суммарно здоровье опускается до половины.
+            for (int i = 0; i < 30; i++)
+                brain.HitBody(100f, 0f);
+            var hand = brain.Config.HandHealth;
+            brain.HitHand(0, hand - 10f, 0f);
+            Assert.That(brain.Phase, Is.EqualTo(1));
+            var toHalf = brain.Health - brain.MaxHealth * 0.5f;
+            Assert.That(toHalf, Is.LessThan(hand - 1f), "second hand survives the hit");
+            brain.HitHand(1, toHalf + 0.5f, 0f);
+            Assert.That(brain.HandsAlive, Is.EqualTo(0), "remaining hands crumble with the shell");
+            Assert.That(broken, Is.EquivalentTo(new[] { 0, 1 }));
+            Assert.That(phases, Is.EqualTo(new[] { 2 }));
+            Assert.That(brain.State, Is.EqualTo(BossState.Transform));
+            Assert.That(brain.HealthFraction, Is.EqualTo(0.5f).Within(0.01f), "bar does not jump: hand leftovers go to the crystal");
         }
 
         [Test]

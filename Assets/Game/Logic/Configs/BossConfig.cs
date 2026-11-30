@@ -29,7 +29,19 @@ namespace ColorsAction.Configs
         /// </summary>
         public float Phase1BodyFloor { get; set; } = 0.7f;
 
-        /// <summary>Множитель урона по телу в стадии 1 («почти не получает урон»).</summary>
+        /// <summary>
+        /// Урон по телу в стадии 1 за удар любым оружием (стан и цвет не влияют): тело почти не ранится, бить надо руки.
+        /// 0 и меньше — по-старому, множителями <see cref="BodyArmor"/> / <see cref="StunnedBodyArmor"/>.
+        /// </summary>
+        public float Phase1BodyDamage { get; set; } = 1f;
+
+        /// <summary>
+        /// Доля общего здоровья, на которой начинается стадия 2 (ромб), даже если руки ещё целы: оставшиеся руки
+        /// разваливаются вместе с оболочкой. Обе руки сломаны — стадия 2 начинается в любом случае.
+        /// </summary>
+        public float Phase2At { get; set; } = 0.5f;
+
+        /// <summary>Множитель урона по телу в стадии 1 («почти не получает урон»), если <see cref="Phase1BodyDamage"/> ≤ 0.</summary>
         public float BodyArmor { get; set; } = 0.1f;
 
         /// <summary>Множитель урона по телу в стадии 1, пока босс в стане (броня ослабла).</summary>
@@ -198,6 +210,12 @@ namespace ColorsAction.Configs
         public float AreaRadius { get; set; } = 2.4f;
         public float Damage { get; set; } = 30f;
         public float Knockback { get; set; } = 3.5f;
+
+        /// <summary>
+        /// Упреждение: босс целится туда, где игрок окажется к приземлению (скорость игрока × время полёта × Lead).
+        /// 0 — в текущую позицию, 1 — полное упреждение.
+        /// </summary>
+        public float Lead { get; set; } = 1f;
     }
 
     /// <summary>
@@ -229,6 +247,12 @@ namespace ColorsAction.Configs
         public float Interval { get; set; } = 0.45f;
 
         public float BeamSpeed { get; set; } = 11f;
+
+        /// <summary>
+        /// Упреждение залпа: каждый луч летит туда, где игрок окажется к его прилёту (скорость игрока × время полёта × Lead).
+        /// 0 — в текущую позицию, 1 — полное упреждение.
+        /// </summary>
+        public float VolleyLead { get; set; } = 1f;
         public float BeamDamage { get; set; } = 14f;
         public float BeamKnockback { get; set; } = 0.8f;
 
