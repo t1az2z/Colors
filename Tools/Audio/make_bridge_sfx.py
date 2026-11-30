@@ -19,7 +19,7 @@ PEAK_DB = -3.0
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WORLD = os.path.join(ROOT, "Assets", "Game", "Sounds", "P0", "World")
 
-IMPACT = 2.325      # с: начало удара в bridge_lower.wav (атака 2.33, пик 2.36)
+IMPACT = 2.352      # с: начало удара в bridge_lower.wav (слабая атака 2.33, основной удар 2.36 — с него и режем)
 FALL_LEN = 1.45     # с: длина скрипа до удара ≈ время от разрыва цепей до касания
 
 

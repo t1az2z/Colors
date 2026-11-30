@@ -77,6 +77,19 @@ namespace ColorsAction.Unity
 
         public bool Falling => falling || fallDelay >= 0f;
 
+        /// <summary>Сколько секунд игрового и реального времени прошло от разрыва цепей до первого удара (для проверки звука).</summary>
+        public Vector2 LastFallSeconds { get; private set; }
+
+        /// <summary>
+        /// Удар о землю звучит чуть раньше касания: задержка вывода звука (буфер DSP) и короткая атака сэмпла иначе
+        /// дают слышимое опоздание. Секунды до касания оцениваются по текущей угловой скорости.
+        /// </summary>
+        private const float LandSoundLead = 0.07f;
+
+        private bool landSoundPlayed;
+        private float snapTime;
+        private float snapRealTime;
+
         public BridgeChain Chain => chain;
 
         /// <summary>Знак «!» над поднятым мостом (null — мост уже опущен).</summary>
@@ -359,6 +372,9 @@ namespace ColorsAction.Unity
             // Скрип механизма и перебор цепи на время падения; удар о берег — отдельно, в момент касания (Land).
             GameAudio.Play("world.bridge_lower", transform.position);
             chain = null;
+            snapTime = Time.time;
+            landSoundPlayed = false;
+            snapRealTime = Time.realtimeSinceStartup;
             if (leafTarget != null)
                 Destroy(leafTarget);
             leafTarget = null;
@@ -417,6 +433,9 @@ namespace ColorsAction.Unity
             var accel = config.FallGravity * 1.5f * Mathf.Abs(Physics.gravity.y) / LeafLength * Mathf.Cos(angle * Mathf.Deg2Rad);
             angularVelocity -= accel * Mathf.Rad2Deg * dt;
             angle += angularVelocity * dt;
+            // Звук удара — заранее, на LandSoundLead до касания (только первого: отскоки тихие и без звука).
+            if (!landSoundPlayed && bouncesLeft == config.Bounces && angularVelocity < 0f && angle / -angularVelocity <= LandSoundLead)
+                PlayLandSound();
             if (angle <= 0f)
             {
                 angle = 0f;
@@ -437,12 +456,20 @@ namespace ColorsAction.Unity
             ApplyAngle();
         }
 
+        private void PlayLandSound()
+        {
+            landSoundPlayed = true;
+            GameAudio.Play("world.bridge_land", transform.TransformPoint(new Vector3(Far - LeafLength, 0f, WidthMid)));
+        }
+
         /// <summary>Удар створки о землю: пыль у края, где створки сходятся, тряска камеры (отскоки — слабее).</summary>
         private void Land(float speed, bool first)
         {
             var strength = first ? 1f : Mathf.Clamp01(speed / 400f);
             if (first)
-                GameAudio.Play("world.bridge_land", transform.TransformPoint(new Vector3(Far - LeafLength, 0f, WidthMid)));
+                LastFallSeconds = new Vector2(Time.time - snapTime, Time.realtimeSinceStartup - snapRealTime);
+            if (first && !landSoundPlayed)
+                PlayLandSound();
             var dust = Mathf.RoundToInt(config.LandDust * (first ? 1f : 0.35f));
             if (dust > 0)
             {

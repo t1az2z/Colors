@@ -13,8 +13,8 @@
     "combatFadeIn": 0.75,
     "combatFadeOut": 4.0,
     "bossPhases": [
-      "boss_phase_1_loop",
-      "boss_phase_2_loop"
+      "BossBattle/01_Stone_Golem_Loop",
+      "BossBattle/02_Crystal_Core_Loop"
     ],
     "pickupTheme": "Music/pickup_theme",
     "pickupThemeVolume": 1.0,
@@ -455,6 +455,126 @@
       "maxDistance": 24,
       "minDistance": 5
     },
+    "boss.wake": {
+      "clips": [
+        "BossBattle/Wake"
+      ],
+      "volume": 0.9,
+      "pitch": 0.0,
+      "priority": 90,
+      "category": "World",
+      "maxDistance": 40,
+      "minDistance": 10
+    },
+    "boss.step": {
+      "clips": [
+        "BossBattle/Step1",
+        "BossBattle/Step2",
+        "BossBattle/Step3",
+        "BossBattle/Step4"
+      ],
+      "volume": 0.7,
+      "pitch": 0.05,
+      "priority": 45,
+      "category": "World",
+      "maxInstances": 2,
+      "maxDistance": 28,
+      "minDistance": 6
+    },
+    "boss.windup": {
+      "clips": [
+        "BossBattle/FistWindUp"
+      ],
+      "volume": 0.8,
+      "pitch": 0.05,
+      "priority": 65,
+      "category": "World",
+      "maxInstances": 2,
+      "maxDistance": 32,
+      "minDistance": 8
+    },
+    "boss.slam": {
+      "clips": [
+        "BossBattle/FixtHit"
+      ],
+      "volume": 1.0,
+      "pitch": 0.05,
+      "priority": 85,
+      "category": "World",
+      "maxInstances": 2,
+      "maxDistance": 36,
+      "minDistance": 8
+    },
+    "boss.hurt": {
+      "clips": [
+        "BossBattle/TakeDamade"
+      ],
+      "volume": 0.75,
+      "pitch": 0.08,
+      "priority": 60,
+      "category": "World",
+      "maxInstances": 2,
+      "cooldown": 0.08,
+      "maxDistance": 32,
+      "minDistance": 8
+    },
+    "boss.stun": {
+      "clips": [
+        "BossBattle/Stun"
+      ],
+      "volume": 0.95,
+      "pitch": 0.02,
+      "priority": 88,
+      "category": "World",
+      "maxDistance": 36,
+      "minDistance": 8
+    },
+    "boss.transition": {
+      "clips": [
+        "BossBattle/Transition"
+      ],
+      "volume": 1.0,
+      "pitch": 0.0,
+      "priority": 95,
+      "category": "World",
+      "maxDistance": 40,
+      "minDistance": 10
+    },
+    "boss.shards_loop": {
+      "clips": [
+        "BossBattle/GreenPhaseLoop"
+      ],
+      "volume": 1.0,
+      "pitch": 0.0,
+      "priority": 70,
+      "category": "World",
+      "maxDistance": 36,
+      "minDistance": 10
+    },
+    "boss.shot": {
+      "clips": [
+        "BossBattle/GreenShot"
+      ],
+      "volume": 0.9,
+      "pitch": 0.06,
+      "priority": 70,
+      "category": "World",
+      "maxInstances": 3,
+      "start": 0.26,
+      "maxDistance": 36,
+      "minDistance": 8
+    },
+    "boss.death": {
+      "clips": [
+        "BossBattle/GreenDeath"
+      ],
+      "volume": 1.0,
+      "pitch": 0.0,
+      "priority": 100,
+      "category": "World",
+      "maxDistance": 40,
+      "minDistance": 10
+    },
     "world.crate_hit": {
       "clips": [
         "World/crate_hit_01",
@@ -480,7 +600,7 @@
       "clips": [
         "World/bridge_fall"
       ],
-      "volume": 0.9,
+      "volume": 0.6,
       "pitch": 0.0,
       "priority": 70,
       "category": "World",
