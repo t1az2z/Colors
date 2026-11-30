@@ -4,7 +4,7 @@
   "pan": 0.35,
   "panDistance": 8,
   "music": {
-    "menu": "Music/menu_theme_loop",
+    "menu": "",
     "exploration": "Music/exploration_theme_loop",
     "volume": 0.7,
     "crossfade": 2.0,
@@ -40,6 +40,11 @@
       "clip": "World/water_loop",
       "volume": 0.15,
       "driven": true
+    },
+    "menu_waves": {
+      "clip": "WavesAmbient",
+      "volume": 0.6,
+      "menu": true
     }
   },
   "events": {
@@ -886,6 +891,16 @@
       "priority": 60,
       "category": "Ui",
       "maxInstances": 1
+    },
+    "ui.menu_start": {
+      "clips": [
+        "Start"
+      ],
+      "volume": 0.8,
+      "pitch": 0.0,
+      "priority": 90,
+      "category": "Ui",
+      "surviveReload": true
     },
     "ui.menu_select": {
       "clips": [

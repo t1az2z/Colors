@@ -31,13 +31,16 @@ namespace ColorsAction.Unity.Editor
         private const long StreamFromBytes = 1024 * 1024;
 
         /// <summary>
-        /// Музыка или длинный луп: папки Music/Ambience, или «_loop» в имени (боевой слой и темы босса — в корне пака и в BossBattle)
+        /// Музыка или длинный луп: папки Music/Ambience, «ambient» в имени, или «_loop» в имени (боевой слой и темы босса — в корне пака и в BossBattle)
         /// и файл больше <see cref="StreamFromBytes"/>.
         /// </summary>
         public static bool IsLoop(string path)
         {
             path = path.Replace('\\', '/');
             if (path.Contains("/Music/") || path.Contains("/Ambience/"))
+                return true;
+            // Эмбиент в корне пака (WavesAmbient — волны главного меню): стерео-луп, как папка Ambience.
+            if (Path.GetFileNameWithoutExtension(path).IndexOf("ambient", System.StringComparison.OrdinalIgnoreCase) >= 0)
                 return true;
             // Регистр не важен: темы босса — «01_Stone_Golem_Loop».
             if (Path.GetFileNameWithoutExtension(path).IndexOf("_loop", System.StringComparison.OrdinalIgnoreCase) < 0)

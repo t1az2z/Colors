@@ -263,6 +263,13 @@ namespace ColorsAction.Unity
             var clip = Clip(e.Clips[variant]);
             if (clip == null)
                 return default;
+            if (e.SurviveReload)
+            {
+                PlayDetached(clip, e);
+                PlayedCount++;
+                LastEvent = eventId;
+                return default;
+            }
 #if UNITY_EDITOR
             // Отладка из CLI: какие события и клипы реально звучали (последние 64).
             DebugRecent.Add($"{Time.frameCount} {eventId} → {clip.name}");
@@ -305,6 +312,27 @@ namespace ColorsAction.Unity
             PlayedCount++;
             LastEvent = eventId;
             return new SoundHandle(slot, voice.Serial);
+        }
+
+        /// <summary>
+        /// Звук, который переживёт перезагрузку сцены (<see cref="SoundEventConfig.SurviveReload"/>): свой источник
+        /// с DontDestroyOnLoad, удаляется, когда доиграет.
+        /// </summary>
+        private void PlayDetached(AudioClip clip, SoundEventConfig e)
+        {
+            var go = new GameObject("Sound_" + clip.name);
+            DontDestroyOnLoad(go);
+            var s = go.AddComponent<AudioSource>();
+            s.playOnAwake = false;
+            s.spatialBlend = 0f;
+            s.dopplerLevel = 0f;
+            s.ignoreListenerPause = true;
+            s.clip = clip;
+            s.pitch = AudioMix.Pitch(e.Pitch, UnityEngine.Random.value);
+            s.volume = AudioMix.Volume(e.Volume, AudioMix.CategoryVolume(e.Category, MusicVolume, EffectsVolume), 1f, 1f);
+            s.time = e.Start > 0f ? Mathf.Min(e.Start, Mathf.Max(0f, clip.length - 0.02f)) : 0f;
+            s.Play();
+            Destroy(go, clip.length / Mathf.Max(0.1f, s.pitch) + 0.1f);
         }
 
         /// <summary>Остановить звук по ручке (заряд дробовика сорвался).</summary>
@@ -393,15 +421,20 @@ namespace ColorsAction.Unity
             }
 
             UpdateMusic(state, dt);
-            // Лупы мира (ветер, болото, вода, костры) — только в игре: в главном меню звучит одна тема меню.
-            // Исключение — меню у костра перед боссом: музыки нет, поэтому звучит эмбиент.
+            // Лупы мира (ветер, болото, вода, костры) — только в игре: в главном меню звучит свой эмбиент (волны).
+            // Исключение — меню у костра перед боссом: там остаётся эмбиент мира.
             var inGame = state != null && !(state is BootState) && (!(state is MainMenuState) || MusicOverride.Quiet);
+            var inMenu = state is MainMenuState && !inGame;
             worldLoops = AudioMix.Approach(worldLoops, inGame ? 1f : 0f, dt, config.Music.Crossfade);
+            menuLoops = AudioMix.Approach(menuLoops, inMenu ? 1f : 0f, dt, config.Music.Crossfade);
             UpdateLoops();
         }
 
         /// <summary>Громкость лупов мира 0..1: 0 в главном меню, к 1 за время перехода музыки после «Начать игру».</summary>
         private float worldLoops;
+
+        /// <summary>Громкость эмбиента меню (<see cref="AmbienceLoopConfig.Menu"/>) 0..1: 1 в главном меню, гаснет после старта.</summary>
+        private float menuLoops;
 
         private void ApplyVoice(Voice v)
         {
@@ -420,7 +453,7 @@ namespace ColorsAction.Unity
             if (state != null && !(state is BootState))
             {
                 // Бой с боссом — его тема вместо остальной музыки; у костра перед боссом — тишина (остаётся эмбиент).
-                var track = state is MainMenuState ? cfg.Menu : cfg.Exploration;
+                var track = state is MainMenuState ? (string.IsNullOrEmpty(cfg.Menu) ? null : cfg.Menu) : cfg.Exploration;
                 if (MusicOverride.BossTheme != null)
                     track = MusicOverride.BossTheme;
                 else if (MusicOverride.Quiet)
@@ -550,14 +583,15 @@ namespace ColorsAction.Unity
 
         private void UpdateLoops()
         {
-            var m = AudioMix.Muffled(muffle, config.Muffle.WorldVolume) * worldLoops;
+            var muffled = AudioMix.Muffled(muffle, config.Muffle.WorldVolume);
+            var m = muffled * worldLoops;
             var pitch = AudioMix.Muffled(muffle, config.Muffle.WorldPitch);
             var now = Time.unscaledTimeAsDouble;
             foreach (var a in ambience.Values)
             {
                 if (a.Source.clip == null)
                     continue;
-                var volume = AudioMix.Volume(a.Config.Volume, EffectsVolume, m, a.Level);
+                var volume = AudioMix.Volume(a.Config.Volume, EffectsVolume, a.Config.Menu ? muffled * menuLoops : m, a.Level);
                 Loop(a.Source, volume, pitch, 0f);
             }
 

@@ -112,12 +112,16 @@ namespace ColorsAction.Unity
             vm.SettingsCursor.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.Revision.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.VibrationEnabled += Buzz;
-            // Звуки меню: курсор и смена значения — «наведение»; пауза — открытие/закрытие.
-            vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
-            vm.SettingsCursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
-            vm.Revision.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
+            vm.GameStarting += PlayStart;
+            // Звуки меню паузы: курсор и смена значения — «наведение»; открытие/закрытие. В главном меню — только эмбиент
+            // (волны) и звук старта игры: навигация там беззвучна.
             if (vm.IsPause)
+            {
+                vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
+                vm.SettingsCursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
+                vm.Revision.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
                 GameAudio.Play("ui.pause_open");
+            }
             if (group != null)
                 group.alpha = fadeIn > 0f ? 0f : 1f;
         }
@@ -140,11 +144,15 @@ namespace ColorsAction.Unity
 
         private void Buzz() => Rumble.Play(0.35f, 0.6f, 0.25f);
 
+        /// <summary>«Продолжить» / «Новая игра» в главном меню: звук старта (доигрывает и после перезапуска мира).</summary>
+        private static void PlayStart() => GameAudio.Play("ui.menu_start");
+
         private void OnDestroy()
         {
             if (vm != null)
             {
                 vm.VibrationEnabled -= Buzz;
+                vm.GameStarting -= PlayStart;
                 if (vm.IsPause)
                     GameAudio.Play("ui.pause_close");
             }
@@ -287,12 +295,14 @@ namespace ColorsAction.Unity
 
             if (input.Pressed(GameAction.Submit))
             {
-                GameAudio.Play("ui.menu_select");
+                if (vm.IsPause)
+                    GameAudio.Play("ui.menu_select");
                 vm.Confirm();
             }
             else if (input.Pressed(GameAction.Cancel) || (vm.IsPause && input.Pressed(GameAction.Pause)))
             {
-                GameAudio.Play("ui.menu_back");
+                if (vm.IsPause)
+                    GameAudio.Play("ui.menu_back");
                 vm.Cancel();
             }
         }
@@ -303,7 +313,8 @@ namespace ColorsAction.Unity
         {
             if (vm == null)
                 return;
-            GameAudio.Play("ui.menu_select");
+            if (vm.IsPause)
+                GameAudio.Play("ui.menu_select");
             vm.Click(index);
         }
 

@@ -25,7 +25,12 @@ namespace ColorsAction.Tests
             var config = Load();
             Assert.That(config.Voices, Is.InRange(16, 32));
             Assert.That(config.Events.Count, Is.GreaterThanOrEqualTo(50));
-            Assert.That(config.Music.Menu, Is.Not.Empty);
+            // Главное меню без музыки: только эмбиент меню (волны) и звук старта.
+            Assert.That(config.Music.Menu, Is.Empty);
+            Assert.That(config.Ambience["menu_waves"].Menu, Is.True);
+            Assert.That(config.Ambience["menu_waves"].Driven, Is.False);
+            Assert.That(config.Ambience["water"].Menu, Is.False);
+            Assert.That(config.Events["ui.menu_start"].SurviveReload, Is.True);
             Assert.That(config.Music.Exploration, Is.Not.Empty);
             Assert.That(config.Ambience.Keys, Is.SupersetOf(new[] { "wind", "swamp", "water" }));
             Assert.That(config.Ambience["water"].Driven, Is.True);
@@ -59,7 +64,8 @@ namespace ColorsAction.Tests
                 Assert.That(pack, Does.Contain(clip), $"событие {pair.Key}");
             foreach (var pair in config.Ambience)
                 Assert.That(pack, Does.Contain(pair.Value.Clip), $"эмбиент {pair.Key}");
-            Assert.That(pack, Does.Contain(config.Music.Menu));
+            if (!string.IsNullOrEmpty(config.Music.Menu))
+                Assert.That(pack, Does.Contain(config.Music.Menu));
             Assert.That(pack, Does.Contain(config.Music.Exploration));
             Assert.That(pack, Does.Contain(config.Music.CombatLayer));
             Assert.That(config.Music.BossPhases.Length, Is.EqualTo(2));

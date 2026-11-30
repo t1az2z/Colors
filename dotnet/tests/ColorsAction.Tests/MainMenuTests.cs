@@ -94,6 +94,40 @@ namespace ColorsAction.Tests
             Assert.That(vm.Started, Is.True);
         }
 
+        /// <summary>Звук старта: «Продолжить», «Новая игра» и «Да, начать заново»; «Нет», настройки и пауза — без него.</summary>
+        [Test]
+        public void GameStarting_FiresOnStartOnly()
+        {
+            var starts = 0;
+            var vm = new MainMenuScreenViewModel(new FakePlatform { HasSave = true }, null, () => { }, newGame: () => { });
+            vm.GameStarting += () => starts++;
+            vm.Navigate(0, 1);
+            vm.Confirm();
+            Assert.That(starts, Is.Zero, "the confirmation page is not a start");
+            vm.Confirm();
+            Assert.That(starts, Is.Zero, "No goes back");
+            vm.Confirm();
+            vm.Navigate(0, 1);
+            vm.Confirm();
+            Assert.That(vm.Selected, Is.EqualTo(MainMenuItem.ConfirmYes));
+            Assert.That(starts, Is.EqualTo(1));
+
+            var cont = new MainMenuScreenViewModel(new FakePlatform { HasSave = true }, null, () => { });
+            cont.GameStarting += () => starts++;
+            cont.Confirm();
+            Assert.That(starts, Is.EqualTo(2), "Continue");
+
+            var fresh = new MainMenuScreenViewModel(new FakePlatform(), null, () => { }, newGame: () => { });
+            fresh.GameStarting += () => starts++;
+            fresh.Confirm();
+            Assert.That(starts, Is.EqualTo(3), "New game without a save");
+
+            var pause = new MainMenuScreenViewModel(new FakePlatform { HasSave = true }, null, () => { }, pause: true);
+            pause.GameStarting += () => starts++;
+            pause.Confirm();
+            Assert.That(starts, Is.EqualTo(3), "Resume in the pause menu is not a start");
+        }
+
         [Test]
         public void NewGame_WithoutSave_StartsAtOnce()
         {

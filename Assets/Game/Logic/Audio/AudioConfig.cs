@@ -108,6 +108,12 @@ namespace ColorsAction.Audio
         public bool IgnoreMuffle { get; set; }
 
         /// <summary>
+        /// Доиграть, даже если сцену перезагрузили (старт из главного меню: «Новая игра» поверх сохранения перезапускает мир).
+        /// Звучит отдельным источником вне пула голосов, без приглушения.
+        /// </summary>
+        public bool SurviveReload { get; set; }
+
+        /// <summary>
         /// Луп-источник (<c>AddEmitter</c>, костёр): высота плавно гуляет ± столько (0.03 — 0.97…1.03), чтобы короткий луп
         /// не звучал одинаково. Своя высота каждого источника — из <see cref="Pitch"/> (разброс на старте).
         /// </summary>
@@ -123,7 +129,7 @@ namespace ColorsAction.Audio
     [Preserve]
     public sealed class MusicConfig
     {
-        /// <summary>Тема главного меню.</summary>
+        /// <summary>Тема главного меню; пусто — без музыки (звучит только эмбиент меню, <see cref="AmbienceLoopConfig.Menu"/>).</summary>
         public string Menu { get; set; } = "Music/menu_theme_loop";
 
         /// <summary>Тема исследования (в игре).</summary>
@@ -205,5 +211,8 @@ namespace ColorsAction.Audio
 
         /// <summary>Громкость задаёт игра (вода — по близости к поверхности); иначе луп звучит всегда.</summary>
         public bool Driven { get; set; }
+
+        /// <summary>Эмбиент главного меню (волны): звучит только в меню, после старта игры гаснет; лупы мира — наоборот.</summary>
+        public bool Menu { get; set; }
     }
 }

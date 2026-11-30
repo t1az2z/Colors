@@ -193,6 +193,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 4ce3fe9f7e6ffff43ac85a5d2670baa8, type: 3}
   - Key: Shotgun/reload
     Clip: {fileID: 8300000, guid: 7e375563654d3924a959bbd1632f0e94, type: 3}
+  - Key: Start
+    Clip: {fileID: 8300000, guid: 88dff6a483d985f41970ecb50f0cbb58, type: 3}
   - Key: SwordShield/guard_break
     Clip: {fileID: 8300000, guid: e5ca0d40bd4d0f944b897a5a29d555f5, type: 3}
   - Key: SwordShield/parry
@@ -281,6 +283,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 71e7a7f1c0e44d24abb213bec375e7dc, type: 3}
   - Key: UI/wheel_sector_yellow
     Clip: {fileID: 8300000, guid: f08ab30b6f57199448cca48d7d8ee6b8, type: 3}
+  - Key: WavesAmbient
+    Clip: {fileID: 8300000, guid: 3a3ff3b50aa313c48b36a92c813ca91b, type: 3}
   - Key: World/bridge_chain_snap
     Clip: {fileID: 8300000, guid: 1beba2efa9394fb589483892973e893a, type: 3}
   - Key: World/bridge_fall

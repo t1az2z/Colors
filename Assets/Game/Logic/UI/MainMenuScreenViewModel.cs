@@ -103,6 +103,9 @@ namespace ColorsAction.UI
         /// <summary>Вибрацию только что включили — вью коротко вибрирует геймпадом.</summary>
         public event Action VibrationEnabled;
 
+        /// <summary>Игра начинается из главного меню: «Продолжить», «Новая игра» или «Да, начать заново» (не пауза).</summary>
+        public event Action GameStarting;
+
         /// <summary>Меню паузы, а не главное.</summary>
         public bool IsPause { get; }
 
@@ -372,6 +375,8 @@ namespace ColorsAction.UI
                 case MainMenuItem.Continue:
                 case MainMenuItem.Resume:
                     started = true;
+                    if (!IsPause)
+                        GameStarting?.Invoke();
                     startGame();
                     break;
                 case MainMenuItem.NewGame:
@@ -385,10 +390,12 @@ namespace ColorsAction.UI
                     }
 
                     started = true;
+                    GameStarting?.Invoke();
                     newGame();
                     break;
                 case MainMenuItem.ConfirmYes:
                     started = true;
+                    GameStarting?.Invoke();
                     newGame();
                     break;
                 case MainMenuItem.ConfirmNo:
