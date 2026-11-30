@@ -437,6 +437,7 @@ namespace ColorsAction.Unity
                     Point = target.HitPoint,
                     Knockback = knockback,
                     WeaponId = weapon.Id,
+                    Reaction = weapon.HitReaction,
                     Poise = Poise.HitAmount(combatConfig.Poise, weapon, poise)
                 });
                 if (HitGate.ShowsDamage(target))

@@ -171,6 +171,12 @@ namespace ColorsAction.Configs
         /// </summary>
         public bool HyperArmor { get; set; }
 
+        /// <summary>
+        /// Множитель шанса сорвать замах ударом (× <see cref="HitReactionConfig.InterruptChance"/> оружия):
+        /// 1 — как задано у оружия, 0.5 — вдвое реже, 0 — удары замах не срывают (но враг отшатывается вне атаки).
+        /// </summary>
+        public float WindupInterrupt { get; set; } = 1f;
+
         /// <summary>Оружие в руке: модель из Resources (Items/Club).</summary>
         public string WeaponPrefab { get; set; } = "Items/Club";
 

@@ -969,7 +969,7 @@ namespace ColorsAction.Unity
             if (hit.Damage > 0f)
                 GameAudio.Play("enemy.hurt", transform.position);
             var reaction = hit.Reaction ?? HitReactionConfig.Full;
-            var interrupted = brain.OnDamaged(hit.Poise, reaction.Stagger, reaction.InterruptWindup);
+            var interrupted = brain.OnDamaged(hit.Poise, reaction.Stagger, reaction.WindupInterruptChance);
             idle?.Interrupt();
             flash = 0.12f;
             // Удар в цвет: по телу пробегает волна цвета оружия вместо белой вспышки.

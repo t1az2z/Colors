@@ -8,6 +8,7 @@
     "prefab": "Items/Sword",
     "gripRoll": 80,
     "comboWindow": 0,
+    "hitReaction": { "interruptChance": 0.35 },
     "combo": [
       {
         "motion": "SlashRight",

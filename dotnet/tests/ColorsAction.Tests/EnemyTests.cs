@@ -215,7 +215,7 @@ namespace ColorsAction.Tests
             var brain = new EnemyBrain(1, config, director, 1);
             Run(brain, 2.5f, 1.2f, director);
             Assert.That(brain.State, Is.EqualTo(EnemyState.Windup));
-            Assert.That(brain.OnDamaged(0f, 0.3f, false), Is.False);
+            Assert.That(brain.OnDamaged(0f, 0.3f, 0f), Is.False);
             Assert.That(brain.State, Is.EqualTo(EnemyState.Windup), "a shotgun volley does not cancel the swing");
         }
 

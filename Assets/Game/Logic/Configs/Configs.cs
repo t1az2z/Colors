@@ -689,6 +689,13 @@ namespace ColorsAction.Configs
         /// </summary>
         public RangedConfig Ranged { get; set; }
 
+        /// <summary>
+        /// Как враг отзывается на удары ближнего боя этим оружием (серия, удар в прыжке, удар о землю): отшатывание,
+        /// шанс сорвать замах (<see cref="HitReactionConfig.InterruptChance"/>), деформация, толчок. null — полный отзыв.
+        /// У стрелкового оружия — <see cref="RangedConfig.HitReaction"/>.
+        /// </summary>
+        public HitReactionConfig HitReaction { get; set; }
+
         /// <summary>Щит: угол перед игроком, в котором блок гасит удар.</summary>
         public float BlockAngle { get; set; } = 120f;
 
@@ -743,6 +750,7 @@ namespace ColorsAction.Configs
             Plunge?.Validate(Id);
             Riposte?.Validate(Id);
             Ranged?.Validate(Id);
+            HitReaction?.Validate(Id);
             if (Kind == ItemKind.Shield)
                 Shield ??= new ShieldConfig();
             Shield?.Validate(Id);
@@ -873,13 +881,22 @@ namespace ColorsAction.Configs
         public static readonly HitReactionConfig Full = new HitReactionConfig();
 
         /// <summary>Без отзыва: только урон и шкала.</summary>
-        public static readonly HitReactionConfig None = new HitReactionConfig { Stagger = 0f, InterruptWindup = false, Deform = 0f, Push = 0f };
+        public static readonly HitReactionConfig None = new HitReactionConfig { Stagger = 0f, InterruptWindup = false, InterruptChance = 0f, Deform = 0f, Push = 0f };
 
         /// <summary>Доля отшатывания врага (Enemies.json staggerDuration), пока он стоит на месте. 0 — не останавливается.</summary>
         public float Stagger { get; set; } = 1f;
 
         /// <summary>Попадание срывает замах врага (без заполненной шкалы).</summary>
         public bool InterruptWindup { get; set; } = true;
+
+        /// <summary>
+        /// Шанс (0..1), что попадание сорвёт замах врага (без заполненной шкалы). Умножается на
+        /// <see cref="EnemyConfig.WindupInterrupt"/> типа врага. Не сорвало — враг доводит удар.
+        /// </summary>
+        public float InterruptChance { get; set; } = 1f;
+
+        /// <summary>Итоговый шанс сорвать замах этим оружием: 0, если <see cref="InterruptWindup"/> выключен.</summary>
+        public float WindupInterruptChance => InterruptWindup ? InterruptChance : 0f;
 
         /// <summary>Доля деформации от удара (Animations.json → hit).</summary>
         public float Deform { get; set; } = 1f;
@@ -891,6 +908,8 @@ namespace ColorsAction.Configs
         {
             if (Stagger < 0f || Deform < 0f || Push < 0f)
                 throw new InvalidOperationException($"weapon '{id}': hitReaction stagger, deform and push must not be negative");
+            if (InterruptChance < 0f || InterruptChance > 1f)
+                throw new InvalidOperationException($"weapon '{id}': hitReaction interruptChance must be in 0..1");
         }
     }
 

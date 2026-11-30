@@ -27,8 +27,8 @@ namespace ColorsAction.Tests
             return config;
         }
 
-        private static EnemyBrain Brain(EnemyConfig config) =>
-            new EnemyBrain(1, config, new CombatDirector(new CombatConfig { MaxAttackers = 1, AttackerGap = 0.4f }), 1,
+        private static EnemyBrain Brain(EnemyConfig config, int seed = 1) =>
+            new EnemyBrain(1, config, new CombatDirector(new CombatConfig { MaxAttackers = 1, AttackerGap = 0.4f }), seed,
                 StatusEffectsConfig.CreateDefault(), poiseConfig: Rules);
 
         private static void Run(EnemyBrain brain, float seconds, float distance = 1f)
@@ -38,9 +38,9 @@ namespace ColorsAction.Tests
         }
 
         /// <summary>Враг в замахе первой атаки.</summary>
-        private static EnemyBrain InWindup(EnemyConfig config)
+        private static EnemyBrain InWindup(EnemyConfig config, int seed = 1)
         {
-            var brain = Brain(config);
+            var brain = Brain(config, seed);
             Run(brain, 0.2f);
             Assert.That(brain.State, Is.EqualTo(EnemyState.Windup));
             return brain;
@@ -148,6 +148,30 @@ namespace ColorsAction.Tests
             Assert.That(brain.Parry(), Is.True);
             Assert.That(brain.ParryStunned, Is.True, "third parry fills 300");
             Assert.That(brain.Status.IsStunned, Is.True);
+        }
+
+        [Test]
+        public void InterruptChance_ScalesWithWeaponAndEnemy()
+        {
+            var none = InWindup(Enemy());
+            Assert.That(none.OnDamaged(0f, 1f, 0f), Is.False, "chance 0 never breaks the windup");
+            Assert.That(none.State, Is.EqualTo(EnemyState.Windup));
+
+            var resistant = Enemy();
+            resistant.WindupInterrupt = 0f;
+            var brain = InWindup(resistant);
+            Assert.That(brain.OnDamaged(0f, 1f, 1f), Is.False, "enemy multiplier 0 keeps the swing going");
+
+            // Шанс 0.35: из многих замахов срываются примерно треть.
+            var interrupted = 0;
+            const int tries = 400;
+            for (var i = 0; i < tries; i++)
+            {
+                var b = InWindup(Enemy(), i + 1);
+                if (b.OnDamaged(0f, 1f, 0.35f))
+                    interrupted++;
+            }
+            Assert.That(interrupted, Is.InRange(tries * 0.2, tries * 0.5));
         }
 
         [Test]

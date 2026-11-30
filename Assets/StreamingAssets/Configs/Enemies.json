@@ -23,6 +23,7 @@
     "flankBias": 0.7,
     "parriedDuration": 2,
     "poise": 100,
+    "windupInterrupt": 1,
     "deflectDuration": 0.4
   },
   "elite_sword": {

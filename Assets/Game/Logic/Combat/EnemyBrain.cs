@@ -377,9 +377,10 @@ namespace ColorsAction.Combat
         /// заполнил шкалу). Вне атаки враг отшатывается; в фазе удара и позже атака продолжается. Стойкий враг
         /// (<see cref="EnemyConfig.HyperArmor"/>) не сбивается и не отшатывается — только ошеломляется заполненной шкалой.
         /// <paramref name="stagger"/> — доля отшатывания (<see cref="EnemyConfig.StaggerDuration"/>): 0 — враг не останавливается;
-        /// <paramref name="interruptWindup"/> = false — удар не срывает замах (заполненная шкала срывает всё равно).
+        /// <paramref name="interruptChance"/> — шанс (0..1) сорвать замах, × <see cref="EnemyConfig.WindupInterrupt"/>;
+        /// 0 — удар не срывает замах (заполненная шкала срывает всё равно).
         /// </summary>
-        public bool OnDamaged(float poise = 0f, float stagger = 1f, bool interruptWindup = true)
+        public bool OnDamaged(float poise = 0f, float stagger = 1f, float interruptChance = 1f)
         {
             // Ошеломлённый враг стоит открытым: урон проходит, но шкала не копится и оглушение не сбивается.
             if (State == EnemyState.Dead || State == EnemyState.Riposted || Staggering)
@@ -400,7 +401,7 @@ namespace ColorsAction.Combat
                     SetState(EnemyState.Chase);
                 return false;
             }
-            if (State == EnemyState.Windup && interruptWindup)
+            if (State == EnemyState.Windup && RollInterrupt(interruptChance))
             {
                 director.Release(Id);
                 Attack = null;
@@ -417,6 +418,15 @@ namespace ColorsAction.Combat
             }
 
             return false;
+        }
+
+        /// <summary>Срывает ли удар замах: шанс оружия × <see cref="EnemyConfig.WindupInterrupt"/> (1 и 0 — без броска).</summary>
+        private bool RollInterrupt(float chance)
+        {
+            var p = chance * Config.WindupInterrupt;
+            if (p <= 0f)
+                return false;
+            return p >= 1f || random.NextDouble() < p;
         }
 
         /// <summary>
