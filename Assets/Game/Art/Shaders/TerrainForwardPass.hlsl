@@ -3,7 +3,7 @@
 // Данные меша (VoxelMesher):
 //   uv0          — мировые метры грани (верх — xz, бок — x/z и y), для грейбокса и боков;
 //   uv1 (float4) — x: слой верха своего блока (у бока — 0, если верх блока закрыт), y: слой боков,
-//                  z: высота верхней кромки над этой вершиной, w: зона раскрытия мира (0 — вне зон, см. Reveal.hlsl).
+//                  z: высота верхней кромки над этой вершиной (у бока под закрытым верхом — верх стены), w: зона раскрытия мира (0 — вне зон, см. Reveal.hlsl).
 // Слой 0 — грейбокс: _BaseMap × _BaseColor (серый мир или игровой цвет блока), слой k — кадр k−1 массива _SurfaceArray.
 //
 // Верх: пиксель смешивает 4 ближайшие клетки (свою — из вершины, соседей — из карты поверхностей этажа _SurfaceMap,
@@ -121,6 +121,8 @@ float2 EdgeGrain(float2 p)
     n += (float2(GrainNoise(q * 2.7 + 11.3), GrainNoise(q * 2.7 + 47.9)) - 0.5) * 0.5;
     return n * (1.6 * _EdgeGrain);
 }
+
+#include "Assets/Game/Art/Shaders/Greybox.hlsl"
 
 // Неровность сетки смешивания (дешёвые синусы вместо текстуры шума).
 float2 BlendWarp(float2 p)
@@ -298,8 +300,8 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
     half3 normalWS = NormalizeNormalPerPixel(input.normalWS);
-    half4 grey = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
-    grey.a = 0.5;
+    // Грейбокс: цвет мира × потёртости, стыки, сколы, подтёки (Greybox.hlsl); сетка _BaseMap больше не рисуется.
+    half4 grey = half4(GreyboxAlbedo(_BaseColor.rgb, input.flatWS, normalWS, input.terrain.z), 0.5);
 
     // Производные — до ветвлений (внутри ветки их нет).
     float2 sideUV = input.uv * _SurfaceTiling;

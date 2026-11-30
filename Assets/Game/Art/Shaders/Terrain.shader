@@ -21,6 +21,13 @@ Shader "ColorsAction/Terrain"
         _EdgeGrain("Blend Edge Grain (m)", Range(0.0, 0.3)) = 0.12
         _EdgeGrainScale("Blend Edge Grain Frequency (1/m)", Range(2.0, 20.0)) = 9.0
         _LipWidth("Top Lip on Sides (m)", Range(0.0, 0.5)) = 0.12
+
+        [Header(Greybox Wear)]
+        _GreyFloorTint("Greybox Floor Tint", Color) = (0.8, 0.79, 0.87, 1)
+        _GreySeam("Seam: half width m, darkness, bevel m, bevel light", Vector) = (0.012, 0.45, 0.05, 0.14)
+        _GreyWear("Wear: scuffs, scuff freq 1/m, scratches, block jitter", Vector) = (0.2, 0.8, 1, 0.07)
+        _GreyStreaks("Streaks: strength, length m, freq 1/m, -", Vector) = (0.38, 1.8, 4, 0)
+        _GreyChips("Chips: chance, radius m, strength, -", Vector) = (0.45, 0.18, 1, 0)
     }
 
     SubShader

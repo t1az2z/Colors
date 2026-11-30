@@ -11,7 +11,7 @@ namespace ColorsAction.Unity.Voxel
     /// Каждому цвету — свой сабмеш (порядок в <see cref="Result.Colors"/>). UV в мировых метрах, как у LevelBuilder.
     /// С раскраской (<paramref name="layersOf"/> в <see cref="Build"/>) — ещё UV1 для шейдера ColorsAction/Terrain:
     /// x — слой верха блока (у бока — 0, если верх блока закрыт: травяной кромки нет), y — слой боков,
-    /// z — высота верхней кромки над вершиной, w — номер зоны раскрытия мира (0 — вне зон). См. TerrainForwardPass.hlsl.
+    /// z — высота верхней кромки над вершиной (у бока под закрытым верхом — верх стены: столбец полных блоков выше), w — номер зоны раскрытия мира (0 — вне зон). См. TerrainForwardPass.hlsl.
     /// </summary>
     public static class VoxelMesher
     {
@@ -36,6 +36,9 @@ namespace ColorsAction.Unity.Voxel
         // Слои текущего блока для UV1; writeTerrain — писать ли UV1 вообще.
         private static bool writeTerrain;
         private static float curTop, curSide, curLip, curZone;
+        // На сколько верх стены (столбец полных блоков над этим в том же этаже) выше верха блока — для боков:
+        // UV1.z бока = верх стены, от него идут подтёки грейбокса (Greybox.hlsl).
+        private static float curWallExtra;
 
         /// <param name="cells">Клетки куска.</param>
         /// <param name="sameBand">Лежит ли соседняя клетка в том же этаже (грани между этажами не отсекаются).</param>
@@ -70,6 +73,7 @@ namespace ColorsAction.Unity.Voxel
                     curSide = pair.Side;
                     curLip = pair.Top;
                     curZone = zoneOf != null ? zoneOf(cell) : 0;
+                    curWallExtra = 0f;
                 }
 
                 AddBlock(level, cell, block, sameBand, buffer.Triangles);
@@ -130,7 +134,11 @@ namespace ColorsAction.Unity.Voxel
                     }
 
                     if (writeTerrain && h >= 1f && Hides(level, c.Above, sameBand, 1f))
+                    {
                         curLip = 0f;
+                        for (var up = c.Above; Hides(level, up, sameBand, 1f); up = up.Above)
+                            curWallExtra += 1f;
+                    }
                     AddBox(o, new Vector3(1, h, 1), dir =>
                     {
                         if (dir == Vector3Int.up)
@@ -336,6 +344,7 @@ namespace ColorsAction.Unity.Voxel
                         if (SameColumn(p, b)) edge = Mathf.Max(edge, b.y);
                         if (SameColumn(p, c)) edge = Mathf.Max(edge, c.y);
                         if (SameColumn(p, d)) edge = Mathf.Max(edge, d.y);
+                        edge += curWallExtra;
                     }
 
                     Terrain.Add(new Vector4(up ? curTop : curLip, curSide, edge, curZone));
