@@ -3107,20 +3107,39 @@ function addPropMesh(group, p, { ghost = false, selected = false, bad = false } 
   const fi = floorIndexOf(p.cell[1]), faded = !ghost && fi > activeFloor;
   const color = propColor(p), op = ghost ? 0.5 : faded ? 0.2 : 0.92;
   const g = new THREE.Group();
-  const box = new THREE.Mesh(new THREE.BoxGeometry(w, hgt, d), new THREE.MeshLambertMaterial({ color, transparent: true, opacity: op, depthWrite: !ghost && !faded }));
-  box.position.y = hgt / 2; box.userData.propId = ghost ? null : p.id; box.renderOrder = ghost ? 6 : 3;
   const edgeCol = selected ? '#ffcc00' : bad ? '#e8413c' : '#' + color.clone().multiplyScalar(0.55).getHexString();
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: edgeCol, transparent: true, opacity: faded ? 0.3 : 1, depthTest: !selected }));
-  edges.position.copy(box.position); edges.renderOrder = selected ? 7 : 4;
+  // твёрдые части (Props.json solids: опоры и перемычка арки, ступени) — каждая своей коробкой, иначе вся коробка
+  for (const [px, pz, py, sx, sz, sy] of propParts(p)) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshLambertMaterial({ color, transparent: true, opacity: op, depthWrite: !ghost && !faded }));
+    box.position.set(px, py + sy / 2, pz); box.userData.propId = ghost ? null : p.id; box.renderOrder = ghost ? 6 : 3;
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: edgeCol, transparent: true, opacity: faded ? 0.3 : 1, depthTest: !selected }));
+    edges.position.copy(box.position); edges.renderOrder = selected ? 7 : 4;
+    g.add(box, edges);
+  }
   // перёд (+Z модели) — тёмная полоска у верха, чтобы был виден поворот
   const notch = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w * 0.5, 0.5), Math.min(hgt * 0.12, 0.14), 0.03),
     new THREE.MeshLambertMaterial({ color: color.clone().multiplyScalar(0.45), transparent: true, opacity: op }));
   notch.position.set(0, hgt * 0.82, d / 2 + 0.016);
-  g.add(box, edges, notch);
+  g.add(notch);
   g.position.set(p.cell[0] + .5 + p.off[0], standHeight(p.cell), p.cell[2] + .5 + p.off[1]);
   g.rotation.y = (p.yaw || 0) * Math.PI / 180;
   g.visible = !(faded && st.upper === 'hide');
   group.add(g);
+}
+/**
+ * Части реквизита в осях коробки (центр низа — 0): [cx, cz, низ, w, d, h]. Блокирующий с solids из Props.json
+ * ("x0,z0,y0,x1,z1,y1" от угла коробки при размере типа) — по части, растянутой своим размером; иначе вся коробка.
+ */
+function propParts(p) {
+  const [w, d, hgt] = propSize(p), T = propType(p.type);
+  if (!T?.blocking || !Array.isArray(T.solids) || !T.solids.length) return [[0, 0, 0, w, d, hgt]];
+  const [tw, td, th] = typeSize(p.type), kx = w / tw, kz = d / td, ky = hgt / th;
+  return T.solids.map(t => {
+    const v = String(t).split(',').map(Number);
+    const x0 = Math.min(v[0], v[3]), x1 = Math.max(v[0], v[3]), z0 = Math.min(v[1], v[4]), z1 = Math.max(v[1], v[4]);
+    const y0 = Math.min(v[2], v[5]), y1 = Math.max(v[2], v[5]);
+    return [((x0 + x1) / 2 - tw / 2) * kx, ((z0 + z1) / 2 - td / 2) * kz, y0 * ky, (x1 - x0) * kx, (z1 - z0) * kz, (y1 - y0) * ky];
+  });
 }
 function buildProps() {
   disposeGroup(propGroup);

@@ -111,5 +111,48 @@ namespace ColorsAction.Level
 
             return boxes;
         }
+
+        /// <summary>
+        /// Твёрдые части коробок: у блокирующего реквизита с <see cref="PropConfig.Solids"/> — по коробке на часть
+        /// (сдвинута и повёрнута вместе с реквизитом, растянута его размером), остальные — как есть. Для проходимости:
+        /// коллайдеров в игре и карты пути врагов (проём арки свободен, ступени лестницы — отдельные полы).
+        /// </summary>
+        public static List<PropBox> Solids(IReadOnlyList<PropBox> boxes, IReadOnlyDictionary<string, PropConfig> catalog)
+        {
+            var result = new List<PropBox>(boxes.Count);
+            foreach (var box in boxes)
+                AddSolids(box, catalog, result);
+            return result;
+        }
+
+        /// <summary>Части одной коробки (см. <see cref="Solids"/>) — в <paramref name="into"/>.</summary>
+        public static void AddSolids(PropBox box, IReadOnlyDictionary<string, PropConfig> catalog, List<PropBox> into)
+        {
+            PropConfig type = null;
+            if (!box.Blocking || catalog == null || box.Type == null || !catalog.TryGetValue(box.Type, out type) ||
+                type.SolidParts.Count == 0)
+            {
+                into.Add(box);
+                return;
+            }
+
+            var def = type.SizeValue;
+            var sx = box.Size.W / def.W;
+            var sz = box.Size.D / def.D;
+            var sy = box.Size.H / def.H;
+            var rad = box.Yaw * Math.PI / 180.0;
+            var cos = (float)Math.Round(Math.Cos(rad), 5);
+            var sin = (float)Math.Round(Math.Sin(rad), 5);
+            foreach (var part in type.SolidParts)
+            {
+                var lx = ((part.X0 + part.X1) * 0.5f - def.W * 0.5f) * sx;
+                var lz = ((part.Z0 + part.Z1) * 0.5f - def.D * 0.5f) * sz;
+                // Поворот как Quaternion.Euler(0, yaw, 0): x' = x·cos + z·sin, z' = −x·sin + z·cos.
+                var wx = lx * cos + lz * sin;
+                var wz = -lx * sin + lz * cos;
+                into.Add(new PropBox(box.Id, box.Type, box.CenterX + wx, box.CenterZ + wz, box.Base + part.Y0 * sy,
+                    new PropSize((part.X1 - part.X0) * sx, (part.Z1 - part.Z0) * sz, (part.Y1 - part.Y0) * sy), box.Yaw, true));
+            }
+        }
     }
 }

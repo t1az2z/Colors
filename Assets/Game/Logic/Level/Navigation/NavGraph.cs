@@ -373,7 +373,7 @@ namespace ColorsAction.Level.Navigation
         {
             if (s.Props == null || level.Props.Count == 0)
                 return;
-            foreach (var box in PropBoxes.Build(level, s.Props))
+            foreach (var box in PropBoxes.Solids(PropBoxes.Build(level, s.Props), s.Props))
             {
                 if (!box.Blocking)
                     continue;

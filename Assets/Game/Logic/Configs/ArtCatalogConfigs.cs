@@ -193,8 +193,18 @@ namespace ColorsAction.Configs
         /// <summary>Отбрасывает ли модель тень (деревья, камни — да; кусты, растения — нет, дешевле для телефона).</summary>
         public bool Shadows { get; set; } = true;
 
+        /// <summary>
+        /// Твёрдые части блокирующего реквизита вместо сплошной коробки: "x0,z0,y0,x1,z1,y1", м от угла коробки
+        /// (min X, min Z, низ) при размере типа и yaw 0. Арка — две опоры и перемычка (проём проходим), лестница — ступени
+        /// по 0.25 (шагаются без прыжка). Свой размер на карте растягивает части пропорционально. Пусто — вся коробка.
+        /// </summary>
+        public List<string> Solids { get; set; }
+
         /// <summary>Разобранный <see cref="Size"/>.</summary>
         public PropSize SizeValue { get; private set; } = new PropSize(1f, 1f, 1f);
+
+        /// <summary>Разобранные <see cref="Solids"/> (пусто — сплошная коробка).</summary>
+        public IReadOnlyList<PropSolid> SolidParts { get; private set; } = Array.Empty<PropSolid>();
 
         public void OnConfigLoaded()
         {
@@ -202,6 +212,18 @@ namespace ColorsAction.Configs
                 Name = Id;
             Variants = Math.Max(1, Variants);
             SizeValue = PropSize.Parse(string.IsNullOrEmpty(Size) ? "1,1,1" : Size).Snapped();
+            var parts = new List<PropSolid>();
+            if (Solids != null)
+            {
+                foreach (var text in Solids)
+                {
+                    var v = PropRules.SplitFloats(text, 6, $"prop type '{Id}' solid", "x0,z0,y0,x1,z1,y1");
+                    parts.Add(new PropSolid(Math.Min(v[0], v[3]), Math.Min(v[1], v[4]), Math.Min(v[2], v[5]),
+                        Math.Max(v[0], v[3]), Math.Max(v[1], v[4]), Math.Max(v[2], v[5])));
+                }
+            }
+
+            SolidParts = parts;
         }
 
         /// <summary>Ключ ассета варианта.</summary>
@@ -215,7 +237,29 @@ namespace ColorsAction.Configs
         Box = 1,
 
         /// <summary>Равномерно, целиком внутри коробки (плоские и широкие растения не вылезают за клетку).</summary>
-        Contain = 2
+        Contain = 2,
+
+        /// <summary>
+        /// Модель сделана по коробке типа (кит руин замка): ноль модели — центр низа коробки, масштаб 1 при размере типа
+        /// (свой размер на карте растягивает по осям). Плющ и мох, вылезающие за коробку, не сжимают модель.
+        /// </summary>
+        Origin = 3
+    }
+
+    /// <summary>Твёрдая часть реквизита (<see cref="PropConfig.Solids"/>): коробка в осях реквизита, м от угла его коробки.</summary>
+    public readonly struct PropSolid
+    {
+        public readonly float X0, Z0, Y0, X1, Z1, Y1;
+
+        public PropSolid(float x0, float z0, float y0, float x1, float z1, float y1)
+        {
+            X0 = x0;
+            Z0 = z0;
+            Y0 = y0;
+            X1 = x1;
+            Z1 = z1;
+            Y1 = y1;
+        }
     }
 
     /// <summary>

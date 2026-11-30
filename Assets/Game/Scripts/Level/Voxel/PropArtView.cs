@@ -49,7 +49,9 @@ namespace ColorsAction.Unity.Voxel
                 var b = src.Mesh.bounds;
                 var size = b.size;
                 Vector3 scale;
-                if (type.Fit == PropFit.Box)
+                if (type.Fit == PropFit.Origin)
+                    scale = new Vector3(box.Size.W / type.SizeValue.W, box.Size.H / type.SizeValue.H, box.Size.D / type.SizeValue.D);
+                else if (type.Fit == PropFit.Box)
                     scale = new Vector3(box.Size.W / Mathf.Max(size.x, 1e-3f), box.Size.H / Mathf.Max(size.y, 1e-3f), box.Size.D / Mathf.Max(size.z, 1e-3f));
                 else if (type.Fit == PropFit.Contain)
                     scale = Vector3.one * Mathf.Min(box.Size.H / Mathf.Max(b.max.y, 1e-3f),
@@ -59,7 +61,8 @@ namespace ColorsAction.Unity.Voxel
                 var rot = Quaternion.Euler(0f, box.Yaw, 0f);
                 var bottom = new Vector3(box.CenterX, box.Base, box.CenterZ);
                 // по горизонтали — центр модели в центре коробки, по высоте — ноль модели (у камня — низ) на опоре
-                var anchor = new Vector3(b.center.x, type.Fit == PropFit.Box ? b.min.y : 0f, b.center.z);
+                // у модели по коробке (Origin) её ноль и есть центр низа коробки
+                var anchor = type.Fit == PropFit.Origin ? Vector3.zero : new Vector3(b.center.x, type.Fit == PropFit.Box ? b.min.y : 0f, b.center.z);
                 var matrix = Matrix4x4.TRS(bottom, rot, Vector3.one) * Matrix4x4.Scale(scale) * Matrix4x4.Translate(-anchor);
                 var cell = new Int3(Mathf.FloorToInt(box.CenterX), Mathf.FloorToInt(box.Base + 0.01f), Mathf.FloorToInt(box.CenterZ));
                 var zone = zones != null && zones.TryGetValue(Column.Of(cell), out var z) ? z : 0;

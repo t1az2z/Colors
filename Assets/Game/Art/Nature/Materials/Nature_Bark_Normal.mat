@@ -32,6 +32,8 @@ Material:
     - _Cull: 2
     - _Cutoff: 0
     - _Metallic: 0
+    - _Recolor: 0
+    - _RecolorGain: 1
     - _RevealMode: 1
     - _Smoothness: 0.05
     - _Wind: 0

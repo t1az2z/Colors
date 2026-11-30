@@ -15,6 +15,8 @@ half _RevealMode;   // 0 — скрыто до кольца, вырастает 
 float _Wind;        // ветер: смещение верхушки, м
 float _WindHeight;  // высота над точкой штуки, на которой ветер достигает _Wind, м
 float _WindFlutter; // мелкое дрожание листвы, м
+half _Recolor;      // палитра листвы: 0 — нет, 1 — листва кита (свет — яркость текстуры), 2 — кит замка (R — свет, G — сдвиг)
+half _RecolorGain;  // яркость листа после перекраски (средний свет текстуры → 1)
 CBUFFER_END
 
 #include "Assets/Game/Art/Shaders/Reveal.hlsl"
@@ -25,6 +27,42 @@ float4 _WorldGrey;
 half3 FoliageGrey()
 {
     return _WorldGrey.a > 0.0 ? (half3)_WorldGrey.rgb : half3(0.86, 0.86, 0.88);
+}
+
+// Палитра листвы (Configs/Foliage.json, ставит FoliagePalette): три цвета в линейном пространстве;
+// _LeafPaletteParams: x — задана, y — красить и листву кита, z — разброс оттенка между штуками.
+float4 _LeafPalette0;
+float4 _LeafPalette1;
+float4 _LeafPalette2;
+float4 _LeafPaletteParams;
+
+// Оттенок штуки по её точке: соседние деревья и кусты разного цвета.
+float FoliageHash(float3 pivot)
+{
+    return frac(sin(dot(pivot, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+}
+
+// Красить ли этот материал палитрой: кит замка — всегда (без конфига — осень по умолчанию), листва кита — если включено.
+bool FoliageRecolors()
+{
+    return _Recolor > 1.5 || (_Recolor > 0.5 && _LeafPaletteParams.x > 0.5 && _LeafPaletteParams.y > 0.5);
+}
+
+// Цвет листа: позиция на палитре = оттенок штуки + сдвиг листа (G у кита замка), туда-обратно по трём цветам;
+// свет — из текстуры, усиление _RecolorGain.
+half3 FoliageLeafColor(half4 tex, float hash)
+{
+    bool set = _LeafPaletteParams.x > 0.5;
+    half3 c0 = set ? (half3)_LeafPalette0.rgb : half3(0.36, 0.03, 0.02);
+    half3 c1 = set ? (half3)_LeafPalette1.rgb : half3(0.69, 0.12, 0.01);
+    half3 c2 = set ? (half3)_LeafPalette2.rgb : half3(0.76, 0.40, 0.02);
+    float spread = set ? _LeafPaletteParams.z : 1.0;
+    bool castle = _Recolor > 1.5;
+    half shade = castle ? tex.r : dot(tex.rgb, half3(0.299, 0.587, 0.114));
+    float x = hash * spread + (castle ? tex.g : 0.0) * 0.75;
+    half t = 1.0 - abs(frac(x) * 2.0 - 1.0);
+    half3 c = t < 0.5 ? lerp(c0, c1, t * 2.0) : lerp(c1, c2, t * 2.0 - 1.0);
+    return c * shade * _RecolorGain;
 }
 
 // Порывы: общее направление, фаза от точки штуки — соседние качаются вразнобой.

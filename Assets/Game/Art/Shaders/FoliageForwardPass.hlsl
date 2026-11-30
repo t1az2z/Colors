@@ -28,7 +28,7 @@ struct FoliageVaryings
     float3 positionWS : TEXCOORD1;
     half3 normalWS    : TEXCOORD2;
     half3 sh          : TEXCOORD3;
-    half2 reveal      : TEXCOORD4; // x — свечение, y — раскрыто (режим 1)
+    half3 reveal      : TEXCOORD4; // x — свечение, y — раскрыто (режим 1), z — оттенок штуки для палитры листвы
 #ifdef _ADDITIONAL_LIGHTS_VERTEX
     half3 vertexLight : TEXCOORD5;
 #endif
@@ -53,7 +53,7 @@ FoliageVaryings FoliageVertex(FoliageAttributes input)
     o.normalWS = n;
     o.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
     o.sh = SampleSH(n);
-    o.reveal = half2(glow, amount);
+    o.reveal = half3(glow, amount, FoliageHash(input.pivot.xyz));
 #ifdef _ADDITIONAL_LIGHTS_VERTEX
     o.vertexLight = VertexLighting(pos.positionWS, n);
 #endif
@@ -70,8 +70,11 @@ void FoliageFragment(FoliageVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
-    half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+    half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+    half4 albedo = tex * _BaseColor;
     clip(albedo.a - _Cutoff);
+    if (FoliageRecolors())
+        albedo.rgb = FoliageLeafColor(tex, input.reveal.z);
     if (_RevealMode > 0.5)
         albedo.rgb = lerp(FoliageGrey(), albedo.rgb, input.reveal.y);
 

@@ -40,6 +40,9 @@ namespace ColorsAction.Unity.Editor
             public bool TwoSided = true;
             public float Smoothness = 0.05f;
             public Color Tint = Color.white;
+
+            /// <summary>Листва под палитру Configs/Foliage.json (если там kitLeaves): цвет — палитра, свет — яркость текстуры.</summary>
+            public bool Palette;
         }
 
         // Текстуры камней кита тёмные (их осветляет фирменный шейдер кита) — поднимаем до светлого мшистого камня.
@@ -50,11 +53,11 @@ namespace ColorsAction.Unity.Editor
             ["Nature_Bark_Normal"] = new Mat { Texture = "Bark_NormalTree", Mode = 1, TwoSided = false },
             ["Nature_Bark_Dead"] = new Mat { Texture = "Bark_DeadTree", Mode = 1, TwoSided = false },
             ["Nature_Bark_Twisted"] = new Mat { Texture = "Bark_TwistedTree", Mode = 1, TwoSided = false },
-            ["Nature_Leaves_Tree"] = new Mat { Texture = "Leaves_NormalTree_C", Cutoff = 0.5f, Wind = 0.1f, WindHeight = 4f, Flutter = 0.02f },
+            ["Nature_Leaves_Tree"] = new Mat { Texture = "Leaves_NormalTree_C", Cutoff = 0.5f, Wind = 0.1f, WindHeight = 4f, Flutter = 0.02f, Palette = true },
             ["Nature_Leaves_Pine"] = new Mat { Texture = "Leaf_Pine_C", Cutoff = 0.5f, Wind = 0.08f, WindHeight = 4.5f, Flutter = 0.015f },
-            ["Nature_Leaves_Twisted"] = new Mat { Texture = "Leaves_TwistedTree_C", Cutoff = 0.5f, Wind = 0.12f, WindHeight = 6f, Flutter = 0.02f },
-            ["Nature_Leaves_Bush"] = new Mat { Texture = "Leaves_TwistedTree", Tint = new Color(0.36f, 0.55f, 0.16f, 1f), Cutoff = 0.5f, Wind = 0.04f, WindHeight = 0.9f, Flutter = 0.01f },
-            ["Nature_Leaves_BushFlowers"] = new Mat { Texture = "Leaves_NormalTree_C", Cutoff = 0.5f, Wind = 0.04f, WindHeight = 0.9f, Flutter = 0.01f },
+            ["Nature_Leaves_Twisted"] = new Mat { Texture = "Leaves_TwistedTree_C", Cutoff = 0.5f, Wind = 0.12f, WindHeight = 6f, Flutter = 0.02f, Palette = true },
+            ["Nature_Leaves_Bush"] = new Mat { Texture = "Leaves_TwistedTree", Tint = new Color(0.36f, 0.55f, 0.16f, 1f), Cutoff = 0.5f, Wind = 0.04f, WindHeight = 0.9f, Flutter = 0.01f, Palette = true },
+            ["Nature_Leaves_BushFlowers"] = new Mat { Texture = "Leaves_NormalTree_C", Cutoff = 0.5f, Wind = 0.04f, WindHeight = 0.9f, Flutter = 0.01f, Palette = true },
             ["Nature_Plants"] = new Mat { Texture = "Leaves", Cutoff = 0.5f, Wind = 0.05f, WindHeight = 0.6f, Flutter = 0.01f },
             ["Nature_Flowers"] = new Mat { Texture = "Flowers", Cutoff = 0.5f, Wind = 0.05f, WindHeight = 0.6f, Flutter = 0.01f },
             ["Nature_Grass"] = new Mat { Texture = "Grass", Wind = 0.06f, WindHeight = 0.35f },
@@ -194,12 +197,46 @@ namespace ColorsAction.Unity.Editor
                 m.SetFloat("_WindHeight", d.WindHeight);
                 m.SetFloat("_WindFlutter", d.Flutter);
                 m.SetFloat("_Cull", d.TwoSided ? 0f : 2f);
+                // палитра листвы: средний свет непрозрачной части текстуры → 1 (лист ни темнее, ни светлее палитры)
+                m.SetFloat("_Recolor", d.Palette ? 1f : 0f);
+                m.SetFloat("_RecolorGain", d.Palette ? 1f / Mathf.Max(0.05f, MeanLuminance(tex)) : 1f);
                 m.enableInstancing = false;
                 EditorUtility.SetDirty(m);
                 result[kv.Key] = m;
             }
 
             return result;
+        }
+
+        /// <summary>Средняя яркость (линейная) по пикселям с альфой больше половины; читает файл, не импорт.</summary>
+        private static float MeanLuminance(Texture2D texture)
+        {
+            if (texture == null)
+                return 1f;
+            var copy = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            try
+            {
+                if (!copy.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(texture))))
+                    return 1f;
+                double sum = 0;
+                long n = 0;
+                var px = copy.GetPixels32();
+                for (int i = 0; i < px.Length; i += 7)
+                {
+                    var c = px[i];
+                    if (c.a < 128)
+                        continue;
+                    var lin = new Color(c.r / 255f, c.g / 255f, c.b / 255f).linear;
+                    sum += lin.r * 0.299 + lin.g * 0.587 + lin.b * 0.114;
+                    n++;
+                }
+
+                return n > 0 ? (float)(sum / n) : 1f;
+            }
+            finally
+            {
+                Object.DestroyImmediate(copy);
+            }
         }
 
         private static Texture2D FindTexture(string name)

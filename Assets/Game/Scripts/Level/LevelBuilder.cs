@@ -44,6 +44,7 @@ namespace ColorsAction.Unity
         private IReadOnlyDictionary<string, SurfaceConfig> surfaces;
         private ScatterConfig scatter;
         private RevealConfig revealConfig;
+        private FoliageConfig foliage;
 
         /// <summary>Раскрытие мира (зоны карты, <see cref="WorldReveal"/>) — только воксельные карты с раскраской.</summary>
         private WorldReveal reveal;
@@ -81,6 +82,8 @@ namespace ColorsAction.Unity
             if (configs.Exists(BossConfig.Key))
                 bossTypes = configs.LoadTable<BossConfig>(BossConfig.Key);
             water = configs.Load<WaterConfig>(WaterConfig.Key);
+            if (configs.Exists(FoliageConfig.Key))
+                foliage = configs.Load<FoliageConfig>(FoliageConfig.Key);
             var launch = resolver.TryResolve<LaunchOptions>(out var l) ? l : LaunchOptions.None;
             var key = launch.LevelKey(game);
             palette = resolver.Resolve<Palette>();
@@ -196,6 +199,8 @@ namespace ColorsAction.Unity
             // серый мир до раскрытия для реквизита и листвы (ColorsAction/Foliage, режим «серое»)
             if (worldMaterial != null && worldMaterial.HasProperty("_BaseColor"))
                 Shader.SetGlobalColor("_WorldGrey", worldMaterial.GetColor("_BaseColor"));
+            // палитра листвы (Configs/Foliage.json): плющ кита замка и, если включено, листва кита природы
+            FoliagePalette.Apply(foliage);
             var zones = RevealTriggers.IndexByColumn(source);
             var boxes = PropBoxes.Build(source, props);
             var withArt = PropArtView.Build(source, props, boxes, root, zones);
@@ -235,6 +240,7 @@ namespace ColorsAction.Unity
         /// (<see cref="PropBoxes"/>). Блокирующий по каталогу — с BoxCollider (мешает проходу), декоративный — без.
         /// Цвет — «без цвета» палитры, материал на <see cref="CurvedWorld.FindLit"/>, чтобы блок изгибался с миром.
         /// У реквизита с моделью (<paramref name="withArt"/>, <see cref="PropArtView"/>) блок невидим: остаётся только коллайдер.
+        /// Реквизит с твёрдыми частями (<see cref="PropConfig.Solids"/>: арка, лестница) — по блоку на часть.
         /// </summary>
         private void BuildPropBlocks(VoxelLevel source, HashSet<string> withArt)
         {
@@ -247,37 +253,46 @@ namespace ColorsAction.Unity
             if (material.HasProperty("_BaseColor"))
                 material.SetColor("_BaseColor", color);
             material.color = color;
-            foreach (var box in PropBoxes.Build(source, props))
+            var parts = new List<PropBox>();
+            foreach (var whole in PropBoxes.Build(source, props))
             {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                go.name = $"Prop_{box.Id}";
-                go.transform.SetParent(parent, false);
-                go.transform.localPosition = new Vector3(box.CenterX, box.Base + box.Size.H * 0.5f, box.CenterZ);
-                go.transform.localRotation = Quaternion.Euler(0f, box.Yaw, 0f);
-                go.transform.localScale = new Vector3(box.Size.W, box.Size.H, box.Size.D);
-                go.isStatic = true;
-                var renderer = go.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = material;
-                var art = withArt != null && withArt.Contains(box.Id);
-                if (art)
-                    renderer.enabled = false;
-                if (!box.Blocking && art)
-                {
-                    if (Application.isPlaying)
-                        Destroy(go);
-                    else
-                        DestroyImmediate(go);
-                    continue;
-                }
+                parts.Clear();
+                PropBoxes.AddSolids(whole, props, parts);
+                for (int i = 0; i < parts.Count; i++)
+                    BuildPropBlock(parts[i], parts.Count > 1 ? $"Prop_{whole.Id}_{i}" : $"Prop_{whole.Id}", parent, material, withArt);
+            }
+        }
 
-                if (!box.Blocking)
-                {
-                    var collider = go.GetComponent<Collider>();
-                    if (Application.isPlaying)
-                        Destroy(collider);
-                    else
-                        DestroyImmediate(collider);
-                }
+        private static void BuildPropBlock(PropBox box, string name, Transform parent, Material material, HashSet<string> withArt)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(box.CenterX, box.Base + box.Size.H * 0.5f, box.CenterZ);
+            go.transform.localRotation = Quaternion.Euler(0f, box.Yaw, 0f);
+            go.transform.localScale = new Vector3(box.Size.W, box.Size.H, box.Size.D);
+            go.isStatic = true;
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            var art = withArt != null && withArt.Contains(box.Id);
+            if (art)
+                renderer.enabled = false;
+            if (!box.Blocking && art)
+            {
+                if (Application.isPlaying)
+                    Destroy(go);
+                else
+                    DestroyImmediate(go);
+                return;
+            }
+
+            if (!box.Blocking)
+            {
+                var collider = go.GetComponent<Collider>();
+                if (Application.isPlaying)
+                    Destroy(collider);
+                else
+                    DestroyImmediate(collider);
             }
         }
 
