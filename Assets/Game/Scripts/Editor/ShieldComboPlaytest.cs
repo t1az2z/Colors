@@ -389,12 +389,16 @@ namespace ColorsAction.Unity.Editor
             session.Stamina.Restore();
             input.ScriptPress(GameAction.Jump);
             var jumpY = player.transform.position.y;
-            for (int f = 0; f < 40 && !(!player.Grounded && player.transform.position.y > jumpY + 0.8f); f++)
+            // Окно удара в прыжке — с minHeight: жмём на подъёме сразу над ним.
+            var windowY = jumpY + shield.Plunge.MinHeight + 0.05f;
+            for (int f = 0; f < 60 && !(!player.Grounded && (player.transform.position.y > windowY || player.VerticalVelocity <= shield.Plunge.ApexSpeed)); f++)
                 yield return 1;
             plunges = combat.PlungeCount;
+            var rising = player.VerticalVelocity > shield.Plunge.ApexSpeed + 0.5f;
             input.ScriptHold(GameAction.Secondary, true);
             yield return 3;
-            Check(!combat.Plunging && !combat.Blocking, $"pressed while rising: the smash waits for the apex, no air block (plunging={combat.Plunging})", "not plunging yet");
+            Check(!combat.Blocking && (!rising || !combat.Plunging),
+                $"pressed in the window while rising: the smash waits for the apex, no air block (rising={rising}, plunging={combat.Plunging})", "not plunging yet");
             for (int f = 0; f < 60 && !combat.Plunging; f++)
                 yield return 1;
             Check(combat.Plunging && combat.ShieldAttacking && !combat.Blocking,

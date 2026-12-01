@@ -46,17 +46,16 @@ namespace ColorsAction.Combat
         }
 
         /// <summary>
-        /// Нажатие удара в прыжке сейчас: <see cref="PlungeStart.Now"/> — начать; <see cref="PlungeStart.Wait"/> — куб ещё
-        /// летит вверх, запомнить и начать на вершине (<see cref="PlungeConfig.WaitApex"/>); <see cref="PlungeStart.No"/> —
-        /// не удар в прыжке (на земле или ниже <see cref="PlungeConfig.MinHeight"/>).
+        /// Нажатие удара в прыжке сейчас. Окно нажатия — не ниже <see cref="PlungeConfig.MinHeight"/> над землёй (раньше —
+        /// <see cref="PlungeStart.No"/>: нажатие не запоминается, игрок учится не спамить атаку). В окне:
+        /// <see cref="PlungeStart.Now"/> — начать; <see cref="PlungeStart.Wait"/> — куб ещё летит вверх, запомнить и начать
+        /// на вершине (<see cref="PlungeConfig.WaitApex"/>).
         /// </summary>
         public static PlungeStart Check(PlungeConfig config, bool grounded, float heightAboveGround, float verticalVelocity)
         {
-            if (config == null || grounded)
+            if (config == null || grounded || heightAboveGround < config.MinHeight)
                 return PlungeStart.No;
-            if (config.WaitApex && verticalVelocity > config.ApexSpeed)
-                return PlungeStart.Wait;
-            return heightAboveGround >= config.MinHeight ? PlungeStart.Now : PlungeStart.No;
+            return config.WaitApex && verticalVelocity > config.ApexSpeed ? PlungeStart.Wait : PlungeStart.Now;
         }
 
         public void Start(PlungeConfig config)

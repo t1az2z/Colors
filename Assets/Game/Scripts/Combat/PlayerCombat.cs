@@ -317,8 +317,12 @@ namespace ColorsAction.Unity
                 // как только куб достаточно высоко; до отрыва от земли нажатие запоминается (UpdateAirPlunge).
                 if (LeapStep && actor.Item?.Plunge != null && HasUpgrade(actor.Item, actor.Item.Plunge.Upgrade))
                 {
-                    if (!TryStartPlunge(actor))
-                        airPlungeHand = actor;
+                    // Окно — с MinHeight: раньше нажатие пропадает; в окне на подъёме — ждёт вершины.
+                    if (TryStartPlunge(actor))
+                        return true;
+                    if (!PlungeWaits(actor))
+                        return false;
+                    airPlungeHand = actor;
                     return true;
                 }
 

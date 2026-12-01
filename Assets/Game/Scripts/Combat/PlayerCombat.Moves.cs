@@ -98,10 +98,10 @@ namespace ColorsAction.Unity
                 return;
             }
 
-            // На земле: пока идёт удар с подскоком или присед перед прыжком (куб ещё не взлетел) — ждём, иначе забываем.
+            // На земле — забываем (удар не успел начаться до приземления).
             if (controller.Grounded)
             {
-                if (!(attacking != null && LeapStep) && !controller.InJumpWindup)
+                if (!(attacking != null && LeapStep))
                     airPlungeHand = null;
                 return;
             }
@@ -286,18 +286,16 @@ namespace ColorsAction.Unity
         // ------------------------------------------------------------------ удар в прыжке
 
         /// <summary>
-        /// Удар в прыжке рукой <paramref name="hand"/> ждёт вершины прыжка (<see cref="PlungeConfig.WaitApex"/>): куб ещё
-        /// летит вверх или приседает перед прыжком. Нажатие тогда запоминается (<see cref="airPlungeHand"/>).
+        /// Удар в прыжке рукой <paramref name="hand"/> ждёт вершины прыжка (<see cref="PlungeConfig.WaitApex"/>): куб уже
+        /// в окне (не ниже MinHeight), но ещё летит вверх. Нажатие тогда запоминается (<see cref="airPlungeHand"/>).
         /// </summary>
         private bool PlungeWaits(HandState hand)
         {
             var item = hand?.Item;
             var config = item?.Plunge;
-            if (config == null || !config.WaitApex || !HasUpgrade(item, config.Upgrade))
+            if (config == null || controller.InJumpWindup || !HasUpgrade(item, config.Upgrade))
                 return false;
-            if (controller.InJumpWindup)
-                return true;
-            return PlungeAttack.Check(config, controller.Grounded, float.MaxValue, controller.VerticalVelocity) == PlungeStart.Wait;
+            return PlungeAttack.Check(config, controller.Grounded, HeightAboveGround(), controller.VerticalVelocity) == PlungeStart.Wait;
         }
 
         /// <summary>Нажатие атаки в воздухе: удар в прыжке, если он есть у оружия, прыжок прошёл вершину и до земли достаточно высоко.</summary>

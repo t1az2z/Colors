@@ -100,7 +100,7 @@ namespace ColorsAction.Tests
         {
             var config = new ColorsAction.Configs.PlungeConfig { MinHeight = 0.35f, WaitApex = true, ApexSpeed = 0.5f };
             Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, false, 1f, 3f), Is.EqualTo(ColorsAction.Combat.PlungeStart.Wait), "rising");
-            Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, false, 0.1f, 3f), Is.EqualTo(ColorsAction.Combat.PlungeStart.Wait), "rising and still low: will be higher at the apex");
+            Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, false, 0.1f, 3f), Is.EqualTo(ColorsAction.Combat.PlungeStart.No), "rising but below the window: the press is not remembered");
             Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, false, 1f, 0.4f), Is.EqualTo(ColorsAction.Combat.PlungeStart.Now), "apex");
             Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, false, 0.2f, -2f), Is.EqualTo(ColorsAction.Combat.PlungeStart.No), "falling and too low");
             Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, true, 1f, 0f), Is.EqualTo(ColorsAction.Combat.PlungeStart.No), "grounded");
