@@ -85,6 +85,24 @@ namespace ColorsAction.Unity
         private float cooldownUntil;
         private bool wasOpen;
 
+        /// <summary>Сектор, выбранный автотестом вместо мыши и стика (null — обычный выбор).</summary>
+        public int? ScriptedSector { get; set; }
+
+        private RectTransform colorHint;
+        private readonly HintCell[] hintCells = new HintCell[3];
+
+        /// <summary>
+        /// Ячейка блока «урон по цвету врага»: враги на расстоянии <see cref="Distance"/> по кругу от цвета оружия
+        /// (квадраты их цветов) и стрелки по множителю урона из Combat.json colorDistanceMultipliers.
+        /// </summary>
+        private sealed class HintCell
+        {
+            public int Distance;
+            public Image[] Swatches;
+            public TMP_Text Arrow;
+            public readonly List<string> Colors = new List<string>();
+        }
+
         private sealed class Sector
         {
             public string Color;
@@ -134,6 +152,7 @@ namespace ColorsAction.Unity
             group.interactable = false;
             if (marker != null)
                 marker.gameObject.SetActive(false);
+            BuildColorHint();
         }
 
         // ------------------------------------------------------------------ инвентарь
@@ -238,6 +257,8 @@ namespace ColorsAction.Unity
                 }
             }
 
+            if (ScriptedSector.HasValue)
+                return ScriptedSector.Value;
             if (dir == Vector2.zero || sectors.Count == 0)
                 return hovered;
             var angle = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg; // 0 — верх, по часовой
@@ -293,6 +314,7 @@ namespace ColorsAction.Unity
             var h = hovered >= 0 && hovered < sectors.Count ? sectors[hovered] : null;
             PlaceMarker();
             PaintHub(h, active);
+            RefreshColorHint(h != null ? h.Color : active?.Config.Color);
             if (h?.Weapon != null)
             {
                 title.text = h.Weapon.Config.Name;
@@ -342,6 +364,140 @@ namespace ColorsAction.Unity
             var light = 0.299f * fill.r + 0.587f * fill.g + 0.114f * fill.b > 0.55f;
             title.color = light ? new Color(0.12f, 0.08f, 0.14f) : titleLight;
             subtitle.color = light ? new Color(0.12f, 0.08f, 0.14f, 0.75f) : subtitleLight;
+        }
+    
+        // ------------------------------------------------------------------ блок «урон по цвету врага»
+
+        /// <summary>
+        /// Блок внизу экрана, отдельно от секторов (чтобы не читалось как «оружие против оружия»): против каких врагов
+        /// сильно оружие под курсором. Три ячейки — враг напротив на круге (▲▲), его соседи (▲) и враг того же цвета (▼);
+        /// стрелки — по множителю урона на этом расстоянии. Строится кодом поверх префаба, как плашка подсказок HUD.
+        /// </summary>
+        private void BuildColorHint()
+        {
+            if (colorHint != null || group == null)
+                return;
+            var count = rules.Wheel.Count;
+            if (count < 2)
+                return;
+            var panel = UiFactory.Image(group.transform, "ColorHint", UiFactory.PanelColor, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(400f, 80f));
+            UiSprites.Apply(panel, UiSprites.Rounded, true);
+            panel.raycastTarget = false;
+            colorHint = panel.rectTransform;
+            Row(panel.gameObject, 40, new RectOffset(30, 34, 14, 14));
+            var fitter = panel.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var caption = UiFactory.Text(panel.transform, "Caption", "по врагам", 24, TextAnchor.MiddleLeft, UiFactory.MutedText);
+            Size(caption.gameObject, -1f, 48f);
+
+            // Расстояния: напротив, соседи напротив, тот же цвет. Ячеек по сколько цветов на круге на таком расстоянии.
+            var half = count / 2;
+            var distances = new[] { half, Mathf.Max(1, half - 1), 0 };
+            for (int c = 0; c < hintCells.Length; c++)
+            {
+                var d = distances[c];
+                var width = d == 0 || d * 2 == count ? 1 : 2;
+                var cell = new GameObject("Cell" + c, typeof(RectTransform));
+                cell.transform.SetParent(panel.transform, false);
+                Row(cell, 8, new RectOffset(0, 0, 0, 0));
+                var view = new HintCell { Distance = d, Swatches = new Image[width] };
+                for (int i = 0; i < width; i++)
+                {
+                    var swatch = UiFactory.Image(cell.transform, "Swatch" + i, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * 40f);
+                    UiSprites.Apply(swatch, UiSprites.Rounded, true);
+                    swatch.pixelsPerUnitMultiplier = 2.5f;
+                    swatch.raycastTarget = false;
+                    Size(swatch.gameObject, 40f, 40f);
+                    view.Swatches[i] = swatch;
+                }
+
+                var arrow = UiFactory.Text(cell.transform, "Arrow", "▲", 30, TextAnchor.MiddleCenter, UiFactory.TextColor);
+                arrow.characterSpacing = -8f;
+                Size(arrow.gameObject, 44f, 40f);
+                view.Arrow = arrow;
+                hintCells[c] = view;
+            }
+
+            colorHint.gameObject.SetActive(false);
+        }
+
+        private static void Row(GameObject go, float spacing, RectOffset padding)
+        {
+            var layout = go.AddComponent<HorizontalLayoutGroup>();
+            layout.padding = padding;
+            layout.spacing = spacing;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+        }
+
+        private static void Size(GameObject go, float width, float height)
+        {
+            var e = go.AddComponent<LayoutElement>();
+            if (width >= 0f)
+                e.preferredWidth = width;
+            e.preferredHeight = height;
+        }
+
+        /// <summary>Блок под цвет оружия <paramref name="weaponColor"/>; цвета нет на круге — блок скрыт.</summary>
+        private void RefreshColorHint(string weaponColor)
+        {
+            if (colorHint == null)
+                return;
+            var wheelColors = rules.Wheel;
+            var show = wheelColors.IndexOf(weaponColor) >= 0;
+            colorHint.gameObject.SetActive(show);
+            if (!show)
+                return;
+            foreach (var cell in hintCells)
+            {
+                cell.Colors.Clear();
+                foreach (var color in wheelColors.Colors)
+                    if (wheelColors.Distance(weaponColor, color) == cell.Distance && cell.Colors.Count < cell.Swatches.Length)
+                        cell.Colors.Add(color);
+                for (int i = 0; i < cell.Swatches.Length; i++)
+                {
+                    var on = i < cell.Colors.Count;
+                    cell.Swatches[i].gameObject.SetActive(on);
+                    if (on)
+                    {
+                        var c = palette.Get(cell.Colors[i]);
+                        c.a = 1f;
+                        cell.Swatches[i].color = c;
+                    }
+                }
+
+                var effect = wheelColors.Effect(wheelColors.Multiplier(weaponColor, cell.Colors.Count > 0 ? cell.Colors[0] : weaponColor));
+                cell.Arrow.text = effect == ColorEffect.Antipode ? "▲▲" : effect == ColorEffect.Neutral ? "=" : "▲";
+                // ▼ в шрифте нет — тот же ▲, повёрнутый вниз; слабый удар — приглушённый.
+                cell.Arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, effect == ColorEffect.Weak ? 180f : 0f);
+                cell.Arrow.color = effect == ColorEffect.Weak ? UiFactory.MutedText : UiFactory.TextColor;
+            }
+        }
+
+        /// <summary>
+        /// Что показывает блок «урон по цвету врага» (для автотестов): «red ▲▲ | lilac,orange ▲ | green ▼»;
+        /// пустая строка — блок скрыт.
+        /// </summary>
+        public string ColorHintSummary
+        {
+            get
+            {
+                if (colorHint == null || !colorHint.gameObject.activeInHierarchy)
+                    return "";
+                var parts = new List<string>();
+                foreach (var cell in hintCells)
+                {
+                    var down = Mathf.Abs(cell.Arrow.rectTransform.localEulerAngles.z - 180f) < 1f;
+                    parts.Add(string.Join(",", cell.Colors) + " " + (down ? "▼" : cell.Arrow.text));
+                }
+
+                return string.Join(" | ", parts);
+            }
         }
     }
 }
