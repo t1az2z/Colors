@@ -67,6 +67,9 @@ namespace ColorsAction.Unity
         private Strings strings;
         private PromptLine promptLine;
         private PromptLine toastLine;
+        private CanvasGroup hintGroup;
+        private PromptLine hintLine;
+        private HintMarker hintShown;
         private Palette palette;
         private IEventBus events;
         private readonly List<IDisposable> subscriptions = new List<IDisposable>();
@@ -111,6 +114,7 @@ namespace ColorsAction.Unity
             // Тексты с кнопками ({action:id}) рисуют строки подсказок поверх прежних Text префаба.
             promptLine = PromptLine.Replace(prompt, glyphs);
             toastLine = PromptLine.Replace(toast, glyphs);
+            BuildHintBanner();
             if (schemeLabel != null)
                 schemeLabel.gameObject.SetActive(false);
             started = true;
@@ -216,6 +220,8 @@ namespace ColorsAction.Unity
                 : interactor.TargetUsable ? strings.Format("hud.interact", strings.Get(target.Prompt))
                 : strings.Get(target.BlockedPrompt));
 
+            UpdateHintBanner(dt);
+
             if (toastTimer > 0f)
             {
                 toastTimer -= dt;
@@ -223,6 +229,53 @@ namespace ColorsAction.Unity
             }
 
             UpdateNumbers(dt);
+        }
+
+        /// <summary>
+        /// Плашка подсказки внизу экрана: текст самой близкой подсказки на полу (<see cref="HintMarker"/>) на тёмной
+        /// подложке, как у меню костра, — читается и на белом полу днём, и ночью. Живёт в Canvas HUD, поэтому прячется
+        /// вместе с ним в меню.
+        /// </summary>
+        private void BuildHintBanner()
+        {
+            var parent = prompt.transform.parent;
+            var panel = UiFactory.Image(parent, "HintBanner", UiFactory.PanelColor, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(200f, 60f));
+            UiSprites.Apply(panel, UiSprites.Rounded, true);
+            panel.raycastTarget = false;
+            var layout = panel.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(30, 30, 14, 14);
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+            var fitter = panel.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            hintGroup = panel.gameObject.AddComponent<CanvasGroup>();
+            hintGroup.blocksRaycasts = false;
+            hintGroup.interactable = false;
+            hintGroup.alpha = 0f;
+
+            var style = PromptStyle.From(prompt);
+            style.FontSize = 30;
+            style.TextColor = UiFactory.TextColor;
+            style.Alignment = TextAnchor.MiddleCenter;
+            style.PadColor = new Color(0.32f, 0.32f, 0.36f, 1f);
+            style.Material = null;
+            hintLine = PromptLine.Create(panel.transform, "Text", new Vector2(200f, 40f), style, glyphs);
+        }
+
+        private void UpdateHintBanner(float dt)
+        {
+            var hint = HintMarker.Strongest();
+            if (hint != null)
+                hintShown = hint;
+            if (hintShown != null)
+                hintLine.SetText(hintShown.Text);
+            // Подсказка уходит — плашка гаснет с той же скоростью; другая подсказка рядом — просто меняется текст.
+            var target = hint != null ? hint.Weight : 0f;
+            hintGroup.alpha = Mathf.MoveTowards(hintGroup.alpha, target, dt * 4f);
         }
 
         /// <summary>

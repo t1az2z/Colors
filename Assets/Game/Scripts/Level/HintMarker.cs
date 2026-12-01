@@ -1,11 +1,13 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Подсказка, "выгравированная" на полу: проявляется, когда игрок рядом; кнопка подстраивается под устройство ввода
-    /// (текст — ключ <c>hint.&lt;действие&gt;</c> в файле языка, кнопка — <see cref="PromptLine"/>).
+    /// Подсказка: на полу — только "выгравированный" маркер (кольцо с точкой), текст — внизу экрана в HUD на плашке
+    /// (<see cref="Hud"/> берёт самую близкую подсказку через <see cref="Strongest"/>). Текст — ключ
+    /// <c>hint.&lt;действие&gt;</c> в файле языка, кнопки в нём рисует <see cref="PromptLine"/>.
     /// Подсказка предмета или двери (<see cref="BindTargets"/>) гаснет навсегда, когда предмет подобран / дверь открыта.
     /// </summary>
     public sealed class HintMarker : MonoBehaviour
@@ -15,23 +17,45 @@ namespace ColorsAction.Unity
         /// <summary>Ключ текста "открыть" для подсказки взаимодействия, привязанной только к дверям.</summary>
         public const string OpenKey = "hint.interact.open";
 
+        /// <summary>Размер маркера на полу, м.</summary>
+        public const float MarkerSize = 0.6f;
+
+        private static readonly List<HintMarker> Active = new List<HintMarker>();
+
         private string action;
         private InputGlyphs glyphs;
-        private PromptLine line;
+        private CanvasGroup group;
+        private RectTransform glow;
         private Transform player;
         private bool seated;
-        private int createdFrame;
         private string textKey;
         private System.Func<bool> done;
         private System.Action completed;
         private bool finished;
         private bool builtForGamepad;
+        private float weight;
 
         /// <summary>Окончание ключа текста для геймпада ("hint.switchTarget.gamepad"), если жест там другой.</summary>
         public const string GamepadSuffix = ".gamepad";
 
         /// <summary>Ключ текста подсказки действия в файле языка: "hint.jump", "hint.interact"…</summary>
         public static string KeyFor(string action) => "hint." + action;
+
+        /// <summary>Текст подсказки (переведённый, с разметкой кнопок <c>{action:id}</c>).</summary>
+        public string Text { get; private set; }
+
+        /// <summary>Насколько подсказка "включена" игроком рядом: 0 — далеко или выполнена, 1 — игрок у маркера.</summary>
+        public float Weight => weight;
+
+        /// <summary>Самая "включённая" подсказка уровня (null — ни одной рядом).</summary>
+        public static HintMarker Strongest()
+        {
+            HintMarker best = null;
+            foreach (var m in Active)
+                if (m != null && m.weight > 0.001f && (best == null || m.weight > best.weight))
+                    best = m;
+            return best;
+        }
 
         /// <summary>
         /// Привязать подсказку к делу (подобрать предмет, открыть дверь): когда <paramref name="isDone"/> вернёт true,
@@ -47,8 +71,7 @@ namespace ColorsAction.Unity
             Refresh();
         }
 
-        /// <param name="yaw">Поворот вокруг вертикали, градусы: верх надписи смотрит в эту сторону (0 — +Z, 90 — +X),
-        /// игрок читает её, глядя по направлению yaw. Превью в веб-редакторе уровней — тот же размер и поворот.</param>
+        /// <param name="yaw">Поворот вокруг вертикали, градусы (оставлен для совместимости с картой: маркер круглый).</param>
         public static HintMarker Create(Transform parent, Vector3 position, string action, InputGlyphs glyphs, TMP_FontAsset font, float yaw = 0f)
         {
             var go = new GameObject($"Hint_{action}", typeof(RectTransform));
@@ -56,36 +79,38 @@ namespace ColorsAction.Unity
             var canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             var rect = (RectTransform)go.transform;
-            rect.sizeDelta = new Vector2(400, 120);
+            rect.sizeDelta = new Vector2(100, 100);
             rect.position = position + Vector3.up * 0.02f;
             rect.rotation = Quaternion.Euler(90f, yaw, 0f);
-            rect.localScale = Vector3.one * 0.006f;
+            rect.localScale = Vector3.one * (MarkerSize / 100f);
 
             var marker = go.AddComponent<HintMarker>();
             marker.action = action;
             marker.glyphs = glyphs;
             marker.textKey = KeyFor(action);
-            marker.createdFrame = Time.frameCount;
+            marker.group = go.AddComponent<CanvasGroup>();
+            marker.group.blocksRaycasts = false;
+            marker.group.interactable = false;
 
-            // "Выгравировано" на полу: текст и клавиши — тёмно-серые, подписи клавиш — светлые.
+            // "Выгравировано" на полу тем же тёмно-серым, что и раньше текст: кольцо, точка в центре и мягкий ореол,
+            // который дышит, когда игрок рядом.
             var ink = new Color(0.32f, 0.33f, 0.37f, 1f);
-            var style = new PromptStyle
-            {
-                Font = font != null ? font : UiFonts.Main,
-                FontSize = 64,
-                FontStyle = FontStyles.Bold,
-                TextColor = ink,
-                Alignment = TextAnchor.MiddleCenter,
-                KeyColor = ink,
-                KeyTextColor = new Color(0.93f, 0.93f, 0.92f, 1f),
-                PadColor = ink,
-                PadTextColor = new Color(0.93f, 0.93f, 0.92f, 1f)
-            };
-            marker.line = PromptLine.Create(go.transform, "Text", rect.sizeDelta, style, glyphs);
-            marker.line.Alpha = 0f;
+            var glowImg = UiFactory.Image(go.transform, "Glow", new Color(ink.r, ink.g, ink.b, 0.18f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100));
+            UiSprites.Apply(glowImg, UiSprites.Circle, false);
+            marker.glow = glowImg.rectTransform;
+            var ring = UiFactory.Image(go.transform, "Ring", ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80, 80));
+            UiSprites.Apply(ring, UiSprites.Ring, false);
+            var dot = UiFactory.Image(go.transform, "Dot", ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26, 26));
+            UiSprites.Apply(dot, UiSprites.Circle, false);
+            foreach (var img in go.GetComponentsInChildren<UnityEngine.UI.Image>())
+                img.raycastTarget = false;
+
             marker.Refresh();
+            Active.Add(marker);
             return marker;
         }
+
+        private void OnDestroy() => Active.Remove(this);
 
         private void Refresh()
         {
@@ -93,31 +118,24 @@ namespace ColorsAction.Unity
             builtForGamepad = glyphs != null && glyphs.UsingGamepad;
             var key = builtForGamepad && strings != null && strings.Has(textKey + GamepadSuffix) ? textKey + GamepadSuffix : textKey;
             // Нет строки для действия — хотя бы кнопка.
-            var text = strings != null && strings.Has(key) ? strings.Get(key) : "{action:" + action + "}";
-            line.SetText(text);
+            Text = strings != null && strings.Has(key) ? strings.Get(key) : "{action:" + action + "}";
         }
 
         /// <summary>
-        /// Положить надпись на пол: подняться до самой высокой точки уровня под ней (сглаженные перепады, соседние клетки
-        /// выше на ¼–½), но не больше чем на полклетки. Иначе края длинной надписи уходят под пол. Размер известен после вёрстки.
-        /// Тот же расчёт — hintFloor в веб-редакторе уровней.
+        /// Положить маркер на пол: подняться до самой высокой точки уровня под ним (сглаженные перепады, соседние клетки
+        /// выше на ¼–½), но не больше чем на полклетки. Иначе край маркера уходит под пол.
         /// </summary>
         private void SitOnFloor()
         {
-            var rect = (RectTransform)line.transform;
-            var size = Vector2.Scale(rect.rect.size, transform.lossyScale);
-            if (size.x <= 0f)
-                return;
             seated = true;
             var basePos = transform.position - Vector3.up * 0.02f;
-            var right = transform.right * (size.x * 0.5f);
-            var up = transform.up * (size.y * 0.5f);
+            var half = MarkerSize * 0.5f;
             var best = basePos.y;
             var hits = new RaycastHit[8];
-            for (int i = -4; i <= 4; i++)
+            for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++)
             {
-                var p = basePos + right * (i / 4f) + up * j;
+                var p = basePos + transform.right * (half * i) + transform.up * (half * j);
                 var count = Physics.RaycastNonAlloc(p + Vector3.up * 0.6f, Vector3.down, hits, 1.2f, ~0, QueryTriggerInteraction.Ignore);
                 for (int k = 0; k < count; k++)
                 {
@@ -134,8 +152,8 @@ namespace ColorsAction.Unity
 
         private void LateUpdate()
         {
-            // Размер строки подсказки известен после вёрстки Canvas (она идёт после LateUpdate) — ждём кадр.
-            if (!seated && line != null && Time.frameCount > createdFrame + 1)
+            // Коллайдеры уровня появляются при постройке — кладём маркер на пол в первом же кадре после неё.
+            if (!seated)
                 SitOnFloor();
         }
 
@@ -161,10 +179,19 @@ namespace ColorsAction.Unity
 
             var d = Vector3.Distance(player.position, transform.position);
             var target = finished ? 0f : Mathf.Clamp01((ShowDistance - d) / 1.5f);
-            line.Alpha = Mathf.MoveTowards(line.Alpha, target, Time.deltaTime * 2f);
+            weight = Mathf.MoveTowards(weight, target, Time.deltaTime * 2f);
+
+            // Маркер виден издалека (чтобы к нему тянуло), рядом — ярче и с дышащим ореолом.
+            group.alpha = finished ? weight : Mathf.Lerp(0.55f, 1f, weight);
+            var pulse = 1f + weight * 0.12f * (0.5f + 0.5f * Mathf.Sin(Time.time * 3f));
+            glow.localScale = Vector3.one * pulse;
+
             // Дело сделано и подсказка погасла — больше не появится.
-            if (finished && line.Alpha <= 0f)
+            if (finished && weight <= 0f)
                 gameObject.SetActive(false);
         }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Active.Clear();
     }
 }
