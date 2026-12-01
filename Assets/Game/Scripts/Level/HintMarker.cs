@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Подсказка: на полу — только "выгравированный" маркер (кольцо с точкой), текст — внизу экрана в HUD на плашке
+    /// Подсказка: на полу — только точка (префаб <see cref="HintWisp"/>: островок травы с белым огоньком), текст — внизу экрана в HUD на плашке
     /// (<see cref="Hud"/> берёт самую близкую подсказку через <see cref="Strongest"/>). Текст — ключ
     /// <c>hint.&lt;действие&gt;</c> в файле языка, кнопки в нём рисует <see cref="PromptLine"/>.
     /// Подсказка предмета или двери (<see cref="BindTargets"/>) гаснет навсегда, когда предмет подобран / дверь открыта.
@@ -17,15 +17,14 @@ namespace ColorsAction.Unity
         /// <summary>Ключ текста "открыть" для подсказки взаимодействия, привязанной только к дверям.</summary>
         public const string OpenKey = "hint.interact.open";
 
-        /// <summary>Размер маркера на полу, м.</summary>
-        public const float MarkerSize = 0.6f;
+        /// <summary>Размер точки на полу (островок травы), м: по нему точка садится на пол.</summary>
+        public const float MarkerSize = 0.8f;
 
         private static readonly List<HintMarker> Active = new List<HintMarker>();
 
         private string action;
         private InputGlyphs glyphs;
-        private CanvasGroup group;
-        private RectTransform glow;
+        private HintWisp wisp;
         private Transform player;
         private bool seated;
         private string textKey;
@@ -71,39 +70,23 @@ namespace ColorsAction.Unity
             Refresh();
         }
 
-        /// <param name="yaw">Поворот вокруг вертикали, градусы (оставлен для совместимости с картой: маркер круглый).</param>
+        /// <param name="yaw">Поворот вокруг вертикали, градусы (поворот островка травы).</param>
         public static HintMarker Create(Transform parent, Vector3 position, string action, InputGlyphs glyphs, TMP_FontAsset font, float yaw = 0f)
         {
-            var go = new GameObject($"Hint_{action}", typeof(RectTransform));
+            var go = new GameObject($"Hint_{action}");
             go.transform.SetParent(parent, false);
-            var canvas = go.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            var rect = (RectTransform)go.transform;
-            rect.sizeDelta = new Vector2(100, 100);
-            rect.position = position + Vector3.up * 0.02f;
-            rect.rotation = Quaternion.Euler(90f, yaw, 0f);
-            rect.localScale = Vector3.one * (MarkerSize / 100f);
+            go.transform.position = position;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
             var marker = go.AddComponent<HintMarker>();
             marker.action = action;
             marker.glyphs = glyphs;
             marker.textKey = KeyFor(action);
-            marker.group = go.AddComponent<CanvasGroup>();
-            marker.group.blocksRaycasts = false;
-            marker.group.interactable = false;
-
-            // "Выгравировано" на полу тем же тёмно-серым, что и раньше текст: кольцо, точка в центре и мягкий ореол,
-            // который дышит, когда игрок рядом.
-            var ink = new Color(0.32f, 0.33f, 0.37f, 1f);
-            var glowImg = UiFactory.Image(go.transform, "Glow", new Color(ink.r, ink.g, ink.b, 0.18f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100));
-            UiSprites.Apply(glowImg, UiSprites.Circle, false);
-            marker.glow = glowImg.rectTransform;
-            var ring = UiFactory.Image(go.transform, "Ring", ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80, 80));
-            UiSprites.Apply(ring, UiSprites.Ring, false);
-            var dot = UiFactory.Image(go.transform, "Dot", ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(26, 26));
-            UiSprites.Apply(dot, UiSprites.Circle, false);
-            foreach (var img in go.GetComponentsInChildren<UnityEngine.UI.Image>())
-                img.raycastTarget = false;
+            var prefab = Resources.Load<HintWisp>(HintWisp.Resource);
+            if (prefab != null)
+                marker.wisp = Instantiate(prefab, go.transform, false);
+            else
+                Debug.LogWarning("Hint marker prefab not found: Resources/" + HintWisp.Resource + " (ColorsAction → Level → Rebuild Hint Marker)");
 
             marker.Refresh();
             Active.Add(marker);
@@ -128,14 +111,14 @@ namespace ColorsAction.Unity
         private void SitOnFloor()
         {
             seated = true;
-            var basePos = transform.position - Vector3.up * 0.02f;
+            var basePos = transform.position;
             var half = MarkerSize * 0.5f;
             var best = basePos.y;
             var hits = new RaycastHit[8];
             for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++)
             {
-                var p = basePos + transform.right * (half * i) + transform.up * (half * j);
+                var p = basePos + transform.right * (half * i) + transform.forward * (half * j);
                 var count = Physics.RaycastNonAlloc(p + Vector3.up * 0.6f, Vector3.down, hits, 1.2f, ~0, QueryTriggerInteraction.Ignore);
                 for (int k = 0; k < count; k++)
                 {
@@ -147,7 +130,7 @@ namespace ColorsAction.Unity
                 }
             }
 
-            transform.position = new Vector3(transform.position.x, best + 0.02f, transform.position.z);
+            transform.position = new Vector3(transform.position.x, best, transform.position.z);
         }
 
         private void LateUpdate()
@@ -181,14 +164,16 @@ namespace ColorsAction.Unity
             var target = finished ? 0f : Mathf.Clamp01((ShowDistance - d) / 1.5f);
             weight = Mathf.MoveTowards(weight, target, Time.deltaTime * 2f);
 
-            // Маркер виден издалека (чтобы к нему тянуло), рядом — ярче и с дышащим ореолом.
-            group.alpha = finished ? weight : Mathf.Lerp(0.55f, 1f, weight);
-            var pulse = 1f + weight * 0.12f * (0.5f + 0.5f * Mathf.Sin(Time.time * 3f));
-            glow.localScale = Vector3.one * pulse;
+            if (wisp != null)
+            {
+                wisp.SetNear(weight);
+                if (finished)
+                    wisp.Extinguish();
+            }
 
-            // Дело сделано и подсказка погасла — больше не появится.
-            if (finished && weight <= 0f)
-                gameObject.SetActive(false);
+            // Дело сделано: огонёк гас, текст ушёл — подсказка больше не появится (трава остаётся).
+            if (finished && weight <= 0f && (wisp == null || wisp.Out))
+                enabled = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

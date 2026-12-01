@@ -23257,13 +23257,6 @@
       "height": 3
     },
     {
-      "id": "hint_1",
-      "kind": "Hint",
-      "cell": "15,2,9",
-      "height": 2,
-      "item": "roll"
-    },
-    {
       "id": "hint_2",
       "kind": "Hint",
       "cell": "-9,2,-15",
@@ -23278,13 +23271,6 @@
       "yaw": 90,
       "height": 2,
       "item": "jump"
-    },
-    {
-      "id": "hint_4",
-      "kind": "Hint",
-      "cell": "10,2,9",
-      "height": 2,
-      "item": "lockOn"
     },
     {
       "id": "enemyspawn_12",
@@ -23327,21 +23313,7 @@
       "kind": "Hint",
       "cell": "11,2,7",
       "height": 2,
-      "item": "attack"
-    },
-    {
-      "id": "hint_7",
-      "kind": "Hint",
-      "cell": "14,2,7",
-      "height": 2,
-      "item": "block"
-    },
-    {
-      "id": "hint_8",
-      "kind": "Hint",
-      "cell": "12,2,11",
-      "height": 2,
-      "item": "parry"
+      "item": "combat"
     },
     {
       "id": "item_1",

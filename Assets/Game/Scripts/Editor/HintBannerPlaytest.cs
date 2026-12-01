@@ -235,6 +235,19 @@ namespace ColorsAction.Unity.Editor
             Shot("02_night");
             clock.SetHour(13f);
 
+            // Боевая подсказка — одна на весь бой, в две строки.
+            var combat = markers.FirstOrDefault(m => m.name == "Hint_combat");
+            if (combat != null)
+            {
+                var c = combat.transform.position;
+                player.Teleport(new Vector3(c.x, c.y, c.z - 1.2f), 0f);
+                yield return 120;
+                Check(HintMarker.Strongest() == combat && combat.Text.Contains((char)10), $"combat hint has two lines: '{combat.Text}'", "two lines");
+                Shot("03_combat");
+            }
+
+            Check(markers.All(m => m.GetComponentInChildren<HintWisp>() != null), "every hint point has the grass and wisp prefab", "HintWisp");
+
             // Вернулся на старт — плашка гаснет, если рядом нет другой подсказки.
             player.Teleport(start, 0f);
             yield return 90;
