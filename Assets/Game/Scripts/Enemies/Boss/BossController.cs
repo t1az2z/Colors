@@ -1489,8 +1489,10 @@ namespace ColorsAction.Unity
                 default:
                     dealt = brain.Phase == 1 ? brain.HitBody(hit.Damage, hit.Poise) : 0f;
                     bodyFlash = 0.12f;
-                    var local = Quaternion.Inverse(Facing) * hit.Direction;
-                    deformer.Impulse(-0.6f, new Vector2(local.x, local.z) * 2.5f);
+                    // Тело каменное: не отшатывается и не гнётся от ударов (дробовик бил толчком за каждую дробину).
+                    // Только едва заметное сжатие — от удара с отдачей (ближний бой, первая дробина залпа).
+                    if (hit.Knockback > 0f)
+                        deformer.Impulse(-0.08f);
                     ApplyBodyColor();
                     break;
             }
