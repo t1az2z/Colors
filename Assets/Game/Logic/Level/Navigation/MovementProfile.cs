@@ -27,6 +27,12 @@ namespace ColorsAction.Level.Navigation
         /// <summary>Рост персонажа в метрах: столько свободного места нужно над клеткой.</summary>
         public float Height { get; set; } = 1f;
 
+        /// <summary>
+        /// Полуширина тела (бокс по осям), м; 0 — точка (путь по центрам клеток, как раньше). Враги берут её
+        /// из своего размера (<see cref="WithRadius"/>): широкий враг не лезет в щели уже себя и обходит углы колонн.
+        /// </summary>
+        public float Radius { get; set; }
+
         /// <summary>Ходит ли по диагонали (без срезания углов).</summary>
         public bool Diagonal { get; set; } = true;
 
@@ -39,12 +45,22 @@ namespace ColorsAction.Level.Navigation
 
         public bool CanJump => JumpHeight > StepHeight;
 
+        /// <summary>Копия профиля с полушириной тела <paramref name="radius"/> (свой Id — у кэшей достижимости).</summary>
+        public MovementProfile WithRadius(float radius)
+        {
+            var copy = (MovementProfile)MemberwiseClone();
+            copy.Radius = Math.Max(0f, radius);
+            copy.Id = $"{Id}@{copy.Radius:0.###}";
+            copy.Specials = Specials != null ? new List<InteractionAction>(Specials) : new List<InteractionAction>();
+            return copy;
+        }
+
         public bool CanUse(InteractionAction action) => Specials != null && Specials.Contains(action);
 
         public void OnConfigLoaded()
         {
             Specials ??= new List<InteractionAction>();
-            if (StepHeight < 0 || JumpHeight < 0 || MaxDrop < 0 || Height <= 0)
+            if (StepHeight < 0 || JumpHeight < 0 || MaxDrop < 0 || Height <= 0 || Radius < 0)
                 throw new InvalidOperationException($"movement profile '{Id}': heights must be positive");
         }
     }

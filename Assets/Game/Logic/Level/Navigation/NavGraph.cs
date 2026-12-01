@@ -64,6 +64,9 @@ namespace ColorsAction.Level.Navigation
 
     public sealed class NavLink
     {
+        /// <summary>Номер связи в карте (по порядку добавления).</summary>
+        public int Index;
+
         public int From;
         public int To;
         public NavLinkKind Kind;
@@ -205,6 +208,10 @@ namespace ColorsAction.Level.Navigation
             {
                 var ys = kv.Value;
                 ys.Sort();
+                var spans = new List<(int y, float top)>(ys.Count);
+                foreach (var y in ys)
+                    spans.Add((y, BlockShapes.CenterTop(level.Blocks[new Int3(kv.Key.Item1, y, kv.Key.Item2)].Shape)));
+                blockSpans[kv.Key] = spans;
                 for (int i = 0; i < ys.Count; i++)
                 {
                     var cell = new Int3(kv.Key.Item1, ys[i], kv.Key.Item2);
@@ -515,8 +522,72 @@ namespace ColorsAction.Level.Navigation
 
         private void AddLink(NavNode node, NavLink link)
         {
+            link.Index = LinkCount;
             node.Links.Add(link);
             LinkCount++;
+        }
+
+        // ------------------------------------------------------------------ ширина тела
+
+        /// <summary>Опоры по столбцам: низ блока и высота его верха над низом (по центру).</summary>
+        private readonly Dictionary<(int x, int z), List<(int y, float top)>> blockSpans = new Dictionary<(int x, int z), List<(int y, float top)>>();
+
+        private readonly Dictionary<(float r, float h, float step), NavClearance> clearances =
+            new Dictionary<(float r, float h, float step), NavClearance>();
+
+        /// <summary>Слой проходимости для тела шириной 2·<see cref="MovementProfile.Radius"/>; null — профиль точечный.</summary>
+        public NavClearance Clearance(MovementProfile profile)
+        {
+            if (profile == null || profile.Radius <= 0f)
+                return null;
+            var key = (profile.Radius, profile.Height, profile.StepHeight);
+            if (!clearances.TryGetValue(key, out var layer))
+                clearances[key] = layer = new NavClearance(this, profile.Radius, profile.Height, profile.StepHeight);
+            return layer;
+        }
+
+        /// <summary>
+        /// Препятствия для тела на узле <paramref name="node"/> в столбцах не дальше <paramref name="range"/> клеток:
+        /// блоки, чей верх выше шага над полом узла (уклон пандуса в полблока — ещё пол), и блокирующий реквизит выше
+        /// шага — в полосе от пола до роста <paramref name="height"/>. Разрушаемый реквизит — барьер клетки, не стена.
+        /// </summary>
+        internal void CollectObstacles(NavNode node, float height, float step, int range, List<NavRect> into)
+        {
+            var floor = node.Surface;
+            var ceiling = floor + Math.Min(height, node.Clearance);
+            var voxelStep = floor + Math.Max(step, 0.3f) + 0.25f;
+            var propStep = floor + step + 0.02f;
+            for (int dz = -range; dz <= range; dz++)
+            for (int dx = -range; dx <= range; dx++)
+            {
+                var x = node.Block.X + dx;
+                var z = node.Block.Z + dz;
+                if ((dx != 0 || dz != 0) && blockSpans.TryGetValue((x, z), out var spans))
+                {
+                    foreach (var (y, top) in spans)
+                    {
+                        if (y < ceiling - 0.01f && y + top > voxelStep)
+                        {
+                            into.Add(new NavRect(x, x + 1, z, z + 1));
+                            break;
+                        }
+                    }
+                }
+
+                if (!propsByColumn.TryGetValue((x, z), out var props))
+                    continue;
+                foreach (var box in props)
+                {
+                    if (box.Top <= propStep || box.Base >= ceiling - 0.01f)
+                        continue;
+                    // Коробка лежит в нескольких столбцах — добавляем один раз, из столбца её угла с меньшими X/Z.
+                    var ox = Math.Max((int)Math.Floor(box.MinX + PropBox.Eps), node.Block.X - range);
+                    var oz = Math.Max((int)Math.Floor(box.MinZ + PropBox.Eps), node.Block.Z - range);
+                    if (ox != x || oz != z)
+                        continue;
+                    into.Add(new NavRect(box.MinX, box.MaxX, box.MinZ, box.MaxZ));
+                }
+            }
         }
 
         // ------------------------------------------------------------------ фильтр по профилю
@@ -531,6 +602,22 @@ namespace ColorsAction.Level.Navigation
 
         /// <summary>Как профиль проходит связь (<see cref="NavMove.None"/> — никак).</summary>
         public NavMove Classify(NavLink link, MovementProfile profile, INavContext context)
+        {
+            var move = ClassifyPoint(link, profile, context);
+            if (move == NavMove.None || move == NavMove.Special || profile.Radius <= 0f)
+                return move;
+            // Широкое тело: в клетке цели должно быть место, а по переходу — проход без задевания углов.
+            // Из клетки, где тело и так не помещается (откинуло ударом), выпускаем без проверки перехода.
+            var layer = Clearance(profile);
+            if (!layer.Fits(nodes[link.To]))
+                return NavMove.None;
+            if (layer.Fits(nodes[link.From]) && !layer.LinkClear(link, move))
+                return NavMove.None;
+            return move;
+        }
+
+        /// <summary>Как связь проходит точка с профилем (без учёта ширины тела).</summary>
+        private NavMove ClassifyPoint(NavLink link, MovementProfile profile, INavContext context)
         {
             var to = nodes[link.To];
             if (link.Kind == NavLinkKind.Special)

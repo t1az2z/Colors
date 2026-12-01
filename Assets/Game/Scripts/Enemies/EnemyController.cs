@@ -169,7 +169,11 @@ namespace ColorsAction.Unity
                 if (!profiles.TryGet(config.Movement ?? string.Empty, out movement))
                     Debug.LogWarning($"[Enemy] '{typeId}': movement profile '{config.Movement}' not in Movement.json — reachability not checked.");
                 else
+                {
+                    // Путь — для тела врага: бокс BoxMotor шириной 0.9 · size (большие не лезут в щели и не цепляют колонны).
+                    movement = movement.WithRadius(0.45f * config.Size);
                     navigator = new EnemyNavigator(reach, movement);
+                }
             }
 
             var animations = configs.Exists(CubeAnimationConfig.Key) ? configs.LoadTable<CubeAnimationConfig>(CubeAnimationConfig.Key) : null;

@@ -53,6 +53,14 @@ namespace ColorsAction.Level.Navigation
         /// <summary>Сколько прямых шагов пути можно пропустить за раз.</summary>
         private const int MaxCollapse = 6;
 
+        /// <summary>Ближе этого к точке своей клетки широкое тело идёт дальше по пути, не проверяя прямую.</summary>
+        private const float CornerReach = 0.15f;
+
+        /// <summary>Допуск прямой «отсюда к точке пути» — шире, чем у связей: враг редко стоит точно в точке клетки.</summary>
+        private const float SteerTolerance = 0.06f;
+
+        private readonly List<NavNode> runNodes = new List<NavNode>();
+
         private readonly EnemyReach reach;
         private readonly MovementProfile profile;
         private readonly List<PathStep> path = new List<PathStep>();
@@ -131,6 +139,7 @@ namespace ColorsAction.Level.Navigation
 
             var step = path[next];
             var target = next;
+            var clearance = reach.Graph.Clearance(profile);
             if (step.Move == NavMove.Walk)
             {
                 var dx = step.Node.Block.X - start.Block.X;
@@ -141,13 +150,29 @@ namespace ColorsAction.Level.Navigation
                     var prev = path[i - 1].Node;
                     if (s.Move != NavMove.Walk || s.Node.Block.X - prev.Block.X != dx || s.Node.Block.Z - prev.Block.Z != dz)
                         break;
+                    // Широкое тело срезает прямую, только если по ней не задевает стен и колонн.
+                    if (clearance != null && !RunClear(clearance, x, z, start, i))
+                        break;
                     target = i;
+                }
+
+                // Широкое тело ещё не вышло на прямую к следующей точке (поворот у колонны): сначала к точке своей клетки,
+                // чтобы не срезать угол. Уже у неё — дальше по связи, которую карта проверила.
+                if (clearance != null && target == next && !RunClear(clearance, x, z, start, next))
+                {
+                    clearance.Point(start, out var sx, out var sz);
+                    if (Horizontal(x, z, sx, sz) > CornerReach)
+                    {
+                        var left = Horizontal(x, z, sx, sz);
+                        for (int i = next; i < path.Count; i++)
+                            left += path[i].Link?.Distance ?? 1f;
+                        return new NavSteer(NavSteerMode.Path, sx, sz, false, 0f, left);
+                    }
                 }
             }
 
             var t = path[target].Node;
-            var tx = t.Block.X + 0.5f;
-            var tz = t.Block.Z + 0.5f;
+            PointOf(clearance, t, out var tx, out var tz);
             var remaining = Horizontal(x, z, tx, tz);
             for (int i = target + 1; i < path.Count; i++)
                 remaining += path[i].Link?.Distance ?? 1f;
@@ -171,9 +196,35 @@ namespace ColorsAction.Level.Navigation
             var from = reach.Graph.NodeAt(x, y + 0.1f, z);
             if (from == null)
                 return true;
+            // Широкое тело: смотрим за его край.
+            probe = Math.Max(probe, profile.Radius + 0.1f);
             var px = (int)Math.Floor(x + dx / len * probe);
             var pz = (int)Math.Floor(z + dz / len * probe);
             return reach.CanStep(profile, from, px, pz);
+        }
+
+        /// <summary>Точка узла, к которой вести тело: центр клетки или, для широкого тела, место с запасом от стен.</summary>
+        private static void PointOf(NavClearance clearance, NavNode node, out float x, out float z)
+        {
+            if (clearance != null)
+            {
+                clearance.Point(node, out x, out z);
+                return;
+            }
+
+            x = node.Block.X + 0.5f;
+            z = node.Block.Z + 0.5f;
+        }
+
+        /// <summary>Свободна ли для тела прямая из (x, z) к точке шага <paramref name="target"/> (среди препятствий клеток от текущей до него).</summary>
+        private bool RunClear(NavClearance clearance, float x, float z, NavNode start, int target)
+        {
+            runNodes.Clear();
+            runNodes.Add(start);
+            for (int i = next; i <= target; i++)
+                runNodes.Add(path[i].Node);
+            clearance.Point(path[target].Node, out var tx, out var tz);
+            return clearance.SegmentClear(x, z, tx, tz, runNodes, SteerTolerance);
         }
 
         /// <summary>Сдвинуть указатель пути на узел, где враг стоит сейчас. false — враг не на пути.</summary>
