@@ -90,8 +90,11 @@ namespace ColorsAction.Unity
             // Время суток → атмосфера; у костра HUD уходит, персонаж садится.
             if (GetComponent<DayNightDriver>() == null)
                 gameObject.AddComponent<DayNightDriver>();
-            if (GetComponent<Rumble>() == null)
-                gameObject.AddComponent<Rumble>();
+            // Вибрация геймпада: события — id звуков (Configs/Rumble.json).
+            var rumble = GetComponent<Rumble>();
+            if (rumble == null)
+                rumble = gameObject.AddComponent<Rumble>();
+            rumble.Init(configs.Exists(RumbleConfig.Key) ? configs.Load<RumbleConfig>(RumbleConfig.Key) : new RumbleConfig(), input);
             audioService.Init(host.Container, () => Host?.States.Current);
             views = new ScreenViewBinder<GameObject>(host.Screens, Destroy, host.Logger)
                 .Register<MainMenuScreenViewModel>(vm => MainMenuView.Create(mainMenuPrefab, parent, vm, host.Container, menuConfig.FadeIn))

@@ -117,7 +117,7 @@ namespace ColorsAction.Unity
             vm.Cursor.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.SettingsCursor.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.Revision.Subscribe(_ => Refresh()).DisposeWith(gameObject);
-            vm.VibrationEnabled += Buzz;
+            vm.VibrationChanged += Buzz;
             vm.GameStarting += PlayStart;
             // Звуки меню: курсор и смена значения — «наведение»; пауза — открытие/закрытие; старт игры — свой звук.
             vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
@@ -147,7 +147,7 @@ namespace ColorsAction.Unity
             return b;
         }
 
-        private void Buzz() => Rumble.Play(0.35f, 0.6f, 0.25f);
+        private static void Buzz(ColorsAction.Settings.VibrationLevel level) => Rumble.Preview(level);
 
         /// <summary>«Продолжить» / «Новая игра» в главном меню: звук старта (доигрывает и после перезапуска мира).</summary>
         private static void PlayStart() => GameAudio.Play("ui.menu_start");
@@ -156,7 +156,7 @@ namespace ColorsAction.Unity
         {
             if (vm != null)
             {
-                vm.VibrationEnabled -= Buzz;
+                vm.VibrationChanged -= Buzz;
                 vm.GameStarting -= PlayStart;
                 if (vm.IsPause)
                     GameAudio.Play("ui.pause_close");

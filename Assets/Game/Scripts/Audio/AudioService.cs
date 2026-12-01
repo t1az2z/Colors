@@ -224,6 +224,8 @@ namespace ColorsAction.Unity
         /// </summary>
         public SoundHandle Play(string eventId, Vector3? at = null, int index = 0)
         {
+            // Вибрация геймпада по тем же id (Configs/Rumble.json), до проверок звука: кулдаун и голоса у неё свои.
+            Rumble.Sound(eventId, at.HasValue ? DistanceTo(at.Value) : 0f);
             if (string.IsNullOrEmpty(eventId) || !config.Events.TryGetValue(eventId, out var e) || e == null)
             {
                 if (!string.IsNullOrEmpty(eventId) && warned.Add("event:" + eventId))

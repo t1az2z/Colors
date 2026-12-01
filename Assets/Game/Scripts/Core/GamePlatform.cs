@@ -101,7 +101,7 @@ namespace ColorsAction.Unity
             // Ограничение FPS работает только без вертикальной синхронизации.
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = settings.FrameRateLimit > 0 ? settings.FrameRateLimit : -1;
-            if (!settings.Vibration)
+            if (settings.VibrationLevel == VibrationLevel.Off)
                 Rumble.Stop();
             if (display)
                 ApplyDisplay(settings);

@@ -26,8 +26,11 @@ namespace ColorsAction.Settings
         /// <summary>Громкость эффектов 0..1: звуки мира, эмбиент и интерфейс.</summary>
         public float EffectsVolume { get; set; } = 1f;
 
-        /// <summary>Вибрация геймпада.</summary>
-        public bool Vibration { get; set; } = true;
+        /// <summary>
+        /// Сила вибрации геймпада (Configs/Rumble.json <c>levels</c>). Старое поле <c>Vibration</c> (вкл/выкл) в файле
+        /// настроек больше не читается — после обновления вибрация «Средняя».
+        /// </summary>
+        public VibrationLevel VibrationLevel { get; set; } = VibrationLevel.Medium;
 
         /// <summary>Разрешение экрана; 0 — родное разрешение монитора.</summary>
         public int ResolutionWidth { get; set; }
@@ -50,6 +53,8 @@ namespace ColorsAction.Settings
             EffectsVolume = Volume(EffectsVolume);
             if (ResolutionWidth <= 0 || ResolutionHeight <= 0)
                 ResolutionWidth = ResolutionHeight = 0;
+            if (!Enum.IsDefined(typeof(VibrationLevel), VibrationLevel))
+                VibrationLevel = VibrationLevel.Medium;
             if (!Enum.IsDefined(typeof(DisplayMode), DisplayMode))
                 DisplayMode = DisplayMode.Borderless;
             if (Array.IndexOf(FrameRateOptions, FrameRateLimit) < 0)
@@ -69,6 +74,13 @@ namespace ColorsAction.Settings
         {
             const int n = 3;
             return (DisplayMode)((((int)current + Math.Sign(direction)) % n + n) % n);
+        }
+
+        /// <summary>Следующий уровень вибрации по кругу: выкл → слабая → средняя → сильная.</summary>
+        public static VibrationLevel StepVibration(VibrationLevel current, int direction)
+        {
+            const int n = 4;
+            return (VibrationLevel)((((int)current + Math.Sign(direction)) % n + n) % n);
         }
 
         /// <summary>Следующий вариант ограничения FPS по кругу.</summary>
@@ -93,6 +105,15 @@ namespace ColorsAction.Settings
                     best = option;
             return best;
         }
+    }
+
+    /// <summary>Сила вибрации геймпада.</summary>
+    public enum VibrationLevel
+    {
+        Off = 0,
+        Weak = 1,
+        Medium = 2,
+        Strong = 3
     }
 
     /// <summary>Режим экрана.</summary>

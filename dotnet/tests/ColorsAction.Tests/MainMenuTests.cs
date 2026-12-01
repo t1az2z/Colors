@@ -244,29 +244,36 @@ namespace ColorsAction.Tests
         }
 
         [Test]
-        public void Settings_VibrationToggleRaisesEvent()
+        public void Settings_VibrationLevelStepsAndRaisesEvent()
         {
             var vm = Menu(new FakePlatform());
-            var buzz = 0;
-            vm.VibrationEnabled += () => buzz++;
+            VibrationLevel? buzz = null;
+            var count = 0;
+            vm.VibrationChanged += level => { buzz = level; count++; };
             vm.Click(1);
             vm.Hover((int)SettingsRow.Vibration);
+            Assert.That(vm.Settings.VibrationLevel, Is.EqualTo(VibrationLevel.Medium), "default — medium");
             vm.Confirm();
-            Assert.That(vm.Settings.Vibration, Is.False);
-            Assert.That(buzz, Is.Zero);
-            vm.Navigate(-1, 0);
-            Assert.That(vm.Settings.Vibration, Is.True);
-            Assert.That(buzz, Is.EqualTo(1));
+            Assert.That(vm.Settings.VibrationLevel, Is.EqualTo(VibrationLevel.Strong));
+            Assert.That(buzz, Is.EqualTo(VibrationLevel.Strong));
+            vm.Navigate(1, 0);
+            Assert.That(vm.Settings.VibrationLevel, Is.EqualTo(VibrationLevel.Off));
+            Assert.That(count, Is.EqualTo(1), "switching off does not buzz");
+            Assert.That(vm.Value(SettingsRow.Vibration), Is.EqualTo("menu.off"));
+            vm.Navigate(1, 0);
+            Assert.That(vm.Settings.VibrationLevel, Is.EqualTo(VibrationLevel.Weak));
+            Assert.That(vm.Value(SettingsRow.Vibration), Is.EqualTo("menu.vibration.weak"));
+            Assert.That(count, Is.EqualTo(2));
         }
 
         [Test]
         public void Settings_SerializeRoundTrip()
         {
             var serializer = new NewtonsoftConfigSerializer();
-            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, Vibration = false, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900 });
+            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, VibrationLevel = VibrationLevel.Weak, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900 });
             var back = (GameSettings)serializer.Deserialize(text, typeof(GameSettings));
             Assert.That(back.MasterVolume, Is.EqualTo(0.5f));
-            Assert.That(back.Vibration, Is.False);
+            Assert.That(back.VibrationLevel, Is.EqualTo(VibrationLevel.Weak));
             Assert.That(back.FrameRateLimit, Is.EqualTo(144));
             Assert.That(back.ResolutionHeight, Is.EqualTo(900));
         }

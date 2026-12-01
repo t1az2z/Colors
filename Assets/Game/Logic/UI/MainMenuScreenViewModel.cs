@@ -100,8 +100,8 @@ namespace ColorsAction.UI
         /// <summary>Текущие настройки (копия; меняются через <see cref="Change"/>).</summary>
         public GameSettings Settings => settings;
 
-        /// <summary>Вибрацию только что включили — вью коротко вибрирует геймпадом.</summary>
-        public event Action VibrationEnabled;
+        /// <summary>Уровень вибрации сменили не на «Выкл» — вью коротко вибрирует геймпадом с новой силой.</summary>
+        public event Action<VibrationLevel> VibrationChanged;
 
         /// <summary>Игра начинается из главного меню: «Продолжить», «Новая игра» или «Да, начать заново» (не пауза).</summary>
         public event Action GameStarting;
@@ -193,7 +193,7 @@ namespace ColorsAction.UI
                 case SettingsRow.MusicVolume:
                 case SettingsRow.EffectsVolume:
                     return $"{Math.Round(Volume(row) * 100f)}%";
-                case SettingsRow.Vibration: return Text(settings.Vibration ? "menu.on" : "menu.off");
+                case SettingsRow.Vibration: return Text(VibrationKey(settings.VibrationLevel));
                 case SettingsRow.DisplayMode: return Text(DisplayModeKey(settings.DisplayMode));
                 case SettingsRow.Resolution: return CurrentResolution().ToString();
                 case SettingsRow.FrameRate:
@@ -322,9 +322,9 @@ namespace ColorsAction.UI
                 case SettingsRow.MusicVolume: settings.MusicVolume = GameSettings.StepVolume(settings.MusicVolume, dir); break;
                 case SettingsRow.EffectsVolume: settings.EffectsVolume = GameSettings.StepVolume(settings.EffectsVolume, dir); break;
                 case SettingsRow.Vibration:
-                    settings.Vibration = !settings.Vibration;
-                    if (settings.Vibration)
-                        VibrationEnabled?.Invoke();
+                    settings.VibrationLevel = GameSettings.StepVibration(settings.VibrationLevel, dir);
+                    if (settings.VibrationLevel != VibrationLevel.Off)
+                        VibrationChanged?.Invoke(settings.VibrationLevel);
                     break;
                 case SettingsRow.DisplayMode:
                     settings.DisplayMode = GameSettings.StepDisplayMode(settings.DisplayMode, dir);
@@ -439,6 +439,17 @@ namespace ColorsAction.UI
             // Меню закрыли, не выходя из настроек (например, сменили состояние): изменения не теряются.
             if (Page.Value == MainMenuPage.Settings)
                 Back();
+        }
+
+        private static string VibrationKey(VibrationLevel level)
+        {
+            switch (level)
+            {
+                case VibrationLevel.Weak: return "menu.vibration.weak";
+                case VibrationLevel.Medium: return "menu.vibration.medium";
+                case VibrationLevel.Strong: return "menu.vibration.strong";
+                default: return "menu.off";
+            }
         }
 
         private static string DisplayModeKey(DisplayMode mode)
