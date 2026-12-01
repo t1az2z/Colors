@@ -18,6 +18,15 @@ namespace ColorsAction.Unity
         /// <summary>Кольцо (обводка круга).</summary>
         public static Sprite Ring => ring != null ? ring : ring = MakeCircle(128, 0.12f);
 
+        private static Sprite diamond;
+        private static Sprite diamondOutline;
+
+        /// <summary>Ромб (квадрат на углу), залитый.</summary>
+        public static Sprite Diamond => diamond != null ? diamond : diamond = MakeDiamond(64, 0f);
+
+        /// <summary>Контур ромба (как <see cref="Diamond"/>, только обводка).</summary>
+        public static Sprite DiamondOutline => diamondOutline != null ? diamondOutline : diamondOutline = MakeDiamond(64, 7f);
+
         public static Image Apply(Image image, Sprite sprite, bool sliced)
         {
             image.sprite = sprite;
@@ -43,6 +52,26 @@ namespace ColorsAction.Unity
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
                 new Vector4(radius, radius, radius, radius));
+        }
+
+        /// <summary>Ромб во весь квадрат; <paramref name="stroke"/> &gt; 0 — только контур такой толщины (px текстуры).</summary>
+        private static Sprite MakeDiamond(int size, float stroke)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            var h = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                // Расстояние до края ромба по нормали (|x| + |y| = h), сглаживание в 1 px.
+                var d = (Mathf.Abs(x + 0.5f - h) + Mathf.Abs(y + 0.5f - h) - (h - 1f)) / Mathf.Sqrt(2f);
+                var a = Mathf.Clamp01(0.5f - d);
+                if (stroke > 0f)
+                    a *= Mathf.Clamp01(d + stroke + 0.5f);
+                tex.SetPixel(x, y, new Color(1, 1, 1, a));
+            }
+
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
         private static Sprite MakeCircle(int size, float ringWidth)

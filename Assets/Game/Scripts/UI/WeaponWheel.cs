@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ColorsAction.Combat;
 using ColorsAction.Configs;
 using ColorsAction.Inventory;
+using ColorsAction.Progression;
 using GameCore.Config;
 using GameCore.DI;
 using TMPro;
@@ -89,6 +90,12 @@ namespace ColorsAction.Unity
         public int? ScriptedSector { get; set; }
 
         private RectTransform colorHint;
+
+        /// <summary>Ромбики прокачки в середине колеса, над названием: всего <see cref="WeaponUpgrades.MaxTier"/>, залиты по уровню.</summary>
+        private readonly List<Image> pips = new List<Image>();
+
+        /// <summary>Высота ряда ромбиков над центром (там, где раньше был ромб рамки середины), px 1080p.</summary>
+        private const float PipsY = 82f;
         private readonly HintCell[] hintCells = new HintCell[3];
 
         /// <summary>
@@ -153,6 +160,7 @@ namespace ColorsAction.Unity
             if (marker != null)
                 marker.gameObject.SetActive(false);
             BuildColorHint();
+            BuildPips();
         }
 
         // ------------------------------------------------------------------ инвентарь
@@ -314,6 +322,7 @@ namespace ColorsAction.Unity
             var h = hovered >= 0 && hovered < sectors.Count ? sectors[hovered] : null;
             PlaceMarker();
             PaintHub(h, active);
+            RefreshPips(h != null ? h.Weapon : active);
             RefreshColorHint(h != null ? h.Color : active?.Config.Color);
             if (h?.Weapon != null)
             {
@@ -366,6 +375,55 @@ namespace ColorsAction.Unity
             subtitle.color = light ? new Color(0.12f, 0.08f, 0.14f, 0.75f) : subtitleLight;
         }
     
+        // ------------------------------------------------------------------ ромбики прокачки
+
+        private void BuildPips()
+        {
+            if (pips.Count > 0 || wheel == null)
+                return;
+            const float size = 22f;
+            const float step = 28f;
+            var n = WeaponUpgrades.MaxTier;
+            for (int i = 0; i < n; i++)
+            {
+                var x = (i - (n - 1) * 0.5f) * step;
+                var pip = UiFactory.Image(wheel, "UpgradePip" + i, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, PipsY), Vector2.one * size);
+                pip.raycastTarget = false;
+                pip.preserveAspect = true;
+                pips.Add(pip);
+            }
+        }
+
+        /// <summary>Уровень прокачки оружия <paramref name="weapon"/>: залито столько ромбиков, сколько ступеней куплено; нет оружия — ряд скрыт.</summary>
+        private void RefreshPips(Item weapon)
+        {
+            var level = weapon != null ? session.Upgrades.Level(weapon.Config.Id) : -1;
+            for (int i = 0; i < pips.Count; i++)
+            {
+                var pip = pips[i];
+                pip.enabled = level >= 0;
+                if (level < 0)
+                    continue;
+                pip.sprite = i < level ? UiSprites.Diamond : UiSprites.DiamondOutline;
+                pip.color = title.color;
+            }
+        }
+
+        /// <summary>Сколько ромбиков прокачки залито (для автотестов); -1 — ряд скрыт.</summary>
+        public int PipsFilled
+        {
+            get
+            {
+                if (pips.Count == 0 || !pips[0].enabled)
+                    return -1;
+                var n = 0;
+                foreach (var p in pips)
+                    if (p.sprite == UiSprites.Diamond)
+                        n++;
+                return n;
+            }
+        }
+
         // ------------------------------------------------------------------ блок «урон по цвету врага»
 
         /// <summary>

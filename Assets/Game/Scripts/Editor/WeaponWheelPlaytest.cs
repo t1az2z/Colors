@@ -11,7 +11,7 @@ namespace ColorsAction.Unity.Editor
 {
     /// <summary>
     /// Колесо оружия: блок «по врагам» внизу экрана для каждого сектора — враг напротив на круге ▲▲, его соседи ▲,
-    /// враг того же цвета ▼ (по Combat.json colorWheel/colorDistanceMultipliers); снимки колеса.
+    /// враг того же цвета ▼ (по Combat.json colorWheel/colorDistanceMultipliers); ромбики прокачки в середине по уровню оружия; снимки колеса.
     /// Меню: ColorsAction → Debug → Run Weapon Wheel Playtest. Снимки — <c>Temp/WeaponWheel/&lt;метка&gt;/</c>,
     /// итог — <c>Logs/weapon_wheel_playtest_result.txt</c>. Звук на время прогона выключен.
     /// </summary>
@@ -43,7 +43,16 @@ namespace ColorsAction.Unity.Editor
             var saves = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "WeaponWheelSave"));
             if (Directory.Exists(saves))
                 Directory.Delete(saves, true);
-            var options = new LaunchOptions { Enabled = true, SaveFolder = saves, Experience = 0 };
+            var options = new LaunchOptions
+            {
+                Enabled = true, SaveFolder = saves, Experience = 0,
+                // Ромбики прокачки: меч (синий) — 2 из 3, дробовик (красный) — 1, остальные секторы пустые.
+                Weapons = new System.Collections.Generic.List<StartWeapon>
+                {
+                    new StartWeapon { Item = "sword", Upgrade = 2 },
+                    new StartWeapon { Item = "shotgun", Upgrade = 1 },
+                },
+            };
             LaunchOptionsStore.NextRunOverride = options;
             LastReport = "starting";
             // Звук выключен на время прогона и возвращается как был (переживает перезагрузку домена).
@@ -244,7 +253,9 @@ namespace ColorsAction.Unity.Editor
                     Check(banner == null || banner.alpha < 0.05f, $"HUD hint banner hidden under the wheel: {(banner != null ? banner.alpha : 0f):0.00}", "< 0.05");
                 }
 
-                if (own == "red" || own == "yellow" || own == "lilac")
+                var pipsExpected = own == "blue" ? 2 : own == "red" ? 1 : -1;
+                Check(wheel.PipsFilled == pipsExpected, $"sector {i} ({own}) upgrade pips filled: {wheel.PipsFilled}", pipsExpected.ToString());
+                if (own == "red" || own == "yellow" || own == "blue")
                     Shot($"{i:00}_{own}");
             }
 

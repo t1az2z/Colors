@@ -315,12 +315,11 @@ def hub():
     rgb, a = over(rgb, a, shade, cover(r - (R - 16)))
     fill = finish(rgb, a, size, size)
 
-    # Рамка: полосы атласа, сверху — контур ромба, снизу — разделитель «—◇—».
+    # Рамка: полосы атласа, снизу — разделитель «—◇—». Сверху ромбов нет: там ряд ромбиков прокачки оружия,
+    # его рисует WeaponWheel кодом.
     rgb = np.zeros(x.shape + (3,), np.float32)
     a = np.zeros(x.shape, np.float32)
     rgb, a = frame_bands(rgb, a, R - r, 0.85)
-    rd = (np.abs(x) + np.abs(y - 82)) / math.sqrt(2)
-    rgb, a = over(rgb, a, col(LIGHT), cover(np.abs(rd - 7.5) - 1.2))
     # Разделитель: линия, сужающаяся к концам, ромб в середине.
     yl = y + 84
     lw = np.clip(1.6 * (1 - np.abs(x) / 70), 0, 1.6)
