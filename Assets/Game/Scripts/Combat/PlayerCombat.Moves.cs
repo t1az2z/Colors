@@ -231,6 +231,8 @@ namespace ColorsAction.Unity
             if (chargeMotes != null)
                 chargeMotes.transform.position = ChargeMotesPoint(attacking);
             var level = charge.Level;
+            // Вибрация удержания: чуть раньше пика и до конца окна идеального отпускания (Rumble.json holds.charge).
+            Rumble.HoldCharge(charge.Time, charge.Config.Time, charge.Config.PerfectWindow);
             glow?.Hold(charge.Full ? 0.5f + 0.5f * charge.Bonus : level * 0.6f);
             controller.Deformer.Impulse(Random.Range(-1f, 1f) * 0.35f * level);
             return true;

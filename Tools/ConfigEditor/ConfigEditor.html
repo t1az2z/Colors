@@ -1083,16 +1083,17 @@ const SCHEMA = {
     sections: [
       { title: 'Общее', fields: [
         { k: 'enabled', l: 'Вибрация есть', t: 'bool', def: true, d: 'Выключено — вибрации нет совсем, что бы ни стояло в настройках игрока.' },
-        { k: 'levels.weak', l: 'Уровень «Слабая»', u: U.x, min: 0, max: 1, step: 0.05, def: 0.4, d: 'Множитель силы всех событий.' },
-        { k: 'levels.medium', l: 'Уровень «Средняя»', u: U.x, min: 0, max: 1, step: 0.05, def: 0.7, d: 'По умолчанию у новых игроков.' },
-        { k: 'levels.strong', l: 'Уровень «Сильная»', u: U.x, min: 0, max: 1, step: 0.05, def: 1, d: 'Обычно 1: числа событий как есть.' },
+        { k: 'levels.weak', l: 'Уровень «Слабая»', u: U.x, min: 0, max: 2, step: 0.05, def: 0.4, d: 'Множитель силы всех событий.' },
+        { k: 'levels.medium', l: 'Уровень «Средняя»', u: U.x, min: 0, max: 2, step: 0.05, def: 1, d: 'По умолчанию у новых игроков. 1 — числа событий как есть.' },
+        { k: 'levels.strong', l: 'Уровень «Сильная»', u: U.x, min: 0, max: 2, step: 0.05, def: 1.4, d: 'Больше 1 — события сильнее; мотор упирается в 1.' },
+        { k: 'chargeLead', l: 'Удержание атаки: начало до пика', u: U.s, min: 0, max: 1, step: 0.01, def: 0.25, d: 'За сколько секунд до пика заряда (меч, дробовик) начинается вибрация «Удержание атаки». Заканчивается вместе с окном идеального отпускания.' },
       ] },
       { title: 'Пробный импульс', sub: 'в настройках, при смене уровня', viz: vizRumblePreview, fields: RUMBLE_EVENT_FIELDS.filter(x => !['maxDistance', 'minDistance', 'cooldown'].includes(x.k)).map(x => ({ ...x, k: 'preview.' + x.k })) },
     ],
-    known: ['events'], after: renderRumbleBank,
+    known: ['events', 'holds'], after: renderRumbleBank,
     validate(d) {
       const w = [], lv = d.levels || {};
-      if (num(lv.weak, 0.4) > num(lv.medium, 0.7) || num(lv.medium, 0.7) > num(lv.strong, 1)) w.push('Уровни должны идти по возрастанию: Слабая ≤ Средняя ≤ Сильная.');
+      if (num(lv.weak, 0.4) > num(lv.medium, 1) || num(lv.medium, 1) > num(lv.strong, 1.4)) w.push('Уровни должны идти по возрастанию: Слабая ≤ Средняя ≤ Сильная.');
       const audio = S.files.Audio?.data?.events;
       for (const [id, e] of Object.entries(d.events || {})) {
         if (audio && !audio[id]) w.push(`«${id}»: такого звука нет в Audio.json — событие никогда не сработает.`);
@@ -2260,7 +2261,7 @@ function renderAudioBank(main, f) {
 }
 /* ---------- Rumble ---------- */
 function rumbleCurve(e, gain, x0, x1, y0, h, maxT, color, key) {
-  const dur = Math.max(0.01, num(e?.duration, 0.1)), fade = clamp(num(e?.fade, 0), 0, 1), v = clamp(num(e?.[key], 0), 0, 1) * gain;
+  const dur = Math.max(0.01, num(e?.duration, 0.1)), fade = clamp(num(e?.fade, 0), 0, 1), v = clamp(clamp(num(e?.[key], 0), 0, 1) * gain, 0, 1);
   const X = t => x0 + (x1 - x0) * t / maxT, Y = a => y0 + h - h * a;
   return `<polyline fill="none" stroke="${color}" stroke-width="2" points="${X(0)},${Y(0)} ${X(0)},${Y(v)} ${X(dur)},${Y(v * (1 - fade))} ${X(dur)},${Y(0)} ${X(maxT)},${Y(0)}"/>`;
 }
@@ -2269,7 +2270,7 @@ function vizRumblePreview({ d }) {
   const maxT = Math.max(0.2, num(e.duration, 0.25) * 1.3), W = 330, H = 150, x0 = 30, x1 = W - 10;
   let g = `<line x1="${x0}" x2="${x1}" y1="120" y2="120" stroke="${C.grid2}"/><line x1="${x0}" x2="${x0}" y1="10" y2="120" stroke="${C.grid2}"/>`;
   g += `<text x="4" y="16" font-size="10" fill="${C.text}">1</text><text x="4" y="122" font-size="10" fill="${C.text}">0</text>`;
-  [['weak', 0.4, '#9EA0A6'], ['medium', 0.7, C.blue], ['strong', 1, C.dark]].forEach(([k, def, col]) => {
+  [['weak', 0.4, '#9EA0A6'], ['medium', 1, C.blue], ['strong', 1.4, C.dark]].forEach(([k, def, col]) => {
     g += rumbleCurve(e, num(lv[k], def), x0, x1, 10, 110, maxT, col, 'low');
   });
   g += `<text x="${x1}" y="138" font-size="10" text-anchor="end" fill="${C.text}">${r2(maxT)} с</text>`;
@@ -2302,6 +2303,21 @@ function renderRumbleBank(main, f) {
     card.fields.append(box);
   }
   main.append(card.root);
+  const RUMBLE_HOLDS = [
+    ['pickup.rise', 'Подбор: предмет поднимается', 'Лёгкое дрожание, пока предмет взлетает; затихает, пока он висит перед замахом. Удар в героя — событие «item.pickup_punch» выше.'],
+    ['pickup.joy', 'Подбор: радость', 'Мягкие волны в такт покачиванию куба, пока он радуется.'],
+    ['charge', 'Удержание атаки', 'Заряд меча и дробовика: начинается за «Удержание атаки: начало до пика» до пика и держится всё окно идеального отпускания.'],
+  ];
+  d.holds = d.holds || {};
+  const hc = sectionCard('Удержания', 'вибрирует, пока длится состояние; сила — число × уровень', false);
+  makeCollapsible(hc.root, 'Rumble:holds');
+  for (const [id, name, desc] of RUMBLE_HOLDS) {
+    const box = el(`<div class="combo"><div class="chead">${esc(name)} <span class="tag">${esc(id)}</span></div><div class="fields"></div></div>`);
+    $('.fields', box).append(el(`<div class="desc" style="margin:6px 0 2px;color:var(--muted);font-size:12px">${esc(desc)}</div>`));
+    for (const fd of RUMBLE_EVENT_FIELDS.slice(0, 2)) $('.fields', box).append(fieldRow(f, ['holds', id, fd.k], fd));
+    hc.fields.append(box);
+  }
+  main.append(hc.root);
 }
 /* Шкала после парирования: оглушение (parriedDuration каждого врага) и эффекты из onParry. */
 function vizParryStatus({ d }) {

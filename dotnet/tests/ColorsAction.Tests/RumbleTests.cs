@@ -37,6 +37,11 @@ namespace ColorsAction.Tests
 
             Assert.That(rumble.Levels.Weak, Is.LessThan(rumble.Levels.Medium));
             Assert.That(rumble.Levels.Medium, Is.LessThan(rumble.Levels.Strong));
+            foreach (var id in new[] { "pickup.rise", "pickup.joy", "charge" })
+                Assert.That(rumble.Holds.ContainsKey(id), $"hold {id}");
+            foreach (var id in new[] { "sword.swing", "riposte.shove", "item.pickup_punch" })
+                Assert.That(rumble.Events.ContainsKey(id), $"rumble for {id}");
+            Assert.That(rumble.ChargeLead, Is.GreaterThan(0f));
         }
 
         [Test]
@@ -99,6 +104,39 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Holds_LastOneSample_StrongClampsMotors()
+        {
+            var config = Config();
+            config.Levels.Strong = 1.5f;
+            config.Holds["charge"] = new RumbleEventConfig { Low = 0.8f, High = 0.3f };
+            var mixer = new RumbleMixer(config);
+            Assert.That(mixer.Hold("charge", 0.5f, VibrationLevel.Strong), Is.True);
+            Assert.That(mixer.Hold("missing", 1f, VibrationLevel.Strong), Is.False);
+            mixer.Sample(0, out var low, out var high);
+            Assert.That(low, Is.EqualTo(0.6f).Within(1e-4f));
+            Assert.That(high, Is.EqualTo(0.225f).Within(1e-4f));
+            mixer.Sample(0.02, out low, out high);
+            Assert.That(low + high, Is.Zero, "not refreshed — silent");
+            mixer.Hold("charge", 1f, VibrationLevel.Strong);
+            mixer.Sample(0.04, out low, out _);
+            Assert.That(low, Is.EqualTo(1f), "strong above 1 clamps at the motor limit");
+            mixer.Trigger("hit", 0f, VibrationLevel.Strong, 0.04);
+            mixer.Sample(0.05, out low, out _);
+            Assert.That(low, Is.EqualTo(1f), "event 0.8 × 1.5 clamps too");
+        }
+
+        [Test]
+        public void ChargeEnvelope_StartsBeforePeak_EndsAfterPerfectWindow()
+        {
+            Assert.That(RumbleMixer.ChargeEnvelope(0.5f, 1f, 0.15f, 0.25f), Is.Zero);
+            Assert.That(RumbleMixer.ChargeEnvelope(0.75f, 1f, 0.15f, 0.25f), Is.Zero);
+            Assert.That(RumbleMixer.ChargeEnvelope(0.875f, 1f, 0.15f, 0.25f), Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(RumbleMixer.ChargeEnvelope(1f, 1f, 0.15f, 0.25f), Is.EqualTo(1f));
+            Assert.That(RumbleMixer.ChargeEnvelope(1.14f, 1f, 0.15f, 0.25f), Is.EqualTo(1f));
+            Assert.That(RumbleMixer.ChargeEnvelope(1.2f, 1f, 0.15f, 0.25f), Is.Zero);
+        }
+
+        [Test]
         public void Settings_StepVibration_CyclesAndNormalizes()
         {
             Assert.That(new GameSettings().VibrationLevel, Is.EqualTo(VibrationLevel.Medium));
@@ -110,7 +148,7 @@ namespace ColorsAction.Tests
 
         private static RumbleConfig Config()
         {
-            var config = new RumbleConfig();
+            var config = new RumbleConfig { Levels = new RumbleLevelsConfig { Weak = 0.4f, Medium = 0.7f, Strong = 1f } };
             config.Events["hit"] = new RumbleEventConfig { Low = 0.8f, High = 0.4f, Duration = 0.6f, Cooldown = 0.1f };
             config.Events["fade"] = new RumbleEventConfig { Low = 1f, High = 0.2f, Duration = 1f, Fade = 1f, MinDistance = 2f, MaxDistance = 12f };
             return config;

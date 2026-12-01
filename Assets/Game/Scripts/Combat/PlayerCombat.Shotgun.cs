@@ -190,6 +190,7 @@ namespace ColorsAction.Unity
 
             // Заряд копится: свечение растёт, куб мелко дрожит.
             var level = gunCharge.Level;
+            Rumble.HoldCharge(gunCharge.Time, gunCharge.Config.Time, gunCharge.Config.PerfectWindow);
             glow?.Hold(gunCharge.Full ? 0.5f + 0.5f * gunCharge.Bonus : level * 0.6f);
             controller.Deformer.Impulse(Random.Range(-1f, 1f) * 0.3f * level);
         }

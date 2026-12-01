@@ -26,6 +26,16 @@ namespace ColorsAction.Configs
         /// <summary>id события (как у звука) → импульс.</summary>
         public Dictionary<string, RumbleEventConfig> Events { get; set; } = new Dictionary<string, RumbleEventConfig>();
 
+        /// <summary>
+        /// Удержания — вибрация, пока длится состояние (код зовёт каждый кадр с силой 0..1): <c>pickup.rise</c> — предмет
+        /// сцены подбора поднимается, <c>pickup.joy</c> — радость после подбора, <c>charge</c> — удержание атаки у пика заряда.
+        /// <c>duration</c>, <c>fade</c>, дальность и кулдаун у них не используются.
+        /// </summary>
+        public Dictionary<string, RumbleEventConfig> Holds { get; set; } = new Dictionary<string, RumbleEventConfig>();
+
+        /// <summary>За сколько секунд до пика заряда начинается вибрация удержания атаки (заканчивается с окном идеального отпускания).</summary>
+        public float ChargeLead { get; set; } = 0.25f;
+
         public void OnConfigLoaded()
         {
             if (Levels == null)
@@ -34,6 +44,8 @@ namespace ColorsAction.Configs
                 Preview = new RumbleEventConfig();
             if (Events == null)
                 Events = new Dictionary<string, RumbleEventConfig>();
+            if (Holds == null)
+                Holds = new Dictionary<string, RumbleEventConfig>();
         }
     }
 
@@ -41,8 +53,9 @@ namespace ColorsAction.Configs
     public sealed class RumbleLevelsConfig
     {
         public float Weak { get; set; } = 0.4f;
-        public float Medium { get; set; } = 0.7f;
-        public float Strong { get; set; } = 1f;
+        public float Medium { get; set; } = 1f;
+        /// <summary>Может быть больше 1: события усиливаются, моторы упираются в 1.</summary>
+        public float Strong { get; set; } = 1.4f;
     }
 
     /// <summary>Импульс вибрации одного события.</summary>

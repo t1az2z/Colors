@@ -23,6 +23,7 @@ namespace ColorsAction.Feedback
         }
 
         private readonly List<Pulse> pulses = new List<Pulse>();
+        private float holdLow, holdHigh;
         private readonly Dictionary<string, double> lastAt = new Dictionary<string, double>();
         private readonly RumbleConfig config;
 
@@ -31,7 +32,7 @@ namespace ColorsAction.Feedback
         public RumbleConfig Config => config;
 
         /// <summary>Есть активные импульсы.</summary>
-        public bool Active => pulses.Count > 0;
+        public bool Active => pulses.Count > 0 || holdLow > 0f || holdHigh > 0f;
 
         public static float LevelGain(RumbleConfig config, VibrationLevel level)
         {
@@ -40,9 +41,9 @@ namespace ColorsAction.Feedback
             var levels = config.Levels ?? new RumbleLevelsConfig();
             switch (level)
             {
-                case VibrationLevel.Weak: return Clamp01(levels.Weak);
-                case VibrationLevel.Medium: return Clamp01(levels.Medium);
-                case VibrationLevel.Strong: return Clamp01(levels.Strong);
+                case VibrationLevel.Weak: return Gain(levels.Weak);
+                case VibrationLevel.Medium: return Gain(levels.Medium);
+                case VibrationLevel.Strong: return Gain(levels.Strong);
                 default: return 0f;
             }
         }
@@ -74,6 +75,36 @@ namespace ColorsAction.Feedback
             lastAt[id] = now;
             Add(e.Low * gain, e.High * gain, e.Duration, e.Fade, now, false);
             return true;
+        }
+
+        /// <summary>
+        /// Удержание (<see cref="RumbleConfig.Holds"/>): вибрирует, пока код зовёт его каждый кадр; сила — запись × <paramref name="envelope"/>
+        /// (0..1) × уровень. Действует до следующего <see cref="Sample"/>, перестали звать — моторы гаснут.
+        /// </summary>
+        public bool Hold(string id, float envelope, VibrationLevel level)
+        {
+            if (string.IsNullOrEmpty(id) || config.Holds == null || !config.Holds.TryGetValue(id, out var e) || e == null)
+                return false;
+            var gain = LevelGain(config, level) * Clamp01(envelope);
+            if (gain <= 0f)
+                return false;
+            holdLow = Math.Max(holdLow, Clamp01(e.Low * gain));
+            holdHigh = Math.Max(holdHigh, Clamp01(e.High * gain));
+            return true;
+        }
+
+        /// <summary>
+        /// Удержание атаки: 0 до <paramref name="lead"/> секунд перед пиком заряда, плавно до 1 к пику, 1 всё окно идеального
+        /// отпускания после пика, дальше 0.
+        /// </summary>
+        public static float ChargeEnvelope(float time, float peak, float perfectWindow, float lead)
+        {
+            if (time >= peak)
+                return time - peak <= Math.Max(0f, perfectWindow) ? 1f : 0f;
+            if (lead <= 0f || time < peak - lead)
+                return 0f;
+            var k = 1f - (peak - time) / lead;
+            return k * k * (3f - 2f * k);
         }
 
         /// <summary>Пробный импульс настроек (<see cref="RumbleConfig.Preview"/>) с силой уровня; переживает паузу.</summary>
@@ -108,8 +139,9 @@ namespace ColorsAction.Feedback
         /// <summary>Моторы сейчас (0..1); закончившиеся импульсы убираются.</summary>
         public void Sample(double now, out float low, out float high)
         {
-            low = 0f;
-            high = 0f;
+            low = holdLow;
+            high = holdHigh;
+            holdLow = holdHigh = 0f;
             for (int i = pulses.Count - 1; i >= 0; i--)
             {
                 var p = pulses[i];
@@ -127,9 +159,20 @@ namespace ColorsAction.Feedback
         }
 
         /// <summary>Убрать импульсы игры (пауза), оставить импульсы меню.</summary>
-        public void ClearGameplay() => pulses.RemoveAll(p => !p.Ui);
+        public void ClearGameplay()
+        {
+            pulses.RemoveAll(p => !p.Ui);
+            holdLow = holdHigh = 0f;
+        }
 
-        public void Clear() => pulses.Clear();
+        public void Clear()
+        {
+            pulses.Clear();
+            holdLow = holdHigh = 0f;
+        }
+
+        /// <summary>Множитель уровня 0..2: «Сильная» может быть больше 1 (моторы всё равно не выше 1).</summary>
+        private static float Gain(float v) => float.IsNaN(v) ? 0f : Math.Max(0f, Math.Min(2f, v));
 
         private static float Clamp01(float v) => float.IsNaN(v) ? 0f : Math.Max(0f, Math.Min(1f, v));
     }

@@ -1,6 +1,7 @@
 {
   "enabled": true,
-  "levels": { "weak": 0.4, "medium": 0.7, "strong": 1 },
+  "levels": { "weak": 0.4, "medium": 1, "strong": 1.4 },
+  "chargeLead": 0.25,
   "preview": { "low": 0.5, "high": 0.8, "duration": 0.25, "fade": 0.3 },
   "events": {
     "player.damage": { "low": 0.8, "high": 0.55, "duration": 0.22, "fade": 0.6 },
@@ -10,9 +11,9 @@
     "player.land_heavy": { "low": 0.6, "high": 0.3, "duration": 0.16, "fade": 0.5 },
     "player.roll": { "low": 0.18, "high": 0.08, "duration": 0.08 },
     "player.stamina_empty": { "low": 0, "high": 0.3, "duration": 0.1 },
-    "hit.sword.weak": { "low": 0.12, "high": 0.22, "duration": 0.06, "cooldown": 0.04 },
-    "hit.sword.normal": { "low": 0.28, "high": 0.38, "duration": 0.08, "cooldown": 0.04 },
-    "hit.sword.strong": { "low": 0.45, "high": 0.55, "duration": 0.12, "fade": 0.4, "cooldown": 0.04 },
+    "hit.sword.weak": { "low": 0.2, "high": 0.3, "duration": 0.07, "cooldown": 0.04 },
+    "hit.sword.normal": { "low": 0.4, "high": 0.5, "duration": 0.1, "fade": 0.3, "cooldown": 0.04 },
+    "hit.sword.strong": { "low": 0.6, "high": 0.65, "duration": 0.14, "fade": 0.4, "cooldown": 0.04 },
     "hit.shotgun.weak": { "low": 0.1, "high": 0.18, "duration": 0.06, "cooldown": 0.05 },
     "hit.shotgun.normal": { "low": 0.22, "high": 0.32, "duration": 0.08, "cooldown": 0.05 },
     "hit.shotgun.strong": { "low": 0.38, "high": 0.5, "duration": 0.1, "fade": 0.4, "cooldown": 0.05 },
@@ -23,6 +24,9 @@
     "shield.block": { "low": 0.35, "high": 0.3, "duration": 0.1, "fade": 0.5 },
     "shield.parry": { "low": 0.5, "high": 0.95, "duration": 0.14, "fade": 0.5 },
     "shield.guard_break": { "low": 0.85, "high": 0.6, "duration": 0.3, "fade": 0.8 },
+    "sword.swing": { "low": 0.05, "high": 0.14, "duration": 0.06, "fade": 0.5 },
+    "riposte.start": { "low": 0.15, "high": 0.3, "duration": 0.08 },
+    "riposte.shove": { "low": 0.9, "high": 0.7, "duration": 0.22, "fade": 0.6 },
     "riposte.stab": { "low": 0.75, "high": 0.6, "duration": 0.18, "fade": 0.6 },
     "enemy.stagger": { "low": 0.3, "high": 0.45, "duration": 0.12, "fade": 0.5, "maxDistance": 10, "minDistance": 4 },
     "enemy.death": { "low": 0.3, "high": 0.2, "duration": 0.12, "fade": 0.6, "maxDistance": 10, "minDistance": 4 },
@@ -36,6 +40,11 @@
     "world.crate_break": { "low": 0.2, "high": 0.25, "duration": 0.08, "maxDistance": 5, "minDistance": 2 },
     "world.bridge_land": { "low": 0.6, "high": 0.2, "duration": 0.35, "fade": 0.8, "maxDistance": 20, "minDistance": 5 },
     "world.chest_open": { "low": 0.15, "high": 0.1, "duration": 0.15, "fade": 0.5 },
-    "item.pickup_punch": { "low": 0.55, "high": 0.45, "duration": 0.22, "fade": 0.8 }
+    "item.pickup_punch": { "low": 1, "high": 0.8, "duration": 0.25, "fade": 0.7 }
+  },
+  "holds": {
+    "pickup.rise": { "low": 0.05, "high": 0.18 },
+    "pickup.joy": { "low": 0.12, "high": 0.1 },
+    "charge": { "low": 0.2, "high": 0.4 }
   }
 }

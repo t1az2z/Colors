@@ -53,6 +53,20 @@ namespace ColorsAction.Unity
             }
         }
 
+        /// <summary>Удержание из Rumble.json <c>holds</c> на этот кадр с силой <paramref name="envelope"/> 0..1 (звать каждый кадр).</summary>
+        public static void Hold(string holdId, float envelope)
+        {
+            if (instance != null && envelope > 0f && instance.CanRumble(false))
+                instance.mixer.Hold(holdId, envelope, Level);
+        }
+
+        /// <summary>Удержание атаки: вибрация <c>charge</c> от <c>chargeLead</c> до пика заряда и всё окно идеального отпускания.</summary>
+        public static void HoldCharge(float time, float peak, float perfectWindow)
+        {
+            if (instance != null)
+                Hold("charge", RumbleMixer.ChargeEnvelope(time, peak, perfectWindow, instance.mixer.Config.ChargeLead));
+        }
+
         /// <summary>Пробный импульс в настройках с силой уровня <paramref name="level"/> (работает и на паузе).</summary>
         public static void Preview(VibrationLevel level)
         {

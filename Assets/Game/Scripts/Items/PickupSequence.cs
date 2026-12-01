@@ -294,6 +294,7 @@ namespace ColorsAction.Unity
 
         private void UpdateEvents()
         {
+            UpdateRumble();
             if (!hit && time >= config.Item.HitTime)
             {
                 GameAudio.Play("item.pickup_punch");
@@ -307,6 +308,27 @@ namespace ColorsAction.Unity
                 var tint = Color.Lerp(itemColor, Color.white, config.Fx.TintToWhite);
                 ParticleFx.Play(ParticleFx.PickupBurst, transform.position, tint, config.Fx.BurstScale)?.Follow(transform);
             }
+        }
+
+        /// <summary>
+        /// Вибрация сцены (Rumble.json <c>holds</c>): лёгкое дрожание, пока предмет поднимается, затихает к замаху; на ударе —
+        /// панч (событие звука <c>item.pickup_punch</c>); на радости — мягкие волны в такт покачиванию.
+        /// </summary>
+        private void UpdateRumble()
+        {
+            var it = config.Item;
+            var t = time;
+            if (t >= it.RiseStart && t < it.ThrowStart)
+            {
+                var rise = 0.4f + 0.6f * PickupSequenceConfig.Window(t, it.RiseStart, it.RiseEnd);
+                var calm = 1f - PickupSequenceConfig.Smooth(PickupSequenceConfig.Window(t, it.RiseEnd, it.ThrowStart));
+                var jitter = 0.75f + 0.25f * Mathf.PerlinNoise(t * 9f, 0.3f);
+                Rumble.Hold("pickup.rise", rise * calm * jitter);
+            }
+
+            var cheer = config.Cheer(t);
+            if (cheer > 0f)
+                Rumble.Hold("pickup.joy", cheer * (0.55f + 0.45f * Mathf.Abs(Mathf.Sin(t * config.Player.WiggleSpeed))));
         }
 
         /// <summary>Предмет влетел в персонажа: панч, вспышка, толчок камеры; предмет в инвентарь, оружие — в руки.</summary>
