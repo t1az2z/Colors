@@ -438,7 +438,8 @@ namespace ColorsAction.Unity
                 deformer.SetSquash(0.3f, 3f);
             }
 
-            return to / d * speed;
+            // Не перелетать точку пути за кадр (при низком FPS враг иначе дёргается вокруг неё).
+            return to / d * Mathf.Min(speed, d / Mathf.Max(Time.deltaTime, 1e-3f));
         }
 
         /// <summary>
