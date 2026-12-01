@@ -70,6 +70,7 @@ namespace ColorsAction.Unity
         private CanvasGroup hintGroup;
         private PromptLine hintLine;
         private HintMarker hintShown;
+        private GameCore.Fsm.StateMachine fsm;
         private Palette palette;
         private IEventBus events;
         private readonly List<IDisposable> subscriptions = new List<IDisposable>();
@@ -95,6 +96,7 @@ namespace ColorsAction.Unity
             strings = resolver.Resolve<Strings>();
             palette = resolver.Resolve<Palette>();
             events = resolver.Resolve<IEventBus>();
+            resolver.TryResolve(out fsm);
         }
 
         private void Start()
@@ -274,7 +276,9 @@ namespace ColorsAction.Unity
             if (hintShown != null)
                 hintLine.SetText(hintShown.Text);
             // Подсказка уходит — плашка гаснет с той же скоростью; другая подсказка рядом — просто меняется текст.
-            var target = hint != null ? hint.Weight : 0f;
+            // В паузе, инвентаре, у костра и при открытом колесе оружия (там внизу свой блок) подсказок не видно.
+            var playing = (fsm == null || fsm.Current is ColorsAction.States.PlayState) && !WeaponWheel.IsOpen;
+            var target = hint != null && playing ? hint.Weight : 0f;
             hintGroup.alpha = Mathf.MoveTowards(hintGroup.alpha, target, dt * 4f);
         }
 

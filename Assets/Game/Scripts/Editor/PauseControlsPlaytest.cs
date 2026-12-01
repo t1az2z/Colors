@@ -1,0 +1,235 @@
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Text;
+using ColorsAction.States;
+using ColorsAction.UI;
+using ColorsAction.WorldTime;
+using UnityEditor;
+using UnityEngine;
+
+namespace ColorsAction.Unity.Editor
+{
+    /// <summary>
+    /// Меню паузы: кнопки у левого края, справа схема управления — клавиатура с мышью, после переключения на геймпад — геймпад.
+    /// Меню: ColorsAction → Debug → Run Pause Controls Playtest. Снимки — <c>Temp/PauseControls/&lt;метка&gt;/</c>,
+    /// итог — <c>Logs/pause_controls_playtest_result.txt</c>. Звук на время прогона выключен.
+    /// </summary>
+    public static class PauseControlsPlaytest
+    {
+        private const string LabelKey = "ColorsAction.PauseControls.Label";
+        private const string MutedKey = "ColorsAction.PauseControls.WasMuted";
+        private static IEnumerator routine;
+        private static int waitUntil;
+        private static int lastFrame;
+        private static readonly StringBuilder report = new StringBuilder();
+        private static readonly PlaytestResultFile result = new PlaytestResultFile("PauseControlsPlaytest", "pause_controls_playtest_result.txt");
+
+        public static string LastReport { get; private set; } = "not run";
+
+        [MenuItem("ColorsAction/Debug/Run Pause Controls Playtest")]
+        public static void RunMenu() => RunFresh("current");
+
+        /// <param name="label">Подпапка снимков (например, before / after).</param>
+        public static void RunFresh(string label)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("Pause controls playtest: Play Mode is already running — stop it first");
+                return;
+            }
+
+            SessionState.SetString(LabelKey, string.IsNullOrEmpty(label) ? "current" : label);
+            var saves = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "PauseControlsSave"));
+            if (Directory.Exists(saves))
+                Directory.Delete(saves, true);
+            var options = new LaunchOptions { Enabled = true, SaveFolder = saves, Experience = 0 };
+            LaunchOptionsStore.NextRunOverride = options;
+            LastReport = "starting";
+            // Звук выключен на время прогона и возвращается как был (переживает перезагрузку домена).
+            SessionState.SetBool(MutedKey, EditorUtility.audioMasterMute);
+            EditorUtility.audioMasterMute = true;
+            EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void OnPlayModeChanged(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.EnteredPlayMode)
+            {
+                if (!UnityEditorInternal.InternalEditorUtility.isApplicationActive)
+                    PlayModeStepper.Enable();
+                report.Clear();
+                result.Begin();
+                LastReport = "running";
+                routine = Sequence();
+                waitUntil = Time.frameCount + 10;
+                lastFrame = -1;
+                EditorApplication.update -= Tick;
+                EditorApplication.update += Tick;
+            }
+            else if (change == PlayModeStateChange.EnteredEditMode)
+            {
+                EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                LaunchOptionsStore.NextRunOverride = null;
+                EditorUtility.audioMasterMute = SessionState.GetBool(MutedKey, false);
+            }
+        }
+
+        private static void Tick()
+        {
+            if (routine == null || !EditorApplication.isPlaying)
+            {
+                if (routine != null)
+                {
+                    result.Abort("play mode exited before the playtest finished");
+                    LastReport = "aborted";
+                }
+
+                EditorApplication.update -= Tick;
+                routine = null;
+                return;
+            }
+
+            if (Time.frameCount == lastFrame || Time.frameCount < waitUntil)
+                return;
+            lastFrame = Time.frameCount;
+            bool more;
+            try
+            {
+                more = routine.MoveNext();
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                Check(false, "exception: " + e.Message, "no exception");
+                more = false;
+            }
+
+            if (more && routine.Current is int frames)
+                waitUntil = Time.frameCount + frames;
+            if (more)
+                return;
+            routine = null;
+            EditorApplication.update -= Tick;
+            Object.FindAnyObjectByType<GameInput>()?.ClearScripted();
+            result.Finish();
+            var failures = result.Failures;
+            LastReport = (failures == 0 ? $"PAUSE CONTROLS PLAYTEST PASSED {result.Total}/{result.Total}\n" : $"PAUSE CONTROLS PLAYTEST FAILED ({failures}/{result.Total})\n")
+                         + report + $"result file: {result.Path}\n";
+            if (failures == 0)
+                Debug.Log(LastReport);
+            else
+                Debug.LogError(LastReport);
+            EditorApplication.ExitPlaymode();
+        }
+
+        private static void Check(bool ok, string what, string expected = null)
+        {
+            result.Add(ok, what, expected);
+            report.AppendLine((ok ? "  ok   " : "  FAIL ") + what);
+        }
+
+        private static void Shot(string name)
+        {
+            var dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "PauseControls", SessionState.GetString(LabelKey, "current")));
+            Directory.CreateDirectory(dir);
+            // Как в TextScreensPlaytest: камера в текстуру, оверлейные холсты на кадр — в ScreenSpaceCamera.
+            var cam = Camera.main;
+            if (cam == null)
+                return;
+            var switched = new System.Collections.Generic.List<Canvas>();
+            foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude))
+            {
+                if (!c.isRootCanvas || c.renderMode != RenderMode.ScreenSpaceOverlay)
+                    continue;
+                c.renderMode = RenderMode.ScreenSpaceCamera;
+                c.worldCamera = cam;
+                c.planeDistance = cam.nearClipPlane + 0.3f;
+                switched.Add(c);
+            }
+
+            const int w = 1920, h = 1080;
+            var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
+            var prevTarget = cam.targetTexture;
+            var prevActive = RenderTexture.active;
+            try
+            {
+                Canvas.ForceUpdateCanvases();
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                tex.Apply();
+                File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+            }
+            finally
+            {
+                cam.targetTexture = prevTarget;
+                RenderTexture.active = prevActive;
+                RenderTexture.ReleaseTemporary(rt);
+                foreach (var c in switched)
+                {
+                    c.renderMode = RenderMode.ScreenSpaceOverlay;
+                    c.worldCamera = null;
+                }
+            }
+        }
+
+        private static IEnumerator Sequence()
+        {
+            var bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
+            var fsm = bootstrap.Host.States;
+            var stage = Object.FindAnyObjectByType<MainMenuStage>();
+            var input = Object.FindAnyObjectByType<GameInput>();
+            yield return 60;
+            if (!(fsm.Current is MainMenuState menu))
+            {
+                Check(false, $"starts in the main menu: {fsm.Current?.GetType().Name}", "MainMenuState");
+                yield break;
+            }
+
+            var mainMenuControls = Object.FindAnyObjectByType<ControlsScheme>(FindObjectsInactive.Include);
+            Check(mainMenuControls == null || !mainMenuControls.gameObject.activeInHierarchy, "main menu has no controls scheme", "hidden");
+            menu.StartGame();
+            var frames = 0;
+            while ((stage != null && stage.Weight > 0f || !(fsm.Current is PlayState)) && frames < 900)
+            {
+                yield return 1;
+                frames++;
+            }
+
+            yield return 60;
+            Check(fsm.SetState<ColorsAction.States.PauseState>(), "pause opens");
+            yield return 60;
+            var scheme = Object.FindAnyObjectByType<ControlsScheme>(FindObjectsInactive.Exclude);
+            Check(scheme != null, "pause shows the controls scheme", "visible");
+            if (scheme == null)
+                yield break;
+            var keyboard = scheme.transform.Find("KeyboardMouse");
+            var gamepad = scheme.transform.Find("Gamepad");
+            Check(keyboard != null && keyboard.gameObject.activeSelf && gamepad != null && !gamepad.gameObject.activeSelf, "keyboard scheme shown", "keyboard");
+            var main = GameObject.Find("MainPage");
+            if (main != null)
+            {
+                var r = (RectTransform)main.transform;
+                Check(r.anchorMin.x == 0f && r.anchoredPosition.x <= 80f, $"menu buttons at the left edge: x={r.anchoredPosition.x}", "<= 80");
+            }
+
+            Shot("01_keyboard");
+
+            var set = typeof(GameInput).GetMethod("SetGamepad", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            set?.Invoke(input, new object[] { true });
+            yield return 30;
+            Check(gamepad.gameObject.activeSelf && !keyboard.gameObject.activeSelf, "gamepad scheme after switching device", "gamepad");
+            Shot("02_gamepad");
+            set?.Invoke(input, new object[] { false });
+            yield return 5;
+            fsm.SetState<PlayState>();
+            yield return 10;
+        }
+    }
+}

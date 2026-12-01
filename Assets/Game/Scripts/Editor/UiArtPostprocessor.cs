@@ -18,19 +18,21 @@ namespace ColorsAction.Unity.Editor
         private const string WheelFolder = "Assets/Game/Art/UI/Wheel/";
         private const string GlyphFolder = "Assets/Game/Resources/UI/InputGlyphs/";
         private const string PromptIconFolder = "Assets/Game/Resources/UI/PromptIcons/";
+        private const string ControlsFolder = "Assets/Game/Art/UI/Controls/";
 
         private void OnPreprocessTexture()
         {
             var path = assetPath.Replace('\\', '/');
             if (!path.StartsWith(AtlasFolder) && !path.StartsWith(WheelFolder) && !path.StartsWith(GlyphFolder)
-                && !path.StartsWith(PromptIconFolder))
+                && !path.StartsWith(PromptIconFolder) && !path.StartsWith(ControlsFolder))
                 return;
             var importer = (TextureImporter)assetImporter;
             var name = Path.GetFileNameWithoutExtension(path);
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = 100f;
-            importer.mipmapEnabled = false;
+            // Картинки схемы управления в паузе рисуются уменьшенными — с мипами без ряби.
+            importer.mipmapEnabled = path.StartsWith(ControlsFolder);
             importer.filterMode = FilterMode.Bilinear;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.alphaIsTransparency = true;

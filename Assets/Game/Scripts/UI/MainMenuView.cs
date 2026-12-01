@@ -39,6 +39,8 @@ namespace ColorsAction.Unity
         [SerializeField] private MenuButton rowTemplate;
         [SerializeField] private float rowStep = 82f;
         [SerializeField] private TMP_Text help;
+        [Tooltip("Схема управления справа — только в меню паузы.")]
+        [SerializeField] private ControlsScheme controls;
         [SerializeField] private float fadeIn = 0.6f;
 
         private MainMenuScreenViewModel vm;
@@ -86,11 +88,15 @@ namespace ColorsAction.Unity
             openedFrame = Time.frameCount;
             if (dim != null)
                 dim.SetActive(vm.IsPause);
+            if (controls != null)
+                controls.gameObject.SetActive(vm.IsPause);
             if (vm.IsPause)
             {
-                // Пауза: персонаж не сидит справа — окно по центру экрана поверх затемнения.
-                Center((RectTransform)mainPage.transform);
-                Center((RectTransform)settingsPage.transform);
+                // Пауза: кнопки у левого края, вся правая часть — схема управления (клавиатура/геймпад).
+                ToLeftEdge((RectTransform)mainPage.transform);
+                ToLeftEdge((RectTransform)settingsPage.transform);
+                if (controls != null)
+                    controls.Init(glyphs, resolver.Resolve<ColorsAction.Localization.Strings>());
                 if (helpPlate != null)
                 {
                     helpPlate.anchorMin = helpPlate.anchorMax = helpPlate.pivot = new Vector2(0.5f, 0f);
@@ -123,10 +129,12 @@ namespace ColorsAction.Unity
                 group.alpha = fadeIn > 0f ? 0f : 1f;
         }
 
-        private static void Center(RectTransform rect)
+        /// <summary>Отступ окна паузы от левого края, px (у главного меню — 110, справа там персонаж).</summary>
+        private const float PauseLeft = 60f;
+
+        private static void ToLeftEdge(RectTransform rect)
         {
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, rect.anchoredPosition.y);
+            rect.anchoredPosition = new Vector2(PauseLeft, rect.anchoredPosition.y);
         }
 
         private MenuButton Spawn(MenuButton template, RectTransform root, int index, float step)
@@ -214,6 +222,9 @@ namespace ColorsAction.Unity
             var settings = vm.Page.Value == MainMenuPage.Settings;
             mainPage.SetActive(!settings);
             settingsPage.SetActive(settings);
+            // Окно настроек широкое — схема управления на это время прячется.
+            if (controls != null)
+                controls.gameObject.SetActive(vm.IsPause && !settings);
             // Подтверждение новой игры — та же страница с другими пунктами и вопросом вместо названия.
             if (buttons.Count != vm.Items.Count)
             {
@@ -384,6 +395,11 @@ namespace ColorsAction.Unity
             view.rowTemplate = BuildRow(view.rowsRoot, sprite);
             view.rowStep = RowHeight + 10f;
             settings.gameObject.SetActive(false);
+
+            // ---------------- пауза: схема управления справа
+            var controlsPanel = Sliced(go.transform, "ControlsPage", sprite, "Panel", new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(1100, 940), 1.05f, UiFactory.PanelColor);
+            view.controls = ControlsScheme.Build(go.transform, sprite, controlsPanel);
+            controlsPanel.gameObject.SetActive(false);
 
             // ---------------- подсказка управления внизу
             // Нижней плашки подсказок управления нет (пользователь: лишняя): help / helpPlate пустые.
