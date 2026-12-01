@@ -211,8 +211,9 @@ namespace ColorsAction.Unity.Editor
                   Vector3.Distance(rock.localScale, new Vector3(2f, 1.5f, 2f)) < 0.01f,
                 $"big rock: {(rock != null ? $"{rock.position} scale {rock.localScale}" : "missing")}", "(6, 1.75, 2) scale (2, 1.5, 2)");
             var tree = props.transform.Find("Prop_tree_1");
-            Check(tree != null && Vector3.Distance(tree.position, new Vector3(10.5f, 2.5f, 2.5f)) < 0.01f,
-                $"tree: {(tree != null ? tree.position.ToString() : "missing")}", "(10.5, 2.5, 2.5)");
+            // Дерево 1×1×4 (Props.json, кит природы): центр серого блока — пол 1 + 2.
+            Check(tree != null && Vector3.Distance(tree.position, new Vector3(10.5f, 3f, 2.5f)) < 0.01f,
+                $"tree: {(tree != null ? tree.position.ToString() : "missing")}", "(10.5, 3.0, 2.5)");
             var colliders = 0;
             foreach (Transform child in props.transform)
                 if (child.GetComponent<BoxCollider>() != null)
