@@ -495,21 +495,26 @@ namespace ColorsAction.Unity
         private void Move(Vector3 desired, float dt)
         {
             // Вплотную к игроку тело к нему не идёт: иначе шаг (ступенька мотора 1.05 > роста игрока) забирался на игрока
-            // и тот оказывался под боссом. Отходить и идти вбок можно.
-            if (player != null && !shellBroken)
+            // и тот оказывался под боссом. К границе касания подходит плавно (скорость к игроку падает до нуля на
+            // последних 0.8 м и не перескакивает границу за кадр) — резкое «шаг/стоп» каждый кадр трясло обоих.
+            // Отходить и идти вбок можно.
+            if (player != null && !shellBroken && dt > 0f)
             {
                 var to = player.transform.position - transform.position;
                 to.y = 0f;
+                var distance = to.magnitude;
                 var contact = 0.45f * B + PlayerHalfWidth + 0.3f;
-                if (to.magnitude < contact && to.sqrMagnitude > 0.0001f)
+                if (distance < contact + 0.8f && distance > 0.0001f)
                 {
-                    var dir = to.normalized;
+                    var dir = to / distance;
+                    var room = Mathf.Max(0f, distance - contact);
+                    var limit = Mathf.Min(config.MoveSpeed * Mathf.Clamp01(room / 0.8f), room / dt);
                     var toward = Vector3.Dot(desired, dir);
-                    if (toward > 0f)
-                        desired -= dir * toward;
+                    if (toward > limit)
+                        desired -= dir * (toward - limit);
                     var v = Vector3.Dot(velocity, dir);
-                    if (v > 0f)
-                        velocity -= dir * v;
+                    if (v > limit)
+                        velocity -= dir * (v - limit);
                 }
             }
 

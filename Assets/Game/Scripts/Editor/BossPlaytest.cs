@@ -534,6 +534,10 @@ namespace ColorsAction.Unity.Editor
             {
                 var under = 0;
                 var worst = 0f;
+                // Дрожь: босс у игрока дёргается вперёд-назад (смещение к игроку меняет знак) — считаем развороты.
+                var flips = 0;
+                var lastStep = 0f;
+                var lastBoss = boss.transform.position;
                 var combos = 0;
                 var wasCombo = false;
                 for (float uEnd = Now + 16f, u = 0; Now < uEnd && combos < 2; u++)
@@ -551,6 +555,17 @@ namespace ColorsAction.Unity.Editor
                         player.Teleport(new Vector3(at.x, player.transform.position.y, at.z), Mathf.Atan2(-front.x, -front.z) * Mathf.Rad2Deg);
                     }
 
+                    var toPlayer = player.transform.position - boss.transform.position;
+                    toPlayer.y = 0f;
+                    var stepToward = Vector3.Dot(boss.transform.position - lastBoss, toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector3.zero);
+                    if (Mathf.Abs(stepToward) > 0.003f)
+                    {
+                        if (Mathf.Abs(lastStep) > 0.003f && Mathf.Sign(stepToward) != Mathf.Sign(lastStep))
+                            flips++;
+                        lastStep = stepToward;
+                    }
+
+                    lastBoss = boss.transform.position;
                     var off = player.transform.position - boss.transform.position;
                     var lift = boss.transform.position.y - player.transform.position.y;
                     if (Mathf.Abs(off.x) < 0.45f * config.BodySize && Mathf.Abs(off.z) < 0.45f * config.BodySize && lift > 0.3f)
@@ -572,6 +587,7 @@ namespace ColorsAction.Unity.Editor
                 config.PunchWeight = 0f;
                 Check(under == 0 && !damage.Dead, $"player next to the body during combos never ends up under the boss: {under} frames, boss {worst:F2} m above, combos {combos}",
                     "0 frames");
+                Check(flips <= 4, $"boss does not jitter against the player: {flips} back-and-forth flips", "<= 4");
             }
 
             // 4. Удар кулаком парируется: урона нет, шкала копится. Сначала кадр удара кулаком без блока.
