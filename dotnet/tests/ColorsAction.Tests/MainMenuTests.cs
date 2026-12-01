@@ -166,17 +166,17 @@ namespace ColorsAction.Tests
             vm.Click(1);
             Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Settings));
 
-            vm.Navigate(-1, 0); // общая громкость 1.0 → 0.9
-            Assert.That(vm.Settings.MasterVolume, Is.EqualTo(0.9f).Within(1e-4));
-            Assert.That(vm.Value(SettingsRow.MasterVolume), Is.EqualTo("90%"));
-            Assert.That(vm.Fill(SettingsRow.MasterVolume), Is.EqualTo(0.9f).Within(1e-4));
+            vm.Navigate(-1, 0); // общая громкость 0.6 (по умолчанию) → 0.5
+            Assert.That(vm.Settings.MasterVolume, Is.EqualTo(0.5f).Within(1e-4));
+            Assert.That(vm.Value(SettingsRow.MasterVolume), Is.EqualTo("50%"));
+            Assert.That(vm.Fill(SettingsRow.MasterVolume), Is.EqualTo(0.5f).Within(1e-4));
             Assert.That(platform.Applies, Is.EqualTo(1), "volume applies at once");
             Assert.That(platform.Saves, Is.Zero, "saved only when leaving settings");
 
             vm.Cancel();
             Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Main));
             Assert.That(platform.Saves, Is.EqualTo(1));
-            Assert.That(platform.Stored.MasterVolume, Is.EqualTo(0.9f).Within(1e-4));
+            Assert.That(platform.Stored.MasterVolume, Is.EqualTo(0.5f).Within(1e-4));
 
             // Без изменений — не пишем файл.
             vm.Click(1);

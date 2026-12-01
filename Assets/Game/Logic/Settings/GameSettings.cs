@@ -18,13 +18,13 @@ namespace ColorsAction.Settings
         public static readonly int[] FrameRateOptions = { 30, 60, 120, 144, 0 };
 
         /// <summary>Общая громкость 0..1.</summary>
-        public float MasterVolume { get; set; } = 1f;
+        public float MasterVolume { get; set; } = 0.6f;
 
         /// <summary>Громкость музыки 0..1 (категория Music звука).</summary>
-        public float MusicVolume { get; set; } = 0.8f;
+        public float MusicVolume { get; set; } = 0.5f;
 
         /// <summary>Громкость эффектов 0..1: звуки мира, эмбиент и интерфейс.</summary>
-        public float EffectsVolume { get; set; } = 1f;
+        public float EffectsVolume { get; set; } = 0.4f;
 
         /// <summary>
         /// Сила вибрации геймпада (Configs/Rumble.json <c>levels</c>). Старое поле <c>Vibration</c> (вкл/выкл) в файле
