@@ -201,6 +201,13 @@ namespace ColorsAction.Configs
         /// <summary>После приземления: стоит, потом пауза отдыха.</summary>
         public float Recover { get; set; } = 0.6f;
 
+        /// <summary>Прыжков в серии подряд: каждый целится в игрока заново (с упреждением).</summary>
+        public int Count { get; set; } = 3;
+
+        /// <summary>Между прыжками серии: стоит после приземления (<see cref="ChainRecover"/>) и приседает короче (<see cref="ChainCrouch"/>).</summary>
+        public float ChainRecover { get; set; } = 0.3f;
+        public float ChainCrouch { get; set; } = 0.45f;
+
         /// <summary>Высота дуги прыжка над точкой старта.</summary>
         public float Height { get; set; } = 3.5f;
 

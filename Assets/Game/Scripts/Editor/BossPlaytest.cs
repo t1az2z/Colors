@@ -592,12 +592,21 @@ namespace ColorsAction.Unity.Editor
                 var b0 = boss.transform.position;
                 player.Teleport(new Vector3(b0.x, floorY, b0.z), 0f);
                 var minY = floorY;
-                for (float wEnd = Time.time + 2.5f, w = 0; Time.time < wEnd && brain.State != BossState.Rest; w++)
+                // До конца серии прыжков: каждый следующий целится в игрока, который стоит рядом.
+                var landings = 0;
+                var wasLand = false;
+                for (float wEnd = Time.time + 7f, w = 0; Time.time < wEnd && brain.State != BossState.Rest; w++)
                 {
                     Heal();
                     minY = Mathf.Min(minY, player.transform.position.y);
+                    var land = brain.State == BossState.JumpLand;
+                    if (land && !wasLand)
+                        landings++;
+                    wasLand = land;
                     yield return 1;
                 }
+
+                Check(landings == config.Jump.Count, $"jump series: {landings} landings", config.Jump.Count.ToString());
 
                 var outside = FlatDistance(player.transform.position, boss.transform.position) > 0.45f * config.BodySize;
                 Check(!damage.Dead && minY > floorY - 0.3f && outside,

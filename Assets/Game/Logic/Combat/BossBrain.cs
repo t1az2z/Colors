@@ -212,7 +212,11 @@ namespace ColorsAction.Combat
         public float StepProgress => StepDuration > 0f ? Math.Min(1f, StepTime / StepDuration) : 0f;
 
         /// <summary>Над боссом горит знак неблокируемой атаки: всё комбо ударов сверху и прыжок до приземления.</summary>
-        public bool UnblockableTelegraph => State == BossState.Slam || State == BossState.JumpCrouch || State == BossState.JumpAir;
+        public bool UnblockableTelegraph => State == BossState.Slam || State == BossState.JumpCrouch || State == BossState.JumpAir ||
+                                            (State == BossState.JumpLand && JumpsLeft > 0);
+
+        /// <summary>Сколько прыжков серии ещё впереди после текущего.</summary>
+        public int JumpsLeft => Attack == BossAttack.Jump ? Math.Max(0, Math.Max(1, Config.Jump.Count) - 1 - StepIndex) : 0;
 
         /// <summary>Босс в стане: стадия 1 — шкала заполнена, стадия 2 — ромб лежит на земле.</summary>
         public bool Stunned => State == BossState.Stunned || State == BossState.CrystalFallen;
@@ -416,15 +420,25 @@ namespace ColorsAction.Combat
                 case BossState.JumpAir:
                     if (StateTime >= stateDuration)
                     {
-                        SetState(BossState.JumpLand, Config.Jump.Recover);
-                        Impact?.Invoke(BossAttack.Jump, -1, 0);
+                        SetState(BossState.JumpLand, JumpsLeft > 0 ? Config.Jump.ChainRecover : Config.Jump.Recover);
+                        Impact?.Invoke(BossAttack.Jump, -1, StepIndex);
                     }
 
                     return new BossIntent(0f, false);
 
                 case BossState.JumpLand:
                     if (StateTime >= stateDuration)
-                        Rest(RandomRest());
+                    {
+                        // Серия: следующий прыжок сразу, с коротким приседом; игрок недоступен — серия обрывается.
+                        if (JumpsLeft > 0 && playerAvailable)
+                        {
+                            StepIndex++;
+                            SetState(BossState.JumpCrouch, Config.Jump.ChainCrouch);
+                        }
+                        else
+                            Rest(RandomRest());
+                    }
+
                     return new BossIntent(0f, false);
 
                 case BossState.Stunned:
@@ -728,6 +742,7 @@ namespace ColorsAction.Combat
             lastAttack = BossAttack.Jump;
             Attack = BossAttack.Jump;
             StepPhase = BossStepPhase.None;
+            StepIndex = 0;
             SetState(BossState.JumpCrouch, Config.Jump.Crouch);
         }
 

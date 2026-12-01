@@ -942,7 +942,8 @@ namespace ColorsAction.Unity
                     GameAudio.Play("elite.unblockable", transform.position);
                     break;
                 case BossState.JumpCrouch:
-                    GameAudio.Play("elite.unblockable", transform.position);
+                    if (brain.StepIndex == 0) // знак — на всю серию прыжков, звук — один раз
+                        GameAudio.Play("elite.unblockable", transform.position);
                     break;
                 case BossState.JumpLand:
                     deformer.SetSquash(-0.45f, -3f);

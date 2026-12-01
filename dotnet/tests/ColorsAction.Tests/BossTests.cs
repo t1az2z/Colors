@@ -123,7 +123,12 @@ namespace ColorsAction.Tests
             RunUntil(brain, () => brain.State == BossState.JumpLand, 9f);
             Assert.That(takeoffs, Is.EqualTo(1));
             Assert.That(impacts, Is.EqualTo(new[] { BossAttack.Jump }));
+            var count = brain.Config.Jump.Count;
+            Assert.That(count, Is.EqualTo(3), "three jumps in a row");
+            Assert.That(brain.UnblockableTelegraph, Is.True, "sign stays between the jumps of the series");
             RunUntil(brain, () => brain.State == BossState.Rest, 9f);
+            Assert.That(takeoffs, Is.EqualTo(count));
+            Assert.That(impacts, Has.Count.EqualTo(count).And.All.EqualTo(BossAttack.Jump));
             Assert.That(brain.StateDuration, Is.InRange(brain.Config.RestMin, brain.Config.RestMax), "pause after every attack");
         }
 
