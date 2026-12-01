@@ -358,8 +358,9 @@ namespace ColorsAction.Unity.Editor
             {
                 var to = target - player.transform.position;
                 to.y = 0f;
+                // Только поворот: Teleport каждый кадр сбрасывал «на земле» и скорость — персонаж дёргался и крутился.
                 if (to.sqrMagnitude > 0.0001f)
-                    player.Teleport(player.transform.position, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+                    player.FaceNow(to);
             }
 
             // Игрок на расстоянии от босса, но внутри арены (1..22 по X и Z): со стороны, где он стоит, иначе — где хватает места.
@@ -538,6 +539,7 @@ namespace ColorsAction.Unity.Editor
                 var flips = 0;
                 var lastStep = 0f;
                 var lastBoss = boss.transform.position;
+                var wasResting = false;
                 var combos = 0;
                 var wasCombo = false;
                 for (float uEnd = Now + 16f, u = 0; Now < uEnd && combos < 2; u++)
@@ -547,7 +549,8 @@ namespace ColorsAction.Unity.Editor
                     if (combo && !wasCombo)
                         combos++;
                     wasCombo = combo;
-                    if (brain.State == BossState.Rest || brain.State == BossState.Approach)
+                    var resting = brain.State == BossState.Rest || brain.State == BossState.Approach;
+                    if (resting && !wasResting)
                     {
                         // Перед боссом, вплотную к телу.
                         var front = boss.FacingRotation * Vector3.forward;
@@ -566,6 +569,7 @@ namespace ColorsAction.Unity.Editor
                     }
 
                     lastBoss = boss.transform.position;
+                    wasResting = resting;
                     var off = player.transform.position - boss.transform.position;
                     var lift = boss.transform.position.y - player.transform.position.y;
                     if (Mathf.Abs(off.x) < 0.45f * config.BodySize && Mathf.Abs(off.z) < 0.45f * config.BodySize && lift > 0.3f)
