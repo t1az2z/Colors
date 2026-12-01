@@ -307,6 +307,10 @@ namespace ColorsAction.UI
         public void Click(int index)
         {
             Hover(index);
+            // Строка громкости щелчком только выбирается: значение ставит щелчок по полосе или стрелки
+            // (иначе щелчок по подписи прибавлял громкость).
+            if (Page.Value == MainMenuPage.Settings && index >= 0 && index < Rows.Length && IsVolume(Rows[index]))
+                return;
             Confirm();
         }
 

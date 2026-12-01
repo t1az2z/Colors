@@ -313,6 +313,16 @@ namespace ColorsAction.Unity.Editor
             Check(Mathf.Abs(vm.Settings.MusicVolume - 0.8f) < 0.051f, $"drag 20% → 80%: music {vm.Settings.MusicVolume:0.00}", "0.80");
             Shot("02_after_drag");
 
+            // Щелчок по подписи строки громкости только выбирает строку — значение не меняется.
+            var label = (RectTransform)rowButton.transform.Find("Label");
+            if (label != null)
+            {
+                var kept = vm.Settings.MusicVolume;
+                Click(ScreenPoint(label, 0.2f, 0.5f));
+                yield return 5;
+                Check(Mathf.Abs(vm.Settings.MusicVolume - kept) < 0.001f, $"click on the row label keeps the volume: {kept:0.00} → {vm.Settings.MusicVolume:0.00}", "unchanged");
+            }
+
             // Стрелки ‹ ›: под мышью в своём месте, щелчок листает значение на шаг.
             var arrows = rowButton.GetComponentsInChildren<MenuArrow>(false);
             Check(arrows.Length == 2, $"two arrows on the row: {arrows.Length}", "2");

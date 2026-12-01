@@ -202,9 +202,21 @@ namespace ColorsAction.Tests
             Assert.That(vm.SetVolume(SettingsRow.MasterVolume, -1f), Is.True);
             Assert.That(vm.Settings.MasterVolume, Is.EqualTo(0f));
             Assert.That(vm.SetVolume(SettingsRow.Vibration, 0.5f), Is.False, "rows without a bar ignore it");
-            // Клавиатура/геймпад листают дальше обычным шагом.
+            // Щелчок по строке громкости (по подписи) только выбирает её, значение не меняет.
+            vm.Click(1);
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Settings));
+            var musicRow = 0;
+            while (vm.SettingsRows[musicRow] != SettingsRow.MusicVolume)
+                musicRow++;
+            var music = vm.Settings.MusicVolume;
+            vm.Click(musicRow);
+            Assert.That(vm.SettingsCursor.Value, Is.EqualTo(musicRow), "click selects the row");
+            Assert.That(vm.Settings.MusicVolume, Is.EqualTo(music), "click on a volume row doesn't change it");
+            vm.Confirm();
+            Assert.That(vm.Settings.MusicVolume, Is.GreaterThan(music), "Enter / A still steps it");
+            // Клавиатура/геймпад листают дальше обычным шагом (0.3 → Enter 0.4 → вправо 0.5).
             vm.Change(SettingsRow.MusicVolume, 1);
-            Assert.That(vm.Settings.MusicVolume, Is.EqualTo(0.4f).Within(1e-4));
+            Assert.That(vm.Settings.MusicVolume, Is.EqualTo(0.5f).Within(1e-4));
         }
 
         [Test]
