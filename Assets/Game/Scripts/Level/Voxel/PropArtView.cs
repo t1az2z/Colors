@@ -38,7 +38,7 @@ namespace ColorsAction.Unity.Voxel
             var batch = new RevealMeshBatch(level);
             foreach (var box in boxes)
             {
-                if (Add(batch, catalog, box, variants.TryGetValue(box.Id, out var v) ? v : 0, sources, zones))
+                if (Add(batch, catalog, box, variants.TryGetValue(box.Id, out var v) ? v : SpotVariant(box, catalog), sources, zones))
                     built.Add(box.Id);
             }
 
@@ -72,6 +72,18 @@ namespace ColorsAction.Unity.Voxel
             foreach (Transform child in root.transform)
                 child.gameObject.isStatic = false;
             return root;
+        }
+
+        /// <summary>Вариант для коробки, которой нет на карте (столб ограды): по месту, всегда один и тот же.</summary>
+        private static int SpotVariant(PropBox box, IReadOnlyDictionary<string, PropConfig> catalog)
+        {
+            if (box.Type == null || !catalog.TryGetValue(box.Type, out var type))
+                return 0;
+            unchecked
+            {
+                var h = Mathf.RoundToInt(box.CenterX * 8f) * 73856093 ^ Mathf.RoundToInt(box.CenterZ * 8f) * 19349663;
+                return ((h ^ (h >> 13)) & 0xFFFF) % type.Variants;
+            }
         }
 
         /// <summary>Добавить модель реквизита в пакет: префаб варианта, вписанный в коробку по <see cref="PropConfig.Fit"/>.</summary>

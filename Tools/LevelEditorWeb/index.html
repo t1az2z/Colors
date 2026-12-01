@@ -297,7 +297,8 @@ let SURFACES = {
 let PROP_TYPES = {
   tree:     { name: 'Дерево', category: 'Растения', icon: '#4F8A3A', blocking: true, size: '1,1,3', variants: 3, asset: 'Props/tree' },
   rock_big: { name: 'Большой камень', category: 'Камни', icon: '#8E9299', blocking: true, size: '2,2,1.5', variants: 3, asset: 'Props/rock_big' },
-  fence:    { name: 'Ограда', category: 'Постройки', icon: '#A07850', blocking: true, size: '1,0.25,1', variants: 2, asset: 'Props/fence' },
+  fence:    { name: 'Ограда', category: 'Постройки', icon: '#A07850', blocking: true, size: '1,0.25,1', variants: 2, asset: 'Props/Castle/fence', post: 'fence_post' },
+  fence_post: { name: 'Столб ограды', category: 'Постройки', icon: '#8A6440', blocking: true, size: '0.25,0.25,1', variants: 2, asset: 'Props/Castle/fence_post', hidden: true },
 };
 const UNKNOWN_SURFACE = '#d04fd0';
 function surfaceName(id) { return id ? SURFACES[id]?.name || id + ' (нет в Surfaces.json)' : 'грейбокс'; }
@@ -1344,7 +1345,7 @@ const fmtM = v => fmtNum(v).replace(/^(-?)0\./, '$1.');
 /** Список типов из Props.json по группам: коробка цвета значка, имя, размер, блокирующий или декор, разрушаемый. */
 function propTypeList(cur, set) {
   const groups = new Map();
-  for (const [id, t] of Object.entries(PROP_TYPES)) { const g = t.category || 'Прочее'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([id, t]); }
+  for (const [id, t] of Object.entries(PROP_TYPES)) { if (t.hidden) continue; const g = t.category || 'Прочее'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push([id, t]); }
   const out = [];
   for (const [g, list] of groups) {
     out.push(h('div', { class: 'grp-t' }, g));
@@ -3115,8 +3116,8 @@ function propProblems() {
       const top = solidTopAt(...c);
       if (top !== null && top > base + 0.5 + PROP_EPS) { add(`клетка ${cellStr(c)} занята блоком`); break; }
       const other = taken.get(K(...c));
-      if (other) { add(`клетка ${cellStr(c)} занята реквизитом ${other}`); break; }
-      taken.set(K(...c), p.id);
+      if (other && propsConflict(p, other)) { add(`клетка ${cellStr(c)} занята реквизитом ${other.id}`); break; }
+      taken.set(K(...c), p);
     }
   }
   return out;
@@ -3127,8 +3128,17 @@ function propFits(p, others = L.props) {
   if (others.some(o => o.cell[0] === p.cell[0] && o.cell[1] === p.cell[1] && o.cell[2] === p.cell[2] && o.off[0] === p.off[0] && o.off[1] === p.off[1])) return false;
   const mine = propCells(p); if (!mine.length) return true;
   if (mine.some(c => solidAt(...c))) return false;
-  const busy = new Set(); for (const o of others) for (const c of propCells(o)) busy.add(K(...c));
-  return !mine.some(c => busy.has(K(...c)));
+  const busy = new Map(); for (const o of others) for (const c of propCells(o)) { const k = K(...c); if (!busy.has(k)) busy.set(k, []); busy.get(k).push(o); }
+  return !mine.some(c => (busy.get(K(...c)) || []).some(o => propsConflict(p, o)));
+}
+/** Тонкий реквизит (PropRules.Thin): пятно у́же клетки, как ограда 1 × 0.25. Такие делят клетку между собой. */
+function propThin(p) { const [ex, ez] = propExtents(p); return Math.min(ex, ez) < 1 - PROP_EPS; }
+/** PropRules.Conflict: два блокирующих в одной клетке мешают; тонкие — только если пятна перекрываются больше 0.25 × 0.25 (угол и крест оград можно). */
+function propsConflict(a, b) {
+  if (!propThin(a) || !propThin(b)) return true;
+  const r = p => { const [ex, ez] = propExtents(p), cx = p.cell[0] + .5 + p.off[0], cz = p.cell[2] + .5 + p.off[1]; return [cx - ex / 2, cx + ex / 2, cz - ez / 2, cz + ez / 2]; };
+  const A = r(a), B = r(b), ox = Math.min(A[1], B[1]) - Math.max(A[0], B[0]), oz = Math.min(A[3], B[3]) - Math.max(A[2], B[2]);
+  return ox > PROP_EPS && oz > PROP_EPS && ox * oz > PROP_STEP * PROP_STEP + PROP_EPS;
 }
 function propInfo(p) {
   const T = propType(p.type);
@@ -3190,6 +3200,43 @@ function buildProps() {
   disposeGroup(propGroup);
   const bad = new Set(st.mode === 'props' ? propProblems().map(w => w.id) : []);
   for (const p of L.props) addPropMesh(propGroup, p, { selected: st.mode === 'props' && sel.prop === p.id, bad: bad.has(p.id) });
+  for (const q of fencePosts()) {
+    const T = propType(q.type), [w, d] = typeSize(q.type), faded = q.fi > activeFloor;
+    const color = new THREE.Color(T.icon || UNKNOWN_SURFACE);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, q.h, d), new THREE.MeshLambertMaterial({ color, transparent: true, opacity: faded ? 0.2 : 0.92, depthWrite: !faded }));
+    box.position.set(q.x, q.base + q.h / 2, q.z); box.renderOrder = 3;
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: '#' + color.clone().multiplyScalar(0.55).getHexString() }));
+    edges.position.copy(box.position); edges.renderOrder = 4;
+    box.visible = edges.visible = !(faded && st.upper === 'hide');
+    propGroup.add(box, edges);
+  }
+}
+/**
+ * Столбы оград (PropBoxes.AddPosts в Unity, Props.json post): на концах отрезков, близкие концы (< 0.3) — один столб,
+ * на углу — на пересечении осей отрезков. Не выбираются: ставятся сами.
+ */
+function fencePosts() {
+  const ends = [];
+  for (const p of L.props) {
+    const post = propType(p.type)?.post;
+    if (!post || !propType(post)) continue;
+    const [w] = propSize(p), a = (p.yaw || 0) * Math.PI / 180, dx = Math.round(Math.cos(a) * 1e5) / 1e5, dz = -Math.round(Math.sin(a) * 1e5) / 1e5;
+    const cx = p.cell[0] + .5 + p.off[0], cz = p.cell[2] + .5 + p.off[1], base = propBase(p), alongX = Math.abs(dx) >= Math.abs(dz);
+    for (const s of [1, -1]) ends.push({ post, x: cx + s * dx * w / 2, z: cz + s * dz * w / 2, cx, cz, base, alongX, fi: floorIndexOf(p.cell[1]) });
+  }
+  const used = new Array(ends.length).fill(false), out = [];
+  for (let i = 0; i < ends.length; i++) {
+    if (used[i]) continue;
+    used[i] = true; const g = [ends[i]];
+    for (let j = i + 1; j < ends.length; j++)
+      if (!used[j] && ends[j].post === ends[i].post && g.some(e => Math.abs(e.x - ends[j].x) < 0.3 && Math.abs(e.z - ends[j].z) < 0.3)) { used[j] = true; g.push(ends[j]); }
+    const ax = g.filter(e => !e.alongX), az = g.filter(e => e.alongX), avg = (a, f) => a.reduce((t, e) => t + f(e), 0) / a.length;
+    const corner = ax.length && az.length;
+    const low = Math.min(...g.map(e => e.base)), high = Math.max(...g.map(e => e.base));
+    out.push({ type: ends[i].post, x: corner ? avg(ax, e => e.cx) : avg(g, e => e.x), z: corner ? avg(az, e => e.cz) : avg(g, e => e.z),
+      base: low, h: typeSize(ends[i].post)[2] + high - low, fi: Math.min(...g.map(e => e.fi)) });
+  }
+  return out;
 }
 let ghostSig = '';
 /** Превью того, что встанет (полупрозрачные коробки). */

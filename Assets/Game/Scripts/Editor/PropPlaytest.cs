@@ -196,12 +196,13 @@ namespace ColorsAction.Unity.Editor
 
             yield return 0.5f;
 
-            // 1. Блоки на местах: 14 секций ограды, камень, дерево; у всех коллайдер (все типы в Props.json блокирующие).
+            // 1. Блоки на местах: 14 секций ограды и 15 столбов, угол (4 секции, 5 столбов), камень, дерево; у всех коллайдер
+            // (все типы в Props.json блокирующие).
             var props = GameObject.Find("Props");
             Check(props != null, "'Props' group is built under the level", "Generated/Props");
             if (props == null)
                 yield break;
-            Check(props.transform.childCount == 16, $"one grey block per prop: {props.transform.childCount}", "16");
+            Check(props.transform.childCount == 40, $"one grey block per prop and fence post: {props.transform.childCount}", "40");
             var fence = props.transform.Find("Prop_fence_3");
             Check(fence != null && Vector3.Distance(fence.position, new Vector3(2.5f, 1.5f, EdgeZ)) < 0.01f &&
                   Vector3.Distance(fence.localScale, new Vector3(1f, 1f, 0.25f)) < 0.01f,
@@ -218,7 +219,11 @@ namespace ColorsAction.Unity.Editor
             foreach (Transform child in props.transform)
                 if (child.GetComponent<BoxCollider>() != null)
                     colliders++;
-            Check(colliders == 16, $"blocking props have colliders: {colliders}", "16");
+            Check(colliders == 40, $"blocking props have colliders: {colliders}", "40");
+            var corner = props.transform.Find("Prop_fence_post@12,4");
+            Check(corner != null && Vector3.Distance(corner.position, new Vector3(12f, 1.5f, 4f)) < 0.01f &&
+                  Vector3.Distance(corner.localScale, new Vector3(0.25f, 1f, 0.25f)) < 0.01f,
+                $"shared post at the fence corner: {(corner != null ? $"{corner.position} scale {corner.localScale}" : "missing")}", "(12, 1.5, 4) scale (0.25, 1, 0.25)");
 
             EnemyController enemy = null;
             foreach (var e in EnemyController.All)
@@ -293,6 +298,11 @@ namespace ColorsAction.Unity.Editor
             at = player.transform.position;
             Check(at.x < 5f - half + 0.05f && at.y < 1.3f, $"walking into the big rock stops at it: {at}", $"x < {5f - half + 0.05f:F2}, not on top");
             input.ClearScripted();
+
+            // 6. Угол из двух оград (общий столб в (12, 4)) — кадр.
+            player.Teleport(new Vector3(13.5f, 1f, 2.5f), 0f);
+            yield return 0.6f;
+            Shot("3_fence_corner");
             yield return 2;
         }
     }

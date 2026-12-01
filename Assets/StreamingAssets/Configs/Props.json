@@ -118,7 +118,20 @@
     "blocking": true,
     "size": "1,0.25,1",
     "variants": 2,
-    "asset": "Props/fence"
+    "asset": "Props/Castle/fence",
+    "fit": "origin",
+    "post": "fence_post"
+  },
+  "fence_post": {
+    "name": "Столб ограды",
+    "category": "Постройки",
+    "icon": "#8A6440",
+    "blocking": true,
+    "size": "0.25,0.25,1",
+    "variants": 2,
+    "asset": "Props/Castle/fence_post",
+    "fit": "origin",
+    "hidden": true
   },
   "castle_arch": {
     "name": "Арка",

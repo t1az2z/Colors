@@ -151,6 +151,40 @@ namespace ColorsAction.Level
             ez = quarter == 0 ? size.D : size.W;
         }
 
+        /// <summary>Тонкий реквизит: пятно у́же клетки (ограда 1 × 0.25). Такие делят клетку между собой (угол оград).</summary>
+        public static bool Thin(LevelProp prop, PropConfig type)
+        {
+            Extents(prop, type, out var ex, out var ez);
+            return Math.Min(ex, ez) < 1f - Eps;
+        }
+
+        /// <summary>
+        /// Два блокирующих реквизита в одной клетке мешают друг другу. Тонкие (<see cref="Thin"/>) — только если пятна
+        /// перекрываются больше чем на клетку шага × шаг (Step²): угол или крест оград — можно, ограда поверх ограды — нет.
+        /// </summary>
+        public static bool Conflict(LevelProp a, PropConfig ta, LevelProp b, PropConfig tb)
+        {
+            if (!Thin(a, ta) || !Thin(b, tb))
+                return true;
+            Footprint(a, ta, out var ax0, out var ax1, out var az0, out var az1);
+            Footprint(b, tb, out var bx0, out var bx1, out var bz0, out var bz1);
+            var ox = Math.Min(ax1, bx1) - Math.Max(ax0, bx0);
+            var oz = Math.Min(az1, bz1) - Math.Max(az0, bz0);
+            return ox > Eps && oz > Eps && ox * oz > Step * Step + Eps;
+        }
+
+        /// <summary>Пятно на полу, м (сдвиг и размер — как есть, без приведения к шагам).</summary>
+        public static void Footprint(LevelProp prop, PropConfig type, out float x0, out float x1, out float z0, out float z1)
+        {
+            Extents(prop, type, out var ex, out var ez);
+            var cx = prop.Cell.X + 0.5f + prop.OffsetX;
+            var cz = prop.Cell.Z + 0.5f + prop.OffsetZ;
+            x0 = cx - ex * 0.5f;
+            x1 = cx + ex * 0.5f;
+            z0 = cz - ez * 0.5f;
+            z1 = cz + ez * 0.5f;
+        }
+
         /// <summary>Столбцы x0..x1, z0..z1, которые задевает пятно (больше чем на 1 мм).</summary>
         public static void Columns(LevelProp prop, PropConfig type, out int x0, out int x1, out int z0, out int z1)
         {
@@ -237,7 +271,8 @@ namespace ColorsAction.Level
             }
 
             var ids = new HashSet<string>();
-            var taken = new Dictionary<Int3, string>();
+            var taken = new Dictionary<Int3, LevelProp>();
+            var takenTypes = new Dictionary<string, PropConfig>();
             foreach (var prop in level.Props)
             {
                 if (!ids.Add(prop.Id))
@@ -266,13 +301,14 @@ namespace ColorsAction.Level
                         break;
                     }
 
-                    if (taken.TryGetValue(cell, out var other))
+                    if (taken.TryGetValue(cell, out var other) && Conflict(aligned, type, other, takenTypes[other.Id]))
                     {
-                        problems.Add($"реквизит '{prop.Id}': клетка {cell} занята реквизитом '{other}'");
+                        problems.Add($"реквизит '{prop.Id}': клетка {cell} занята реквизитом '{other.Id}'");
                         break;
                     }
 
-                    taken[cell] = prop.Id;
+                    taken[cell] = aligned;
+                    takenTypes[aligned.Id] = type;
                 }
             }
 

@@ -1,7 +1,7 @@
 """Тестовая карта реквизита VoxelLevels/PropTest для автопрогона PropPlaytest (формат 3).
 
 Плато 14x8 (поверхность 1) и низина 14x6 (поверхность 0) за обрывом в 1 блок. По краю обрыва (граница z = 8)
-стоит ряд ограды (fence 1x0.25x1, сдвиг 0.5 к краю), на плато — большой камень 2x2 и дерево. Враг-обрубок на плато
+стоит ряд ограды (fence 1x0.25x1, сдвиг 0.5 к краю), на плато — большой камень 2x2, дерево и угол из двух оград. Враг-обрубок на плато
 с радиусом агро 6. Без ограды он спрыгнул бы к игроку в низину (обычный враг спрыгивает на 1), с ней — не замечает.
 
     python Tools/Level/make_prop_test_level.py
@@ -22,6 +22,11 @@ def main():
             if z < PLATEAU:
                 blocks.append(f"{x},0,{z},F,0")
     props = [{"id": f"fence_{x + 1}", "type": "fence", "cell": f"{x},1,{PLATEAU - 1}", "offset": "0,0.5"} for x in range(W)]
+    # угол из двух оград (вдоль X по z = 4 и вдоль Z по x = 12): игра ставит общий столб в точку (12, 4)
+    props.append({"id": "corner_x1", "type": "fence", "cell": "12,1,4", "offset": "0,-0.5"})
+    props.append({"id": "corner_x2", "type": "fence", "cell": "13,1,4", "offset": "0,-0.5", "variant": 1})
+    props.append({"id": "corner_z1", "type": "fence", "cell": "12,1,4", "offset": "-0.5,0", "yaw": 90})
+    props.append({"id": "corner_z2", "type": "fence", "cell": "12,1,5", "offset": "-0.5,0", "yaw": 90, "variant": 1})
     props.append({"id": "rock_big_1", "type": "rock_big", "cell": "5,1,1", "offset": "0.5,0.5"})
     props.append({"id": "tree_1", "type": "tree", "cell": "10,1,2", "variant": 1})
     level = {

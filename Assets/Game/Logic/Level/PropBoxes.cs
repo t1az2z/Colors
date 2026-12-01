@@ -90,6 +90,7 @@ namespace ColorsAction.Level
         /// <summary>
         /// Коробки реквизита по каталогу: сдвиг, размер и поворот приводятся к шагам, блокирующий — к сетке
         /// (<see cref="PropRules.Normalize"/>, карта не меняется), низ — опора пятна (<see cref="PropRules.Base"/>). Тип не из каталога — декоративный 1×1×1 (или свой размер).
+        /// В конце — столбы оград (<see cref="PropConfig.Post"/>), их на карте нет.
         /// </summary>
         public static List<PropBox> Build(VoxelLevel level, IReadOnlyDictionary<string, PropConfig> catalog)
         {
@@ -109,7 +110,113 @@ namespace ColorsAction.Level
                     baseY, size, prop.Yaw, type != null && type.Blocking));
             }
 
+            AddPosts(boxes, catalog);
             return boxes;
+        }
+
+        /// <summary>Концы отрезков ближе этого (м) — один столб: продолжение линии или угол.</summary>
+        public const float PostJoin = 0.3f;
+
+        private readonly struct PostEnd
+        {
+            public readonly PropBox Box;
+            public readonly float X, Z;
+            public readonly bool AlongX;
+
+            public PostEnd(PropBox box, float x, float z, bool alongX)
+            {
+                Box = box;
+                X = x;
+                Z = z;
+                AlongX = alongX;
+            }
+        }
+
+        /// <summary>
+        /// Столбы линейного реквизита (<see cref="PropConfig.Post"/>): по одному на каждый конец отрезка, близкие концы
+        /// (меньше <see cref="PostJoin"/>) — один общий столб. Если среди них есть отрезки обоих направлений (угол),
+        /// столб — на пересечении их осей: и при ограде по границе клеток, и внутри клетки он закрывает угол.
+        /// Низ — самая низкая опора концов, высота добирает перепад. Id столба — "{тип}@x,z" (на карте его нет).
+        /// </summary>
+        private static void AddPosts(List<PropBox> boxes, IReadOnlyDictionary<string, PropConfig> catalog)
+        {
+            if (catalog == null)
+                return;
+            var ends = new List<PostEnd>();
+            foreach (var box in boxes)
+            {
+                if (box.Type == null || !catalog.TryGetValue(box.Type, out var type) || string.IsNullOrEmpty(type.Post) ||
+                    !catalog.ContainsKey(type.Post))
+                    continue;
+                // Ось X модели в мире (как Quaternion.Euler(0, yaw, 0) · (1, 0, 0)).
+                var rad = box.Yaw * Math.PI / 180.0;
+                var dx = (float)Math.Round(Math.Cos(rad), 5);
+                var dz = (float)-Math.Round(Math.Sin(rad), 5);
+                var half = box.Size.W * 0.5f;
+                var alongX = Math.Abs(dx) >= Math.Abs(dz);
+                ends.Add(new PostEnd(box, box.CenterX + dx * half, box.CenterZ + dz * half, alongX));
+                ends.Add(new PostEnd(box, box.CenterX - dx * half, box.CenterZ - dz * half, alongX));
+            }
+
+            var used = new bool[ends.Count];
+            var group = new List<PostEnd>();
+            for (int i = 0; i < ends.Count; i++)
+            {
+                if (used[i])
+                    continue;
+                used[i] = true;
+                group.Clear();
+                group.Add(ends[i]);
+                var postType = catalog[ends[i].Box.Type].Post;
+                for (int j = i + 1; j < ends.Count; j++)
+                {
+                    if (used[j] || catalog[ends[j].Box.Type].Post != postType)
+                        continue;
+                    foreach (var e in group)
+                    {
+                        if (Math.Abs(e.X - ends[j].X) < PostJoin && Math.Abs(e.Z - ends[j].Z) < PostJoin)
+                        {
+                            used[j] = true;
+                            group.Add(ends[j]);
+                            break;
+                        }
+                    }
+                }
+
+                boxes.Add(Post(group, postType, catalog[postType]));
+            }
+        }
+
+        private static PropBox Post(List<PostEnd> group, string postType, PropConfig type)
+        {
+            float sumX = 0f, sumZ = 0f, lineX = 0f, lineZ = 0f;
+            int linesX = 0, linesZ = 0;
+            float low = float.MaxValue, high = float.MinValue;
+            foreach (var e in group)
+            {
+                sumX += e.X;
+                sumZ += e.Z;
+                // отрезок вдоль X лежит на линии z = CenterZ, вдоль Z — на x = CenterX
+                if (e.AlongX)
+                {
+                    lineZ += e.Box.CenterZ;
+                    linesZ++;
+                }
+                else
+                {
+                    lineX += e.Box.CenterX;
+                    linesX++;
+                }
+
+                low = Math.Min(low, e.Box.Base);
+                high = Math.Max(high, e.Box.Base);
+            }
+
+            var x = linesX > 0 && linesZ > 0 ? lineX / linesX : sumX / group.Count;
+            var z = linesX > 0 && linesZ > 0 ? lineZ / linesZ : sumZ / group.Count;
+            var size = type.SizeValue;
+            var id = $"{postType}@{PropRules.Join(x, z)}";
+            return new PropBox(id, postType, x, z, low, new PropSize(size.W, size.D, size.H + (high - low)), 0f, type.Blocking);
         }
 
         /// <summary>

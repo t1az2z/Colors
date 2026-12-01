@@ -44,6 +44,8 @@ namespace ColorsAction.Unity.Editor
             ["castle_barrel"] = new[] { "CastleBarrel_0", "CastleBarrel_1" },
             ["castle_barrel_side"] = new[] { "CastleBarrelSide_0" },
             ["castle_crate_small"] = new[] { "CastleCrateSmall_0" },
+            ["fence"] = new[] { "CastleFence_0", "CastleFence_1" },
+            ["fence_post"] = new[] { "CastleFencePost_0", "CastleFencePost_1" },
             ["castle_ivy"] = new[] { "CastleIvy_0" },
             ["castle_ivy_wide"] = new[] { "CastleIvy_2" },
             ["castle_vines"] = new[] { "CastleIvy_1" },

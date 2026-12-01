@@ -1069,6 +1069,52 @@ def make_ivy_2():
     return [k.finish("CastleIvy_2")]
 
 
+def fence_rail(k, x0, x1, z, tone, rot_z=0.0, tilt=(0.0, 0.0), h=0.13, d=0.07, y=0.0):
+    """Жердь ограды: доска вдоль X (волокна вдоль), x0..x1, низ — z."""
+    k.block((x0, y - d / 2, z), (x1, y + d / 2, z + h), tone=tone, top=tone, sides=tone, bevel=0.012, jitter=0.0,
+            solid=False, grain="x", rot_z=rot_z, tilt=tilt)
+
+
+def make_fence_0():
+    """Пролёт ограды (коробка 1 × 0.25 × 1, столбы ставит игра на концы — CastleFencePost): две жерди по всей длине,
+    концы уходят в столбы."""
+    k = Kit(41)
+    fence_rail(k, -0.5, 0.5, 0.30, PLANK, rot_z=0.8)
+    fence_rail(k, -0.5, 0.5, 0.66, PLANK2, rot_z=-0.6, tilt=(0.0, 0.7))
+    return [k.finish("CastleFence_0")]
+
+
+def make_fence_1():
+    """Пролёт ограды, нижняя жердь сломана: левая половина висит наискось, правый обломок торчит из столба."""
+    k = Kit(42)
+    fence_rail(k, -0.5, 0.5, 0.66, PLANK, rot_z=-0.5)
+    fence_rail(k, -0.53, 0.17, 0.28, PLANK2, tilt=(0.0, 24.0))
+    fence_rail(k, 0.32, 0.5, 0.31, PLANK, tilt=(0.0, -6.0))
+    k.fallen_leaves((-0.3, -0.1), (0.35, 0.1), 0.0, 2)
+    return [k.finish("CastleFence_1")]
+
+
+def fence_post(k, h, rot_z=0.0, tilt=(0.0, 0.0), w=0.2):
+    k.block((-w / 2, -w / 2, 0.0), (w / 2, w / 2, h), tone=PLANK2, top=WOOD_END, sides=PLANK2, bevel=0.025,
+            jitter=0.0, solid=False, rot_z=rot_z, tilt=tilt)
+
+
+def make_fence_post_0():
+    """Столб ограды (коробка 0.25 × 0.25 × 1): брус 0.2 с шапкой."""
+    k = Kit(43)
+    fence_post(k, 0.94)
+    k.block((-0.12, -0.12, 0.94), (0.12, 0.12, 1.0), tone=PLANK, top=WOOD_END, sides=PLANK, bevel=0.02, jitter=0.0,
+            solid=False, grain="x")
+    return [k.finish("CastleFencePost_0")]
+
+
+def make_fence_post_1():
+    """Столб ограды, чуть покосившийся и ниже, без шапки."""
+    k = Kit(44)
+    fence_post(k, 0.95, rot_z=7.0, tilt=(1.5, -2.0))
+    return [k.finish("CastleFencePost_1")]
+
+
 BUILDERS = {
     "CastleArch_0": make_arch_0,
     "CastleArch_1": make_arch_1,
@@ -1090,6 +1136,10 @@ BUILDERS = {
     "CastleBarrel_1": make_barrel_1,
     "CastleBarrelSide_0": make_barrel_side_0,
     "CastleCrateSmall_0": make_crate_small_0,
+    "CastleFence_0": make_fence_0,
+    "CastleFence_1": make_fence_1,
+    "CastleFencePost_0": make_fence_post_0,
+    "CastleFencePost_1": make_fence_post_1,
     "CastleIvy_0": make_ivy_0,
     "CastleIvy_1": make_ivy_1,
     "CastleIvy_2": make_ivy_2,
@@ -1101,6 +1151,7 @@ SHEETS = {
     "CastleColumns": ["CastleColumn_0", "CastleColumn_1", "CastleColumn_2", "CastleColumn_3", "CastleColumnFallen_0",
                       "CastlePedestal_0"],
     "CastleWalls": ["CastleWall_0", "CastleWall_1", "CastleWall_2", "CastleWallCorner_0", "CastleStairs_0", "CastleStairs_1"],
+    "CastleFence": ["CastleFencePost_0", "CastleFence_0", "CastleFencePost_1", "CastleFence_1"],
     "CastleProps": ["CastleBarrel_0", "CastleBarrel_1", "CastleBarrelSide_0", "CastleCrateSmall_0", "CastleIvy_0", "CastleIvy_1", "CastleIvy_2"],
 }
 

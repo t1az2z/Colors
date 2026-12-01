@@ -207,6 +207,16 @@ namespace ColorsAction.Configs
         /// </summary>
         public bool Breakable { get; set; }
 
+        /// <summary>
+        /// Тип столба для линейного реквизита (ограда): <see cref="PropBoxes.Build"/> ставит столб этого типа на каждый
+        /// конец отрезка, а концы соседних отрезков (продолжение, угол) — на один общий столб. На углу столб — на
+        /// пересечении осей отрезков: закрывает щель между ними. Пусто — без столбов.
+        /// </summary>
+        public string Post { get; set; }
+
+        /// <summary>Не показывать в палитре редактора (столб ограды: ставится сам, см. <see cref="Post"/>).</summary>
+        public bool Hidden { get; set; }
+
         /// <summary>Разобранный <see cref="Size"/>.</summary>
         public PropSize SizeValue { get; private set; } = new PropSize(1f, 1f, 1f);
 
