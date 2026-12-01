@@ -9,6 +9,7 @@ using GameCore.DI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 
 namespace ColorsAction.Unity
@@ -17,7 +18,7 @@ namespace ColorsAction.Unity
     /// Колесо выбора оружия (GDD, раздел 7): пока кнопка колеса (TAB / Y) зажата, время сильно замедлено, на экране —
     /// круг из 6 цветов (<see cref="CombatConfig.ColorWheel"/>, жёлтый сверху, по часовой). Найденное оружие стоит
     /// в секторе своего цвета; сектор без оружия виден сразу, но тусклый, со знаком «?». Сектор выбирается движением
-    /// мыши (виртуальный курсор от центра, курсор захвачен) или левым стиком геймпада; отпускание кнопки делает оружие
+    /// курсором мыши (лепесток под курсором, курсор при открытии — в центре) или левым стиком геймпада; отпускание кнопки делает оружие
     /// активным. У смены есть кулдаун (<see cref="WeaponWheelConfig"/>, Combat.json → weaponWheel).
     /// Вёрстка — префаб Resources/UI/WeaponWheel (собирает WeaponWheelPrefabBuilder по макету Tools/UI/ref_weapon_wheel.png,
     /// спрайты Art/UI/Wheel рисует Tools/UI/make_ui_sprites.py). Выбранный сектор ярче остальных, в белой обводке и
@@ -79,15 +80,33 @@ namespace ColorsAction.Unity
         private int hovered = -1;
 
         /// <summary>
-        /// Виртуальный курсор колеса: сдвиг мыши от центра, накопленный из mouse.delta. Курсор в игре захвачен
-        /// (свободная камера), его позиция не меняется, поэтому выбирать сектор по Mouse.position нельзя.
+        /// Мышь выбирает сектор, на который указывает курсор (лепестки — как кнопки): пока колесо открыто, курсор свободен
+        /// (CameraRig), при открытии он ставится в центр колеса. Пока мышь не сдвинулась после открытия, сектор не меняет.
         /// </summary>
-        private Vector2 virtualCursor;
+        private Vector2 mouseAtOpen;
+        private bool mouseMoved;
         private float cooldownUntil;
         private bool wasOpen;
 
         /// <summary>Сектор, выбранный автотестом вместо мыши и стика (null — обычный выбор).</summary>
         public int? ScriptedSector { get; set; }
+
+        /// <summary>Сектор под курсором или стиком; -1 — ни один (для автотестов).</summary>
+        public int Hovered => hovered;
+
+        /// <summary>Поставить курсор мыши в точку экрана (для автотестов: у сборки редактора нет Input System).</summary>
+        public static void ScriptMousePosition(Vector2 screen)
+        {
+            if (Mouse.current != null)
+                InputState.Change(Mouse.current.position, screen);
+        }
+
+        /// <summary>Центр колеса на экране и сколько пикселей экрана в пикселе макета 1080p (для автотестов).</summary>
+        public Vector2 ScreenCenter(out float scale)
+        {
+            scale = wheel.lossyScale.x;
+            return RectTransformUtility.WorldToScreenPoint(null, wheel.position);
+        }
 
         private RectTransform colorHint;
 
@@ -214,7 +233,18 @@ namespace ColorsAction.Unity
         {
             IsOpen = true;
             hovered = -1;
-            virtualCursor = Vector2.zero;
+            mouseMoved = false;
+            var m = Mouse.current;
+            if (m != null && !input.UsingGamepad)
+            {
+                // Курсор — в центр колеса: оттуда до любого лепестка одинаково.
+                var center = RectTransformUtility.WorldToScreenPoint(null, wheel.position);
+                m.WarpCursorPosition(center);
+                InputState.Change(m.position, center);
+                mouseAtOpen = center;
+            }
+            else
+                mouseAtOpen = m != null ? m.position.ReadValue() : Vector2.zero;
             GameTimeScale.SetSlowMotion(config.TimeScale);
             GameAudio.Play("ui.wheel_open");
             Refresh();
@@ -244,32 +274,41 @@ namespace ColorsAction.Unity
             }
         }
 
-        /// <summary>Сектор по виртуальному курсору мыши (от центра колеса) или левым стиком геймпада; -1 — в мёртвой зоне.</summary>
+        /// <summary>
+        /// Сектор под курсором мыши (по положению: середина колеса — ни один, за краем — по направлению) или по левому
+        /// стику геймпада (по направлению, мёртвая зона); без нового ввода — прежний.
+        /// </summary>
         private int PickSector()
         {
-            var dir = Vector2.zero;
-            var stick = input.WheelStick;
-            if (stick.magnitude > config.DeadZone)
-                dir = stick;
-            else
-            {
-                var mouse = Mouse.current;
-                if (mouse != null)
-                {
-                    // Курсор захвачен — копим движение мыши; дальше края колеса не уходит, чтобы обратный ход сразу менял сектор.
-                    var radius = Mathf.Max(1f, SectorOuter * (Screen.height / 1080f));
-                    virtualCursor = Vector2.ClampMagnitude(virtualCursor + mouse.delta.ReadValue(), radius);
-                    var offset = virtualCursor / radius;
-                    if (offset.magnitude > config.DeadZone)
-                        dir = offset;
-                }
-            }
-
             if (ScriptedSector.HasValue)
                 return ScriptedSector.Value;
-            if (dir == Vector2.zero || sectors.Count == 0)
+            if (sectors.Count == 0)
                 return hovered;
-            var angle = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg; // 0 — верх, по часовой
+            var stick = input.WheelStick;
+            if (stick.magnitude > config.DeadZone)
+                return SectorAt(stick);
+
+            var mouse = Mouse.current;
+            if (mouse == null)
+                return hovered;
+            var pos = mouse.position.ReadValue();
+            if (!mouseMoved)
+            {
+                if ((pos - mouseAtOpen).sqrMagnitude < 9f)
+                    return hovered;
+                mouseMoved = true;
+            }
+
+            // Точка в координатах колеса (px 1080p, с учётом масштаба холста и анимации открытия).
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(wheel, pos, null, out var local))
+                return hovered;
+            return local.magnitude < SectorInner ? -1 : SectorAt(local);
+        }
+
+        /// <summary>Сектор по направлению от центра: 0 — верх, по часовой.</summary>
+        private int SectorAt(Vector2 dir)
+        {
+            var angle = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
             if (angle < 0f)
                 angle += 360f;
             var step = 360f / sectors.Count;

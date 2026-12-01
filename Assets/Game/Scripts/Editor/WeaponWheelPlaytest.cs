@@ -259,8 +259,26 @@ namespace ColorsAction.Unity.Editor
                     Shot($"{i:00}_{own}");
             }
 
-            input.ScriptHold(GameAction.Wheel, false);
+            // Мышь: лепесток под курсором (по положению, а не по направлению движения); середина колеса — ни один.
             wheel.ScriptedSector = null;
+            {
+                var center = wheel.ScreenCenter(out var scale);
+                var mid = (WeaponWheel.SectorInner + WeaponWheel.SectorOuter) * 0.5f * scale;
+                foreach (var k in new[] { 2, 5, 3 })
+                {
+                    var a = k * (360f / n) * Mathf.Deg2Rad;
+                    var p = center + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * mid;
+                    WeaponWheel.ScriptMousePosition(p);
+                    yield return 4;
+                    Check(wheel.Hovered == k, $"mouse over petal {k}: hovered {wheel.Hovered}", k.ToString());
+                }
+
+                WeaponWheel.ScriptMousePosition(center + new Vector2(20f, 10f) * scale);
+                yield return 4;
+                Check(wheel.Hovered == -1, $"mouse in the hub: hovered {wheel.Hovered}", "-1");
+            }
+
+            input.ScriptHold(GameAction.Wheel, false);
             yield return 20;
             Check(!WeaponWheel.IsOpen, "wheel closes on release", "closed");
             fsm.SetState<PlayState>();
