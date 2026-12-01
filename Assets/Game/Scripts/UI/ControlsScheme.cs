@@ -74,7 +74,7 @@ namespace ColorsAction.Unity
             new Callout("roll", "roll", 0.779f, 0.59f, 240f, 0f, Side.Right),
             new Callout("interact", "interact", 0.672f, 0.59f, 240f, -60f, Side.Right),
             new Callout("jump", "jump", 0.727f, 0.506f, 240f, -120f, Side.Right),
-            new Callout("camera", "camera", 0.59f, 0.42f, 240f, -220f, Side.Right),
+            new Callout("switchTarget", "switchTarget", 0.59f, 0.42f, 240f, -220f, Side.Right),
             new Callout("lockOn", "lockOn", 0.59f, 0.415f, 240f, -280f, Side.Right),
         };
 
