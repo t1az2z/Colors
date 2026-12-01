@@ -415,7 +415,7 @@ namespace ColorsAction.Unity.Editor
             var bottomRight = new Vector2(1, 0);
             var xpGroupRect = StretchRect(root, "ExperienceGroup", Vector2.zero);
             var xpGroup = xpGroupRect.gameObject.AddComponent<CanvasGroup>();
-            xpGroup.alpha = 0f;
+            xpGroup.alpha = 1f; // плашка опыта видна всегда
             xpGroup.interactable = false;
             xpGroup.blocksRaycasts = false;
             var xpPlate = AtlasImage(xpGroupRect, "Experience", "XpPlate", bottomRight, new Vector2(1, 0), new Vector2(-40, 56), 0.74f);

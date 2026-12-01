@@ -33,9 +33,8 @@ namespace ColorsAction.Unity
 
         [Header("Тексты")]
         [SerializeField] private TMP_Text xpText;
-        [Tooltip("Плашка опыта: видна только несколько секунд после получения опыта (пусто — видна всегда).")]
+        [Tooltip("Плашка опыта: видна всегда.")]
         [SerializeField] private CanvasGroup experienceGroup;
-        [SerializeField] private float experienceShowTime = 3.5f;
         [SerializeField] private TMP_Text prompt;
         [SerializeField] private TMP_Text toast;
         [Tooltip("Старая строка схемы управления (схемы А/Б больше нет): прячется, если осталась в префабе.")]
@@ -85,8 +84,6 @@ namespace ColorsAction.Unity
         private float staminaShown = 1f;
         private float healthShown = 1f;
         private float healthShake;
-        private float experienceTimer;
-        private float experienceAlpha;
 
         protected override void OnConstruct(IResolver resolver)
         {
@@ -133,16 +130,9 @@ namespace ColorsAction.Unity
             subscriptions.Add(events.Subscribe<DamageDealt>(OnDamage));
             subscriptions.Add(events.Subscribe<QuickItemUsed>(OnQuickItemUsed));
             subscriptions.Add(session.Vitals.Health.Current.Subscribe(_ => healthShake = 0.35f, false));
-            var lastExperience = session.Experience.Value;
-            subscriptions.Add(session.Experience.Subscribe(xp =>
-            {
-                // Плашка опыта показывается, только когда опыт прибавился.
-                if (xp > lastExperience)
-                    experienceTimer = experienceShowTime;
-                lastExperience = xp;
-            }, false));
+            // Плашка опыта видна всегда (раньше — только несколько секунд после прибавки).
             if (experienceGroup != null)
-                experienceGroup.alpha = 0f;
+                experienceGroup.alpha = 1f;
             session.Inventory.Changed += RefreshHands;
             RefreshHands();
         }
@@ -202,14 +192,6 @@ namespace ColorsAction.Unity
             SetBar(staminaLag, staminaWidth, staminaHeight, staminaShown);
 
             xpText.text = strings.Format("hud.experience", session.Experience.Value);
-            if (experienceGroup != null)
-            {
-                experienceTimer = Mathf.Max(0f, experienceTimer - dt);
-                // Появляется быстро, исчезает плавно за последние полсекунды.
-                var shown = experienceTimer > 0f ? 1f : 0f;
-                experienceAlpha = Mathf.MoveTowards(experienceAlpha, shown, dt * (shown > experienceAlpha ? 6f : 2f));
-                experienceGroup.alpha = experienceAlpha;
-            }
 
             UpdateQuickCrossMode();
 
