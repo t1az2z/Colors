@@ -98,10 +98,10 @@ namespace ColorsAction.Unity
                 return;
             }
 
-            // На земле: пока идёт удар с подскоком (куб ещё не взлетел) — ждём, без него — забываем.
+            // На земле: пока идёт удар с подскоком или присед перед прыжком (куб ещё не взлетел) — ждём, иначе забываем.
             if (controller.Grounded)
             {
-                if (!(attacking != null && LeapStep))
+                if (!(attacking != null && LeapStep) && !controller.InJumpWindup)
                     airPlungeHand = null;
                 return;
             }
@@ -285,14 +285,29 @@ namespace ColorsAction.Unity
 
         // ------------------------------------------------------------------ удар в прыжке
 
-        /// <summary>Нажатие атаки в воздухе: удар в прыжке, если он есть у оружия и до земли достаточно высоко.</summary>
+        /// <summary>
+        /// Удар в прыжке рукой <paramref name="hand"/> ждёт вершины прыжка (<see cref="PlungeConfig.WaitApex"/>): куб ещё
+        /// летит вверх или приседает перед прыжком. Нажатие тогда запоминается (<see cref="airPlungeHand"/>).
+        /// </summary>
+        private bool PlungeWaits(HandState hand)
+        {
+            var item = hand?.Item;
+            var config = item?.Plunge;
+            if (config == null || !config.WaitApex || !HasUpgrade(item, config.Upgrade))
+                return false;
+            if (controller.InJumpWindup)
+                return true;
+            return PlungeAttack.Check(config, controller.Grounded, float.MaxValue, controller.VerticalVelocity) == PlungeStart.Wait;
+        }
+
+        /// <summary>Нажатие атаки в воздухе: удар в прыжке, если он есть у оружия, прыжок прошёл вершину и до земли достаточно высоко.</summary>
         private bool TryStartPlunge(HandState hand)
         {
             var item = hand.Item;
             var config = item?.Plunge;
             if (config == null || controller.Grounded || controller.InJumpWindup || !HasUpgrade(item, config.Upgrade))
                 return false;
-            if (!PlungeAttack.CanStart(config, controller.Grounded, HeightAboveGround()))
+            if (PlungeAttack.Check(config, controller.Grounded, HeightAboveGround(), controller.VerticalVelocity) != PlungeStart.Now)
                 return false;
             if (!session.Stamina.TrySpend(config.StaminaCost))
                 return false;
@@ -308,6 +323,36 @@ namespace ColorsAction.Unity
             plunge.Start(config);
             // Полёт не прерывается: прыжок идёт своим ходом (см. MoveMultiplier), удар — при приземлении.
             return true;
+        }
+
+        /// <summary>Подъём визуала куба, повёрнутого на бок (щит снаружи бока не уходит в землю), бл на 90°.</summary>
+        private const float BodyRollLift = 0.22f;
+
+        private bool bodyRolled;
+
+        /// <summary>
+        /// Поворот куба в ударе в прыжке (<see cref="PlungeConfig.BodyRoll"/>): за RollTime бок с оружием уходит вниз,
+        /// так куб летит и бьёт о землю; после фиксации позы за возврат встаёт.
+        /// </summary>
+        private void UpdateBodyRoll()
+        {
+            var config = plunge.Active && attacking != null ? plunge.Config : null;
+            if (config == null || Mathf.Abs(config.BodyRoll) < 0.01f)
+            {
+                if (bodyRolled)
+                    controller.SetAttackRoll(0f, 0f);
+                bodyRolled = false;
+                return;
+            }
+
+            float k;
+            if (plunge.Phase != PlungePhase.Landed)
+                k = EaseInOut(Mathf.Clamp01(plunge.Time / Mathf.Max(0.0001f, config.RollTime)));
+            else
+                k = 1f - EaseInOut(Mathf.Clamp01((attackTime - StrikeEnd - step.Hold) / Mathf.Max(0.0001f, step.Recovery)));
+            var angle = -attacking.Side * config.BodyRoll * k;
+            controller.SetAttackRoll(angle, BodyRollLift * Mathf.Abs(Mathf.Sin(angle * Mathf.Deg2Rad)));
+            bodyRolled = true;
         }
 
         private float HeightAboveGround()

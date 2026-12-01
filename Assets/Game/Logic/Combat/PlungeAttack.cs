@@ -17,6 +17,16 @@ namespace ColorsAction.Combat
         Landed
     }
 
+    /// <summary>Можно ли начать удар в прыжке (<see cref="PlungeAttack.Check"/>).</summary>
+    public enum PlungeStart
+    {
+        No,
+        Now,
+
+        /// <summary>Ещё подъём: начать на вершине прыжка.</summary>
+        Wait
+    }
+
     /// <summary>
     /// Удар в прыжке без движка: фазы замах → полёт → приземление. Инерцию прыжка удар не трогает:
     /// куб долетает туда же, куда и без удара, а удар наносится в момент приземления
@@ -33,6 +43,20 @@ namespace ColorsAction.Combat
         public static bool CanStart(PlungeConfig config, bool grounded, float heightAboveGround)
         {
             return config != null && !grounded && heightAboveGround >= config.MinHeight;
+        }
+
+        /// <summary>
+        /// Нажатие удара в прыжке сейчас: <see cref="PlungeStart.Now"/> — начать; <see cref="PlungeStart.Wait"/> — куб ещё
+        /// летит вверх, запомнить и начать на вершине (<see cref="PlungeConfig.WaitApex"/>); <see cref="PlungeStart.No"/> —
+        /// не удар в прыжке (на земле или ниже <see cref="PlungeConfig.MinHeight"/>).
+        /// </summary>
+        public static PlungeStart Check(PlungeConfig config, bool grounded, float heightAboveGround, float verticalVelocity)
+        {
+            if (config == null || grounded)
+                return PlungeStart.No;
+            if (config.WaitApex && verticalVelocity > config.ApexSpeed)
+                return PlungeStart.Wait;
+            return heightAboveGround >= config.MinHeight ? PlungeStart.Now : PlungeStart.No;
         }
 
         public void Start(PlungeConfig config)

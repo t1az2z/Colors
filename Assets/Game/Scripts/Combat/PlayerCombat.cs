@@ -287,6 +287,7 @@ namespace ColorsAction.Unity
             if (attacking != null)
                 UpdateAttack(dt);
             UpdateBodyTwist();
+            UpdateBodyRoll();
         }
 
         private void UpdateHand(HandState hand, bool control, bool pressed, bool held)
@@ -343,6 +344,12 @@ namespace ColorsAction.Unity
             // Враг ошеломлён парированием рядом — бэкстаб; в воздухе — удар в прыжке; после паузы в серии — добивающий.
             if (TryStartRiposte(actor) || TryStartPlunge(actor) || TryStartFinisher(actor))
                 return true;
+            // Прыжок ещё идёт вверх: удар в прыжке начнётся на вершине (UpdateAirPlunge).
+            if (PlungeWaits(actor))
+            {
+                airPlungeHand = actor;
+                return true;
+            }
             return StartAttack(actor, comboTimer > 0f && lastHand == actor ? comboIndex + 1 : 0);
         }
 

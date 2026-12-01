@@ -397,6 +397,21 @@ namespace ColorsAction.Unity
 
         public bool InJumpWindup => windupTimer >= 0f;
 
+        /// <summary>Скорость по вертикали, бл/с: плюс — вверх.</summary>
+        public float VerticalVelocity => motor != null ? motor.VerticalVelocity : 0f;
+
+        /// <summary>
+        /// Поворот куба ударом (удар щитом в прыжке — падение на плечо): <paramref name="angle"/> градусов вокруг оси
+        /// «вперёд» куба (плюс — правый бок вверх), визуал поднят на <paramref name="lift"/>. Во время переката не действует.
+        /// </summary>
+        public void SetAttackRoll(float angle, float lift)
+        {
+            if (rolling || rollPivot == null)
+                return;
+            rollPivot.localRotation = Mathf.Abs(angle) < 0.01f ? Quaternion.identity : Quaternion.AngleAxis(angle, Vector3.forward);
+            rollPivot.localPosition = new Vector3(0, config.ColliderHeight * 0.5f + lift, 0);
+        }
+
         /// <summary>
         /// Прыжок удара (апперкот щита): подскок на <paramref name="height"/> и полёт на <paramref name="distance"/>
         /// по горизонтали. Скорость полёта держится до приземления — попадания, фриз-кадры и ввод её не гасят.

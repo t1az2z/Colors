@@ -308,14 +308,22 @@ namespace ColorsAction.Unity.Editor
             var damageBeforeSmash = dummy.TotalDamage;
             input.ScriptTap(GameAction.Secondary);
             yield return 2;
-            for (int f = 0; f < 4 && !combat.Plunging; f++)
+            // Удар в прыжке ждёт вершины: начинается, когда скорость вверх упала до apexSpeed.
+            for (int f = 0; f < 40 && !combat.Plunging; f++)
                 yield return 1;
+            Check(player.VerticalVelocity <= shield.Plunge.ApexSpeed + 0.5f,
+                $"the shield smash starts after the apex: vertical speed {player.VerticalVelocity:F2}", $"<= {shield.Plunge.ApexSpeed:F2}");
             Check(combat.Plunging && combat.ShieldAttacking && combat.CurrentMotion == AttackMotion.DownSmash,
                 $"RMB in the air after the uppercut: shield smash down (plunging={combat.Plunging}, shield={combat.ShieldAttacking}, motion={combat.CurrentMotion})",
                 "Plunging with the shield, DownSmash");
             // Падение: щит уже опущен под перед куба (замах в воздухе прошёл), до земли ещё есть.
             for (int f = 0; f < 10 && combat.Plunging && AttackTime(combat) < shield.Plunge.Hang * 0.95f; f++)
                 yield return 1;
+            for (int f = 0, n = Mathf.CeilToInt(shield.Plunge.RollTime * 60f) + 2; f < n && combat.Plunging && !player.Grounded; f++)
+                yield return 1;
+            var pivot = player.transform.Find("Body/RollPivot");
+            var roll = pivot != null ? Vector3.Angle(pivot.up, Vector3.up) : 0f;
+            Check(roll > shield.Plunge.BodyRoll * 0.6f, $"the cube turns on its shield shoulder in the air: {roll:F0} deg", $"> {shield.Plunge.BodyRoll * 0.6f:F0}");
             Shot("4_descend");
             var landed = false;
             for (int f = 0; f < 120 && !landed; f++)
@@ -386,6 +394,9 @@ namespace ColorsAction.Unity.Editor
             plunges = combat.PlungeCount;
             input.ScriptHold(GameAction.Secondary, true);
             yield return 3;
+            Check(!combat.Plunging && !combat.Blocking, $"pressed while rising: the smash waits for the apex, no air block (plunging={combat.Plunging})", "not plunging yet");
+            for (int f = 0; f < 60 && !combat.Plunging; f++)
+                yield return 1;
             Check(combat.Plunging && combat.ShieldAttacking && !combat.Blocking,
                 $"holding RMB in a plain jump smashes with the shield, no air block (plunging={combat.Plunging}, shield={combat.ShieldAttacking}, blocking={combat.Blocking})",
                 "Plunging with the shield, not blocking");

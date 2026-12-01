@@ -99,6 +99,24 @@ namespace ColorsAction.Configs
         /// <summary>Наименьшая высота над землёй, с которой начинается удар (ниже — обычный удар), блоки.</summary>
         public float MinHeight { get; set; } = 0.35f;
 
+        /// <summary>
+        /// Удар начинается только после вершины прыжка: нажатие на подъёме (и в приседе перед прыжком, и во время
+        /// удара с подскоком) запоминается, удар — когда скорость вверх упадёт до <see cref="ApexSpeed"/>.
+        /// </summary>
+        public bool WaitApex { get; set; } = true;
+
+        /// <summary>Скорость вверх (бл/с), ниже которой прыжок считается пройденным вершину: 0 — ровно вершина, меньше нуля — уже падает.</summary>
+        public float ApexSpeed { get; set; } = 0.5f;
+
+        /// <summary>
+        /// Поворот куба в полёте вокруг его оси «вперёд», градусы: бок с оружием (щитом) уходит вниз, куб падает на
+        /// плечо. 0 — без поворота. После приземления и фиксации позы куб встаёт за время возврата.
+        /// </summary>
+        public float BodyRoll { get; set; }
+
+        /// <summary>За сколько секунд от начала удара куб поворачивается на <see cref="BodyRoll"/>.</summary>
+        public float RollTime { get; set; } = 0.15f;
+
         /// <summary>Замах в воздухе (меч поднимается над головой), секунды.</summary>
         public float Hang { get; set; } = 0.1f;
 
@@ -130,7 +148,7 @@ namespace ColorsAction.Configs
         {
             if (Radius <= 0f)
                 throw new InvalidOperationException($"weapon '{id}': plunge radius must be positive");
-            if (Hang < 0f || MinHeight < 0f || LandHold < 0f || Recovery < 0f || StaminaCost < 0f || DamageMultiplier < 0f || Knockback < 0f)
+            if (Hang < 0f || MinHeight < 0f || RollTime < 0f || LandHold < 0f || Recovery < 0f || StaminaCost < 0f || DamageMultiplier < 0f || Knockback < 0f)
                 throw new InvalidOperationException($"weapon '{id}': plunge values must not be negative");
         }
 

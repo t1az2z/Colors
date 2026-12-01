@@ -89,3 +89,33 @@ namespace ColorsAction.Tests
         }
     }
 }
+
+namespace ColorsAction.Tests
+{
+    /// <summary>Удар в прыжке ждёт вершины прыжка.</summary>
+    public class PlungeApexTests
+    {
+        [Test]
+        public void Check_WaitsWhileRising_StartsAfterApex()
+        {
+            var config = new ColorsAction.Configs.PlungeConfig { MinHeight = 0.35f, WaitApex = true, ApexSpeed = 0.5f };
+            Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, false, 1f, 3f), Is.EqualTo(ColorsAction.Combat.PlungeStart.Wait), "rising");
+            Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, false, 0.1f, 3f), Is.EqualTo(ColorsAction.Combat.PlungeStart.Wait), "rising and still low: will be higher at the apex");
+            Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, false, 1f, 0.4f), Is.EqualTo(ColorsAction.Combat.PlungeStart.Now), "apex");
+            Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, false, 0.2f, -2f), Is.EqualTo(ColorsAction.Combat.PlungeStart.No), "falling and too low");
+            Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, true, 1f, 0f), Is.EqualTo(ColorsAction.Combat.PlungeStart.No), "grounded");
+            config.WaitApex = false;
+            Assert.That(ColorsAction.Combat.PlungeAttack.Check(config, false, 1f, 3f), Is.EqualTo(ColorsAction.Combat.PlungeStart.Now), "without the rule: at once");
+        }
+
+        [Test]
+        public void ItemsJson_SwordAndShieldPlunge_WaitApex_ShieldRollsOnShoulder()
+        {
+            var items = new GameCore.Config.ConfigService(new GameCore.Config.FileConfigSource(TestPaths.ConfigsRoot()), new GameCore.Newtonsoft.NewtonsoftConfigSerializer())
+                .LoadTable<ColorsAction.Configs.ItemConfig>(ColorsAction.Configs.ConfigKeys.Items);
+            Assert.That(items.Get("sword").Plunge.WaitApex, Is.True);
+            Assert.That(items.Get("shield").Plunge.WaitApex, Is.True);
+            Assert.That(items.Get("shield").Plunge.BodyRoll, Is.GreaterThan(45f), "shield plunge falls on the shield shoulder");
+        }
+    }
+}
