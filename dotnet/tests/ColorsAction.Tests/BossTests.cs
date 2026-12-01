@@ -93,7 +93,9 @@ namespace ColorsAction.Tests
             brain.Tick(Dt, brain.Config.WakeRadius - 0.1f);
             Assert.That(brain.State, Is.EqualTo(BossState.Waking));
             Assert.That(brain.Fighting, Is.True);
-            Assert.That(brain.Vulnerable, Is.False, "rising boss takes no damage");
+            Assert.That(brain.Vulnerable, Is.True, "rising boss can already be hit");
+            Assert.That(brain.HitHand(0, 10f, 1000f), Is.EqualTo(10f));
+            Assert.That(brain.State, Is.EqualTo(BossState.Waking), "hits do not stun it out of the rise");
         }
 
         [Test]

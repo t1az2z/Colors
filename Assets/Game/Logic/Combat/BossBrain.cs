@@ -9,7 +9,7 @@ namespace ColorsAction.Combat
         /// <summary>Лежит грудой камней, ждёт игрока.</summary>
         Dormant,
 
-        /// <summary>Медленно поднимается: начинается тема босса, появляется полоса здоровья. Неуязвим.</summary>
+        /// <summary>Медленно поднимается: начинается тема босса, появляется полоса здоровья. Урон получает, но в стан не уходит.</summary>
         Waking,
 
         /// <summary>Пауза после атаки: окно для удара или лечения. Босс стоит и к игроку не поворачивается.</summary>
@@ -286,8 +286,8 @@ namespace ColorsAction.Combat
             }
         }
 
-        /// <summary>Урон проходит: босс проснулся и не превращается/не умирает.</summary>
-        public bool Vulnerable => State != BossState.Dormant && State != BossState.Waking && State != BossState.Transform &&
+        /// <summary>Урон проходит: босс не спит (подъём — уже можно бить) и не превращается/не умирает.</summary>
+        public bool Vulnerable => State != BossState.Dormant && State != BossState.Transform &&
                                   State != BossState.Returning && State != BossState.Dying && State != BossState.Dead;
 
         // ------------------------------------------------------------------ события
@@ -557,7 +557,8 @@ namespace ColorsAction.Combat
                 return dealt;
             }
 
-            AddPoise(poise * Config.HitPoiseMultiplier);
+            if (State != BossState.Waking) // подъём не сбивается станом
+                AddPoise(poise * Config.HitPoiseMultiplier);
             return dealt;
         }
 
@@ -582,7 +583,8 @@ namespace ColorsAction.Combat
                     return dealt;
                 }
 
-                AddPoise(poise * Config.HitPoiseMultiplier);
+                if (State != BossState.Waking)
+                    AddPoise(poise * Config.HitPoiseMultiplier);
                 return dealt;
             }
 
