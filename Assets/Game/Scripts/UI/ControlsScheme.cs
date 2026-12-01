@@ -61,21 +61,21 @@ namespace ColorsAction.Unity
         // Координаты точек — по картинкам Art/UI/Controls (Gamepad 860×602, KeyboardMouse 1200×600), подписи — от центра окна.
         public static readonly Callout[] GamepadCallouts =
         {
-            new Callout("block", "block", 0.27f, 0.83f, -240f, 200f, Side.Left),
-            new Callout("cameraRight", "cameraRight", 0.33f, 0.785f, -240f, 130f, Side.Left),
-            new Callout("move", "move", 0.29f, 0.61f, -240f, 50f, Side.Left),
-            new Callout("run", "run", 0.29f, 0.6f, -240f, -10f, Side.Left),
-            new Callout("items", "items", 0.385f, 0.42f, -240f, -140f, Side.Left),
-            new Callout("inventory", "inventory", 0.437f, 0.58f, -100f, 240f, Side.Above),
-            new Callout("pause", "pause", 0.545f, 0.58f, 100f, 240f, Side.Above),
-            new Callout("attack", "attack", 0.73f, 0.83f, 240f, 200f, Side.Right),
-            new Callout("cameraLeft", "cameraLeft", 0.66f, 0.785f, 240f, 130f, Side.Right),
-            new Callout("wheel", "wheel", 0.727f, 0.67f, 240f, 60f, Side.Right),
-            new Callout("roll", "roll", 0.779f, 0.59f, 240f, 0f, Side.Right),
-            new Callout("interact", "interact", 0.672f, 0.59f, 240f, -60f, Side.Right),
-            new Callout("jump", "jump", 0.727f, 0.506f, 240f, -120f, Side.Right),
-            new Callout("switchTarget", "switchTarget", 0.59f, 0.42f, 240f, -220f, Side.Right),
-            new Callout("lockOn", "lockOn", 0.59f, 0.415f, 240f, -280f, Side.Right),
+            new Callout("block", "block", 0.27f, 0.83f, -205f, 200f, Side.Left),
+            new Callout("cameraRight", "cameraRight", 0.33f, 0.785f, -205f, 130f, Side.Left),
+            new Callout("move", "move", 0.29f, 0.61f, -205f, 50f, Side.Left),
+            new Callout("run", "run", 0.29f, 0.6f, -205f, -10f, Side.Left),
+            new Callout("items", "items", 0.385f, 0.42f, -205f, -140f, Side.Left),
+            new Callout("inventory", "inventory", 0.437f, 0.58f, -100f, 290f, Side.Above),
+            new Callout("pause", "pause", 0.545f, 0.58f, 100f, 290f, Side.Above),
+            new Callout("attack", "attack", 0.73f, 0.83f, 205f, 200f, Side.Right),
+            new Callout("cameraLeft", "cameraLeft", 0.66f, 0.785f, 205f, 130f, Side.Right),
+            new Callout("wheel", "wheel", 0.727f, 0.67f, 205f, 60f, Side.Right),
+            new Callout("roll", "roll", 0.779f, 0.59f, 205f, 0f, Side.Right),
+            new Callout("interact", "interact", 0.672f, 0.59f, 205f, -60f, Side.Right),
+            new Callout("jump", "jump", 0.727f, 0.506f, 205f, -120f, Side.Right),
+            new Callout("switchTarget", "switchTarget", 0.59f, 0.42f, 205f, -220f, Side.Right),
+            new Callout("lockOn", "lockOn", 0.59f, 0.415f, 205f, -280f, Side.Right),
         };
 
         public static readonly Callout[] KeyboardCallouts =
@@ -87,7 +87,7 @@ namespace ColorsAction.Unity
             new Callout("attack", "attack", 0.795f, 0.69f, 330f, 300f, Side.Above),
             new Callout("wheel", "wheel", 0.131f, 0.607f, -400f, 235f, Side.Above, false),
             new Callout("move", "move", 0.268f, 0.514f, -60f, 300f, Side.Above, false),
-            new Callout("block", "block", 0.895f, 0.69f, 390f, 235f, Side.Above),
+            new Callout("block", "block", 0.895f, 0.69f, 355f, 235f, Side.Above),
             new Callout("run", "run", 0.141f, 0.361f, -420f, -340f, Side.Below, false),
             new Callout("roll", "roll", 0.236f, 0.265f, -280f, -340f, Side.Below, false),
             new Callout("jump", "jump", 0.397f, 0.265f, -120f, -340f, Side.Below, false),
@@ -236,7 +236,7 @@ namespace ColorsAction.Unity
             tr.sizeDelta = new Vector2(700f, 70f);
             UiFactory.Outline(scheme.title);
 
-            scheme.gamepad = Device(panel.transform, "Gamepad", sprite("Controls/Gamepad"), new Vector2(0f, -40f), 520f);
+            scheme.gamepad = Device(panel.transform, "Gamepad", sprite("Controls/Gamepad"), new Vector2(0f, -40f), 470f);
             scheme.keyboard = Device(panel.transform, "KeyboardMouse", sprite("Controls/KeyboardMouse"), new Vector2(0f, -40f), 1000f);
             return scheme;
         }

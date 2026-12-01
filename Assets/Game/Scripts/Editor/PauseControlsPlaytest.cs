@@ -179,6 +179,35 @@ namespace ColorsAction.Unity.Editor
             }
         }
 
+        /// <summary>Подписи выносок целиком внутри окна (с отступом под рамку).</summary>
+        private static void CheckInside(ControlsScheme scheme, Transform device, string what)
+        {
+            Canvas.ForceUpdateCanvases();
+            var panel = (RectTransform)scheme.transform;
+            const float border = 26f;
+            var r = panel.rect;
+            var inner = new Rect(r.xMin + border, r.yMin + border, r.width - 2 * border, r.height - 2 * border);
+            var corners = new Vector3[4];
+            var outside = new System.Collections.Generic.List<string>();
+            foreach (RectTransform t in device.GetComponentsInChildren<RectTransform>())
+            {
+                if (!t.name.StartsWith("Callout_"))
+                    continue;
+                t.GetWorldCorners(corners);
+                foreach (var c in corners)
+                {
+                    var local = panel.InverseTransformPoint(c);
+                    if (!inner.Contains(new Vector2(local.x, local.y)))
+                    {
+                        outside.Add(t.name);
+                        break;
+                    }
+                }
+            }
+
+            Check(outside.Count == 0, $"{what}: callouts inside the panel, outside: {string.Join(", ", outside)}", "none");
+        }
+
         private static IEnumerator Sequence()
         {
             var bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
@@ -220,12 +249,14 @@ namespace ColorsAction.Unity.Editor
             }
 
             Shot("01_keyboard");
+            CheckInside(scheme, keyboard, "keyboard");
 
             var set = typeof(GameInput).GetMethod("SetGamepad", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             set?.Invoke(input, new object[] { true });
             yield return 30;
             Check(gamepad.gameObject.activeSelf && !keyboard.gameObject.activeSelf, "gamepad scheme after switching device", "gamepad");
             Shot("02_gamepad");
+            CheckInside(scheme, gamepad, "gamepad");
             set?.Invoke(input, new object[] { false });
             yield return 5;
             fsm.SetState<PlayState>();
