@@ -80,7 +80,7 @@ namespace ColorsAction.Level
             /// <summary>Количество (сундук: сколько ресурса). Не задано — 1.</summary>
             public int Count { get; set; } = 1;
 
-            /// <summary>Радиус агро врага, м. Пишется только у врагов; не задан — <see cref="LevelEnemy.DefaultAggroRadius"/>.</summary>
+            /// <summary>Радиус агро врага, м (не задан — <see cref="LevelEnemy.DefaultAggroRadius"/>); у босса — радиус подъёма (не задан — wakeRadius из Bosses.json).</summary>
             public float? AggroRadius { get; set; }
 
             /// <summary>Враг: id двери на ключ, ключ от которой он роняет. Пишется только у врагов с ключом.</summary>
@@ -257,7 +257,9 @@ namespace ColorsAction.Level
                 {
                     Id = o.Id, Kind = o.Kind, Cell = ReadCell(o), Yaw = o.Yaw, Color = o.Color,
                     Barrier = o.Barrier, Height = o.Height, Item = o.Item, Count = Math.Max(1, o.Count),
-                    AggroRadius = Math.Max(0f, o.AggroRadius ?? LevelEnemy.DefaultAggroRadius),
+                    // Босс: 0 — радиус из Bosses.json (wakeRadius); врагу без поля — радиус по умолчанию.
+                    AggroRadius = o.Kind == LevelObjectKind.Boss ? Math.Max(0f, o.AggroRadius ?? 0f)
+                        : Math.Max(0f, o.AggroRadius ?? LevelEnemy.DefaultAggroRadius),
                     Key = string.IsNullOrEmpty(o.Key) ? null : o.Key,
                     BeforeBoss = o.Kind == LevelObjectKind.Bonfire && o.BeforeBoss == true
                 }),
@@ -319,7 +321,8 @@ namespace ColorsAction.Level
                 {
                     Id = o.Id, Kind = o.Kind, Cell = o.Cell.ToString(), Yaw = o.Yaw, Color = o.Color,
                     Barrier = o.Barrier, Height = o.Height, Item = o.Item, Count = o.Count,
-                    AggroRadius = IsEnemy(o) ? o.AggroRadius : (float?)null,
+                    AggroRadius = IsEnemy(o) ? o.AggroRadius
+                        : o.Kind == LevelObjectKind.Boss && o.AggroRadius > 0f ? o.AggroRadius : (float?)null,
                     Key = IsEnemy(o) && !string.IsNullOrEmpty(o.Key) ? o.Key : null,
                     BeforeBoss = o.Kind == LevelObjectKind.Bonfire && o.BeforeBoss ? true : (bool?)null
                 }).ToList(),

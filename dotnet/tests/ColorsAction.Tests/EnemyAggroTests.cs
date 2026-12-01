@@ -73,6 +73,32 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Boss_AggroRadiusFromMap_OrBossesJson()
+        {
+            var data = new VoxelLevelData
+            {
+                Objects =
+                {
+                    new VoxelLevelData.ObjectData { Id = "b1", Kind = LevelObjectKind.Boss, Cell = "0,0,0", Item = "golem", AggroRadius = 12f },
+                    new VoxelLevelData.ObjectData { Id = "b2", Kind = LevelObjectKind.Boss, Cell = "9,0,9", Item = "golem" }
+                }
+            };
+            var level = data.ToLevel();
+            Assert.That(level.FindObject("b2").AggroRadius, Is.EqualTo(0f), "no field — radius from Bosses.json");
+            var saved = VoxelLevelData.From(level);
+            Assert.That(saved.Objects.Single(o => o.Id == "b1").AggroRadius, Is.EqualTo(12f));
+            Assert.That(saved.Objects.Single(o => o.Id == "b2").AggroRadius, Is.Null);
+            var config = VoxelPlayLayout.ToLevelConfig(level);
+            Assert.That(config.Bosses.Single(b => b.Id == "b1").WakeRadius, Is.EqualTo(12f));
+            Assert.That(config.Bosses.Single(b => b.Id == "b2").WakeRadius, Is.Null);
+
+            var golem = new BossConfig { WakeRadius = 7f };
+            var brain = new BossBrain(golem) { WakeRadius = 12f };
+            brain.Tick(0.02f, 10f);
+            Assert.That(brain.State, Is.EqualTo(BossState.Waking), "map radius wakes it from 10 m");
+        }
+
+        [Test]
         public void OldLevelWithoutAggroRadius_GetsDefault()
         {
             var data = new VoxelLevelData

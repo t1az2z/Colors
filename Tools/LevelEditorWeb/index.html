@@ -228,6 +228,10 @@ function migrateEnemyType(o) {
     if (base && ENEMY_INFO[base]) { o.item = base; o.color = o.color || c; return; }
   }
 }
+// Босс: свой радиус агро (подъёма) на карте; не задан — wakeRadius типа из Bosses.json.
+function bossAggroOf(o) { return Number.isFinite(+o.aggroRadius) && o.aggroRadius !== null && +o.aggroRadius > 0 ? +o.aggroRadius : (BOSS_INFO[o.item]?.wake ?? 7); }
+function hasAggro(o) { return isEnemy(o) || o.kind === 'Boss'; }
+function aggroOfAny(o) { return o.kind === 'Boss' ? bossAggroOf(o) : aggroOf(o); }
 function aggroOf(o) { return Number.isFinite(+o.aggroRadius) && o.aggroRadius !== null ? +o.aggroRadius : DEFAULT_AGGRO; }
 // Действия для подсказок на полу (GameInput.Label в Unity): кнопка подставляется под устройство ввода.
 // Подсказки на полу: id действия и подпись в списке. Текст в игре — Configs/Localization/ru.json, ключ hint.<id>.
@@ -628,7 +632,7 @@ function toJSON() {
       id: o.id, kind: o.kind, cell: cellStr(o.cell), yaw: o.yaw || undefined, color: o.kind === 'EnemySpawn' && !isEnemy(o) ? undefined : o.color,
       barrier: o.kind === 'Barrier' && o.barrier && o.barrier !== 'Wall' ? o.barrier : undefined,
       height: o.height ?? 2, item: o.item, count: o.kind === 'Chest' ? Math.max(1, o.count | 0) : undefined,
-      aggroRadius: isEnemy(o) ? aggroOf(o) : undefined,
+      aggroRadius: isEnemy(o) ? aggroOf(o) : o.kind === 'Boss' && o.aggroRadius > 0 ? +o.aggroRadius : undefined,
       key: o.kind === 'EnemySpawn' && o.key ? o.key : undefined,
       beforeBoss: o.kind === 'Bonfire' && o.beforeBoss ? true : undefined,
     })),
@@ -1005,7 +1009,7 @@ async function loadSiteData() {
   const bosses = await tryJson('configs/Bosses.json');
   if (bosses && Object.keys(bosses).length) {
     const info = {};
-    for (const [k, v] of Object.entries(bosses)) info[k] = { name: v?.name || k, size: v?.bodySize > 0 ? v.bodySize : 2.2, drop: v?.drop || null };
+    for (const [k, v] of Object.entries(bosses)) info[k] = { name: v?.name || k, size: v?.bodySize > 0 ? v.bodySize : 2.2, drop: v?.drop || null, wake: v?.wakeRadius > 0 ? +v.wakeRadius : 7 };
     BOSS_INFO = info; BOSSES = Object.keys(info);
   }
   const audio = await tryJson('configs/Audio.json');
@@ -1562,7 +1566,10 @@ function objectPanel() {
       row('Костёр перед боссом', checkInput(!!o.beforeBoss, v => edit(() => o.beforeBoss = v))),
       desc(`Рядом с костром (${BOSS_BONFIRE_RADIUS} кубов) нет музыки, только эмбиент; в меню у этого костра тоже. После победы над ближайшим боссом — снова музыка.`));
     else if (o.kind === 'Boss') out.push(row('Тип босса', selectInput(o.item || BOSSES[0], [...new Set([...BOSSES, ...(o.item ? [o.item] : [])])]
-      .map(k => [k, bossName(k) + (BOSS_INFO[k] ? '' : ' (нет в Bosses.json)')]), v => edit(() => o.item = v))));
+      .map(k => [k, bossName(k) + (BOSS_INFO[k] ? '' : ' (нет в Bosses.json)')]), v => edit(() => o.item = v))),
+      row('Радиус агро, м', stepper(bossAggroOf(o), v => { edit(() => o.aggroRadius = v); requestRender(); }, 1, 30, v => String(v), 0.5)),
+      o.aggroRadius > 0 ? h('button', { on: { click: () => { edit(() => o.aggroRadius = null); requestRender(); } } }, `Как в Bosses.json (${BOSS_INFO[o.item]?.wake ?? 7})`) : '',
+      desc(`Игрок ближе — босс поднимается и начинается бой. Не задан — wakeRadius из Bosses.json (${BOSS_INFO[o.item]?.wake ?? 7} м). Зона — оранжевый круг.`));
     else if (o.kind !== 'PlayerSpawn' && o.kind !== 'Barrier' && o.kind !== 'Bonfire' && o.kind !== 'CrateStack' && o.kind !== 'DrawBridge' && o.kind !== 'KeyDoor')
       out.push(o.kind === 'WeaponPedestal' ? row('Оружие', itemSelect(o.item, v => edit(() => o.item = v)))
         : o.kind === 'Item' ? row('Предмет', itemSelect(o.item, v => edit(() => o.item = v), false, [], PICKUPS))
@@ -2479,10 +2486,10 @@ function drawOverlay() {
   octx.setLineDash([]);
   // зоны агро врагов: круг на полу; у выбранного — ярче и с заливкой
   for (const o of L.objects) {
-    if (!isEnemy(o) || aggroOf(o) <= 0 || st.mode !== 'geo') continue;
+    if (!hasAggro(o) || aggroOfAny(o) <= 0 || st.mode !== 'geo') continue;
     const fi = floorIndexOf(o.cell[1]);
     if (fi > activeFloor && st.upper === 'hide') continue;
-    const selected = sel.obj === o.id, R = aggroOf(o), y = surfaceOf(o.cell) + .05, cx = o.cell[0] + .5, cz = o.cell[2] + .5;
+    const selected = sel.obj === o.id, R = aggroOfAny(o), y = surfaceOf(o.cell) + .05, cx = o.cell[0] + .5, cz = o.cell[2] + .5;
     octx.beginPath();
     for (let i = 0; i <= 64; i++) {
       const a = i / 64 * Math.PI * 2, [sx, sy] = project(cx + Math.cos(a) * R, y, cz + Math.sin(a) * R);

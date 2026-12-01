@@ -66,7 +66,7 @@ namespace ColorsAction.Level
                         if (string.IsNullOrEmpty(o.Item))
                             skipped?.Add($"{o.Id}: у босса не выбран тип");
                         else
-                            config.Bosses.Add(Point(new LevelBoss { Id = o.Id, Type = o.Item }, o, y));
+                            config.Bosses.Add(Point(new LevelBoss { Id = o.Id, Type = o.Item, WakeRadius = o.AggroRadius > 0f ? o.AggroRadius : (float?)null }, o, y));
                         break;
                     case LevelObjectKind.CrateStack:
                         config.Crates.Add(Point(new LevelCrate { Id = o.Id, Height = Math.Max(1, o.Height) }, o, y));

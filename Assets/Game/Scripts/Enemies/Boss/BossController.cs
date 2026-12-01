@@ -191,6 +191,8 @@ namespace ColorsAction.Unity
             music = configs.Exists(AudioConfig.Key) ? configs.Load<AudioConfig>(AudioConfig.Key).Music : new MusicConfig();
             var combat = configs.Load<CombatConfig>(ConfigKeys.Combat);
             brain = new BossBrain(config, (spawn.Id ?? "boss").GetHashCode(), combat?.Poise);
+            if (spawn.WakeRadius > 0f)
+                brain.WakeRadius = spawn.WakeRadius.Value;
             brain.StateChanged += OnStateChanged;
             brain.StepStarted += OnStepStarted;
             brain.Impact += OnImpact;

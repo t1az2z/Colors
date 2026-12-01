@@ -309,6 +309,9 @@ namespace ColorsAction.Configs
         public string Id { get; set; }
         public string Type { get; set; }
 
+        /// <summary>Радиус подъёма (агро) этого босса на карте, м; null — <see cref="BossConfig.WakeRadius"/> типа.</summary>
+        public float? WakeRadius { get; set; }
+
         /// <summary>
         /// Id предмета, который остаётся после победы (<see cref="GameSession.PickedItems"/>). Его подбор раскрывает зоны
         /// мира с триггером-боссом (<see cref="ColorsAction.Level.WorldReveal.Check"/>).

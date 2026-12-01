@@ -148,6 +148,9 @@ namespace ColorsAction.Combat
 
         public BossConfig Config { get; }
 
+        /// <summary>Игрок ближе — спящий босс поднимается. По умолчанию <see cref="BossConfig.WakeRadius"/>; карта задаёт свой.</summary>
+        public float WakeRadius { get; set; }
+
         public BossState State { get; private set; } = BossState.Dormant;
 
         /// <summary>Время в текущем состоянии.</summary>
@@ -327,6 +330,7 @@ namespace ColorsAction.Combat
             Config = config ?? throw new ArgumentNullException(nameof(config));
             this.poiseConfig = poiseConfig ?? new PoiseConfig();
             random = new Random(seed);
+            WakeRadius = config.WakeRadius;
             Reset();
         }
 
@@ -366,7 +370,7 @@ namespace ColorsAction.Combat
             switch (State)
             {
                 case BossState.Dormant:
-                    if (playerAvailable && distance <= Config.WakeRadius)
+                    if (playerAvailable && distance <= WakeRadius)
                         Wake();
                     return new BossIntent(0f, false);
 
