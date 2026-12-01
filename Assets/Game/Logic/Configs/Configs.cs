@@ -1137,9 +1137,6 @@ namespace ColorsAction.Configs
         /// <summary>Цель умерла: фиксация переходит только на врага в этом радиусе от игрока, метры (кубы); иначе снимается.</summary>
         public float LockOnRetargetRange { get; set; } = 5f;
 
-        /// <summary>Цель в стороне от взгляда камеры считается дальше на столько метров за каждые 90°.</summary>
-        public float LockOnAnglePenalty { get; set; } = 4f;
-
         /// <summary>Скорость поворота персонажа к цели, градусов в секунду.</summary>
         public float LockOnTurnSpeed { get; set; } = 900f;
 

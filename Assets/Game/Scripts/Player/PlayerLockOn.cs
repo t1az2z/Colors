@@ -11,10 +11,12 @@ namespace ColorsAction.Unity
     /// <summary>
     /// Фиксация на цели (СКМ / R3): персонаж всегда смотрит на цель, перекаты идут относительно неё (вбок — через бок
     /// персонажа), свободная камера доворачивается за спину. Повторное нажатие снимает фиксацию; она снимается и сама,
-    /// если цель ушла дальше <see cref="CombatConfig.LockOnBreakRange"/>. Если цель-враг умерла, фиксация переходит
-    /// на врага, ближайшего к погибшему (в радиусе <see cref="CombatConfig.LockOnRetargetRange"/> от игрока), а если такого нет — снимается.
+    /// если цель ушла дальше <see cref="CombatConfig.LockOnBreakRange"/>. Нажатие берёт врага, ближайшего к игроку (направление
+    /// взгляда не важно). Если цель-враг умерла, фиксация переходит на живого врага, ближайшего к игроку (в радиусе
+    /// <see cref="CombatConfig.LockOnRetargetRange"/>), а если такого нет — снимается; на мост она сама не переходит.
     /// Цель обведена белым контуром силуэта (<see cref="LockOnOutline"/>).
-    /// Цели — враги, манекены и цепи разводных мостов (<see cref="BridgeChain"/>). Переключение на соседнюю цель — рывок правым стиком влево/вправо, колесо мыши
+    /// Цели — враги (и части босса), манекены и цепи разводных мостов (<see cref="BridgeChain"/>). Цепь моста берётся нажатием,
+    /// только когда рядом нет врагов, или переключением цели. Переключение на соседнюю цель — рывок правым стиком влево/вправо, колесо мыши
     /// (вниз — вправо, вверх — влево; зума колесом в игре нет) или рывок мышью влево/вправо в свободной камере. Числа — Configs/Combat.json.
     /// </summary>
     [DefaultExecutionOrder(-50)]
@@ -29,11 +31,9 @@ namespace ColorsAction.Unity
         private GameInput input;
         private GameSession session;
         private PlayerController player;
-        private Transform cameraTransform;
 
         private Component target;
         private bool targetIsEnemy;
-        private Vector3 lastTargetPosition;
         private bool switchArmed = true;
         private float mouseSwipe;
         private float mouseSwipeTimer;
@@ -63,8 +63,6 @@ namespace ColorsAction.Unity
         private void Start()
         {
             player = GetComponent<PlayerController>();
-            if (Camera.main != null)
-                cameraTransform = Camera.main.transform;
         }
 
         /// <summary>Включить/выключить фиксацию (как нажатие кнопки).</summary>
@@ -91,18 +89,11 @@ namespace ColorsAction.Unity
             if (control && input.Pressed(GameAction.LockOn))
                 Toggle();
 
-            // Цель-враг погибла (или уже уничтожена): фиксация переходит на врага, ближайшего к месту гибели.
+            // Цель-враг погибла (или уже уничтожена): фиксация переходит на живого врага, ближайшего к игроку.
             if (targetIsEnemy && (target == null || ((EnemyController)target).Dead))
-            {
-                if (target != null)
-                    lastTargetPosition = target.transform.position;
-                RetargetNear(lastTargetPosition);
-            }
+                RetargetNear();
             else if (target != null && !IsValid(target, config.LockOnBreakRange))
                 Release();
-
-            if (target != null)
-                lastTargetPosition = target.transform.position;
 
             if (target != null && control)
                 UpdateSwitch();
@@ -112,10 +103,17 @@ namespace ColorsAction.Unity
 
         private void Acquire()
         {
-            Gather();
+            // Сначала враги (манекены, части босса): ближайший к игроку, куда бы он ни смотрел.
+            // Цепи мостов — только если врагов в радиусе нет.
             var p = transform.position;
-            var viewYaw = cameraTransform != null ? cameraTransform.eulerAngles.y : player.Body.eulerAngles.y;
-            var index = LockOnRules.Pick(p.x, p.z, viewYaw, candidates, config.LockOnRange, config.LockOnAnglePenalty);
+            Gather(enemies: true, bridges: false);
+            var index = LockOnRules.Pick(p.x, p.z, candidates, config.LockOnRange);
+            if (index < 0)
+            {
+                Gather(enemies: false, bridges: true);
+                index = LockOnRules.Pick(p.x, p.z, candidates, config.LockOnRange);
+            }
+
             if (index >= 0)
                 SetTarget(targets[index]);
         }
@@ -188,11 +186,10 @@ namespace ColorsAction.Unity
         {
             target = value;
             targetIsEnemy = value is EnemyController;
-            lastTargetPosition = value.transform.position;
         }
 
-        /// <summary>Перевести фиксацию на живого врага, ближайшего к точке (в радиусе LockOnRetargetRange от игрока); нет такого — снять.</summary>
-        private void RetargetNear(Vector3 from)
+        /// <summary>Цель умерла: перевести фиксацию на живого врага, ближайшего к игроку (в радиусе LockOnRetargetRange); нет такого — снять. Мосты не берутся.</summary>
+        private void RetargetNear()
         {
             Release();
             targets.Clear();
@@ -200,25 +197,30 @@ namespace ColorsAction.Unity
             foreach (var enemy in EnemyController.All)
                 Add(enemy);
             var p = transform.position;
-            var index = LockOnRules.Nearest(from.x, from.z, p.x, p.z, candidates, config.LockOnRetargetRange);
+            var index = LockOnRules.Nearest(p.x, p.z, p.x, p.z, candidates, config.LockOnRetargetRange);
             if (index >= 0)
                 SetTarget(targets[index]);
         }
 
-        private void Gather()
+        private void Gather(bool enemies = true, bool bridges = true)
         {
             targets.Clear();
             candidates.Clear();
-            foreach (var enemy in EnemyController.All)
-                Add(enemy);
-            foreach (var dummy in FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None))
-                Add(dummy);
+            if (enemies)
+            {
+                foreach (var enemy in EnemyController.All)
+                    Add(enemy);
+                foreach (var dummy in FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None))
+                    Add(dummy);
+                // Остальные цели (части босса).
+                foreach (var other in LockTargets.All)
+                    Add(other);
+            }
+
             // Цепи разводных мостов: взять в фиксацию и прицелиться дробовиком.
-            foreach (var chain in BridgeChain.All)
-                Add(chain);
-            // Остальные цели (части босса).
-            foreach (var other in LockTargets.All)
-                Add(other);
+            if (bridges)
+                foreach (var chain in BridgeChain.All)
+                    Add(chain);
         }
 
         private void Add(Component c)

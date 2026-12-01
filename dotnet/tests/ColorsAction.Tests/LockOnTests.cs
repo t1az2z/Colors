@@ -7,20 +7,18 @@ namespace ColorsAction.Tests
     public class LockOnTests
     {
         [Test]
-        public void Pick_PrefersTargetInFrontOfCamera_OverSlightlyCloserOneBehind()
+        public void Pick_TakesNearestToPlayer_RegardlessOfView()
         {
-            // Камера смотрит на +Z (yaw 0). Цель сзади на 3 м, цель впереди на 4 м.
-            var c = new List<LockOnCandidate> { new LockOnCandidate(0, -3), new LockOnCandidate(0, 4) };
-            Assert.That(LockOnRules.Pick(0, 0, 0, c, 12, 4), Is.EqualTo(1));
-            // Без приоритета взгляда — просто ближайшая.
-            Assert.That(LockOnRules.Pick(0, 0, 0, c, 12, 0), Is.EqualTo(0));
+            // Цель сзади на 3 м ближе цели впереди на 4 м — она и берётся.
+            var c = new List<LockOnCandidate> { new LockOnCandidate(0, 4), new LockOnCandidate(0, -3) };
+            Assert.That(LockOnRules.Pick(0, 0, c, 12), Is.EqualTo(1));
         }
 
         [Test]
         public void Pick_IgnoresTargetsOutOfRange()
         {
             var c = new List<LockOnCandidate> { new LockOnCandidate(0, 20) };
-            Assert.That(LockOnRules.Pick(0, 0, 0, c, 12, 4), Is.EqualTo(-1));
+            Assert.That(LockOnRules.Pick(0, 0, c, 12), Is.EqualTo(-1));
         }
 
         [Test]

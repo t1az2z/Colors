@@ -23,33 +23,11 @@ namespace ColorsAction.Combat
     public static class LockOnRules
     {
         /// <summary>
-        /// Цель при нажатии фиксации: ближайшая в радиусе <paramref name="range"/>, но цели в стороне от взгляда
-        /// (направление камеры) "дальше" на <paramref name="anglePenalty"/> метров за каждые 90°.
+        /// Цель при нажатии фиксации: ближайшая к игроку в радиусе <paramref name="range"/>; направление взгляда не важно.
         /// </summary>
         /// <returns>Индекс кандидата или -1.</returns>
-        public static int Pick(float px, float pz, float viewYaw, IReadOnlyList<LockOnCandidate> candidates,
-            float range, float anglePenalty)
-        {
-            var best = -1;
-            var bestScore = float.MaxValue;
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                var dx = candidates[i].X - px;
-                var dz = candidates[i].Z - pz;
-                var distance = (float)Math.Sqrt(dx * dx + dz * dz);
-                if (distance > range)
-                    continue;
-                var angle = distance < 0.001f ? 0f : Math.Abs(DeltaAngle(viewYaw, Yaw(dx, dz)));
-                var score = distance + anglePenalty * angle / 90f;
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    best = i;
-                }
-            }
-
-            return best;
-        }
+        public static int Pick(float px, float pz, IReadOnlyList<LockOnCandidate> candidates, float range) =>
+            Nearest(px, pz, px, pz, candidates, range);
 
         /// <summary>
         /// Переключение цели: ближайшая по углу вокруг игрока в сторону <paramref name="direction"/>
