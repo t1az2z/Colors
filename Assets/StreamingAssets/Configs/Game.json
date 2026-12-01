@@ -1,5 +1,6 @@
 {
   "title": "ColorsAction",
   "level": "Levels/Test",
+  "buildLevel": "VoxelLevels/VerticalSlice3",
   "debugWeaponUpgrades": {}
 }

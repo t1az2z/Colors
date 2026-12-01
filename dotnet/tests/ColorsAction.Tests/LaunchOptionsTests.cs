@@ -114,6 +114,24 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void PlayerBuild_UsesBuildLevel()
+        {
+            var game = new GameConfig { Level = "Levels/Test", BuildLevel = "VoxelLevels/VerticalSlice3" };
+            Assert.That(LaunchOptions.Player.LevelKey(game), Is.EqualTo("VoxelLevels/VerticalSlice3"));
+            Assert.That(LaunchOptions.None.LevelKey(game), Is.EqualTo("Levels/Test"));
+            Assert.That(LaunchOptions.Player.LevelKey(new GameConfig { Level = "Levels/Test" }), Is.EqualTo("Levels/Test"));
+        }
+
+        [Test]
+        public void ShippedGameConfig_BuildLevelExists()
+        {
+            var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
+            var game = configs.Load<GameConfig>(ConfigKeys.Game);
+            Assert.That(game.BuildLevel, Is.Not.Empty);
+            Assert.That(configs.Load<VoxelLevelData>(game.BuildLevel).ToLevel().Objects, Is.Not.Empty);
+        }
+
+        [Test]
         public void VoxelLayout_MapsObjectsWithStandHeight()
         {
             var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());

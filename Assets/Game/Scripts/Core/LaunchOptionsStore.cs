@@ -7,7 +7,7 @@ namespace ColorsAction.Unity
 {
     /// <summary>
     /// Где лежат параметры запуска (<see cref="LaunchOptions"/>): в редакторе — UserSettings/ColorsActionLaunch.json
-    /// (личный файл, не в git), его пишет окно «Параметры запуска». В сборке параметров нет — игра идёт по Game.json.
+    /// (личный файл, не в git), его пишет окно «Параметры запуска». В сборке параметров нет — игра идёт по Game.json (уровень — buildLevel).
     /// </summary>
     public static class LaunchOptionsStore
     {
@@ -50,8 +50,11 @@ namespace ColorsAction.Unity
             {
                 Debug.LogWarning($"Параметры запуска не прочитаны ({FilePath}): {e.Message}");
             }
-#endif
+
             return LaunchOptions.None;
+#else
+            return LaunchOptions.Player;
+#endif
         }
 
         public static void Save(LaunchOptions options)

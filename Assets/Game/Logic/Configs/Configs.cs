@@ -42,6 +42,12 @@ namespace ColorsAction.Configs
         public string Level { get; set; }
 
         /// <summary>
+        /// Уровень собранной игры (Windows-билд), например "VoxelLevels/VerticalSlice3". Пусто — <see cref="Level"/>.
+        /// В редакторе не действует: там уровень задают <see cref="Level"/> и окно «Параметры запуска».
+        /// </summary>
+        public string BuildLevel { get; set; }
+
+        /// <summary>
         /// Отладка прокачки: уровни апгрейдов оружия на старте, например { "sword": 3 } (0..3).
         /// Позволяет проверять способности апгрейдов без костра.
         /// </summary>

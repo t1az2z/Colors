@@ -58,10 +58,24 @@ namespace ColorsAction
         /// <summary>Опыт на старте. Меньше нуля — не трогать.</summary>
         public int Experience { get; set; } = -1;
 
+        /// <summary>
+        /// Запуск собранной игры (не редактор): уровень по умолчанию — <see cref="GameConfig.BuildLevel"/>, если он задан.
+        /// В редакторе по умолчанию остаётся <see cref="GameConfig.Level"/> (на нём стоят автопрогоны).
+        /// </summary>
+        public bool PlayerBuild { get; set; }
+
         public static LaunchOptions None => new LaunchOptions();
 
+        /// <summary>Параметры собранной игры: ничего не подменяют, уровень — из <see cref="GameConfig.BuildLevel"/>.</summary>
+        public static LaunchOptions Player => new LaunchOptions { PlayerBuild = true };
+
         /// <summary>Какой уровень грузить.</summary>
-        public string LevelKey(GameConfig game) => Enabled && !string.IsNullOrEmpty(Level) ? Level : game.Level;
+        public string LevelKey(GameConfig game)
+        {
+            if (Enabled && !string.IsNullOrEmpty(Level))
+                return Level;
+            return PlayerBuild && !string.IsNullOrEmpty(game.BuildLevel) ? game.BuildLevel : game.Level;
+        }
 
         /// <summary>
         /// Выдаёт стартовое оружие (на колесо; первое — в руки), ставит апгрейды (или полную прокачку всего оружия), лечилку,
