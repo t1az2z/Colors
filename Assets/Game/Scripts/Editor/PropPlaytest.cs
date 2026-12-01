@@ -204,9 +204,9 @@ namespace ColorsAction.Unity.Editor
                 yield break;
             Check(props.transform.childCount == 40, $"one grey block per prop and fence post: {props.transform.childCount}", "40");
             var fence = props.transform.Find("Prop_fence_3");
-            Check(fence != null && Vector3.Distance(fence.position, new Vector3(2.5f, 1.5f, EdgeZ)) < 0.01f &&
+            Check(fence != null && Vector3.Distance(fence.position, new Vector3(2.5f, 1.5f, EdgeZ - 0.125f)) < 0.01f &&
                   Vector3.Distance(fence.localScale, new Vector3(1f, 1f, 0.25f)) < 0.01f,
-                $"fence_3 at the cliff edge: {(fence != null ? $"{fence.position} scale {fence.localScale}" : "missing")}", "(2.5, 1.5, 8.0) scale (1, 1, 0.25)");
+                $"fence_3 at the cliff edge: {(fence != null ? $"{fence.position} scale {fence.localScale}" : "missing")}", "(2.5, 1.5, 7.875) scale (1, 1, 0.25): at the edge of its cell, not on the cell border");
             var rock = props.transform.Find("Prop_rock_big_1");
             Check(rock != null && Vector3.Distance(rock.position, new Vector3(6f, 1.75f, 2f)) < 0.01f &&
                   Vector3.Distance(rock.localScale, new Vector3(2f, 1.5f, 2f)) < 0.01f,
@@ -220,10 +220,10 @@ namespace ColorsAction.Unity.Editor
                 if (child.GetComponent<BoxCollider>() != null)
                     colliders++;
             Check(colliders == 40, $"blocking props have colliders: {colliders}", "40");
-            var corner = props.transform.Find("Prop_fence_post@12,4");
-            Check(corner != null && Vector3.Distance(corner.position, new Vector3(12f, 1.5f, 4f)) < 0.01f &&
+            var corner = props.transform.Find("Prop_fence_post@12.125,4.125");
+            Check(corner != null && Vector3.Distance(corner.position, new Vector3(12.125f, 1.5f, 4.125f)) < 0.01f &&
                   Vector3.Distance(corner.localScale, new Vector3(0.25f, 1f, 0.25f)) < 0.01f,
-                $"shared post at the fence corner: {(corner != null ? $"{corner.position} scale {corner.localScale}" : "missing")}", "(12, 1.5, 4) scale (0.25, 1, 0.25)");
+                $"shared post at the fence corner: {(corner != null ? $"{corner.position} scale {corner.localScale}" : "missing")}", "(12.125, 1.5, 4.125) scale (0.25, 1, 0.25)");
 
             EnemyController enemy = null;
             foreach (var e in EnemyController.All)
@@ -266,7 +266,7 @@ namespace ColorsAction.Unity.Editor
             input.ScriptedMove = null;
             yield return 0.2f;
             var at = player.transform.position;
-            Check(at.z < EdgeZ - 0.125f - half + 0.05f && at.y > 0.9f, $"walking into the fence stops at it: {at}", $"z < {EdgeZ - 0.125f - half + 0.05f:F2}, still on the plateau");
+            Check(at.z < EdgeZ - 0.25f - half + 0.05f && at.y > 0.9f, $"walking into the fence stops at it: {at}", $"z < {EdgeZ - 0.25f - half + 0.05f:F2}, still on the plateau");
             Shot("2_fence_stop");
 
             // 4. Прыжком через ограду (1 м, ниже прыжка игрока) — в низину.
@@ -299,7 +299,7 @@ namespace ColorsAction.Unity.Editor
             Check(at.x < 5f - half + 0.05f && at.y < 1.3f, $"walking into the big rock stops at it: {at}", $"x < {5f - half + 0.05f:F2}, not on top");
             input.ClearScripted();
 
-            // 6. Угол из двух оград (общий столб в (12, 4)) — кадр.
+            // 6. Угол из двух оград (общий столб в (12.125, 4.125)) — кадр.
             player.Teleport(new Vector3(13.5f, 1f, 2.5f), 0f);
             yield return 0.6f;
             Shot("3_fence_corner");

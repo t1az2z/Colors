@@ -3031,15 +3031,21 @@ function otherVariant(p) {
 }
 /** Шаги типа (PropRules.Normalize): сдвиг, размер, поворот, вариант. Тип не найден — шаги как у декоративного. */
 function normalizeProp(p) {
+  const raw = p.off.slice(); // тонкая сторона выравнивается по сдвигу до шага: из 0.375 шаг −0.25 даёт 0, а не снова 0.375
   p.off = [snapPropOff(p.off[0]), snapPropOff(p.off[1])];
   if (p.size) p.size = p.size.map(snapPropSize);
   p.yaw = snapPropYaw(p.yaw, isBlockingType(p.type));
   p.variant = Math.max(0, Math.min(propVariants(p.type) - 1, p.variant | 0));
-  if (isBlockingType(p.type)) { const [ex, ez] = propExtents(p); p.off = [alignPropOff(p.off[0], ex), alignPropOff(p.off[1], ez)]; }
+  if (isBlockingType(p.type)) {
+    const [ex, ez] = propExtents(p), thin = e => e < 1 - PROP_EPS;
+    p.off = [alignPropOff(thin(ex) ? raw[0] : p.off[0], ex), alignPropOff(thin(ez) ? raw[1] : p.off[1], ez)];
+  }
   return p;
 }
-/** PropRules.AlignOffset: сторона целой длины ложится на клетки — нечётная по центру клетки, чётная по границе (±0.5). */
+/** PropRules.AlignOffset: сторона целой длины ложится на клетки — нечётная по центру клетки, чётная по границе (±0.5); тоньше клетки — к краю своей клетки изнутри. */
 function alignPropOff(off, ext) {
+  // тоньше клетки (ограда 0.25): сдвинутая — к краю своей клетки изнутри, не на границу (иначе висит над обрывом)
+  if (ext < 1 - PROP_EPS) return Math.abs(off) < 0.2 ? 0 : Math.sign(off) * (PROP_MAX_OFF - ext / 2);
   const whole = Math.round(ext);
   if (Math.abs(ext - whole) > PROP_EPS) return off;
   return whole % 2 === 1 ? 0 : off < 0 ? -PROP_MAX_OFF : PROP_MAX_OFF;

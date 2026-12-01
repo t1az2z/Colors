@@ -276,7 +276,7 @@ namespace ColorsAction.Tests
             var fence = boxes.Single(b => b.Id == "f");
             Assert.That(fence.Blocking, Is.True);
             Assert.That(fence.Base, Is.EqualTo(1f).Within(1e-4f), "стоит на блоке (1,0,1)");
-            Assert.That(fence.CenterX, Is.EqualTo(2f).Within(1e-4f));
+            Assert.That(fence.CenterX, Is.EqualTo(1.875f).Within(1e-4f), "у края своей клетки изнутри");
             Assert.That(fence.MaxX - fence.MinX, Is.EqualTo(0.25f).Within(1e-4f), "при 90° глубина идёт по X");
             Assert.That(fence.MaxZ - fence.MinZ, Is.EqualTo(1f).Within(1e-4f));
             var bush = boxes.Single(b => b.Id == "b");

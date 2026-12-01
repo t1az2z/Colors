@@ -63,7 +63,9 @@ namespace ColorsAction.Tests
             var wall = Normalized("wall3", ox: 0.5f);
             Assert.That(wall.OffsetX, Is.EqualTo(0f), "нечётная 3 — в центре клетки");
             var fence = Normalized("fence", oz: 0.5f);
-            Assert.That(fence.OffsetZ, Is.EqualTo(0.5f), "дробная сторона (ограда 0.25) — сдвиг как задан");
+            Assert.That(fence.OffsetZ, Is.EqualTo(0.375f), "тоньше клетки (ограда 0.25) — к краю своей клетки изнутри");
+            Assert.That(Normalized("fence", oz: -0.25f).OffsetZ, Is.EqualTo(-0.375f), "знак сохраняется");
+            Assert.That(Normalized("fence").OffsetZ, Is.EqualTo(0f), "без сдвига — по центру клетки");
             var bush = new LevelProp { Id = "b", Type = "bush", OffsetX = 0.25f };
             PropRules.Normalize(bush, Catalog["bush"]);
             Assert.That(bush.OffsetX, Is.EqualTo(0.25f), "декор не выравнивается");

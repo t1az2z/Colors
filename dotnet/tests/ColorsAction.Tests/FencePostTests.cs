@@ -45,32 +45,23 @@ namespace ColorsAction.Tests
         {
             var posts = Posts(Level(Fence("a", 2, 2, 0f, -0.5f, 0f), Fence("b", 3, 2, 0f, -0.5f, 0f), Fence("c", 4, 2, 0f, -0.5f, 0f)));
             Assert.That(posts.Select(p => p.CenterX).OrderBy(x => x), Is.EqualTo(new[] { 2f, 3f, 4f, 5f }).Within(1e-4f));
-            Assert.That(posts.All(p => System.Math.Abs(p.CenterZ - 2f) < 1e-4f), "на оси ограды");
+            Assert.That(posts.All(p => System.Math.Abs(p.CenterZ - 2.125f) < 1e-4f), "на оси ограды (у края клетки изнутри)");
             Assert.That(posts.All(p => p.Blocking && p.Base == 0f && p.Size.H == 1f));
         }
 
         [Test]
-        public void CornerOnCellBorders_SharedPostAtTheCorner()
+        public void Corner_SharedPostOnAxesCrossing()
         {
-            // вдоль X по z = 2 (клетки 2, 3) и вдоль Z по x = 2 (клетки z 2, 3) — сходятся в точке (2, 2)
+            // вдоль X у края z = 2 (клетки 2, 3) и вдоль Z у края x = 2 (клетки z 2, 3), обе внутри клеток: оси z = 2.125
+            // и x = 2.125 сходятся в клетке (2, 2)
             var level = Level(Fence("a", 2, 2, 0f, -0.5f, 0f), Fence("b", 3, 2, 0f, -0.5f, 0f),
                 Fence("c", 2, 2, -0.5f, 0f, 90f), Fence("d", 2, 3, -0.5f, 0f, 90f));
             var posts = Posts(level);
             Assert.That(posts.Count, Is.EqualTo(5), "угол, два стыка и два свободных конца");
-            var corner = posts.Single(p => p.CenterX < 2.1f && p.CenterZ < 2.1f);
-            Assert.That(corner.CenterX, Is.EqualTo(2f).Within(1e-4f));
-            Assert.That(corner.CenterZ, Is.EqualTo(2f).Within(1e-4f));
-            Assert.That(corner.Covers(2f - 0.1f, 2f - 0.1f), "наружный уголок между оградами закрыт");
-        }
-
-        [Test]
-        public void CornerInsideCells_PostOnAxesCrossing()
-        {
-            // обе ограды у края клетки (2, 2) внутри неё: оси z = 2.25 и x = 2.25 (сдвиг 0.25 — шаг сетки реквизита)
-            var level = Level(Fence("a", 2, 2, 0f, -0.25f, 0f), Fence("c", 2, 2, -0.25f, 0f, 90f));
-            var corner = Posts(level).Single(p => p.CenterX < 2.4f && p.CenterZ < 2.4f);
-            Assert.That(corner.CenterX, Is.EqualTo(2.25f).Within(1e-4f));
-            Assert.That(corner.CenterZ, Is.EqualTo(2.25f).Within(1e-4f));
+            var corner = posts.Single(p => p.CenterX < 2.2f && p.CenterZ < 2.2f);
+            Assert.That(corner.CenterX, Is.EqualTo(2.125f).Within(1e-4f));
+            Assert.That(corner.CenterZ, Is.EqualTo(2.125f).Within(1e-4f));
+            Assert.That(corner.Covers(2.05f, 2.05f), "наружный уголок между оградами закрыт");
         }
 
         [Test]
