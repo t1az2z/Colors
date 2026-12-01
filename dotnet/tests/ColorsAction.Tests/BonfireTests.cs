@@ -141,7 +141,8 @@ namespace ColorsAction.Tests
             var session = host.Container.Resolve<GameSession>();
             session.PickUp("shotgun");
             session.PickUp("sword");
-            session.Inventory.SetActive("sword");
+            // Дробовик подобран первым и в руках — строки всё равно в порядке Upgrades.json: меч, потом дробовик.
+            session.Inventory.SetActive("shotgun");
             session.Experience.Value = 1000;
             // Ступени стоят ещё и ресурс оружия (Upgrades.json): меч — металл, дробовик — шестерёнки.
             var shop = host.Container.Resolve<WeaponUpgradeShop>();
@@ -153,7 +154,7 @@ namespace ColorsAction.Tests
 
             Rest(host, "b");
             var vm = host.Screens.Find<BonfireScreenViewModel>();
-            Assert.That(vm.Rows.Select(r => r.ItemId), Is.EqualTo(new[] { "sword", "shotgun" }), "weapon in hands first, then the rest of the wheel");
+            Assert.That(vm.Rows.Select(r => r.ItemId), Is.EqualTo(new[] { "sword", "shotgun" }), "fixed order from Upgrades.json, not pickup order or the weapon in hands");
             Assert.That(vm.Cursor.Value, Is.EqualTo(new UpgradeCell(0, 1)));
             // Каждая ступень прибавляет урон: об этом первая строка описания, без цифр.
             Assert.That(vm.Description.Value.Split('\n')[1], Is.EqualTo("Увеличивает урон"));
@@ -169,12 +170,15 @@ namespace ColorsAction.Tests
             vm.Hover(new UpgradeCell(0, 2));
             Assert.That(vm.Message.Value, Is.Empty, "message belongs to the cell it was about");
 
-            // Третья ступень закрыта и скрыта, пока не изучена вторая: курсор на неё не встаёт, мышь её не берёт.
-            vm.Navigate(1, 0);
-            Assert.That(vm.Cursor.Value, Is.EqualTo(new UpgradeCell(0, 2)), "hidden tier is skipped");
+            // Третья ступень закрыта, пока не изучена вторая, но видна: курсор на неё встаёт, покупка объясняет отказ.
             Assert.That(vm.Status(new UpgradeCell(0, 3)), Is.EqualTo(UpgradeTierStatus.Locked));
-            Assert.That(vm.IsRevealed(new UpgradeCell(0, 3)), Is.False);
-            Assert.That(vm.IsRevealed(new UpgradeCell(0, 2)), Is.True);
+            Assert.That(vm.IsRevealed(new UpgradeCell(0, 3)), Is.True, "all tiers are shown");
+            Assert.That(vm.IsRevealed(new UpgradeCell(1, 3)), Is.True);
+            vm.Navigate(1, 0);
+            Assert.That(vm.Cursor.Value, Is.EqualTo(new UpgradeCell(0, 3)), "cursor reaches a locked tier");
+            Assert.That(vm.Confirm(), Is.False);
+            Assert.That(vm.Message.Value, Is.Not.Empty, "locked tier explains why");
+            Assert.That(session.Upgrades.Level("sword"), Is.EqualTo(1));
             Assert.That(vm.Select(new UpgradeCell(0, 3)), Is.False);
             Assert.That(vm.PriceLine.Value, Does.Contain("{icon:xp}"), "price is shown with icons");
             Assert.That(vm.PriceLine.Value, Does.Not.Contain("опыт"));

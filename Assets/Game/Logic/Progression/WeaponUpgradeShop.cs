@@ -103,6 +103,9 @@ namespace ColorsAction.Progression
             return missing;
         }
 
+        /// <summary>Оружие с апгрейдами в порядке Upgrades.json — постоянный порядок строк меню костра.</summary>
+        public IEnumerable<string> WeaponIds => configs.Keys;
+
         /// <summary>Есть ли у предмета апгрейды в конфиге.</summary>
         public bool HasUpgrades(string itemId) => itemId != null && configs.ContainsKey(itemId);
 

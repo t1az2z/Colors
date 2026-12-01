@@ -113,10 +113,10 @@ namespace ColorsAction.UI
         public int Level(int row) => row >= 0 && row < rows.Count ? shop.Upgrades.Level(rows[row].ItemId) : 0;
 
         /// <summary>
-        /// Видна ли ступень: изученные и следующая за ними. Дальние (<see cref="UpgradeTierStatus.Locked"/>) не показываются,
-        /// пока не изучена предыдущая, и курсор на них не встаёт.
+        /// Видна ли ступень: видны все ступени оружия (изученные, следующая и закрытые дальние — тёмной карточкой «закрыто»),
+        /// чтобы было видно, сколько прокачки впереди. Курсор встаёт и на закрытые: описание видно, покупка объясняет отказ.
         /// </summary>
-        public bool IsRevealed(UpgradeCell cell) => InRange(cell) && cell.Tier <= MaxRevealedTier(cell.Row);
+        public bool IsRevealed(UpgradeCell cell) => InRange(cell);
 
         /// <summary>Цена ступени значками: <c>{icon:xp} 40   {icon:metal} 1</c>.</summary>
         public string Price(UpgradeCell cell)
@@ -170,8 +170,7 @@ namespace ColorsAction.UI
                 return;
             var c = Cursor.Value;
             var row = Math.Max(0, Math.Min(rows.Count - 1, c.Row + Math.Sign(dy)));
-            // Скрытые ступени (дальше следующей неизученной) курсор пропускает.
-            var tier = Math.Max(1, Math.Min(MaxRevealedTier(row), c.Tier + Math.Sign(dx)));
+            var tier = Math.Max(1, Math.Min(WeaponUpgrades.MaxTier, c.Tier + Math.Sign(dx)));
             Message.Value = string.Empty;
             Cursor.Value = new UpgradeCell(row, tier);
         }
@@ -233,19 +232,23 @@ namespace ColorsAction.UI
 
         private void CollectWeapons(PlayerInventory inventory)
         {
-            var seen = new HashSet<string>();
-
-            void Add(Item item)
+            // Порядок строк постоянный — как оружие идёт в Upgrades.json (меч, потом дробовик), а не по тому, что в руках
+            // или подобрано раньше: иначе строки меняются местами от костра к костру.
+            foreach (var id in shop.WeaponIds)
             {
-                if (item == null || !shop.HasUpgrades(item.Id) || !seen.Add(item.Id))
-                    return;
-                rows.Add(new BonfireWeaponRow(item.Id, item.Config.Name ?? item.Id, item.Config.Color));
-            }
+                Item found = null;
+                foreach (var weapon in inventory.Weapons)
+                {
+                    if (weapon != null && weapon.Id == id)
+                    {
+                        found = weapon;
+                        break;
+                    }
+                }
 
-            // Сначала оружие в руках, потом остальное найденное (колесо) по порядку подбора.
-            Add(inventory.Active);
-            foreach (var weapon in inventory.Weapons)
-                Add(weapon);
+                if (found != null)
+                    rows.Add(new BonfireWeaponRow(found.Id, found.Config.Name ?? found.Id, found.Config.Color));
+            }
         }
 
         private int FirstOpenTier(int row)
@@ -254,9 +257,6 @@ namespace ColorsAction.UI
                 return 1;
             return Math.Min(WeaponUpgrades.MaxTier, shop.Upgrades.Level(rows[row].ItemId) + 1);
         }
-
-        /// <summary>Последняя видимая ступень строки: следующая за изученными (или последняя, если всё изучено).</summary>
-        private int MaxRevealedTier(int row) => FirstOpenTier(row);
 
         private bool InRange(UpgradeCell cell) =>
             cell.Row >= 0 && cell.Row < rows.Count && cell.Tier >= 1 && cell.Tier <= WeaponUpgrades.MaxTier;

@@ -235,6 +235,8 @@ namespace ColorsAction.Unity.Editor
                     session.Inventory.TryAddCount(items.Get(res), 5, () => items.Create(res));
             session.Upgrades.Set("sword", 0);
             session.Upgrades.Set("shotgun", 0);
+            // В руках дробовик — строки всё равно в постоянном порядке Upgrades.json: меч, потом дробовик.
+            session.Inventory.SetActive("shotgun");
 
             Check(fsm.SetState<BonfireState>(), "bonfire opens");
             frames = 0;
@@ -249,6 +251,10 @@ namespace ColorsAction.Unity.Editor
             Check(vm != null && !vm.IsEmpty, "bonfire screen has weapons", "rows");
             if (vm == null || vm.IsEmpty)
                 yield break;
+            var order = string.Join(",", System.Linq.Enumerable.Select(vm.Rows, r => r.ItemId));
+            Check(order == "sword,shotgun", $"rows in fixed order: {order}", "sword,shotgun");
+            var shown = System.Linq.Enumerable.Count(Object.FindObjectsByType<BonfireCell>(FindObjectsInactive.Include), c => c.gameObject.activeInHierarchy);
+            Check(shown == vm.Rows.Count * ColorsAction.Progression.WeaponUpgrades.MaxTier, $"all tiers shown: {shown} cards", (vm.Rows.Count * ColorsAction.Progression.WeaponUpgrades.MaxTier).ToString());
             Check(vm.Cursor.Value.Equals(new UpgradeCell(0, 1)), $"cursor on sword tier 1: {vm.Cursor.Value}", "0:1");
             Shot("01_open");
             CheckDescriptionFits("sword tier 1");
