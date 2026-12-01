@@ -34,6 +34,8 @@ namespace ColorsAction.Unity.Voxel
         [SerializeField] private float centerHeight = 0.75f;
         [Tooltip("Пучков на квадратный метр.")]
         [SerializeField] private float density = 30f;
+        [Tooltip("Пустая середина, м: трава от неё плавно поднимается (под предметом на земле — чтобы его было видно).")]
+        [SerializeField] private float clearRadius;
 
         private static Mesh mesh;
         private static Material material;
@@ -47,6 +49,20 @@ namespace ColorsAction.Unity.Voxel
         private int count;
 
         public int Clumps => count;
+
+        /// <summary>Островок под предметом на земле (без префаба): своя высота и пустая середина.</summary>
+        public static GrassPatch Create(Transform parent, Vector3 position, float radius, float height, float clearRadius, GrassConfig grass)
+        {
+            var go = new GameObject("GrassPatch");
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            var patch = go.AddComponent<GrassPatch>();
+            patch.radius = radius;
+            patch.centerHeight = height;
+            patch.clearRadius = clearRadius;
+            patch.Build(grass);
+            return patch;
+        }
 
         /// <summary>Поставить пучки вокруг текущей точки (вызывать, когда точка уже на полу). Без Grass.json — травы нет.</summary>
         public void Build(GrassConfig grass)
@@ -87,6 +103,13 @@ namespace ColorsAction.Unity.Voxel
                 // 1 в середине → 0 у края, плавно: трава сходит на нет, бортика нет
                 var k = 1f - d / edge;
                 var h = centerHeight * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 1.6f));
+                // пустая середина: от неё трава поднимается так же плавно
+                if (clearRadius > 0f)
+                {
+                    if (d < clearRadius)
+                        continue;
+                    h *= Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - clearRadius) / (clearRadius * 1.2f)));
+                }
                 h *= 1f + ((float)rnd.NextDouble() * 2f - 1f) * config.HeightJitter;
                 if (h < 0.04f)
                     continue;

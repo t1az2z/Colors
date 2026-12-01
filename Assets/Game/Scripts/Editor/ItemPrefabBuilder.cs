@@ -8,8 +8,8 @@ namespace ColorsAction.Unity.Editor
 {
     /// <summary>
     /// Предметы по концепту Art/Concepts/Items.png: материалы, префабы в руках (Resources/Items: Sword, Shield, Shotgun,
-    /// Club, Key, Flask), предметы на земле (Resources/Items/Pickups: меч со щитом, мушкет, ключ, флакон — лежат на
-    /// плитах с травой, над ними луч и искры цвета предмета) и вид сундука (Resources/Props/Chest).
+    /// Club, Key, Flask), предметы на земле (Resources/Items/Pickups: меч со щитом, мушкет, ключ, флакон; над ними луч и искры цвета
+    /// предмета, под предметами уровня — островок травы LevelBuilder.SpawnItemGrass) и вид сундука (Resources/Props/Chest).
     /// Модели — Art/Models/*.fbx из Tools/Blender/make_models.py (слоты материалов описаны там).
     /// Меню ColorsAction → Items → Rebuild Concept Prefabs перезаписывает все эти префабы (GUID сохраняются).
     /// </summary>
@@ -261,11 +261,8 @@ namespace ColorsAction.Unity.Editor
             var root = new GameObject(name + "Pickup");
             var visual = root.AddComponent<PickupVisual>();
 
-            var ground = new GameObject("Base");
-            ground.transform.SetParent(root.transform, false);
-            ground.transform.localRotation = Quaternion.Euler(0f, baseYaw, 0f);
-            ground.AddComponent<MeshFilter>().sharedMesh = LoadMesh("PickupBase.fbx", "PickupBase");
-            ground.AddComponent<MeshRenderer>().sharedMaterials = baseMats;
+            // Плит с травой под предметом больше нет: под предметами уровня растёт островок травы (LevelBuilder.SpawnItemGrass),
+            // он остаётся и после подбора; у ключа подложки нет совсем.
 
             var model = new GameObject("Model").transform;
             model.SetParent(root.transform, false);

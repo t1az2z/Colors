@@ -47,6 +47,8 @@ namespace ColorsAction.Unity
 
         /// <summary>Трава островков под точками подсказок (Grass.json; есть и на картах без травяных блоков).</summary>
         private GrassConfig hintGrass;
+
+        private ColorsAction.Inventory.ItemDatabase items;
         private RevealConfig revealConfig;
         private FoliageConfig foliage;
 
@@ -80,6 +82,7 @@ namespace ColorsAction.Unity
         protected override void OnConstruct(IResolver resolver)
         {
             var configs = resolver.Resolve<ConfigService>();
+            resolver.TryResolve(out items);
             game = configs.Load<GameConfig>(ConfigKeys.Game);
             if (configs.Exists(ColorsAction.Audio.AudioConfig.Key))
                 bossBonfireRadius = configs.Load<ColorsAction.Audio.AudioConfig>(ColorsAction.Audio.AudioConfig.Key).Music.BossBonfireRadius;
@@ -535,6 +538,8 @@ namespace ColorsAction.Unity
             for (int i = 0; i < config.Items.Count; i++)
             {
                 var item = config.Items[i];
+                // Островок травы под предметом остаётся и после подбора (и после загрузки сохранения).
+                SpawnItemGrass(item.Item, PointPosition(item));
                 // Уже подобран (сохранение): на месте пусто.
                 if (session != null && session.PickedItems.Contains(item.SaveId))
                     continue;
@@ -700,6 +705,7 @@ namespace ColorsAction.Unity
             // Без сессии награду не подобрать (её подбор не запишется) — пусть зоны раскроет победа.
             if (root == null || session == null)
                 return false;
+            SpawnItemGrass(type.Drop, position);
             if (session.PickedItems.Contains(boss.DropSaveId))
                 return true;
             var go = new GameObject($"Pickup_{type.Drop}");
@@ -855,6 +861,21 @@ namespace ColorsAction.Unity
             director?.Clear();
             SpawnEnemies(level);
         }
+
+        /// <summary>Под предметом на земле (кроме ключа и второй руки — щит лежит вместе с мечом) — островок травы, как у точек подсказок, но ниже и с пустой серединой.</summary>
+        private void SpawnItemGrass(string itemId, Vector3 position)
+        {
+            var grassConfig = grass ?? hintGrass;
+            if (grassConfig == null || root == null || items == null || !items.Exists(itemId) || items.Get(itemId).Kind == ItemKind.Key
+                || items.IsOffhandOnly(itemId))
+                return;
+            var patch = GrassPatch.Create(root, position, ItemGrassRadius, ItemGrassHeight, ItemGrassClear, grassConfig);
+            patch.name = "ItemGrass_" + itemId;
+        }
+
+        private const float ItemGrassRadius = 0.8f;
+        private const float ItemGrassHeight = 0.5f;
+        private const float ItemGrassClear = 0.25f;
 
         /// <summary>
         /// Подсказки на полу. Привязанные к предметам и дверям (<see cref="HintTargets"/>) гаснут навсегда, когда всё

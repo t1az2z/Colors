@@ -250,6 +250,12 @@ namespace ColorsAction.Unity.Editor
                 Shot("04_in_grass");
             }
 
+            // Под предметами уровня — островки травы, у самих предметов плит больше нет.
+            var itemGrass = Object.FindObjectsByType<ColorsAction.Unity.Voxel.GrassPatch>(FindObjectsInactive.Exclude).Count(p => p.name.StartsWith("ItemGrass_"));
+            var pickups = Object.FindObjectsByType<Pickup>(FindObjectsInactive.Exclude);
+            Check(itemGrass > 0, $"items lie on grass patches: {itemGrass}", "> 0");
+            Check(pickups.All(pk => pk.GetComponentsInChildren<Transform>().All(t => t.name != "Base")), "no stone plates under pickups", "none");
+
             var patches = markers.Select(m => m.GetComponentInChildren<ColorsAction.Unity.Voxel.GrassPatch>()).ToArray();
             Check(patches.All(p => p != null && p.Clumps > 30), $"every hint point has a grass patch: {string.Join(", ", patches.Select(p => p != null ? p.Clumps : -1))}", "> 30 clumps");
 
