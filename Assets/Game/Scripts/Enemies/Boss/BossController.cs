@@ -455,7 +455,7 @@ namespace ColorsAction.Unity
                 transform.position = Vector3.Lerp(jumpFrom, jumpTo, p) + Vector3.up * (4f * config.Jump.Height * p * (1f - p));
                 motor.VerticalVelocity = 0f;
                 if (p > 0.5f)
-                    PushPlayerOut(); // спуск: тело не опускается на игрока, а выталкивает его из-под себя
+                    PushPlayerOut(true); // спуск: тело не опускается на игрока, а выталкивает его из-под себя
             }
             else if (brain.Phase == 1 || brain.State == BossState.Transform)
             {
@@ -469,8 +469,9 @@ namespace ColorsAction.Unity
                 Move(Vector3.zero, dt);
             }
 
-            if (brain.State == BossState.JumpLand && !shellBroken)
-                PushPlayerOut();
+            // Стадия 1: тело никогда не стоит на игроке — ни после прыжка, ни в сериях ударов.
+            if (!shellBroken && brain.State != BossState.JumpAir)
+                PushPlayerOut(brain.State == BossState.JumpLand);
             body.rotation = Facing;
             ApplyPose(dt, false);
             UpdateArt(dt);
@@ -493,6 +494,25 @@ namespace ColorsAction.Unity
 
         private void Move(Vector3 desired, float dt)
         {
+            // Вплотную к игроку тело к нему не идёт: иначе шаг (ступенька мотора 1.05 > роста игрока) забирался на игрока
+            // и тот оказывался под боссом. Отходить и идти вбок можно.
+            if (player != null && !shellBroken)
+            {
+                var to = player.transform.position - transform.position;
+                to.y = 0f;
+                var contact = 0.45f * B + PlayerHalfWidth + 0.3f;
+                if (to.magnitude < contact && to.sqrMagnitude > 0.0001f)
+                {
+                    var dir = to.normalized;
+                    var toward = Vector3.Dot(desired, dir);
+                    if (toward > 0f)
+                        desired -= dir * toward;
+                    var v = Vector3.Dot(velocity, dir);
+                    if (v > 0f)
+                        velocity -= dir * v;
+                }
+            }
+
             velocity = Vector3.MoveTowards(velocity, desired, 20f * dt);
             var vBefore = motor.VerticalVelocity;
             motor.VerticalVelocity = Mathf.Max(vBefore - 30f * (vBefore < 0f ? 1.4f : 1f) * dt, -25f);
@@ -1093,7 +1113,9 @@ namespace ColorsAction.Unity
         /// Игрок под телом босса (прыжок на него, приземление): выталкиваем наружу по горизонтали — от центра, а если путь
         /// туда занят или там нет земли, в другую сторону. Иначе тело вдавливало игрока в пол, и он проваливался в воду.
         /// </summary>
-        private void PushPlayerOut()
+        /// <param name="landing">Прыжок: выталкивать при любом касании. Иначе — только если тело реально наехало на игрока
+        /// (стоит выше него или зашло вглубь), а не когда игрок просто упёрся в бок: это давало дрожь каждый кадр.</param>
+        private void PushPlayerOut(bool landing)
         {
             if (player == null || playerMotor == null || (playerDamage != null && playerDamage.Dead))
                 return;
@@ -1108,6 +1130,13 @@ namespace ColorsAction.Unity
             off.y = 0f;
             if (Mathf.Abs(off.x) >= reach || Mathf.Abs(off.z) >= reach)
                 return;
+            if (!landing)
+            {
+                var deep = Mathf.Abs(off.x) < reach - 0.2f && Mathf.Abs(off.z) < reach - 0.2f;
+                var onTop = boss.y > pp.y + 0.2f;
+                if (!deep && !onTop)
+                    return;
+            }
 
             var away = off.sqrMagnitude > 0.0001f ? off.normalized : -(Facing * Vector3.forward);
             var mask = worldMask & ~(1 << player.gameObject.layer);

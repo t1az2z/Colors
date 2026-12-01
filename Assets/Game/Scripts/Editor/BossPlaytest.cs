@@ -530,6 +530,50 @@ namespace ColorsAction.Unity.Editor
                 yield return 1;
             }
 
+            // 3б. Игрок вплотную к телу во время серий ударов: босс не забирается на него, игрок не оказывается под боссом.
+            {
+                var under = 0;
+                var worst = 0f;
+                var combos = 0;
+                var wasCombo = false;
+                for (float uEnd = Now + 16f, u = 0; Now < uEnd && combos < 2; u++)
+                {
+                    Heal();
+                    var combo = brain.State == BossState.Slam || brain.State == BossState.Punch;
+                    if (combo && !wasCombo)
+                        combos++;
+                    wasCombo = combo;
+                    if (brain.State == BossState.Rest || brain.State == BossState.Approach)
+                    {
+                        // Перед боссом, вплотную к телу.
+                        var front = boss.FacingRotation * Vector3.forward;
+                        var at = boss.transform.position + front * (0.45f * config.BodySize + 0.45f);
+                        player.Teleport(new Vector3(at.x, player.transform.position.y, at.z), Mathf.Atan2(-front.x, -front.z) * Mathf.Rad2Deg);
+                    }
+
+                    var off = player.transform.position - boss.transform.position;
+                    var lift = boss.transform.position.y - player.transform.position.y;
+                    if (Mathf.Abs(off.x) < 0.45f * config.BodySize && Mathf.Abs(off.z) < 0.45f * config.BodySize && lift > 0.3f)
+                    {
+                        under++;
+                        worst = Mathf.Max(worst, lift);
+                    }
+
+                    if (combos == 1 && !combo && brain.State == BossState.Rest)
+                    {
+                        config.SlamWeight = 0f; // вторая серия — кулаками
+                        config.PunchWeight = 1f;
+                    }
+
+                    yield return 1;
+                }
+
+                config.SlamWeight = 1f;
+                config.PunchWeight = 0f;
+                Check(under == 0 && !damage.Dead, $"player next to the body during combos never ends up under the boss: {under} frames, boss {worst:F2} m above, combos {combos}",
+                    "0 frames");
+            }
+
             // 4. Удар кулаком парируется: урона нет, шкала копится. Сначала кадр удара кулаком без блока.
             config.SlamWeight = 0f;
             config.PunchWeight = 1f;
@@ -838,7 +882,8 @@ namespace ColorsAction.Unity.Editor
                 var shots = boss.SpiralShots;
                 var ends = sc.ShotEnds;
                 var cross = false;
-                for (int a = 0; a + ends - 1 < shots.Count; a += ends)
+                // Последний залп: снаряды, разбившиеся о стены арены, убираются из списка и сдвигают группы — берём хвост списка.
+                for (int a = Mathf.Max(0, shots.Count - ends); a + ends - 1 < shots.Count; a += ends)
                 {
                     if (shots[a] == null || shots[a + 1] == null)
                         continue;
@@ -849,7 +894,8 @@ namespace ColorsAction.Unity.Editor
                     cross |= ok;
                 }
 
-                Check(shots.Count >= ends * 3 && cross, $"shots fly out of {ends} ends: {shots.Count} in the air", $">= {ends * 3}, {(ends == 4 ? "a cross" : "back to back")}");
+                var fired = brain.SpiralFired * ends;
+                Check(fired >= ends * 3 && cross, $"shots fly out of {ends} ends: {fired} fired, {shots.Count} in the air", $">= {ends * 3}, {(ends == 4 ? "a cross" : "back to back")}");
                 var low = 0;
                 foreach (var shot in shots)
                     if (shot != null && Mathf.Abs(shot.transform.position.y - (boss.transform.position.y + sc.ShotHeight)) < 0.15f)
