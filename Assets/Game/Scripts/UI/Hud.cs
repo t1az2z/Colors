@@ -326,7 +326,12 @@ namespace ColorsAction.Unity
             }
 
             if (quickDpad != null)
+            {
+                // Крестовина под семейство геймпада (Xbox / PlayStation) — на каждом переключении на геймпад.
+                if (pad && glyphs.Dpad != null)
+                    quickDpad.sprite = glyphs.Dpad;
                 quickDpad.gameObject.SetActive(pad);
+            }
             foreach (var slot in quick)
                 if (slot != null)
                     slot.SetKeyVisible(!pad);

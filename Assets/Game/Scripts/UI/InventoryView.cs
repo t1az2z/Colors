@@ -231,7 +231,12 @@ namespace ColorsAction.Unity
                 return;
             crossForGamepad = pad;
             if (crossDpad != null)
+            {
+                // Крестовина под семейство геймпада (Xbox / PlayStation).
+                if (pad && glyphs != null && glyphs.Dpad != null)
+                    crossDpad.sprite = glyphs.Dpad;
                 crossDpad.gameObject.SetActive(pad);
+            }
             foreach (var pair in slots)
                 if (pair.Key.Kind == SlotKind.Quick)
                     pair.Value.SetCaptionVisible(!pad);

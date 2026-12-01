@@ -37,9 +37,10 @@ namespace ColorsAction.Unity
     /// Кнопки действий под текущее устройство (<see cref="GameInput.UsingGamepad"/>): что показать на месте
     /// <c>{action:id}</c> в тексте подсказки. Пути кнопок — из привязок <see cref="GameInput"/> (переназначение подхватится само),
     /// подписи — <c>controls</c> в файле языка (<see cref="Strings.ControlLabel"/>), иначе имя из Input System.
-    /// <para>Иконки: спрайт <c>Resources/UI/InputGlyphs/&lt;семейство&gt;/&lt;кнопка&gt;</c> (семейство — keyboard, mouse, xbox, ps;
+    /// <para>Иконки: спрайт <c>Resources/UI/InputGlyphs/&lt;папка&gt;/&lt;кнопка&gt;</c> (папка — keyboard, mouse, xbox, ps5 — для семейства ps;
     /// кнопка — конец пути с <c>_</c> вместо <c>/</c>: <c>buttonSouth</c>, <c>dpad_up</c>, <c>leftButton</c>); спрайты режет
-    /// Tools/UI/make_ui_sprites.py из атласа Tools/UI/input_glyphs_atlas.png. Нет спрайта — интерфейс рисует подпись
+    /// Tools/UI/make_ui_sprites.py из атласа Tools/UI/input_glyphs_atlas.png (кроме LB/RB/LT/RT Xbox и всей папки ps5 — они нарисованы
+    /// отдельно, из листа Tools/UI/input_glyphs_ps_sheet.png). Нет спрайта — интерфейс рисует подпись
     /// на пустой клавише или кнопке того же атласа (<see cref="BlankKey"/>, <see cref="BlankPad"/>).</para>
     /// </summary>
     public sealed class InputGlyphs
@@ -100,14 +101,17 @@ namespace ColorsAction.Unity
         /// <summary>Пустая клавиша (9-slice) — под подпись кнопки, у которой нет своего спрайта.</summary>
         public Sprite BlankKey => Icon("blank/BlankKey");
 
-        /// <summary>Пустая круглая кнопка геймпада — под подпись кнопки без своего спрайта (кнопки PlayStation).</summary>
+        /// <summary>Пустая круглая кнопка геймпада — под подпись кнопки без своего спрайта.</summary>
         public Sprite BlankPad => Icon("blank/BlankGamepad");
 
         /// <summary>
         /// Крестовина геймпада целиком — в центре блока предметов 1–4 (HUD и инвентарь), пока играют с геймпада.
-        /// Спрайт из атласа Xbox: у PlayStation своего нет, а форма крестовины та же.
+        /// Под семейство геймпада: у PlayStation своя (ps5/dpad), нет её — крестовина Xbox.
         /// </summary>
-        public Sprite Dpad => Icon("xbox/dpad");
+        public Sprite Dpad => (Input != null && Input.GamepadFamily == "ps" ? Icon(Folder("ps") + "/dpad") : null) ?? Icon("xbox/dpad");
+
+        /// <summary>Папка спрайтов семейства: у PlayStation — ps5 (DualSense), у остальных — имя семейства.</summary>
+        private static string Folder(string family) => family == "ps" ? "ps5" : family;
 
         /// <summary>Подпись действия одной строкой ("F", "Q / E", "LB / RB") — для мест без иконок.</summary>
         public string Label(string actionId) => Label(actionId, UsingGamepad);
@@ -134,7 +138,7 @@ namespace ColorsAction.Unity
         {
             var label = Strings?.ControlLabel(path, family)
                         ?? InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice);
-            var device = path.StartsWith("<Keyboard>") ? "keyboard" : path.StartsWith("<Mouse>") ? "mouse" : family ?? "xbox";
+            var device = path.StartsWith("<Keyboard>") ? "keyboard" : path.StartsWith("<Mouse>") ? "mouse" : Folder(family ?? "xbox");
             var control = path.Substring(path.IndexOf('/') + 1).Replace('/', '_');
             // Цифры 1–4 — пустая клавиша с цифрой: на спрайтах атласа ещё и символ верхнего регистра («1 !»).
             var icon = device == "keyboard" && control.Length == 1 && char.IsDigit(control[0]) ? null : Icon(device + "/" + control);

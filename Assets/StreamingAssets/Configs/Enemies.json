@@ -14,7 +14,7 @@
     "staggerDuration": 0.35,
     "hitPushback": 0.45,
     "experience": 10,
-    "deathPieces": 14,
+    "deathPieces": 10,
     "experiencePieces": 10,
     "attacks": [
       { "motion": "Sweep", "windup": 0.4, "strike": 0.1, "hold": 0.2, "recovery": 0.5, "damage": 18, "range": 1.5, "arc": 100, "knockback": 1, "lunge": 0.3, "weight": 1, "parryFrom": -0.04, "parryTo": 0.07 },
@@ -45,7 +45,7 @@
     "staggerDuration": 0.35,
     "hitPushback": 0.2,
     "experience": 60,
-    "deathPieces": 24,
+    "deathPieces": 20,
     "experiencePieces": 20,
     "attacks": [
       {

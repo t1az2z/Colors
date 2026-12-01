@@ -7,10 +7,11 @@ using UnityEngine.UI;
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Схема управления в меню паузы (правая часть экрана): нарисованные клавиатура с мышью или геймпад (Art/UI/Controls; клавиша I на клавиатуре дорисована в арт — Art/Concepts/Controls/KeyboardMouse_withI.png)
-    /// под активное устройство и выноски — подпись с кнопкой (<see cref="PromptLine"/>, <c>{action:id}</c>) и линия к кнопке
+    /// Схема управления в меню паузы (правая часть экрана): нарисованные клавиатура с мышью, геймпад Xbox или геймпад PlayStation
+    /// (Art/UI/Controls; клавиша I на клавиатуре дорисована в арт — Art/Concepts/Controls/KeyboardMouse_withI.png)
+    /// под активное устройство (PS — когда <see cref="GameInput.GamepadFamily"/> = "ps") и выноски — подпись с кнопкой (<see cref="PromptLine"/>, <c>{action:id}</c>) и линия к кнопке
     /// на картинке. Окно и картинки — в префабе меню (<see cref="MainMenuView.Build"/>), выноски строятся в <see cref="Init"/>
-    /// по таблицам <see cref="GamepadCallouts"/> / <see cref="KeyboardCallouts"/>; тексты — <c>controls.&lt;id&gt;</c> в файле языка.
+    /// по таблицам <see cref="GamepadCallouts"/> / <see cref="PsGamepadCallouts"/> / <see cref="KeyboardCallouts"/>; тексты — <c>controls.&lt;id&gt;</c> в файле языка.
     /// </summary>
     public sealed class ControlsScheme : MonoBehaviour
     {
@@ -78,6 +79,26 @@ namespace ColorsAction.Unity
             new Callout("lockOn", "lockOn", 0.59f, 0.415f, 205f, -280f, Side.Right),
         };
 
+        // GamepadPS 860×600: крестовина вверху слева, стики внизу, L1/L2 и R1/R2 на верхних углах (исходник — Art/Concepts/Controls/GamepadPS_source.png).
+        public static readonly Callout[] PsGamepadCallouts =
+        {
+            new Callout("block", "block", 0.22f, 0.93f, -205f, 200f, Side.Left),
+            new Callout("cameraRight", "cameraRight", 0.29f, 0.885f, -205f, 130f, Side.Left),
+            new Callout("items", "items", 0.225f, 0.675f, -205f, 50f, Side.Left),
+            new Callout("move", "move", 0.35f, 0.47f, -205f, -40f, Side.Left),
+            new Callout("run", "run", 0.35f, 0.465f, -205f, -100f, Side.Left),
+            new Callout("inventory", "inventory", 0.29f, 0.808f, -100f, 290f, Side.Above),
+            new Callout("pause", "pause", 0.721f, 0.808f, 100f, 290f, Side.Above),
+            new Callout("attack", "attack", 0.78f, 0.93f, 205f, 200f, Side.Right),
+            new Callout("cameraLeft", "cameraLeft", 0.71f, 0.885f, 205f, 130f, Side.Right),
+            new Callout("wheel", "wheel", 0.79f, 0.755f, 205f, 60f, Side.Right),
+            new Callout("roll", "roll", 0.855f, 0.67f, 205f, 0f, Side.Right),
+            new Callout("interact", "interact", 0.735f, 0.67f, 205f, -60f, Side.Right),
+            new Callout("jump", "jump", 0.79f, 0.58f, 205f, -120f, Side.Right),
+            new Callout("switchTarget", "switchTarget", 0.66f, 0.47f, 205f, -220f, Side.Right),
+            new Callout("lockOn", "lockOn", 0.66f, 0.465f, 205f, -280f, Side.Right),
+        };
+
         public static readonly Callout[] KeyboardCallouts =
         {
             new Callout("pause", "pause", 0.12f, 0.700f, -420f, 300f, Side.Above, false),
@@ -99,6 +120,7 @@ namespace ColorsAction.Unity
 
         [SerializeField] private TMP_Text title;
         [SerializeField] private RectTransform gamepad;
+        [SerializeField] private RectTransform gamepadPs;
         [SerializeField] private RectTransform keyboard;
 
         private InputGlyphs glyphs;
@@ -114,6 +136,7 @@ namespace ColorsAction.Unity
             if (title != null && strings != null)
                 title.text = strings.Get("controls.title");
             BuildCallouts(gamepad, GamepadCallouts, strings);
+            BuildCallouts(gamepadPs, PsGamepadCallouts, strings);
             BuildCallouts(keyboard, KeyboardCallouts, strings);
             Refresh();
         }
@@ -123,8 +146,13 @@ namespace ColorsAction.Unity
         private void Refresh()
         {
             var pad = glyphs != null && glyphs.UsingGamepad;
-            if (gamepad != null && gamepad.gameObject.activeSelf != pad)
-                gamepad.gameObject.SetActive(pad);
+            // Схема PS — для DualShock / DualSense; нет её в префабе (меню не пересобрано) — схема Xbox.
+            var ps = pad && gamepadPs != null && glyphs.Input.GamepadFamily == "ps";
+            var xbox = pad && !ps;
+            if (gamepad != null && gamepad.gameObject.activeSelf != xbox)
+                gamepad.gameObject.SetActive(xbox);
+            if (gamepadPs != null && gamepadPs.gameObject.activeSelf != ps)
+                gamepadPs.gameObject.SetActive(ps);
             if (keyboard != null && keyboard.gameObject.activeSelf == pad)
                 keyboard.gameObject.SetActive(!pad);
         }
@@ -222,7 +250,7 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>
-        /// Окно схемы для префаба меню: справа на весь рост, заголовок, две картинки устройств (видна одна).
+        /// Окно схемы для префаба меню: справа на весь рост, заголовок, три картинки устройств (видна одна).
         /// <paramref name="sprite"/> — как в <see cref="MainMenuView.Build"/>.
         /// </summary>
         public static ControlsScheme Build(Transform parent, System.Func<string, Sprite> sprite, Image panel)
@@ -237,6 +265,8 @@ namespace ColorsAction.Unity
             UiFactory.Outline(scheme.title);
 
             scheme.gamepad = Device(panel.transform, "Gamepad", sprite("Controls/Gamepad"), new Vector2(0f, -40f), 470f);
+            // Геймпад PS на картинке занимает почти всю ширину (у Xbox поля шире) — уже, чтобы на экране был того же размера.
+            scheme.gamepadPs = Device(panel.transform, "GamepadPS", sprite("Controls/GamepadPS"), new Vector2(0f, -40f), 400f);
             scheme.keyboard = Device(panel.transform, "KeyboardMouse", sprite("Controls/KeyboardMouse"), new Vector2(0f, -40f), 1000f);
             return scheme;
         }

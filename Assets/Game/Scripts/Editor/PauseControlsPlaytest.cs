@@ -11,7 +11,8 @@ using UnityEngine;
 namespace ColorsAction.Unity.Editor
 {
     /// <summary>
-    /// Меню паузы: кнопки у левого края, справа схема управления — клавиатура с мышью, после переключения на геймпад — геймпад.
+    /// Меню паузы: кнопки у левого края, справа схема управления — клавиатура с мышью, после переключения на геймпад — геймпад Xbox,
+    /// с виртуальным DualShock 4 — геймпад PlayStation.
     /// Меню: ColorsAction → Debug → Run Pause Controls Playtest. Снимки — <c>Temp/PauseControls/&lt;метка&gt;/</c>,
     /// итог — <c>Logs/pause_controls_playtest_result.txt</c>. Звук на время прогона выключен.
     /// </summary>
@@ -253,10 +254,30 @@ namespace ColorsAction.Unity.Editor
 
             var set = typeof(GameInput).GetMethod("SetGamepad", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             set?.Invoke(input, new object[] { true });
+            // Виртуальный обычный геймпад (не DualShock) — текущий, даже если к ПК подключён настоящий DualSense: схема Xbox.
+            var xboxPad = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>();
+            xboxPad.MakeCurrent();
             yield return 30;
             Check(gamepad.gameObject.activeSelf && !keyboard.gameObject.activeSelf, "gamepad scheme after switching device", "gamepad");
             Shot("02_gamepad");
             CheckInside(scheme, gamepad, "gamepad");
+
+            // Геймпад PlayStation: виртуальный DualShock 4 становится текущим — GameInput.GamepadFamily = "ps".
+            var ps = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.DualShock.DualShock4GamepadHID>();
+            ps.MakeCurrent();
+            yield return 30;
+            var gamepadPs = scheme.transform.Find("GamepadPS");
+            Check(input.GamepadFamily == "ps", $"gamepad family after DualShock: {input.GamepadFamily}", "ps");
+            Check(gamepadPs != null && gamepadPs.gameObject.activeSelf && !gamepad.gameObject.activeSelf && !keyboard.gameObject.activeSelf,
+                "PlayStation scheme for DualShock", "GamepadPS");
+            Shot("03_gamepad_ps");
+            if (gamepadPs != null)
+                CheckInside(scheme, gamepadPs, "gamepad PS");
+            UnityEngine.InputSystem.InputSystem.RemoveDevice(ps);
+            xboxPad.MakeCurrent();
+            yield return 10;
+            Check(gamepad.gameObject.activeSelf && (gamepadPs == null || !gamepadPs.gameObject.activeSelf), "Xbox scheme again after DualShock removed", "Gamepad");
+            UnityEngine.InputSystem.InputSystem.RemoveDevice(xboxPad);
             set?.Invoke(input, new object[] { false });
             yield return 5;
             fsm.SetState<PlayState>();

@@ -484,7 +484,7 @@ _KEY_NAMES = {
 }
 _PAD_NAMES = {
     "Xbox_A": "buttonSouth", "Xbox_B": "buttonEast", "Xbox_X": "buttonWest", "Xbox_Y": "buttonNorth",
-    "Xbox_LB": "leftShoulder", "Xbox_RB": "rightShoulder", "Xbox_LT": "leftTrigger", "Xbox_RT": "rightTrigger",
+    # LB/RB/LT/RT не режутся отсюда: свои спрайты в xbox/ из листа input_glyphs_ps_sheet.png (make_ps_glyphs.py).
     "Xbox_LS": "leftStick", "Xbox_RS": "rightStick", "Xbox_L3": "leftStickPress", "Xbox_R3": "rightStickPress",
     "Xbox_Dpad": "dpad", "Xbox_DpadUp": "dpad_up", "Xbox_DpadDown": "dpad_down", "Xbox_DpadLeft": "dpad_left",
     "Xbox_DpadRight": "dpad_right", "Xbox_View": "select", "Xbox_Menu": "start",
