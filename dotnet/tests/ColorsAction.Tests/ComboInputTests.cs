@@ -115,7 +115,7 @@ namespace ColorsAction.Tests
                 .LoadTable<ColorsAction.Configs.ItemConfig>(ColorsAction.Configs.ConfigKeys.Items);
             Assert.That(items.Get("sword").Plunge.WaitApex, Is.True);
             Assert.That(items.Get("shield").Plunge.WaitApex, Is.True);
-            Assert.That(items.Get("shield").Plunge.BodyRoll, Is.GreaterThan(45f), "shield plunge falls on the shield shoulder");
+            Assert.That(items.Get("shield").Plunge.BodyRoll, Is.GreaterThan(0f), "shield plunge tilts onto the shield side");
         }
     }
 }

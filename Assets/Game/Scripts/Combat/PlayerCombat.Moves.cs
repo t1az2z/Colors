@@ -323,23 +323,28 @@ namespace ColorsAction.Unity
             return true;
         }
 
-        /// <summary>Подъём визуала куба, повёрнутого на бок (щит снаружи бока не уходит в землю), бл на 90°.</summary>
-        private const float BodyRollLift = 0.22f;
+        /// <summary>Толщина щита под кубом: на столько визуал поднят сверх нижнего угла наклонённого куба, бл.</summary>
+        private const float BodyRollShield = 0.1f;
 
         private bool bodyRolled;
 
+        /// <summary>Поворот куба ударом в прыжке сейчас (поворот вокруг центра куба; без поворота — identity).</summary>
+        private Quaternion bodyRollRotation = Quaternion.identity;
+
         /// <summary>
-        /// Поворот куба в ударе в прыжке (<see cref="PlungeConfig.BodyRoll"/>): за RollTime бок с оружием уходит вниз,
-        /// так куб летит и бьёт о землю; после фиксации позы за возврат встаёт.
+        /// Поворот куба в ударе в прыжке: за RollTime бок с оружием наклоняется вниз (<see cref="PlungeConfig.BodyRoll"/>)
+        /// и это плечо выходит вперёд (<see cref="PlungeConfig.BodyYaw"/>); куб падает на оружие (щит плашмя под ним).
+        /// После фиксации позы за возврат встаёт.
         /// </summary>
         private void UpdateBodyRoll()
         {
             var config = plunge.Active && attacking != null ? plunge.Config : null;
-            if (config == null || Mathf.Abs(config.BodyRoll) < 0.01f)
+            if (config == null || (Mathf.Abs(config.BodyRoll) < 0.01f && Mathf.Abs(config.BodyYaw) < 0.01f))
             {
                 if (bodyRolled)
-                    controller.SetAttackRoll(0f, 0f);
+                    controller.SetAttackRotation(Quaternion.identity, 0f);
                 bodyRolled = false;
+                bodyRollRotation = Quaternion.identity;
                 return;
             }
 
@@ -348,9 +353,31 @@ namespace ColorsAction.Unity
                 k = EaseInOut(Mathf.Clamp01(plunge.Time / Mathf.Max(0.0001f, config.RollTime)));
             else
                 k = 1f - EaseInOut(Mathf.Clamp01((attackTime - StrikeEnd - step.Hold) / Mathf.Max(0.0001f, step.Recovery)));
-            var angle = -attacking.Side * config.BodyRoll * k;
-            controller.SetAttackRoll(angle, BodyRollLift * Mathf.Abs(Mathf.Sin(angle * Mathf.Deg2Rad)));
+            var side = attacking.Side;
+            var roll = -side * config.BodyRoll * k;
+            var yaw = -side * config.BodyYaw * k;
+            bodyRollRotation = Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.AngleAxis(roll, Vector3.forward);
+            // Нижний угол наклонённого куба опускается ниже обычного низа; под ним ещё щит.
+            var r = roll * Mathf.Deg2Rad;
+            var dip = 0.5f * (Mathf.Abs(Mathf.Cos(r)) + Mathf.Abs(Mathf.Sin(r))) - 0.5f;
+            controller.SetAttackRotation(bodyRollRotation, dip + BodyRollShield * k);
             bodyRolled = true;
+        }
+
+        /// <summary>
+        /// Поза щита в ударе в прыжке с поворотом куба: щит плашмя под кубом лицом к земле (в мире), чуть к своему боку.
+        /// Поворот куба вычитается, поэтому щит лежит ровно при любом наклоне. Координаты меша, как у остальных поз.
+        /// </summary>
+        private Pose ShieldUnderBodyPose(HandState hand, float p)
+        {
+            var inv = Quaternion.Inverse(bodyRollRotation);
+            var center = new Vector3(0f, 0.5f, 0f);
+            var r = bodyRollRotation.eulerAngles.z * Mathf.Deg2Rad;
+            var half = 0.5f * (Mathf.Abs(Mathf.Cos(r)) + Mathf.Abs(Mathf.Sin(r)));
+            // В падении щит под кубом, в ударе — прижат плотнее.
+            var below = Mathf.Lerp(half + 0.06f, half + 0.02f, p);
+            var world = new Vector3(0.12f * hand.Side, -below, 0.08f);
+            return new Pose(center + inv * world, inv * Quaternion.Euler(90f, 0f, 0f));
         }
 
         private float HeightAboveGround()

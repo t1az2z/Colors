@@ -279,13 +279,9 @@ namespace ColorsAction.Unity
                     var pos = new Vector3(0.1f * s, 0.72f + Mathf.Sin(phi) * 0.62f, 0.28f + Mathf.Cos(phi) * 0.62f);
                     return new Pose(pos, Quaternion.Euler(Mathf.Lerp(-5f, -90f, EaseOut(p)), 0f, 0f));
                 }
-                case AttackMotion.DownSmash when plunge.Active && Mathf.Abs(plunge.Config?.BodyRoll ?? 0f) > 0.01f:
-                {
-                    // Куб в полёте повёрнут на бок со щитом (UpdateBodyRoll): щит прижат к этому плечу лицом наружу —
-                    // после поворота лицом к земле; в ударе — плотнее к плечу, как будто куб давит щитом в землю.
-                    var pos = Vector3.Lerp(new Vector3(0.6f * s, 0.62f, 0.1f), new Vector3(0.66f * s, 0.5f, 0.06f), p);
-                    return new Pose(pos, Quaternion.Euler(0f, 90f * s, 0f));
-                }
+                case AttackMotion.DownSmash when plunge.Active && bodyRolled:
+                    // Куб в полёте наклонён на бок со щитом и развёрнут плечом вперёд (UpdateBodyRoll): щит плашмя под ним.
+                    return ShieldUnderBodyPose(hand, p);
                 case AttackMotion.DownSmash:
                 {
                     // Удар щитом о землю: в падении щит под передом куба лицом к земле, в ударе — прижат к земле.

@@ -401,14 +401,14 @@ namespace ColorsAction.Unity
         public float VerticalVelocity => motor != null ? motor.VerticalVelocity : 0f;
 
         /// <summary>
-        /// Поворот куба ударом (удар щитом в прыжке — падение на плечо): <paramref name="angle"/> градусов вокруг оси
-        /// «вперёд» куба (плюс — правый бок вверх), визуал поднят на <paramref name="lift"/>. Во время переката не действует.
+        /// Поворот куба ударом (удар щитом в прыжке — падение на щит): <paramref name="rotation"/> вокруг центра куба,
+        /// визуал поднят на <paramref name="lift"/>. Во время переката не действует.
         /// </summary>
-        public void SetAttackRoll(float angle, float lift)
+        public void SetAttackRotation(Quaternion rotation, float lift)
         {
             if (rolling || rollPivot == null)
                 return;
-            rollPivot.localRotation = Mathf.Abs(angle) < 0.01f ? Quaternion.identity : Quaternion.AngleAxis(angle, Vector3.forward);
+            rollPivot.localRotation = rotation;
             rollPivot.localPosition = new Vector3(0, config.ColliderHeight * 0.5f + lift, 0);
         }
 

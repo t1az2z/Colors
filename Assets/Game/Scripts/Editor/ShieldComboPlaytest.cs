@@ -330,7 +330,10 @@ namespace ColorsAction.Unity.Editor
                 yield return 1;
             var pivot = player.transform.Find("Body/RollPivot");
             var roll = pivot != null ? Vector3.Angle(pivot.up, Vector3.up) : 0f;
-            Check(roll > shield.Plunge.BodyRoll * 0.6f, $"the cube turns on its shield shoulder in the air: {roll:F0} deg", $"> {shield.Plunge.BodyRoll * 0.6f:F0}");
+            Check(roll > shield.Plunge.BodyRoll * 0.6f, $"the cube tilts onto its shield side in the air: {roll:F0} deg", $"> {shield.Plunge.BodyRoll * 0.6f:F0}");
+            var shieldVisual = combat.transform.Find("Body/RollPivot/Mesh/HandL");
+            var flat = shieldVisual != null ? Vector3.Angle(shieldVisual.forward, Vector3.down) : 180f;
+            Check(flat < 25f, $"the shield lies flat under the cube, face down: {flat:F0} deg off", "< 25");
             Shot("4_descend");
             var landed = false;
             for (int f = 0; f < 120 && !landed; f++)
