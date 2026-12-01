@@ -324,6 +324,23 @@ namespace ColorsAction.Unity
                 SetGamepad(false);
         }
 
+        /// <summary>
+        /// Системный курсор при игре с геймпада в полноэкранном режиме прячется везде, включая меню; движение мыши или
+        /// клавиша (переключение на клавиатуру, как у глифов) возвращает его. Захват курсора в бою (CameraRig: Locked)
+        /// не трогаем — там курсор и так скрыт. LateUpdate — после CameraRig, который ставит видимость при смене захвата.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (Cursor.lockState == CursorLockMode.Locked)
+                return;
+            var visible = CursorVisible(UsingGamepad, Screen.fullScreen);
+            if (Cursor.visible != visible)
+                Cursor.visible = visible;
+        }
+
+        /// <summary>Виден ли свободный (не захваченный) курсор: не виден только на геймпаде в полноэкранном режиме.</summary>
+        public static bool CursorVisible(bool usingGamepad, bool fullScreen) => !(usingGamepad && fullScreen);
+
         private static bool IsActuated(Gamepad pad)
         {
             foreach (var control in pad.allControls)
