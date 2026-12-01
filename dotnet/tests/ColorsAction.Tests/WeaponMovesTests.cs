@@ -294,7 +294,7 @@ namespace ColorsAction.Tests
             Assert.That(ComboSteps.NextUnlocked(shield.Combo, 3, t => upgrades.Has("sword", t)), Is.EqualTo(0), "after the uppercut the combo starts over");
 
             var tier = host.Container.Resolve<ConfigService>().LoadTable<WeaponUpgradeConfig>(ConfigKeys.Upgrades).Get("sword").Tier(2);
-            Assert.That(tier.Name, Is.EqualTo("Комбо щитом"));
+            Assert.That(tier.Name, Is.EqualTo("Комбо щита"));
         }
     }
 }

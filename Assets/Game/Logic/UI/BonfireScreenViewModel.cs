@@ -50,7 +50,7 @@ namespace ColorsAction.UI
     public sealed class BonfireScreenViewModel : ViewModel, IExclusiveScreen
     {
         /// <summary>Первая строка описания каждой ступени: любой уровень прокачки прибавляет урон (CombatConfig.UpgradeDamagePerLevel).</summary>
-        public const string UpgradeDamageLine = "Увеличивает урон";
+        public const string UpgradeDamageLine = "+ урон";
 
         private readonly WeaponUpgradeShop shop;
         private readonly List<BonfireWeaponRow> rows = new List<BonfireWeaponRow>();
@@ -62,7 +62,10 @@ namespace ColorsAction.UI
         /// <summary>Счётчик изменений (покупка, опыт): вью перерисовывает ячейки.</summary>
         public ReactiveProperty<int> Revision { get; } = new ReactiveProperty<int>();
 
-        /// <summary>Описание ячейки под курсором: название и что даёт (без цены).</summary>
+        /// <summary>
+        /// Описание ячейки под курсором: название и что даёт (без цены). Разметка строки подсказки: кнопки —
+        /// <c>{action:attack}</c>/<c>{action:block}</c> из Upgrades.json, вью рисует их глифами текущего устройства.
+        /// </summary>
         public ReactiveProperty<string> Description { get; } = new ReactiveProperty<string>(string.Empty);
 
         /// <summary>

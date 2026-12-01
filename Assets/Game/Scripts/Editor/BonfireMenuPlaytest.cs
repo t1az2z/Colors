@@ -180,29 +180,51 @@ namespace ColorsAction.Unity.Editor
             }
         }
 
-        /// <summary>Текст описания целиком внутри своей панели (не выходит за нижний край).</summary>
-        private static void CheckDescriptionFits(string what)
+        /// <summary>
+        /// Описание (строка подсказки Description_Prompt) целиком внутри своей панели; <paramref name="glyphs"/> — сколько
+        /// в нём должно быть кнопок-глифов ({action:attack}/{action:block}), -1 — не проверять.
+        /// </summary>
+        private static void CheckDescriptionFits(string what, int glyphs = -1)
         {
             var view = Object.FindAnyObjectByType<BonfireView>();
-            var text = view != null ? view.transform.Find("Panel/Content/DescriptionPanel/Description")?.GetComponent<TMPro.TMP_Text>() : null;
-            if (text == null)
+            RectTransform line = null;
+            if (view != null)
+                foreach (var t in view.GetComponentsInChildren<RectTransform>(false))
+                    if (t.name == "Description_Prompt")
+                        line = t;
+            if (line == null)
             {
-                foreach (var t in Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Exclude))
-                    if (t.name == "Description")
-                        text = t;
-            }
-
-            if (text == null)
-            {
-                Check(false, what + ": description text not found", "found");
+                Check(false, what + ": description prompt line not found", "found");
                 return;
             }
 
-            text.ForceMeshUpdate();
-            var height = text.textBounds.size.y;
-            var box = text.rectTransform.rect.height;
-            Check(!text.isTextOverflowing && height <= box + 1f,
-                $"{what}: text {height:0} / box {box:0}, size {text.fontSize:0}, overflow={text.isTextOverflowing}", "fits");
+            Canvas.ForceUpdateCanvases();
+            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(line);
+            // Рамка — прежний текст описания (рамка панели минус поля), он остался в префабе выключенным.
+            var panel = line.parent != null ? line.parent.Find("Description") as RectTransform : null;
+            if (panel == null)
+                panel = line.parent as RectTransform;
+            var corners = new Vector3[4];
+            line.GetWorldCorners(corners);
+            var inside = true;
+            foreach (var c in corners)
+            {
+                var local = panel.InverseTransformPoint(c);
+                var r = panel.rect;
+                if (local.x < r.xMin - 1f || local.x > r.xMax + 1f || local.y < r.yMin - 1f || local.y > r.yMax + 1f)
+                    inside = false;
+            }
+
+            Check(inside, $"{what}: description {line.rect.width:0}×{line.rect.height:0} inside panel {panel.rect.width:0}×{panel.rect.height:0}", "inside");
+            if (glyphs >= 0)
+            {
+                // Глиф кнопки — картинка со спрайтом в строке (клавиша/кнопка мыши/геймпада).
+                var count = 0;
+                foreach (var image in line.GetComponentsInChildren<UnityEngine.UI.Image>(false))
+                    if (image.sprite != null && image.transform.parent != line)
+                        count++;
+                Check(count >= glyphs, $"{what}: {count} button glyphs in the description", $">= {glyphs}");
+            }
         }
 
         private static IEnumerator Sequence()
@@ -257,7 +279,7 @@ namespace ColorsAction.Unity.Editor
             Check(shown == vm.Rows.Count * ColorsAction.Progression.WeaponUpgrades.MaxTier, $"all tiers shown: {shown} cards", (vm.Rows.Count * ColorsAction.Progression.WeaponUpgrades.MaxTier).ToString());
             Check(vm.Cursor.Value.Equals(new UpgradeCell(0, 1)), $"cursor on sword tier 1: {vm.Cursor.Value}", "0:1");
             Shot("01_open");
-            CheckDescriptionFits("sword tier 1");
+            CheckDescriptionFits("sword tier 1", 4);
 
             // Покупка с клавиатуры / геймпада (A / Enter).
             input.ScriptPress(GameAction.Submit);
@@ -265,9 +287,17 @@ namespace ColorsAction.Unity.Editor
             Check(session.Upgrades.Level("sword") == 1, "sword tier 1 bought", "level 1");
             Check(vm.Cursor.Value.Equals(new UpgradeCell(0, 2)), $"cursor moved to tier 2: {vm.Cursor.Value}", "0:2");
             Check(string.IsNullOrEmpty(vm.Message.Value), $"no message right after a purchase: '{vm.Message.Value}'", "empty");
-            // Ступень 2 — «Комбо щитом», самое длинное описание.
+            // Ступень 2 — «Комбо щита», самое длинное описание: 4 глифа блока и вторая строка.
+            CheckDescriptionFits("sword tier 2 (shield combo)", 4);
             Shot("02_after_buy_shield_combo");
-            CheckDescriptionFits("sword tier 2 (shield combo)");
+            // Те же глифы под геймпад (без подключённого геймпада — режим ввода напрямую).
+            var setPad = typeof(GameInput).GetMethod("SetGamepad", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            setPad?.Invoke(input, new object[] { true });
+            yield return 20;
+            CheckDescriptionFits("sword tier 2 (gamepad)", 4);
+            Shot("02b_shield_combo_gamepad");
+            setPad?.Invoke(input, new object[] { false });
+            yield return 10;
 
             // Мышью: щелчок по купленной ступени — честное «уже изучено» (это не покупка).
             vm.Select(new UpgradeCell(0, 1));

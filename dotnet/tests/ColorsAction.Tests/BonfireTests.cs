@@ -69,10 +69,12 @@ namespace ColorsAction.Tests
                 Assert.That(config.Tiers.All(t => t.Cost > 0 && t.Name.Length > 0), Is.True);
             }
 
-            Assert.That(table.Get("sword").Tier(1).Name, Does.Contain("4-я атака"));
-            Assert.That(table.Get("sword").Tier(2).Name, Is.EqualTo("Комбо щитом"), "sword and shield are one weapon");
+            Assert.That(table.Get("sword").Tier(1).Name, Is.EqualTo("Комбо меча"));
+            Assert.That(table.Get("sword").Tier(1).Description, Does.Contain("{action:attack}"), "buttons are glyph tokens");
+            Assert.That(table.Get("sword").Tier(2).Name, Is.EqualTo("Комбо щита"), "sword and shield are one weapon");
+            Assert.That(table.Get("sword").Tier(2).Description, Does.Contain("{action:block}"));
             Assert.That(table.TryGet("shield", out _), Is.False, "the shield has no upgrades of its own");
-            Assert.That(table.Get("shotgun").Tier(2).Name, Is.EqualTo("Заряженный выстрел"));
+            Assert.That(table.Get("shotgun").Tier(2).Name, Is.EqualTo("Заряженные атаки"));
             Assert.That(table.Get("shotgun").Tier(3).Name, Is.EqualTo("Отбить и выстрелить"));
         }
 
@@ -157,7 +159,7 @@ namespace ColorsAction.Tests
             Assert.That(vm.Rows.Select(r => r.ItemId), Is.EqualTo(new[] { "sword", "shotgun" }), "fixed order from Upgrades.json, not pickup order or the weapon in hands");
             Assert.That(vm.Cursor.Value, Is.EqualTo(new UpgradeCell(0, 1)));
             // Каждая ступень прибавляет урон: об этом первая строка описания, без цифр.
-            Assert.That(vm.Description.Value.Split('\n')[1], Is.EqualTo("Увеличивает урон"));
+            Assert.That(vm.Description.Value.Split('\n')[1], Is.EqualTo("+ урон"));
 
             Assert.That(vm.Confirm(), Is.True);
             Assert.That(session.Upgrades.Level("sword"), Is.EqualTo(1));

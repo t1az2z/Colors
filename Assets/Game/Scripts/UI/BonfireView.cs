@@ -28,8 +28,6 @@ namespace ColorsAction.Unity
         [SerializeField] private TMP_Text message;
         [SerializeField] private TMP_Text help;
         [SerializeField] private float rowHeight = 130f;
-        [Tooltip("Наименьший размер шрифта описания: длинный текст ужимается до него, чтобы остаться в панели.")]
-        [SerializeField] private float descriptionMinFontSize = 22f;
 
         [SerializeField] private Color ownedColor = new Color(0.32f, 0.55f, 0.36f, 0.95f);
         [SerializeField] private Color availableColor = new Color(0.36f, 0.36f, 0.41f, 0.95f);
@@ -46,6 +44,8 @@ namespace ColorsAction.Unity
         private float navRepeat;
         private CanvasGroup fadeGroup;
         private float fadeSeconds;
+        private PromptLine descriptionLine;
+        private RectTransform descriptionBox;
 
         /// <summary>Создать меню из префаба (null — построить кодом) и привязать к модели.</summary>
         public static GameObject Create(BonfireView prefab, Transform parent, BonfireScreenViewModel vm, IResolver resolver)
@@ -116,16 +116,20 @@ namespace ColorsAction.Unity
             vm.Revision.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
             vm.Cursor.Subscribe(_ => RefreshAll()).DisposeWith(gameObject);
             vm.Cursor.Subscribe(_ => GameAudio.Play("ui.menu_hover"), false).DisposeWith(gameObject);
-            // Длинное описание переносится внутри панели, а не уходит за её край.
-            description.textWrappingMode = TextWrappingModes.Normal;
+            // Описание — строкой подсказки: кнопки в нём ({action:attack}, {action:block} из Upgrades.json) рисуются
+            // глифами текущего устройства (ЛКМ/ПКМ или RT/LT) и перерисовываются при смене устройства.
+            // Ряды — по переносам строки в тексте (переноса по ширине у строки подсказки нет: описания короткие).
+            // Строка подсказки растёт вокруг своего pivot: прижата к левому краю рамки описания и по центру по высоте;
+            // если рядов больше, чем помещается, ужимается целиком (FitDescription).
             description.alignment = TextAlignmentOptions.Left;
-            // Заголовок, «Увеличивает урон» и длинные описания («Комбо щитом») помещаются в панель: шрифт ужимается
-            // от размера из префаба до descriptionMinFontSize, короткие описания остаются крупными.
-            description.enableAutoSizing = true;
-            description.fontSizeMax = description.fontSize;
-            description.fontSizeMin = Mathf.Min(descriptionMinFontSize, description.fontSize);
-            description.overflowMode = TextOverflowModes.Ellipsis;
-            vm.Description.Subscribe(t => description.text = t).DisposeWith(gameObject);
+            descriptionBox = description.rectTransform;
+            descriptionLine = PromptLine.Replace(description, glyphs);
+            var lineRect = (RectTransform)descriptionLine.transform;
+            var box = descriptionBox.rect;
+            lineRect.anchorMin = lineRect.anchorMax = descriptionBox.anchorMin + (descriptionBox.anchorMax - descriptionBox.anchorMin) * 0.5f;
+            lineRect.pivot = new Vector2(0f, 0.5f);
+            lineRect.anchoredPosition = descriptionBox.anchoredPosition + new Vector2(-box.width * 0.5f, 0f);
+            vm.Description.Subscribe(t => descriptionLine.SetText(t)).DisposeWith(gameObject);
             // Опыт, ресурсы и сообщения — строками подсказки: опыт и ресурсы в них значками ({icon:xp}, {icon:metal}).
             // Цена ступени в панели описания не пишется: она есть на карточке, а свои запасы видны наверху.
             var messageLine = PromptLine.Replace(message, glyphs);
@@ -179,6 +183,20 @@ namespace ColorsAction.Unity
                     vm.Cursor.Value.Equals(cell.Cell), status == UpgradeTierStatus.Locked, vm.IsRevealed(cell.Cell),
                     status == UpgradeTierStatus.Available, status == UpgradeTierStatus.TooExpensive);
             }
+        }
+
+        /// <summary>Описание не выходит из своей рамки: строка подсказки ужимается целиком, если не помещается.</summary>
+        private void LateUpdate()
+        {
+            if (descriptionLine == null || descriptionBox == null)
+                return;
+            var line = (RectTransform)descriptionLine.transform;
+            var size = line.rect.size;
+            var box = descriptionBox.rect.size;
+            var scale = 1f;
+            if (size.x > 0f && size.y > 0f)
+                scale = Mathf.Min(1f, box.x / size.x, box.y * 0.95f / size.y); // по высоте — с небольшим запасом
+            line.localScale = new Vector3(scale, scale, 1f);
         }
 
         private void Update()
