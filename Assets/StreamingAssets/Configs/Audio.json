@@ -43,7 +43,7 @@
     },
     "menu_waves": {
       "clip": "WavesAmbient",
-      "volume": 0.4,
+      "volume": 0.12,
       "volumeDrift": 0.35,
       "pitchDrift": 0.04,
       "driftSpeed": 0.07,
