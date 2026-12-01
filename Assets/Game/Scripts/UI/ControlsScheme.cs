@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Схема управления в меню паузы (правая часть экрана): нарисованные клавиатура с мышью или геймпад (Art/UI/Controls)
+    /// Схема управления в меню паузы (правая часть экрана): нарисованные клавиатура с мышью или геймпад (Art/UI/Controls; клавиша I на клавиатуре дорисована в арт — Art/Concepts/Controls/KeyboardMouse_withI.png)
     /// под активное устройство и выноски — подпись с кнопкой (<see cref="PromptLine"/>, <c>{action:id}</c>) и линия к кнопке
     /// на картинке. Окно и картинки — в префабе меню (<see cref="MainMenuView.Build"/>), выноски строятся в <see cref="Init"/>
     /// по таблицам <see cref="GamepadCallouts"/> / <see cref="KeyboardCallouts"/>; тексты — <c>controls.&lt;id&gt;</c> в файле языка.
@@ -83,7 +83,7 @@ namespace ColorsAction.Unity
             new Callout("pause", "pause", 0.12f, 0.700f, -420f, 300f, Side.Above, false),
             new Callout("cameraTurn", "cameraTurn", 0.206f, 0.607f, -250f, 300f, Side.Above, false),
             new Callout("items", "items", 0.262f, 0.700f, -170f, 235f, Side.Above, false),
-            new Callout("inventory", "inventory", 0.559f, 0.607f, 150f, 300f, Side.Above, false),
+            new Callout("inventory", "inventory", 0.559f, 0.624f, 150f, 300f, Side.Above, false),
             new Callout("attack", "attack", 0.795f, 0.69f, 330f, 300f, Side.Above),
             new Callout("wheel", "wheel", 0.131f, 0.607f, -400f, 235f, Side.Above, false),
             new Callout("move", "move", 0.268f, 0.514f, -60f, 300f, Side.Above, false),
@@ -96,8 +96,6 @@ namespace ColorsAction.Unity
             new Callout("switchTarget", "switchTarget", 0.844f, 0.64f, 330f, -400f, Side.Below),
         };
 
-        /// <summary>Пустая клавиша на картинке клавиатуры, где стоит I (инвентарь) — подпись рисуется поверх.</summary>
-        public static readonly Vector2 InventoryKey = new Vector2(0.559f, 0.574f);
 
         [SerializeField] private TMP_Text title;
         [SerializeField] private RectTransform gamepad;
@@ -115,8 +113,8 @@ namespace ColorsAction.Unity
             built = true;
             if (title != null && strings != null)
                 title.text = strings.Get("controls.title");
-            BuildCallouts(gamepad, GamepadCallouts, false, strings);
-            BuildCallouts(keyboard, KeyboardCallouts, true, strings);
+            BuildCallouts(gamepad, GamepadCallouts, strings);
+            BuildCallouts(keyboard, KeyboardCallouts, strings);
             Refresh();
         }
 
@@ -131,7 +129,7 @@ namespace ColorsAction.Unity
                 keyboard.gameObject.SetActive(!pad);
         }
 
-        private void BuildCallouts(RectTransform root, Callout[] callouts, bool keyboardDevice, Strings strings)
+        private void BuildCallouts(RectTransform root, Callout[] callouts, Strings strings)
         {
             if (root == null)
                 return;
@@ -141,22 +139,6 @@ namespace ColorsAction.Unity
             var lines = UiFactory.Rect(root, "Lines", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             lines.SetSiblingIndex(art.GetSiblingIndex() + 1);
             var labels = UiFactory.Rect(root, "Labels", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-
-            if (keyboardDevice)
-            {
-                // На картинке клавиша I пустая — подсвечиваем её, как остальные клавиши игры: светлая клавиша, тёмная буква.
-                var cap = UiFactory.Image(art, "KeyICap", new Color(0.96f, 0.85f, 0.73f, 1f), InventoryKey, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(40f, 40f));
-                UiSprites.Apply(cap, UiSprites.Rounded, true);
-                cap.pixelsPerUnitMultiplier = 2.5f;
-                cap.raycastTarget = false;
-                var key = UiFactory.Text(art, "KeyI", "I", 30, TextAnchor.MiddleCenter, new Color(0.24f, 0.13f, 0.2f, 1f));
-                key.fontStyle = FontStyles.Bold;
-                key.raycastTarget = false;
-                var r = key.rectTransform;
-                r.anchorMin = r.anchorMax = InventoryKey;
-                r.anchoredPosition = Vector2.zero;
-                r.sizeDelta = new Vector2(50, 50);
-            }
 
             var drawnDots = new HashSet<Vector2>();
             foreach (var c in callouts)
