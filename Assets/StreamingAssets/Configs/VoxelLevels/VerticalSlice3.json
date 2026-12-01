@@ -23306,7 +23306,8 @@
       "id": "bonfire_2",
       "kind": "Bonfire",
       "cell": "40,4,-4",
-      "height": 2
+      "height": 2,
+      "beforeBoss": true
     },
     {
       "id": "hint_6",
@@ -23385,7 +23386,7 @@
     {
       "id": "hint_9",
       "kind": "Hint",
-      "cell": "64,3,41",
+      "cell": "54,3,50",
       "height": 2,
       "item": "wheel"
     },
@@ -23523,7 +23524,7 @@
     {
       "id": "hint_5",
       "kind": "Hint",
-      "cell": "62,5,63",
+      "cell": "58,5,62",
       "yaw": 90,
       "height": 2,
       "item": "unblockable"

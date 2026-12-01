@@ -135,7 +135,7 @@
     },
     "plunge": {
       "upgrade": 0,
-      "minHeight": 0.35,
+      "minHeight": 1.3,
       "waitApex": true,
       "apexSpeed": 0.5,
       "hang": 0.1,
@@ -253,13 +253,14 @@
         "knockback": 1.5,
         "staminaCost": 15,
         "rollLockTo": -1,
-        "poise": 1.5
+        "poise": 1.5,
+        "chargeable": false
       }
     ],
     "plunge": {
       "upgrade": 2,
       "motion": "DownSmash",
-      "minHeight": 0.35,
+      "minHeight": 1.3,
       "waitApex": true,
       "apexSpeed": 0.5,
       "bodyRoll": 25,
