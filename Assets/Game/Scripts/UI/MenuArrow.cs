@@ -3,7 +3,10 @@ using UnityEngine.EventSystems;
 
 namespace ColorsAction.Unity
 {
-    /// <summary>Стрелка ‹ или › у значения строки настроек: щелчок листает значение.</summary>
+    /// <summary>
+    /// Стрелка ‹ или › у значения строки настроек: щелчок листает значение. Место и зона попадания —
+    /// <see cref="MainMenuView.LayoutValue"/>.
+    /// </summary>
     public sealed class MenuArrow : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler
     {
         private MainMenuView owner;

@@ -185,6 +185,29 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Settings_SetVolume_ByMouse_SnapsAndApplies()
+        {
+            var platform = new FakePlatform();
+            var vm = Menu(platform);
+            var revision = vm.Revision.Value;
+            Assert.That(vm.SetVolume(SettingsRow.MusicVolume, 0.312f), Is.True);
+            Assert.That(vm.Settings.MusicVolume, Is.EqualTo(0.3f).Within(1e-4), "snaps to 5%");
+            Assert.That(vm.Value(SettingsRow.MusicVolume), Is.EqualTo("30%"));
+            Assert.That(vm.Revision.Value, Is.GreaterThan(revision));
+            Assert.That(platform.Applies, Is.EqualTo(1));
+            Assert.That(vm.SetVolume(SettingsRow.MusicVolume, 0.31f), Is.False, "same snapped value — no change");
+            Assert.That(platform.Applies, Is.EqualTo(1));
+            Assert.That(vm.SetVolume(SettingsRow.EffectsVolume, 2f), Is.True);
+            Assert.That(vm.Settings.EffectsVolume, Is.EqualTo(1f));
+            Assert.That(vm.SetVolume(SettingsRow.MasterVolume, -1f), Is.True);
+            Assert.That(vm.Settings.MasterVolume, Is.EqualTo(0f));
+            Assert.That(vm.SetVolume(SettingsRow.Vibration, 0.5f), Is.False, "rows without a bar ignore it");
+            // Клавиатура/геймпад листают дальше обычным шагом.
+            vm.Change(SettingsRow.MusicVolume, 1);
+            Assert.That(vm.Settings.MusicVolume, Is.EqualTo(0.4f).Within(1e-4));
+        }
+
+        [Test]
         public void Settings_VolumeClampsAndSteps()
         {
             Assert.That(GameSettings.StepVolume(1f, 1), Is.EqualTo(1f));

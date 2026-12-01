@@ -7,7 +7,8 @@ namespace ColorsAction.Unity
 {
     /// <summary>
     /// Кнопка главного меню или строка настроек: плашка из атласа (обычная/выбранная), подпись, у строки настроек —
-    /// значение со стрелками ‹ › и полоса громкости. Мышь: наведение выбирает, щелчок нажимает, стрелки листают значение.
+    /// значение со стрелками ‹ › и полоса громкости. Мышь: наведение выбирает, щелчок нажимает, стрелки листают значение,
+    /// по полосе — щелчок ставит громкость, перетаскивание двигает (<see cref="MenuSlider"/>).
     /// Раскладку строит <see cref="MainMenuView.Build"/>.
     /// </summary>
     public sealed class MenuButton : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler
@@ -60,6 +61,14 @@ namespace ColorsAction.Unity
             index = itemIndex;
             left?.Init(view, itemIndex, -1);
             right?.Init(view, itemIndex, 1);
+            // Правая часть строки настроек — по раскладке MainMenuView (и у префаба, собранного раньше);
+            // полоса громкости кликается и тащится мышью.
+            if (valuePlate != null)
+                MainMenuView.LayoutValue(bar != null ? (RectTransform)bar.transform : null, fill != null ? fill.rectTransform : null,
+                    (RectTransform)valuePlate.transform, left != null ? (RectTransform)left.transform : null,
+                    right != null ? (RectTransform)right.transform : null);
+            if (bar != null)
+                MenuSlider.Attach(bar, fill != null ? fill.rectTransform : null, view, itemIndex);
         }
 
         /// <param name="valueText">null — у строки нет значения (кнопка, «Назад»).</param>

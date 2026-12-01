@@ -331,13 +331,67 @@ namespace ColorsAction.Unity
             vm.Change(vm.SettingsRows[index], direction);
         }
 
+        /// <summary>
+        /// Раскладка правой части строки настроек по константам выше — та же, что строит <see cref="BuildRow"/>;
+        /// применяется и к строкам префаба, собранного до этих чисел.
+        /// </summary>
+        internal static void LayoutValue(RectTransform bar, RectTransform fill, RectTransform plate, RectTransform left, RectTransform right)
+        {
+            if (bar != null)
+            {
+                bar.anchoredPosition = new Vector2(BarX, bar.anchoredPosition.y);
+                bar.sizeDelta = new Vector2(BarWidth, bar.sizeDelta.y);
+            }
+
+            if (fill != null)
+                fill.sizeDelta = new Vector2(BarWidth - BarFillInset, fill.sizeDelta.y);
+            if (plate != null)
+            {
+                plate.anchoredPosition = new Vector2(PlateRight, plate.anchoredPosition.y);
+                plate.sizeDelta = new Vector2(PlateWidth, plate.sizeDelta.y);
+            }
+
+            foreach (var (arrow, dir) in new[] { (left, -1f), (right, 1f) })
+            {
+                if (arrow == null)
+                    continue;
+                arrow.pivot = new Vector2(0.5f, 0.5f);
+                arrow.anchoredPosition = new Vector2(dir * ArrowOffset, 0f);
+                arrow.sizeDelta = ArrowSize;
+                if (arrow.TryGetComponent<TMP_Text>(out var glyph))
+                {
+                    glyph.horizontalAlignment = HorizontalAlignmentOptions.Center;
+                    glyph.verticalAlignment = VerticalAlignmentOptions.Geometry;
+                    glyph.raycastTarget = true;
+                }
+            }
+        }
+
+        /// <summary>Мышь по полосе громкости строки: доля 0..1 (<see cref="MenuSlider"/>).</summary>
+        internal void OnSlide(int index, float value)
+        {
+            if (vm == null || vm.Page.Value != MainMenuPage.Settings || index < 0 || index >= vm.SettingsRows.Count)
+                return;
+            vm.Hover(index);
+            vm.SetVolume(vm.SettingsRows[index], value);
+        }
+
         // ------------------------------------------------------------------ раскладка
 
         private const float ButtonWidth = 500f;
         private const float ButtonHeight = 92f;
         private const float RowWidth = 900f;
         private const float RowHeight = 64f;
-        private const float ArrowLift = 5f;
+
+        // Строка настроек: «подпись — полоса — ‹ плашка значения ›». Полоса кончается до зоны левой стрелки,
+        // стрелки — с зазором от плашки и внутри строки (раньше левая стрелка лежала на конце полосы).
+        private const float BarX = 316f;
+        private const float BarWidth = 190f;
+        private const float BarFillInset = 26f;
+        private const float PlateRight = -64f;
+        private const float PlateWidth = 260f;
+        private const float ArrowOffset = 28f;
+        private static readonly Vector2 ArrowSize = new Vector2(56f, 60f);
 
         /// <summary>
         /// Меню целиком: Canvas (Screen Space Overlay, порядок 30) + CanvasScaler 1920×1080 + GraphicRaycaster + CanvasGroup.
@@ -439,10 +493,10 @@ namespace ColorsAction.Unity
             Place(label.rectTransform, new Vector2(0, 0.5f), new Vector2(34, 0), new Vector2(360, RowHeight), new Vector2(0, 0.5f));
 
             // Полоса громкости — между подписью и значением.
-            var bar = UiFactory.Rect(bg.transform, "Bar", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(330, 0), new Vector2(230, 34));
-            var frame = Sliced(bar, "Frame", sprite, "StaminaFrame", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230, 34), 1.6f, new Color(0.15f, 0.12f, 0.18f, 1f));
+            var bar = UiFactory.Rect(bg.transform, "Bar", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(BarX, 0), new Vector2(BarWidth, 34));
+            var frame = Sliced(bar, "Frame", sprite, "StaminaFrame", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(BarWidth, 34), 1.6f, new Color(0.15f, 0.12f, 0.18f, 1f));
             UiFactory.Stretch(frame.rectTransform);
-            var fill = UiFactory.Image(bar, "Fill", TitleColor, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(204, 18));
+            var fill = UiFactory.Image(bar, "Fill", TitleColor, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(BarWidth - BarFillInset, 18));
             fill.sprite = sprite("StaminaFillWhite");
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
@@ -450,16 +504,16 @@ namespace ColorsAction.Unity
             fill.fillAmount = 1f;
             fill.raycastTarget = false;
 
-            var plate = Sliced(bg.transform, "ValuePlate", sprite, "CaptionPlate", new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-50, 0),
-                new Vector2(260, 52), 1.25f, new Color(0.2f, 0.16f, 0.24f, 1f));
+            var plate = Sliced(bg.transform, "ValuePlate", sprite, "CaptionPlate", new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(PlateRight, 0),
+                new Vector2(PlateWidth, 52), 1.25f, new Color(0.2f, 0.16f, 0.24f, 1f));
             var value = UiFactory.Text(plate.transform, "Value", "", 26, TextAnchor.MiddleCenter, UiFactory.TextColor);
             UiFactory.Stretch(value.rectTransform);
             value.rectTransform.offsetMin = new Vector2(34, 2);
             value.rectTransform.offsetMax = new Vector2(-34, 0);
-            // Стрелки — снаружи плашки (на её концах свои ромбы). Глиф «‹ ›» в шрифте сидит ниже середины строки —
-            // поднимаем на ArrowLift, чтобы он стоял по центру плашки.
-            var left = Arrow(plate.transform, "Left", "‹", new Vector2(0, 0.5f), new Vector2(-22, ArrowLift));
-            var right = Arrow(plate.transform, "Right", "›", new Vector2(1, 0.5f), new Vector2(22, ArrowLift));
+            // Стрелки — снаружи плашки (на её концах свои ромбы), с зазором; зона попадания крупная, глиф по центру
+            // своей геометрии (MenuArrow).
+            var left = Arrow(plate.transform, "Left", "‹", new Vector2(0, 0.5f), new Vector2(-ArrowOffset, 0f));
+            var right = Arrow(plate.transform, "Right", "›", new Vector2(1, 0.5f), new Vector2(ArrowOffset, 0f));
 
             var marks = UiFactory.Rect(bg.transform, "SelectionMarks", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             Picture(marks, "Left", sprite, "DiamondTiny", new Vector2(0.5f, 0.5f), new Vector2(-RowWidth * 0.5f, 0), 0.5f);
@@ -476,7 +530,8 @@ namespace ColorsAction.Unity
             var text = UiFactory.Text(parent, name, glyph, 44, TextAnchor.MiddleCenter, TitleColor);
             text.fontStyle = FontStyles.Bold;
             text.raycastTarget = true;
-            Place(text.rectTransform, anchor, pos, new Vector2(44, 52), new Vector2(0.5f, 0.5f));
+            text.verticalAlignment = VerticalAlignmentOptions.Geometry;
+            Place(text.rectTransform, anchor, pos, ArrowSize, new Vector2(0.5f, 0.5f));
             return text.gameObject.AddComponent<MenuArrow>();
         }
 

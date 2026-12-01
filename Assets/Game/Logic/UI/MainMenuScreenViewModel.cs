@@ -344,6 +344,33 @@ namespace ColorsAction.UI
             Revision.Value++;
         }
 
+        /// <summary>Шаг громкости, когда её ставят мышью по полосе (щелчок, перетаскивание).</summary>
+        public const float VolumeSnap = 0.05f;
+
+        /// <summary>
+        /// Мышь по полосе громкости: значение 0..1 (доля полосы), округляется до <see cref="VolumeSnap"/>.
+        /// Строки без полосы не меняются. false — значение не изменилось.
+        /// </summary>
+        public bool SetVolume(SettingsRow row, float value)
+        {
+            if (started || !IsVolume(row) || float.IsNaN(value))
+                return false;
+            var snapped = (float)Math.Round(Math.Round(Math.Max(0f, Math.Min(1f, value)) / VolumeSnap) * VolumeSnap, 3);
+            if (Math.Abs(Volume(row) - snapped) < 0.0001f)
+                return false;
+            switch (row)
+            {
+                case SettingsRow.MasterVolume: settings.MasterVolume = snapped; break;
+                case SettingsRow.MusicVolume: settings.MusicVolume = snapped; break;
+                default: settings.EffectsVolume = snapped; break;
+            }
+
+            settingsDirty = true;
+            platform.ApplySettings(settings, false);
+            Revision.Value++;
+            return true;
+        }
+
         private void StepResolution(int dir)
         {
             var list = platform.Resolutions;
