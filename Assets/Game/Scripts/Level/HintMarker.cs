@@ -25,6 +25,8 @@ namespace ColorsAction.Unity
         private string action;
         private InputGlyphs glyphs;
         private HintWisp wisp;
+        private Voxel.GrassPatch patch;
+        private ColorsAction.Configs.GrassConfig grass;
         private Transform player;
         private bool seated;
         private string textKey;
@@ -70,8 +72,10 @@ namespace ColorsAction.Unity
             Refresh();
         }
 
-        /// <param name="yaw">Поворот вокруг вертикали, градусы (поворот островка травы).</param>
-        public static HintMarker Create(Transform parent, Vector3 position, string action, InputGlyphs glyphs, TMP_FontAsset font, float yaw = 0f)
+        /// <param name="yaw">Поворот вокруг вертикали, градусы.</param>
+        /// <param name="grassConfig">Трава островка (Grass.json); null — островка нет, только огонёк.</param>
+        public static HintMarker Create(Transform parent, Vector3 position, string action, InputGlyphs glyphs, TMP_FontAsset font, float yaw = 0f,
+            ColorsAction.Configs.GrassConfig grassConfig = null)
         {
             var go = new GameObject($"Hint_{action}");
             go.transform.SetParent(parent, false);
@@ -83,8 +87,12 @@ namespace ColorsAction.Unity
             marker.glyphs = glyphs;
             marker.textKey = KeyFor(action);
             var prefab = Resources.Load<HintWisp>(HintWisp.Resource);
+            marker.grass = grassConfig;
             if (prefab != null)
+            {
                 marker.wisp = Instantiate(prefab, go.transform, false);
+                marker.patch = marker.wisp.GetComponentInChildren<Voxel.GrassPatch>();
+            }
             else
                 Debug.LogWarning("Hint marker prefab not found: Resources/" + HintWisp.Resource + " (ColorsAction → Level → Rebuild Hint Marker)");
 
@@ -131,6 +139,9 @@ namespace ColorsAction.Unity
             }
 
             transform.position = new Vector3(transform.position.x, best, transform.position.z);
+            // трава островка — в мировых координатах: ставится, когда точка уже на полу
+            if (patch != null)
+                patch.Build(grass);
         }
 
         private void LateUpdate()

@@ -244,7 +244,14 @@ namespace ColorsAction.Unity.Editor
                 yield return 120;
                 Check(HintMarker.Strongest() == combat && combat.Text.Contains((char)10), $"combat hint has two lines: '{combat.Text}'", "two lines");
                 Shot("03_combat");
+                // В траве островка — она расступается вокруг героя.
+                player.Teleport(new Vector3(c.x + 0.3f, c.y, c.z - 0.2f), 0f);
+                yield return 40;
+                Shot("04_in_grass");
             }
+
+            var patches = markers.Select(m => m.GetComponentInChildren<ColorsAction.Unity.Voxel.GrassPatch>()).ToArray();
+            Check(patches.All(p => p != null && p.Clumps > 30), $"every hint point has a grass patch: {string.Join(", ", patches.Select(p => p != null ? p.Clumps : -1))}", "> 30 clumps");
 
             Check(markers.All(m => m.GetComponentInChildren<HintWisp>() != null), "every hint point has the grass and wisp prefab", "HintWisp");
 

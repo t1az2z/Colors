@@ -4,9 +4,9 @@ using UnityEngine;
 namespace ColorsAction.Unity.Editor
 {
     /// <summary>
-    /// Префаб точки подсказки на полу (Resources/Level/HintMarker, компонент <see cref="HintWisp"/>): островок травы
-    /// из кустиков Resources/Nature (Grass_Common_Short/Tall, Grass_Wispy_Short — вложенные префабы) и над ним белый
-    /// огонёк — ядро и ореол (одна частица-билборд с материалами Art/Fx/FxMote и FxSoft), искорки, точечный свет.
+    /// Префаб точки подсказки на полу (Resources/Level/HintMarker, компонент <see cref="HintWisp"/>): островок высокой
+    /// травы (<see cref="ColorsAction.Unity.Voxel.GrassPatch"/> — та же трава, что на блоках) и над ним белый огонёк —
+    /// тень, ореол и ядро (частицы-билборды), искорки, точечный свет.
     /// Меню: ColorsAction → Level → Rebuild Hint Marker (перезаписывает префаб, GUID сохраняется).
     /// </summary>
     public static class HintMarkerPrefabBuilder
@@ -16,7 +16,7 @@ namespace ColorsAction.Unity.Editor
         private const string Fx = "Assets/Game/Art/Fx/";
 
         /// <summary>Высота огонька над полом, м.</summary>
-        private const float WispHeight = 0.62f;
+        private const float WispHeight = 1.0f;
 
         [MenuItem("ColorsAction/Level/Rebuild Hint Marker")]
         public static void Rebuild()
@@ -26,42 +26,8 @@ namespace ColorsAction.Unity.Editor
             var root = new GameObject("HintMarker");
             var wispComponent = root.AddComponent<HintWisp>();
 
-            // ---------------- островок травы: кустики по кругу и один в середине, повёрнуты как попало
-            var grass = new GameObject("Grass").transform;
-            grass.SetParent(root.transform, false);
-            // Под кустиками — неровное пятно мха: зелёное на белом полу видно издалека и днём.
-            var moss = new GameObject("Moss");
-            moss.transform.SetParent(grass, false);
-            moss.AddComponent<MeshFilter>().sharedMesh = MossMesh();
-            var mossRenderer = moss.AddComponent<MeshRenderer>();
-            mossRenderer.sharedMaterial = LitMaterial(MossPath, new Color(0.56f, 0.63f, 0.22f), Color.black, 0.15f);
-            mossRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var rnd = new System.Random(7);
-            (string name, float r, float a, float s)[] tufts =
-            {
-                ("Grass_Common_Short", 0.12f, 300f, 0.42f),
-                ("Grass_Common_Short", 0.3f, 20f, 0.36f),
-                ("Grass_Wispy_Short", 0.32f, 95f, 0.4f),
-                ("Grass_Common_Short", 0.3f, 170f, 0.32f),
-                ("Grass_Wispy_Short", 0.28f, 240f, 0.38f),
-                ("Grass_Common_Short", 0.3f, 310f, 0.34f),
-                ("Grass_Wispy_Short", 0.16f, 130f, 0.3f),
-            };
-            foreach (var (name, r, a, s) in tufts)
-            {
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Resources/Nature/{name}.prefab");
-                if (prefab == null)
-                {
-                    Debug.LogError("Hint marker: grass prefab not found: " + name);
-                    continue;
-                }
-
-                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, grass);
-                var rad = a * Mathf.Deg2Rad;
-                go.transform.localPosition = new Vector3(Mathf.Cos(rad) * r, 0f, Mathf.Sin(rad) * r);
-                go.transform.localRotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 360f, 0f);
-                go.transform.localScale = Vector3.one * s;
-            }
+            // ---------------- островок высокой травы — шейдерная трава, как на блоках (ветер, расступание)
+            root.AddComponent<ColorsAction.Unity.Voxel.GrassPatch>();
 
             // ---------------- огонёк
             var wisp = new GameObject("Wisp").transform;
@@ -137,85 +103,6 @@ namespace ColorsAction.Unity.Editor
             mat.SetColor("_Color", color);
             EditorUtility.SetDirty(mat);
             return mat;
-        }
-
-        private const string MossPath = "Assets/Game/Art/Materials/HintMoss.mat";
-        private const string MossMeshPath = "Assets/Game/Art/Models/HintMoss.asset";
-
-        /// <summary>Материал CurvedLit (изгибается вместе с миром); emission чёрный — без свечения.</summary>
-        private static Material LitMaterial(string path, Color color, Color emission, float smoothness)
-        {
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                mat = new Material(CurvedWorld.FindLit());
-                AssetDatabase.CreateAsset(mat, path);
-            }
-
-            mat.SetColor("_BaseColor", color);
-            if (mat.HasProperty("_Color"))
-                mat.SetColor("_Color", color);
-            mat.SetColor("_EmissionColor", emission);
-            if (emission.maxColorComponent > 0f)
-                mat.EnableKeyword("_EMISSION");
-            else
-                mat.DisableKeyword("_EMISSION");
-            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            mat.SetFloat("_Smoothness", smoothness);
-            mat.enableInstancing = true;
-            EditorUtility.SetDirty(mat);
-            return mat;
-        }
-
-        /// <summary>Плоское пятно неровной формы радиусом ~0.45 м и толщиной 3 см (верх и бортик).</summary>
-        private static Mesh MossMesh()
-        {
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(MossMeshPath);
-            if (mesh == null)
-            {
-                mesh = new Mesh { name = "HintMoss" };
-                AssetDatabase.CreateAsset(mesh, MossMeshPath);
-            }
-
-            const int n = 28;
-            const float h = 0.03f;
-            var rnd = new System.Random(3);
-            var radii = new float[n];
-            for (int i = 0; i < n; i++)
-                radii[i] = 0.42f * (1f + 0.14f * Mathf.Sin(i * 0.9f) + 0.08f * (float)(rnd.NextDouble() - 0.5));
-            var verts = new System.Collections.Generic.List<Vector3> { new Vector3(0f, h, 0f) };
-            var tris = new System.Collections.Generic.List<int>();
-            for (int i = 0; i < n; i++)
-            {
-                var a = i * Mathf.PI * 2f / n;
-                verts.Add(new Vector3(Mathf.Cos(a) * radii[i], h, Mathf.Sin(a) * radii[i]));
-            }
-
-            for (int i = 0; i < n; i++)
-                tris.AddRange(new[] { 0, 1 + (i + 1) % n, 1 + i });
-            // Бортик: отдельные вершины (свои нормали), сверху чуть внутрь — мягкий скос.
-            var side = verts.Count;
-            for (int i = 0; i < n; i++)
-            {
-                var a = i * Mathf.PI * 2f / n;
-                var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                verts.Add(d * radii[i] + Vector3.up * h);
-                verts.Add(d * (radii[i] + 0.03f));
-            }
-
-            for (int i = 0; i < n; i++)
-            {
-                int t0 = side + i * 2, b0 = t0 + 1, t1 = side + (i + 1) % n * 2, b1 = t1 + 1;
-                tris.AddRange(new[] { t0, t1, b0, b0, t1, b1 });
-            }
-
-            mesh.Clear();
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            EditorUtility.SetDirty(mesh);
-            return mesh;
         }
 
         private static Material Load(string name)

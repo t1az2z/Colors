@@ -44,6 +44,9 @@ namespace ColorsAction.Unity
         private IReadOnlyDictionary<string, SurfaceConfig> surfaces;
         private ScatterConfig scatter;
         private GrassConfig grass;
+
+        /// <summary>Трава островков под точками подсказок (Grass.json; есть и на картах без травяных блоков).</summary>
+        private GrassConfig hintGrass;
         private RevealConfig revealConfig;
         private FoliageConfig foliage;
 
@@ -83,6 +86,8 @@ namespace ColorsAction.Unity
             if (configs.Exists(BossConfig.Key))
                 bossTypes = configs.LoadTable<BossConfig>(BossConfig.Key);
             water = configs.Load<WaterConfig>(WaterConfig.Key);
+            if (configs.Exists(GrassConfig.Key))
+                hintGrass = configs.Load<GrassConfig>(GrassConfig.Key);
             if (configs.Exists(FoliageConfig.Key))
                 foliage = configs.Load<FoliageConfig>(FoliageConfig.Key);
             var launch = resolver.TryResolve<LaunchOptions>(out var l) ? l : LaunchOptions.None;
@@ -863,7 +868,7 @@ namespace ColorsAction.Unity
             {
                 if (session != null && session.CompletedHints.Contains(hint.Id))
                     continue;
-                var marker = HintMarker.Create(root, PointPosition(hint), hint.Action, glyphs, hintFont, hint.Yaw);
+                var marker = HintMarker.Create(root, PointPosition(hint), hint.Action, glyphs, hintFont, hint.Yaw, grass ?? hintGrass);
                 hints.Add(marker);
                 HintTargets.Resolve(config, hint, itemIndices, doorIndices);
                 if (itemIndices.Count == 0 && doorIndices.Count == 0)

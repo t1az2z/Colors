@@ -13,8 +13,7 @@ namespace ColorsAction.Unity.Voxel
     /// <see cref="Graphics.RenderMeshIndirect"/> на <see cref="Levels"/> долей (пучки в куске перемешаны — первые N
     /// равномерно покрывают кусок). Каждый кадр: отсечение кусков по фрустуму игровой камеры (с её расширенной
     /// матрицей изгиба мира), доля по расстоянию от центра изгиба (игрока), один вызов на видимый кусок. Ветер,
-    /// расступание и раскрытие — в шейдере ColorsAction/Grass; толкатели (игрок, враги, босс и его кулаки) — глобальный
-    /// массив _GrassPushers: точка сейчас и след с задержкой <see cref="GrassConfig.PushTrail"/>.
+    /// расступание и раскрытие — в шейдере ColorsAction/Grass; толкатели (игрок, враги, босс и его кулаки) — <see cref="GrassPushers"/>.
     /// </summary>
     public sealed class GrassField : MonoBehaviour
     {
@@ -22,7 +21,6 @@ namespace ColorsAction.Unity.Voxel
         public const string MaterialKey = "Grass/Grass";
         private const int ChunkSize = 16;
         private const int Levels = 8;
-        private const int MaxPushers = 32;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct Instance
@@ -49,11 +47,6 @@ namespace ColorsAction.Unity.Voxel
         private Material material;
         private GrassConfig config;
         private readonly Plane[] planes = new Plane[6];
-        private readonly Vector4[] pushers = new Vector4[MaxPushers];
-        private readonly Vector4[] force = new Vector4[MaxPushers];
-        private readonly Dictionary<Transform, Vector3> trails = new Dictionary<Transform, Vector3>();
-        private readonly List<Transform> seen = new List<Transform>();
-        private PlayerController player;
 
         public int Clumps { get; private set; }
         public int ChunkCount => chunks.Count;
@@ -61,9 +54,7 @@ namespace ColorsAction.Unity.Voxel
         public int DrawnClumps { get; private set; }
 
         private static readonly int InstancesId = Shader.PropertyToID("_GrassInstances");
-        private static readonly int PushersId = Shader.PropertyToID("_GrassPushers");
-        private static readonly int ForceId = Shader.PropertyToID("_GrassPusherForce");
-        private static readonly int PushId = Shader.PropertyToID("_GrassPush");
+        public static readonly int PushId = Shader.PropertyToID("_GrassPush");
 
         /// <summary>Строит траву под <paramref name="parent"/>; null — травы нет (нет пучков или шейдера).</summary>
         public static GrassField Build(VoxelLevel level, GrassConfig config, IReadOnlyList<PropBox> props, ScatterConfig scatter,
@@ -151,7 +142,8 @@ namespace ColorsAction.Unity.Voxel
             }
         }
 
-        private static Material CreateMaterial(GrassConfig config)
+        /// <summary>Материал травы из шаблона Resources/Grass/Grass с параметрами Grass.json (null — нет шейдера).</summary>
+        public static Material CreateMaterial(GrassConfig config)
         {
             var template = ArtAssets.Load<Material>(MaterialKey);
             Material m;
@@ -331,84 +323,12 @@ namespace ColorsAction.Unity.Voxel
 
         // ------------------------------------------------------------------ толкатели
 
-        private int count;
-
         private void UpdatePushers()
         {
-            count = 0;
-            seen.Clear();
-            if (player == null)
-                player = FindAnyObjectByType<PlayerController>();
-            if (player != null && player.isActiveAndEnabled)
-                AddPusher(player.transform, config.PushRadius);
-            foreach (var e in EnemyController.All)
-            {
-                if (e != null && e.isActiveAndEnabled && !e.Dead)
-                    AddPusher(e.transform, config.PushRadius * Mathf.Max(1f, e.transform.lossyScale.x));
-            }
-
-            foreach (var boss in BossController.All)
-            {
-                if (boss == null || !boss.isActiveAndEnabled)
-                    continue;
-                AddPusher(boss.transform, config.PushRadius * 2.5f);
-                for (int h = 0; h < 2; h++)
-                {
-                    var hand = boss.HandTransform(h);
-                    if (hand != null && hand.gameObject.activeInHierarchy)
-                        AddPusher(hand, config.PushRadius * 1.3f);
-                }
-            }
-
-            // следы ушедших — забыть
-            if (trails.Count > seen.Count)
-            {
-                var stale = new List<Transform>();
-                foreach (var t in trails.Keys)
-                {
-                    if (t == null || !seen.Contains(t))
-                        stale.Add(t);
-                }
-
-                foreach (var t in stale)
-                    trails.Remove(t);
-            }
-
-            for (int i = count; i < MaxPushers; i++)
-            {
-                pushers[i] = Vector4.zero;
-                force[i] = Vector4.zero;
-            }
-
-            Shader.SetGlobalVectorArray(PushersId, pushers);
-            Shader.SetGlobalVectorArray(ForceId, force);
+            var count = GrassPushers.Tick(config);
             var push = material.GetVector(PushId);
             push.z = count;
             material.SetVector(PushId, push);
-        }
-
-        private void AddPusher(Transform t, float radius)
-        {
-            if (count + 2 > MaxPushers)
-                return;
-            seen.Add(t);
-            var now = t.position;
-            if (!trails.TryGetValue(t, out var trail))
-                trail = now;
-            // след догоняет толкателя экспоненциально: за PushTrail секунд остаётся ~5% расстояния
-            var k = config.PushTrail > 0f ? 1f - Mathf.Exp(-3f * Time.deltaTime / config.PushTrail) : 1f;
-            trail = Vector3.Lerp(trail, now, k);
-            trails[t] = trail;
-            pushers[count] = new Vector4(now.x, now.y, now.z, radius);
-            force[count] = new Vector4(1f, 0f, 0f, 0f);
-            count++;
-            var lag = Vector3.Distance(trail, now);
-            if (lag > 0.05f)
-            {
-                pushers[count] = new Vector4(trail.x, trail.y, trail.z, radius * 0.85f);
-                force[count] = new Vector4(Mathf.Clamp01(lag / radius) * 0.7f, 0f, 0f, 0f);
-                count++;
-            }
         }
 
         private void OnDestroy()

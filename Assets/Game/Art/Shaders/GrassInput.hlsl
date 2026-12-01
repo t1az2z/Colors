@@ -1,5 +1,5 @@
 // Густая трава (GrassField, ColorsAction/Grass): пучки рисуются через Graphics.RenderMeshIndirect, данные пучка —
-// в _GrassInstances[SV_InstanceID] (точка корня, поворот, высота, ширина, зона раскрытия, случайное число).
+// в _GrassInstances[SV_InstanceID] (точка корня, поворот, высота, ширина, зона раскрытия (< 0 — всегда видна), случайное число).
 // Меш пучка (GrassField.BuildClumpMesh): позиция — в долях (xz — смещение травинки от центра пучка при ширине 1,
 // y — доля высоты 0..1), uv0: x — сторона травинки 0..1, y — доля высоты; uv1.xy — наклон травинки наружу (доля высоты),
 // uv1.z — номер травинки (для дрожания), uv1.w — высота травинки относительно пучка.
@@ -92,10 +92,16 @@ float3 GrassVertex(GrassAttributes input, out float3 normalWS, out float t, out 
     GrassInstance g = _GrassInstances[input.instanceID];
     seed = g.seed;
 
-    float4 zone = RevealZone(g.zone);
-    float inside = RevealInside(zone, g.position.xz);
-    glow = RevealGlow(zone, inside);
-    float grow = RevealPunch(inside / max(zone.w, 0.01));
+    // зона < 0 — трава вне раскрытия мира (островок под точкой подсказки, GrassPatch): видна всегда
+    float grow = 1.0;
+    glow = 0.0;
+    if (g.zone >= 0.0)
+    {
+        float4 zone = RevealZone(g.zone);
+        float inside = RevealInside(zone, g.position.xz);
+        glow = RevealGlow(zone, inside);
+        grow = RevealPunch(inside / max(zone.w, 0.01));
+    }
 
     // своя высота у каждой травинки каждого пучка: случайное число от пучка и номера травинки
     float bladeRnd = frac(sin(g.seed * 173.31 + input.blade.z * 37.719) * 43758.5453) * 2.0 - 1.0;
