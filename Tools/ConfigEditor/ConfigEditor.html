@@ -1080,7 +1080,6 @@ const ITEM_FIELDS = [
   { k: 'damage', l: 'Базовый урон', d: 'Урон удара = базовый урон × множитель удара серии.', u: U.pts, min: 0, max: 200, step: 0.5, noResource: true },
   { k: 'poise', l: 'Ошеломление', d: 'Множитель заполнения шкалы выносливости врага ударами этим оружием: удар заполняет «Бой → Шкала выносливости → Удар» × это × множитель удара. Больше 1 — оружие быстрее ошеломляет.', u: U.x, min: 0, max: 10, step: 0.05, def: 1, noResource: true },
   { k: 'prefab', l: 'Префаб', t: 'text', d: 'Путь в Resources, например Items/Sword. Пусто — без модели.' },
-  { k: 'comboWindow', l: 'Доп. окно комбо', d: 'Дополнительное время после возврата в стойку, когда нажатие ещё продолжает серию. 0 — серию продолжает только нажатие во время фиксации финальной позы.', u: U.s, min: 0, max: 1.5, step: 0.01, def: 0, onlyWeapon: true },
   { k: 'trailRange', l: 'Дальность эффекта', d: 'Как далеко от центра куба тянется след клинка. 0 — как дальность поражения удара, чтобы эффект не был длиннее зоны урона.', u: U.bl, min: 0, max: 4, step: 0.05, def: 0, onlyWeapon: true },
   { k: 'gripRoll', l: 'Поворот в руке', d: 'Поворот модели вокруг оси клинка: 80° — меч рубящей кромкой вниз.', u: U.deg, min: -180, max: 180, step: 5, def: 0, onlyWeapon: true },
   { k: 'blockAngle', l: 'Угол блока', d: 'Сектор перед игроком, в котором щит гасит удар.', u: U.deg, min: 0, max: 360, step: 5, def: 120, onlyShield: true },
@@ -1141,23 +1140,12 @@ const RANGED_FIELDS = [
 const SHIELD_FIELDS = [
   { k: 'blockCostUpgrade', l: 'Ступень: дешёвый блок', t: 'int', u: 'ур.', min: 0, max: 3, step: 1, def: 1, d: 'На какой ступени прокачки оружия-владельца (меча) блок дешевле; 0 — никогда.' },
   { k: 'parryWidenUpgrade', l: 'Ступень: широкое парирование', t: 'int', u: 'ур.', min: 0, max: 3, step: 1, def: 2, d: 'На какой ступени окно парирования шире; 0 — никогда.' },
-  { k: 'bashUpgrade', l: 'Ступень: удар щитом', t: 'int', u: 'ур.', min: 0, max: 3, step: 1, def: 3, d: 'На какой ступени открывается удар щитом; 0 — никогда.' },
   { k: 'blockCostMultiplier', l: 'Цена блока', u: U.x, min: 0, max: 1, step: 0.05, def: 0.6, d: 'Множитель выносливости на подъём щита и принятый удар (с открытой ступенью).' },
   { k: 'parryWindowBonus', l: 'Шире окно парирования', u: U.frac, min: 0, max: 2, step: 0.05, def: 0.5, d: 'Окно длиннее на эту долю, поровну в обе стороны: 0.5 — по четверти длины раньше и позже.' },
-  { k: 'bashMaxGap', l: 'Пауза для удара щитом', u: U.s, min: 0.05, max: 0.6, step: 0.01, def: 0.25, d: 'Отпустить блок и нажать снова не позже чем через столько — удар щитом.' },
-  { k: 'bashStaminaCost', l: 'Удар щитом: выносливость', u: U.pts, min: 0, max: 100, step: 1, def: 12, d: '' },
-  { k: 'bashDamage', l: 'Удар щитом: урон', u: U.pts, min: 0, max: 100, step: 0.5, def: 8, d: '' },
-  { k: 'bashPoise', l: 'Удар щитом: ошеломление', u: U.x, min: 0, max: 10, step: 0.05, def: 1, d: 'Множитель заполнения шкалы выносливости врага ударом щитом (поверх множителя щита). Если удар щитом пришёлся в окно парирования, шкала ещё заполняется и парированием.' },
-  { k: 'bashKnockback', l: 'Удар щитом: отбрасывание', u: U.x, min: 0, max: 8, step: 0.1, def: 2.5, d: '' },
-  { k: 'bashRange', l: 'Удар щитом: дальность', u: U.bl, min: 0.5, max: 4, step: 0.05, def: 1.7, d: '' },
-  { k: 'bashArc', l: 'Удар щитом: сектор', u: U.deg, min: 10, max: 360, step: 5, def: 110, d: '' },
-  { k: 'bashWindup', l: 'Удар щитом: замах', u: U.s, min: 0, max: 0.5, step: 0.01, def: 0.06, d: '' },
-  { k: 'bashStrike', l: 'Удар щитом: толчок', u: U.s, min: 0.02, max: 0.5, step: 0.01, def: 0.08, d: 'Попадание — на 60% толчка.' },
-  { k: 'bashRecovery', l: 'Удар щитом: возврат', u: U.s, min: 0, max: 1, step: 0.01, def: 0.22, d: '' },
-  { k: 'bashLunge', l: 'Удар щитом: рывок', u: U.bl, min: 0, max: 2, step: 0.05, def: 0.4, d: '' },
-  { k: 'bashParryMultiplier', l: 'Удар щитом в окно парирования', u: U.x, min: 1, max: 5, step: 0.1, def: 2, d: 'Попал в окно парирования вражеской атаки: атака парирована, урон и отбрасывание умножаются.' },
+  { g: 'Удар щитом (короткое нажатие)', k: 'tapTime', l: 'Короткое нажатие', u: U.s, min: 0.05, max: 0.6, step: 0.01, def: 0.2, d: 'Кнопку щита отпустили не позже чем через столько — удар щитом (серия щита ниже, в воздухе — удар о землю), дольше — блок. Блок поднимается сразу при нажатии, удар — в момент отпускания: больше значение — удар позже. Цена подъёма блока у удара возвращается.' },
+  { k: 'attackTilt', l: 'Наклон щита в ударах', u: U.deg, min: -60, max: 60, step: 1, def: 22, d: 'Поворот щита вокруг его лица во всех ударах щитом, чтобы он стоял не строго вертикально.' },
 ];
-const MOTIONS = [['SlashRight', 'Горизонтальный справа налево'], ['SlashLeft', 'Горизонтальный слева направо'], ['Chop', 'Рубящий сверху вниз'], ['Thrust', 'Укол'], ['Punch', 'Тычок']];
+const MOTIONS = [['SlashRight', 'Горизонтальный справа налево'], ['SlashLeft', 'Горизонтальный слева направо'], ['Chop', 'Рубящий сверху вниз'], ['Thrust', 'Укол'], ['Punch', 'Тычок'], ['Uppercut', 'Апперкот снизу вверх (щит)'], ['DownSmash', 'Удар вниз о землю (щит в прыжке)']];
 const STEP_FIELDS = [
   { k: 'motion', l: 'Движение', t: 'enum', opts: MOTIONS, def: 'SlashRight', d: 'Анимация удара.' },
   { k: 'windup', l: 'Замах', u: U.s, min: 0, max: 1, step: 0.01, def: 0.18, d: 'Время замаха: рука уходит в начало дуги, куб отклоняется назад. Меняет только замах.' },
@@ -1173,13 +1161,27 @@ const STEP_FIELDS = [
   { k: 'tilt', l: 'Наклон взмаха', u: U.deg, min: -60, max: 60, step: 1, def: 0, d: 'Наклон плоскости горизонтального взмаха: 0 — строго горизонтально, плюс — начинается выше, заканчивается ниже.' },
   { k: 'knockback', l: 'Отбрасывание', u: U.x, min: 0, max: 5, step: 0.1, def: 1, d: 'Сила отбрасывания; ещё усиливает фриз-кадры и тряску камеры при попадании.' },
   { k: 'staminaCost', l: 'Выносливость', u: U.pts, min: 0, max: 100, step: 1, def: 12, d: 'Цена удара.' },
-  { k: 'hold', l: 'Фиксация позы', u: U.s, min: 0, max: 0.8, step: 0.01, def: 0.22, d: 'Акцент на финальной позе удара. Это и окно комбо: нажатие в это время сразу запускает следующий удар.' },
+  { k: 'hold', l: 'Фиксация позы', u: U.s, min: 0, max: 0.8, step: 0.01, def: 0.22, d: 'Акцент на финальной позе удара. Это и главное окно комбо: нажатие в это время сразу запускает следующий удар (остальные окна — «Окна ввода» серии).' },
   { k: 'rollLockFrom', l: 'Перекат запрещён с', u: U.s, min: 0, max: 2, step: 0.01, def: 0, d: 'Начало окна, в котором перекат во время этого удара запрещён, секунды от начала удара. На таймлайне — тёмная полоса под ударом.' },
   { k: 'rollLockTo', l: 'Перекат запрещён до', u: U.s, min: -1, max: 2, step: 0.01, def: -1, d: 'Конец окна запрета переката, секунды от начала удара. −1 — до конца удара (замах, удар, фиксация и возврат).' },
   { k: 'chargeable', l: 'Заряжается', t: 'bool', def: false, d: 'Удержание кнопки атаки держит удар на конце замаха и копит заряд (параметры — в разделе «Заряд ударов» оружия).' },
   { k: 'upgrade', l: 'Нужен апгрейд', t: 'int', u: '', min: 0, max: 3, step: 1, def: 0, d: 'Удар доступен только с этим апгрейдом оружия (0 — всегда). Закрытые удары серия пропускает.' },
   { k: 'hop', l: 'Подскок', u: U.bl, min: 0, max: 2, step: 0.05, def: 0, d: 'Прыжок в начале удара, блоки высоты. Выпад тогда отдаётся полётом: куб пролетает его по дуге, попадания инерцию не гасят. С отрицательным выпадом — отскок назад.' },
 ];
+const COMBO_RECOVERY = [['Continue', 'Продолжить серию после возврата'], ['ContinueNow', 'Продолжить сразу (возврат обрывается)'], ['Restart', 'Серия заново после возврата'], ['Ignore', 'Нажатие пропадает']];
+const COMBO_INPUT_FIELDS = [
+  { k: 'buffer', l: 'Буфер раннего нажатия', u: U.s, min: -1, max: 1, step: 0.01, def: -1, d: 'Нажатие во время замаха и удара не раньше стольких секунд до фиксации позы запоминается и запускает следующий удар в фиксации; раньше — пропадает (защита от «закликивания»). −1 — запоминается весь удар с начала замаха.' },
+  { k: 'bufferedAt', l: 'Запомненное срабатывает на', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.4, d: 'Доля фиксации позы, на которой срабатывает запомненное нажатие: 0 — сразу в начале фиксации, 0.4 — дав позе прочитаться, 1 — в самом конце.' },
+  { k: 'recovery', l: 'Нажатие на возврате', t: 'enum', opts: COMBO_RECOVERY, emptyOpt: 'Авто: продолжить, если окно после удара больше 0, иначе серия заново', def: '', d: 'Что делает нажатие после фиксации позы, пока куб возвращается в стойку. Добивающий после паузы (если есть) срабатывает на возврате раньше этого.' },
+  { k: 'after', l: 'Окно после удара', u: U.s, min: 0, max: 1.5, step: 0.01, def: 0, d: 'Сколько секунд после конца удара (куб уже в стойке) нажатие ещё продолжает серию; позже — серия с первого удара. 0 — не продолжает.' },
+];
+// Окна ввода удара: свои поля удара поверх оружия, как ComboWindows.For.
+function comboWindows(it, st) {
+  const own = st?.comboInput || {}, com = it?.comboInput || {};
+  const pick = k => own[k] ?? com[k];
+  const after = Math.max(0, num(pick('after') ?? it?.comboWindow, 0));
+  return { buffer: num(pick('buffer'), -1), bufferedAt: clamp(num(pick('bufferedAt'), 0.4), 0, 1), recovery: pick('recovery') || (after > 0 ? 'Continue' : 'Restart'), after };
+}
 const CHARGE_FIELDS = [
   { k: 'upgrade', l: 'Нужен апгрейд', t: 'int', u: '', min: 0, max: 3, step: 1, def: 0, d: 'Заряд открывается этим апгрейдом оружия (0 — всегда).' },
   { k: 'time', l: 'Время заряда', u: U.s, min: 0, max: 2, step: 0.01, def: 0.4, d: 'Сколько держать кнопку после замаха до пика заряда (вспышка).' },
@@ -1200,6 +1202,7 @@ const FINISHER_FIELDS = [
 ];
 const PLUNGE_FIELDS = [
   { k: 'upgrade', l: 'Нужен апгрейд', t: 'int', u: '', min: 0, max: 3, step: 1, def: 0, d: '0 — всегда.' },
+  { k: 'motion', l: 'Движение', t: 'enum', opts: MOTIONS, def: 'Chop', d: 'Позы удара: меч — рубящий сверху (Chop), щит — удар вниз о землю (DownSmash).' },
   { k: 'minHeight', l: 'Мин. высота', u: U.bl, min: 0, max: 3, step: 0.05, def: 0.35, d: 'Ниже над землёй — обычный удар.' },
   { k: 'hang', l: 'Замах в воздухе', u: U.s, min: 0, max: 0.6, step: 0.01, def: 0.1, d: 'Меч поднимается над головой. Прыжок не прерывается: куб долетает туда же, куда и без удара, удар — при приземлении.' },
   { k: 'radius', l: 'Радиус удара', u: U.bl, min: 0.2, max: 6, step: 0.05, def: 1.8, d: 'Вокруг точки приземления.' },
@@ -1338,14 +1341,48 @@ async function ensureWrite(handle) {
   return await handle.requestPermission(o) === 'granted';
 }
 
+// Трёхстороннее слияние JSON: base — как файл был при открытии (или последнем сохранении), ours — правки в редакторе,
+// theirs — файл на диске сейчас (его могли поменять Unity, другие инструменты или другой человек). Чужие правки
+// сохраняются, наши ложатся поверх; где поменяли одно и то же — побеждают наши (их пути — в conflicts).
+function mergeJson(base, ours, theirs, path = [], conflicts = []) {
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (eq(ours, base)) return theirs;
+  if (eq(theirs, base) || eq(ours, theirs)) return ours;
+  const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
+  if (isObj(ours) && isObj(theirs)) {
+    const b = isObj(base) ? base : {}, out = {};
+    for (const k of [...Object.keys(theirs), ...Object.keys(ours).filter(k => !(k in theirs))]) {
+      const inO = k in ours, inT = k in theirs, inB = k in b;
+      if (!inO && inB) { if (!eq(theirs[k], b[k])) { out[k] = theirs[k]; conflicts.push([...path, k].join('.')); } continue; } // удалили мы
+      if (!inT && inB) { if (!eq(ours[k], b[k])) { out[k] = ours[k]; conflicts.push([...path, k].join('.')); } continue; } // удалили на диске
+      out[k] = !inT ? ours[k] : !inO ? theirs[k] : mergeJson(b[k], ours[k], theirs[k], [...path, k], conflicts);
+    }
+    return out;
+  }
+  if (Array.isArray(ours) && Array.isArray(theirs) && Array.isArray(base) && ours.length === base.length && theirs.length === base.length)
+    return ours.map((x, i) => mergeJson(base[i], x, theirs[i], [...path, i], conflicts));
+  conflicts.push(path.join('.') || '(весь файл)');
+  return ours;
+}
+
 async function saveFile(name) {
   const f = S.files[name]; if (!f) return false;
-  const text = fmt(f.data).replace(/\n/g, f.eol) + f.eol;
+  let text;
   try {
     if (f.handle) {
       if (!(await ensureWrite(S.dir || f.handle))) { toast('Нет разрешения на запись.'); return false; }
+      // Файл мог поменяться на диске после открытия: не затираем чужие поля, а накладываем свои правки поверх.
+      let disk;
+      try { disk = JSON.parse(await (await f.handle.getFile()).text()); } catch { disk = undefined; }
+      if (disk !== undefined && fmt(disk) !== fmt(f.orig)) {
+        const conflicts = [];
+        f.data = mergeJson(f.orig, f.data, disk, [], conflicts);
+        toast(`${name}.json менялся на диске — ваши правки наложены поверх${conflicts.length ? `; одни и те же поля (оставлены ваши): ${conflicts.slice(0, 4).join(', ')}${conflicts.length > 4 ? '…' : ''}` : ', чужие правки сохранены'}.`, 9000);
+      }
+      text = fmt(f.data).replace(/\n/g, f.eol) + f.eol;
       const w = await f.handle.createWritable(); await w.write(text); await w.close();
     } else {
+      text = fmt(f.data).replace(/\n/g, f.eol) + f.eol;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       a.download = name + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -1545,11 +1582,16 @@ function fieldRow(f, path, fd, onChange) {
     let opts = fd.opts;
     if (t === 'colorRef') opts = Object.entries(S.files.Colors?.data || {}).map(([id, c]) => [id, `${c.name || id} (${id})`]);
     if (t === 'itemRef') opts = Object.entries(itemsData()).map(([id, c]) => [id, `${c.name || id} (${id})`]);
+    if (fd.emptyOpt) opts = [['', fd.emptyOpt], ...opts];
     if (v !== undefined && v !== null && !opts.some(o => o[0] === v)) opts = [[v, `${v} — нет в списке`], ...opts];
     const box = el(`<div class="ctl wide">${t === 'colorRef' ? '<span class="swatch"></span>' : ''}<select>${opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select></div>`);
     const s = $('select', box); s.value = v ?? '';
     const sw = $('.swatch', box); const updSw = () => sw && (sw.style.background = colorHex(s.value)); updSw();
-    s.onchange = () => { updSw(); commit(s.value); };
+    s.onchange = () => {
+      updSw();
+      if (s.value === '' && fd.emptyOpt) { const parent = getPath(f.data, path.slice(0, -1)); if (parent) delete parent[path[path.length - 1]]; mark(); onChange?.(undefined); refresh(); }
+      else commit(s.value);
+    };
     row.append(box); ctl = { set: x => { s.value = x ?? ''; updSw(); } };
   } else if (t === 'color') {
     const box = el(`<div class="ctl wide"><input type="color"><input type="text" style="width:100px;flex:none;font-family:ui-monospace,Consolas,monospace"></div>`);
@@ -1603,6 +1645,13 @@ function validateItems(d) {
     if (it.finisher && num(it.finisher.delayMax, 0.6) < num(it.finisher.delayMin, 0.05)) w.push(`${id}: окно добивающего — «до» должно быть не меньше «с».`);
     if (it.finisher && num(it.finisher.minHits, 2) < 1) w.push(`${id}: добивающему нужен хотя бы 1 удар серии.`);
     if (it.plunge && num(it.plunge.radius, 1.8) <= 0) w.push(`${id}: радиус удара в прыжке должен быть больше 0.`);
+    if (it.comboWindow !== undefined) w.push(`${id}: «comboWindow» устарело — задайте «Окно после удара» в окнах ввода серии и удалите comboWindow (пока окна после удара нет, оно читается отсюда).`);
+    for (const [ci, where] of [[it.comboInput, ''], ...(it.combo || []).map((st, i) => [st?.comboInput, `удар ${i + 1}: `])]) {
+      if (!ci) continue;
+      if (ci.bufferedAt !== undefined && (num(ci.bufferedAt) < 0 || num(ci.bufferedAt) > 1)) w.push(`${id}: ${where}«Запомненное срабатывает на» — от 0 до 1, иначе конфиг не загрузится.`);
+      if (ci.after !== undefined && num(ci.after) < 0) w.push(`${id}: ${where}окно после удара не может быть отрицательным, иначе конфиг не загрузится.`);
+      if (ci.recovery !== undefined && !COMBO_RECOVERY.some(o => o[0] === ci.recovery)) w.push(`${id}: ${where}нажатие на возврате «${ci.recovery}» — нет такого варианта.`);
+    }
     (it.combo || []).forEach((st, i) => { const sl = st?.slam; if (!sl) return; if (num(sl.radius, 1.6) <= 0) w.push(`${id}: удар ${i + 1} — радиус удара о землю должен быть больше 0.`); if (num(sl.at, 1) < 0 || num(sl.at, 1) > 1) w.push(`${id}: удар ${i + 1} — момент касания земли от 0 до 1.`); if (['damageMultiplier', 'knockback', 'poise'].some(k => num(sl[k], 0) < 0)) w.push(`${id}: удар ${i + 1} — значения удара о землю не могут быть отрицательными, иначе конфиг не загрузится.`); });
     if (it.ranged) {
       const r = it.ranged;
@@ -1635,7 +1684,7 @@ function renderItems(main, f) {
   $('#addItem', bar).onclick = () => {
     const id = prompt('Id нового предмета (латиница, например spear):'); if (!id) return;
     if (f.data[id]) { toast('Такой id уже есть.'); return; }
-    f.data[id] = { name: id, color: 'none', kind: 'Weapon', damage: 10, prefab: '', comboWindow: 0.35, combo: [{ motion: 'SlashRight', windup: 0.18, strike: 0.08, hold: 0.22, recovery: 0.14, damageMultiplier: 1, lunge: 0.25, range: 1.3, arc: 150, knockback: 1, staminaCost: 12 }] };
+    f.data[id] = { name: id, color: 'none', kind: 'Weapon', damage: 10, prefab: '', comboInput: { after: 0.35 }, combo: [{ motion: 'SlashRight', windup: 0.18, strike: 0.08, hold: 0.22, recovery: 0.14, damageMultiplier: 1, lunge: 0.25, range: 1.3, arc: 150, knockback: 1, staminaCost: 12 }] };
     renderPage();
   };
   for (const id of Object.keys(f.data)) {
@@ -1662,7 +1711,7 @@ function renderItems(main, f) {
       if (fd.onlyWeapon && it.ranged) continue; // окно комбо, след и поворот клинка стрелковому не нужны
       card.fields.append(fieldRow(f, [id, fd.k], fd, () => { if (fd.k === 'kind' || fd.k === 'color' || fd.k === 'name') renderPage(); }));
     }
-    const leftovers = collectUnknown(it, [...ITEM_FIELDS.map(x => x.k), 'combo', 'ranged', 'shield', 'charge', 'finisher', 'plunge', 'riposte', 'heal']);
+    const leftovers = collectUnknown(it, [...ITEM_FIELDS.map(x => x.k), 'combo', 'comboInput', 'ranged', 'shield', 'charge', 'finisher', 'plunge', 'riposte', 'heal']);
     for (const p of leftovers) card.fields.append(genericRow(f, [id, ...p]));
     if (it.kind === 'Consumable') {
       const hs = el(`<div class="subhead">Лечилка ${it.heal ? '<button class="small danger">убрать</button>' : '<button class="small">+ лечит</button>'}</div>`);
@@ -1675,8 +1724,13 @@ function renderItems(main, f) {
       }
     }
     if (isShield) {
-      card.fields.append(el(`<div class="subhead">Щит: блок, парирование, удар щитом (ступени — у оружия-владельца)</div>`));
-      for (const fd of SHIELD_FIELDS) card.fields.append(fieldRow(f, [id, 'shield', fd.k], fd));
+      const owners = Object.entries(f.data).filter(([, x]) => x?.offhand === id).map(([w, x]) => x.name || w);
+      card.fields.append(el(`<div class="subhead">Щит: блок и парирование</div>`));
+      card.fields.append(el(`<div class="desc" style="margin:0 0 6px">Кнопка щита: удержание — блок, короткое нажатие — удар щитом. ${owners.length ? `Щит — вторая рука оружия «${esc(owners.join('», «'))}»: ступени («Нужен апгрейд» у ударов и удара в прыжке) — уровни прокачки этого оружия у костра.` : 'Ступени берутся у оружия-владельца щита (поле «Вторая рука»), иначе у самого щита.'}</div>`));
+      for (const fd of SHIELD_FIELDS) {
+        if (fd.g) card.fields.append(el(`<div class="subhead">${esc(fd.g)}</div>`));
+        card.fields.append(fieldRow(f, [id, 'shield', fd.k], fd));
+      }
       for (const p of collectUnknown(it.shield, SHIELD_FIELDS.map(x => x.k))) card.fields.append(genericRow(f, [id, 'shield', ...p]));
     }
 
@@ -1702,9 +1756,11 @@ function renderItems(main, f) {
     }
 
     if (weapon && !it.ranged || it.combo?.length && !it.ranged) {
-      const sh = el(`<div class="subhead">Серия ударов (комбо) <button class="small">+ удар</button></div>`);
+      const sh = el(`<div class="subhead">${isShield ? 'Серия щита (короткое нажатие)' : 'Серия ударов (комбо)'} <button class="small">+ удар</button></div>`);
       card.fields.append(sh);
       $('button', sh).onclick = () => { it.combo = it.combo || []; it.combo.push(clone(it.combo[it.combo.length - 1] || Object.fromEntries(STEP_FIELDS.map(x => [x.k, x.def])))); renderPage(); };
+      if (isShield) card.fields.append(el(`<div class="desc" style="margin:0 0 6px">Каждое короткое нажатие кнопки щита — следующий удар серии. Нажатие засчитывается в момент отпускания кнопки, поэтому окна ввода сдвинуты на время нажатия (до «Короткое нажатие»).</div>`));
+      card.fields.append(comboInputBox(f, id));
       (it.combo || []).forEach((step, i) => {
         const box = el(`<div class="combo"><div class="chead">Удар ${i + 1}<span class="ctime" title="Полное время удара: замах + удар + фиксация + возврат"></span><span class="right"></span></div><div class="fields"></div></div>`);
         addViz($('.ctime', box), st => st ? `${r2(comboStepTime(st))} с` : '', () => f.data[id]?.combo?.[i]);
@@ -1719,6 +1775,7 @@ function renderItems(main, f) {
         const fl = $('.fields', box);
         for (const fd of STEP_FIELDS) fl.append(fieldRow(f, [id, 'combo', i, fd.k], fd, fd.k === 'chargeable' ? () => renderPage() : undefined));
         fl.append(fxRangeRow(f, [id, 'combo', i]));
+        stepComboInput(fl, f, id, i);
         const sls = el(`<div class="subhead">Удар о землю (по площади) ${step.slam ? '<button class="small danger">убрать</button>' : '<button class="small">+ удар о землю</button>'}</div>`);
         fl.append(sls);
         $('button', sls).onclick = () => { if (step.slam) { if (confirm('Убрать удар о землю?')) delete step.slam; } else step.slam = defaultsOf(SLAM_FIELDS); renderPage(); };
@@ -1726,7 +1783,7 @@ function renderItems(main, f) {
           for (const fd of SLAM_FIELDS) fl.append(fieldRow(f, [id, 'combo', i, 'slam', fd.k], fd));
           for (const p of collectUnknown(step.slam, SLAM_FIELDS.map(x => x.k))) fl.append(genericRow(f, [id, 'combo', i, 'slam', ...p]));
         }
-        for (const p of collectUnknown(step, STEP_FIELDS.map(x => x.k).concat(['duration', 'activeFrom', 'activeTo', 'hitFrom', 'hitTo', 'fxFrom', 'fxTo', 'slam']))) fl.append(genericRow(f, [id, 'combo', i, ...p]));
+        for (const p of collectUnknown(step, STEP_FIELDS.map(x => x.k).concat(['duration', 'activeFrom', 'activeTo', 'hitFrom', 'hitTo', 'fxFrom', 'fxTo', 'slam', 'comboInput']))) fl.append(genericRow(f, [id, 'combo', i, ...p]));
         card.fields.append(box);
       });
 
@@ -1790,6 +1847,64 @@ function renderItems(main, f) {
     addViz(card.viz, vizItem, () => ({ id, it: f.data[id] }));
     main.append(card.root);
   }
+}
+/* Окна ввода продолжения серии: общие у оружия (comboInput) и свои у удара (combo[i].comboInput). */
+function comboInputBox(f, id) {
+  const box = el(`<div class="combo"><div class="chead">Окна ввода продолжения серии <span class="ctime">для всех ударов; у удара могут быть свои</span></div><div class="fields"></div></div>`);
+  const fl = $('.fields', box);
+  fl.append(el(`<div class="desc" style="margin:6px 0">Удар: замах → удар → фиксация позы → возврат → окно после удара. Нажатие в фиксации позы («Фиксация позы» у удара) сразу запускает следующий удар; раннее нажатие — запоминается; на возврате и после удара — как задано ниже.</div>`));
+  for (const fd of COMBO_INPUT_FIELDS) fl.append(fieldRow(f, [id, 'comboInput', fd.k], fd));
+  for (const p of collectUnknown(f.data[id]?.comboInput, COMBO_INPUT_FIELDS.map(x => x.k))) fl.append(genericRow(f, [id, 'comboInput', ...p]));
+  const v = el('<div style="margin:6px 0 8px"></div>');
+  fl.append(v);
+  addViz(v, vizComboInput, () => f.data[id]);
+  return box;
+}
+function stepComboInput(fl, f, id, i) {
+  const it = f.data[id], st = it.combo[i];
+  const sub = el(`<div class="subhead">Свои окна ввода ${st.comboInput ? '<button class="small danger">как у оружия</button>' : '<button class="small">+ свои окна</button>'}</div>`);
+  fl.append(sub);
+  $('button', sub).onclick = () => { if (st.comboInput) delete st.comboInput; else st.comboInput = {}; renderPage(); };
+  if (!st.comboInput) return;
+  // Пустое поле — как у оружия: серым показано значение оружия.
+  const inherited = comboWindows(it, null);
+  for (const fd of COMBO_INPUT_FIELDS) {
+    const own = { ...fd, def: fd.k === 'recovery' ? '' : inherited[fd.k], d: 'Только для этого удара; без значения — как у оружия. ' + fd.d };
+    if (fd.k === 'recovery') own.emptyOpt = 'Как у оружия: ' + (COMBO_RECOVERY.find(o => o[0] === inherited.recovery) || [, inherited.recovery])[1];
+    fl.append(fieldRow(f, [id, 'combo', i, 'comboInput', fd.k], own));
+  }
+}
+// Окна ввода по ударам серии: что сделает нажатие в каждый момент удара.
+const COMBO_PRESS_COLORS = { ignore: '#E8413C', queue: '#9FD9AC', now: '#3DBE5A', restart: '#FFC58A' };
+function vizComboInput(it) {
+  const combo = it?.combo || [];
+  if (!combo.length) return '';
+  const rows = combo.map(st => ({ st, p: comboStepPhases(st), w: comboWindows(it, st) }));
+  const span = Math.max(0.1, ...rows.map(r => r.p.w + r.p.s + r.p.h + r.p.r + r.w.after));
+  const TW = 330, L = 22, RH = 26, sx = (TW - L - 6) / span;
+  let g = '';
+  rows.forEach(({ st, p, w }, i) => {
+    const y = 6 + i * RH, hs = p.w + p.s, he = hs + p.h, end = he + p.r;
+    const X = t => L + t * sx;
+    const rect = (a, b, fill, op = 1, extra = '') => b > a ? `<rect x="${X(a)}" y="${y}" width="${(b - a) * sx}" height="14" fill="${fill}" fill-opacity="${op}" ${extra}/>` : '';
+    g += T(2, y + 11, `${i + 1}`, { size: 10, fill: C.dark, weight: 600 });
+    // Тело удара: фазы серым, удар — темнее.
+    g += rect(0, p.w, C.grid2) + rect(p.w, hs, C.text, 0.45) + rect(hs, he, C.grid2) + rect(he, end, C.grid2);
+    // Буфер: до него — нажатие пропадает, после — запоминается.
+    const bufFrom = w.buffer < 0 ? 0 : Math.max(0, hs - w.buffer);
+    g += rect(0, bufFrom, COMBO_PRESS_COLORS.ignore, 0.35) + rect(bufFrom, hs, COMBO_PRESS_COLORS.queue, 0.75);
+    g += rect(hs, he, COMBO_PRESS_COLORS.now, 0.9);
+    const rc = { Continue: [COMBO_PRESS_COLORS.queue, 0.75], ContinueNow: [COMBO_PRESS_COLORS.now, 0.9], Restart: [COMBO_PRESS_COLORS.restart, 0.9], Ignore: [COMBO_PRESS_COLORS.ignore, 0.35] }[w.recovery] || [C.grid2, 1];
+    g += rect(he, end, rc[0], rc[1]);
+    if (w.after > 0) g += rect(end, end + w.after, COMBO_PRESS_COLORS.queue, 0.5, `stroke="${COMBO_PRESS_COLORS.now}" stroke-dasharray="2 2"`);
+    // Момент, когда срабатывает запомненное нажатие.
+    if (p.h > 0) { const fx = X(hs + p.h * w.bufferedAt); g += `<line x1="${fx}" y1="${y - 2}" x2="${fx}" y2="${y + 16}" stroke="${C.dark}" stroke-width="1.5"/>`; }
+    g += `<line x1="${X(end)}" y1="${y - 2}" x2="${X(end)}" y2="${y + 16}" stroke="${C.dark}" stroke-opacity=".35"/>`;
+    if (st.comboInput && Object.keys(st.comboInput).length) g += T(X(end + w.after) + 3, y + 11, '✱', { size: 10, fill: C.dark });
+  });
+  const H = 6 + rows.length * RH + 14;
+  g += T(L, H - 2, '0', { size: 9 }) + T(TW - 6, H - 2, `${r2(span)} с`, { size: 9, anchor: 'end' });
+  return `<h4>Нажатие в каждый момент удара</h4>${svgWrap(TW, H, g)}<div class="legend">${legendItem(COMBO_PRESS_COLORS.now, 'следующий удар сразу')}${legendItem('#5FB873', 'запоминается → следующий удар', `background:${COMBO_PRESS_COLORS.queue}`)}${legendItem('#D9822B', 'серия заново', `background:${COMBO_PRESS_COLORS.restart}`)}${legendItem(COMBO_PRESS_COLORS.ignore, 'пропадает', `background:${COMBO_PRESS_COLORS.ignore};opacity:.35`)}${legendItem(C.dark, 'срабатывает запомненное', `background:${C.dark};width:2px`)}${legendItem('#5FB873', 'окно после удара', `background:${COMBO_PRESS_COLORS.queue};opacity:.5;border:1px dashed ${COMBO_PRESS_COLORS.now}`)}</div><div class="desc">Тёмно-серым под цветом — фаза удара. Риска — конец удара; ✱ — у удара свои окна.</div>`;
 }
 function renameKey(o, a, b) { const r = {}; for (const k of Object.keys(o)) r[k === a ? b : k] = o[k]; return r; }
 function insertAfter(o, after, k, v) { const r = {}; for (const x of Object.keys(o)) { r[x] = o[x]; if (x === after) r[k] = v; } return r; }
@@ -2817,7 +2932,9 @@ function vizItem({ id, it }) {
     const p = ang => [cx + Math.sin(ang * Math.PI / 180) * R, cy - Math.cos(ang * Math.PI / 180) * R];
     const [x1, y1] = p(-a / 2), [x2, y2] = p(a / 2);
     const g = `<path d="M${cx},${cy} L${x1},${y1} A${R},${R} 0 ${a > 180 ? 1 : 0} 1 ${x2},${y2} Z" fill="${col}" opacity=".25" stroke="${col}"/><rect x="${cx - 12}" y="${cy - 12}" width="24" height="24" fill="#b3b6bd" stroke="#7d818a"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - R - 8}" stroke="${C.dark}" stroke-dasharray="3 3"/>` + T(cx, 12, 'вперёд', { anchor: 'middle', size: 10 });
-    return `<h4>Сверху: сектор блока ${r2(a, 0)}°</h4>` + svgWrap(W, H, g) + facts([['Рука', it.hand || 'Any'], ['Блок гасит удары', `в секторе ${r2(a, 0)}° перед кубом`]]);
+    const block = `<h4>Сверху: сектор блока ${r2(a, 0)}°</h4>` + svgWrap(W, H, g) + facts([['Блок гасит удары', `в секторе ${r2(a, 0)}° перед кубом`], ['Короткое нажатие', `${r2(num(it.shield?.tapTime, 0.2))} с`]]);
+    if (!combo.length) return block;
+    return block + vizItem({ id, it: { ...it, kind: 'Weapon' } });
   }
   if (it.ranged) return vizRanged(it, col);
   if (!combo.length) return '<div style="color:var(--muted)">Нет серии ударов.</div>';
@@ -2836,7 +2953,7 @@ function vizItem({ id, it }) {
   });
   g += `<rect x="${cx - s / 2}" y="${cy - s / 2}" width="${s}" height="${s}" fill="#b3b6bd" stroke="#7d818a"/>` + T(cx, cy + s / 2 + 14, 'куб 1×1', { anchor: 'middle', size: 10 });
   // таймлайн
-  const cw = num(it.comboWindow, 0);
+  const cw = comboWindows(it, combo[combo.length - 1]).after;
   const phases = comboStepPhases;
   const total = combo.reduce((a, st) => { const p = phases(st); return a + p.w + p.s + p.h + p.r; }, 0) + cw;
   const TW = 290, L = 4, sx = (TW - L * 2) / Math.max(0.01, total); let x = L, tl = '';
@@ -2860,7 +2977,7 @@ function vizItem({ id, it }) {
   const sta = combo.reduce((a, st) => a + num(st.staminaCost, 12), 0);
   const cm = num(S.files.Combat?.data?.sameColorMultiplier, 1.5);
   return `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h4>Сверху: дальность и сектор</h4>${svgWrap(W, H, g)}</div><div style="flex:1;min-width:280px"><h4>Серия по времени (под ударом — его полное время)</h4>${svgWrap(TW, 74, tl)}
-    <div class="legend">${legendItem(C.grid2, 'замах и возврат')}${legendItem(col, 'удар', `background:${col};opacity:.55`)}${legendItem(col, 'окно урона')}${legendItem(col, 'фиксация (окно комбо)', `background:${col};opacity:.35`)}${legendItem(C.dark, 'перекат запрещён', `background:${C.dark};opacity:.55;height:3px`)}${legendItem(C.grid2, 'доп. окно комбо', `background:${C.grid};border:1px dashed ${C.grid2};height:6px`)}</div>
+    <div class="legend">${legendItem(C.grid2, 'замах и возврат')}${legendItem(col, 'удар', `background:${col};opacity:.55`)}${legendItem(col, 'окно урона')}${legendItem(col, 'фиксация (окно комбо)', `background:${col};opacity:.35`)}${legendItem(C.dark, 'перекат запрещён', `background:${C.dark};opacity:.55;height:3px`)}${legendItem(C.grid2, 'окно после удара', `background:${C.grid};border:1px dashed ${C.grid2};height:6px`)}</div>
     <table class="dmg" style="margin-top:8px"><tr><th>#</th><th>Движение</th><th>Урон</th><th>Цвет ×${r2(cm)}</th><th>Выносл.</th></tr>${combo.map((st, i) => `<tr><td>${i + 1}</td><td>${esc((MOTIONS.find(m => m[0] === st.motion) || [, st.motion])[1])}</td><td>${r2(dmg[i], 1)}</td><td>${r2(dmg[i] * cm, 1)}</td><td>${r2(num(st.staminaCost, 12), 0)}</td></tr>`).join('')}
     <tr><th></th><th>Серия</th><th>${r2(dmg.reduce((a, b) => a + b, 0), 1)}</th><th>${r2(dmg.reduce((a, b) => a + b, 0) * cm, 1)}</th><th>${r2(sta, 0)}</th></tr></table>
     ${facts([['Урон в секунду', r2(dmg.reduce((a, b) => a + b, 0) / Math.max(0.01, total - cw), 1)], ['Рука', ({ Any: 'любая', Left: 'левая', Right: 'правая' })[it.hand || 'Any'] || it.hand], ['Тип', it.kind === 'TwoHanded' ? 'двуручное' : 'одноручное']])}</div></div>`;

@@ -520,6 +520,9 @@ namespace ColorsAction.Configs
 
         /// <summary>Удар о землю: урон по площади и волна в момент касания клинком земли (null — нет).</summary>
         public GroundSlamConfig Slam { get; set; }
+
+        /// <summary>Свои окна ввода продолжения серии поверх окон оружия (<see cref="ItemConfig.ComboInput"/>); null — как у оружия.</summary>
+        public ComboInputConfig ComboInput { get; set; }
     }
 
     /// <summary>
@@ -647,10 +650,13 @@ namespace ColorsAction.Configs
         public string Prefab { get; set; }
 
         /// <summary>
-        /// Дополнительное время после возврата в стойку, в которое нажатие ещё продолжает серию.
-        /// 0 — серию продолжает только нажатие во время фиксации финальной позы (Hold удара).
+        /// Устарело (теперь <see cref="ComboInputConfig.After"/> в <see cref="ComboInput"/>): время после возврата в стойку,
+        /// в которое нажатие ещё продолжает серию. Читается, только если окно после удара не задано.
         /// </summary>
         public float ComboWindow { get; set; } = 0f;
+
+        /// <summary>Окна ввода продолжения серии (буфер, фиксация, возврат, окно после удара); у удара серии — свои поверх.</summary>
+        public ComboInputConfig ComboInput { get; set; }
 
         /// <summary>Поворот модели в руке вокруг оси клинка, градусы (меч — рубящей кромкой вниз).</summary>
         public float GripRoll { get; set; }
@@ -743,7 +749,10 @@ namespace ColorsAction.Configs
                 step?.Normalize();
                 step?.Charge?.Validate(Id);
                 step?.Slam?.Validate(Id);
+                step?.ComboInput?.Validate(Id);
             }
+
+            ComboInput?.Validate(Id);
 
             Charge?.Validate(Id);
             Finisher?.Validate(Id);

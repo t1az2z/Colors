@@ -313,3 +313,58 @@ namespace ColorsAction.Configs
         }
     }
 }
+
+namespace ColorsAction.Configs
+{
+    /// <summary>Что делает нажатие атаки на возврате в стойку (после фиксации позы удара серии).</summary>
+    public enum ComboRecoveryPress
+    {
+        /// <summary>Запоминается: следующий удар серии начнётся, когда удар закончится.</summary>
+        Continue,
+
+        /// <summary>Возврат обрывается: следующий удар серии начинается сразу, как в фиксации позы.</summary>
+        ContinueNow,
+
+        /// <summary>Запоминается: серия начнётся заново с первого удара, когда удар закончится.</summary>
+        Restart,
+
+        /// <summary>Нажатие пропадает.</summary>
+        Ignore
+    }
+
+    /// <summary>
+    /// Окна ввода продолжения серии (комбо). У оружия — общие (Items.json <c>comboInput</c>), у удара серии — свои поверх
+    /// общих (<c>combo[i].comboInput</c>, пустое поле — как у оружия). Фазы удара: замах → удар → фиксация позы (Hold) →
+    /// возврат → окно после удара (<see cref="After"/>).
+    /// <list type="bullet">
+    /// <item>замах и удар: нажатие не раньше <see cref="Buffer"/> секунд до фиксации запоминается и срабатывает на доле
+    /// <see cref="BufferedAt"/> фиксации; раньше — пропадает;</item>
+    /// <item>фиксация позы: нажатие сразу запускает следующий удар;</item>
+    /// <item>возврат: <see cref="Recovery"/>;</item>
+    /// <item>после удара: нажатие в течение <see cref="After"/> секунд продолжает серию, позже — серия заново.</item>
+    /// </list>
+    /// </summary>
+    [Preserve]
+    public sealed class ComboInputConfig
+    {
+        /// <summary>Самое раннее запоминаемое нажатие, секунды до начала фиксации позы; меньше нуля — весь удар с начала замаха.</summary>
+        public float? Buffer { get; set; }
+
+        /// <summary>На какой доле фиксации позы срабатывает запомненное нажатие (0..1): даёт позе прочитаться.</summary>
+        public float? BufferedAt { get; set; }
+
+        /// <summary>Нажатие на возврате; не задано — продолжает серию, если окно после удара больше нуля, иначе серия заново.</summary>
+        public ComboRecoveryPress? Recovery { get; set; }
+
+        /// <summary>Окно после удара, секунды: нажатие в нём продолжает серию. Не задано у оружия — устаревшее <c>comboWindow</c>.</summary>
+        public float? After { get; set; }
+
+        public void Validate(string id)
+        {
+            if (BufferedAt is < 0f or > 1f)
+                throw new InvalidOperationException($"item '{id}': comboInput.bufferedAt must be within 0..1");
+            if (After is < 0f)
+                throw new InvalidOperationException($"item '{id}': comboInput.after must not be negative");
+        }
+    }
+}

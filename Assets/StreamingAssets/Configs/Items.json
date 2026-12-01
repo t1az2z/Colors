@@ -7,7 +7,7 @@
     "damage": 5,
     "prefab": "Items/Sword",
     "gripRoll": 80,
-    "comboWindow": 0,
+    "comboInput": { "buffer": -1, "bufferedAt": 0.4, "recovery": "Restart", "after": 0 },
     "hitReaction": { "interruptChance": 0.35 },
     "combo": [
       {
@@ -201,7 +201,7 @@
       "tapTime": 0.2,
       "attackTilt": 22
     },
-    "comboWindow": 0.3,
+    "comboInput": { "buffer": -1, "bufferedAt": 0.4, "recovery": "Continue", "after": 0.3 },
     "combo": [
       {
         "motion": "SlashLeft",

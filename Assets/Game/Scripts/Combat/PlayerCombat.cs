@@ -323,21 +323,20 @@ namespace ColorsAction.Unity
 
                 if (attacking != actor)
                     return false;
-                // Окно комбо — фиксация финальной позы: нажатие в ней сразу запускает следующий удар.
-                if (InHold)
+                // Окна ввода (Items.json comboInput, у удара — свои поверх): замах и удар — буфер, фиксация позы —
+                // следующий удар сразу, возврат — как задано у оружия.
+                var press = Windows.Classify(attackTime, StrikeEnd, step.Hold);
+                if (press == ComboPress.Now)
                     return StartAttack(actor, comboIndex + 1);
 
-                // После окна комбо, на возврате: пауза в серии — добивающий удар (если он есть у оружия).
-                if (attackTime >= StrikeEnd && TryStartFinisher(actor))
+                // После фиксации, на возврате: пауза в серии — добивающий удар (если он есть у оружия).
+                if (attackTime >= StrikeEnd + step.Hold && TryStartFinisher(actor))
                     return true;
 
-                // Раньше — буфер: следующий удар начнётся, когда начнётся фиксация (после короткого акцента).
-                // Позже (на возврате) — серия начнётся заново, когда удар закончится; у оружия с окном комбо
-                // после удара (ComboWindow, щит) нажатие на возврате тоже продолжает серию.
-                if (attackTime < StrikeEnd || actor.Item.ComboWindow > 0f)
-                    queued = true;
-                else
-                    queuedRestart = true;
+                if (press == ComboPress.Ignore)
+                    return false;
+                queued = press == ComboPress.Queue;
+                queuedRestart = press == ComboPress.Restart;
                 return true;
             }
 
@@ -442,8 +441,8 @@ namespace ColorsAction.Unity
                     controller.Deformer.Impulse(-1.4f);
                 }
 
-                // Буферизованное нажатие срабатывает, дав акценту прочитаться.
-                if (queued && attackTime >= StrikeEnd + step.Hold * 0.4f)
+                // Буферизованное нажатие срабатывает, дав акценту прочитаться (доля фиксации — comboInput.bufferedAt).
+                if (queued && Windows.QueuedFires(attackTime, StrikeEnd, step.Hold))
                 {
                     StartAttack(attacking, comboIndex + 1);
                     return;
@@ -458,7 +457,7 @@ namespace ColorsAction.Unity
                 // уже на земле — забывается.
                 if (controller.Grounded)
                     airPlungeHand = null;
-                comboTimer = hand.Item.ComboWindow;
+                comboTimer = ComboWindows.For(hand.Item, step).After;
                 if (queued)
                     StartAttack(hand, comboIndex + 1);
                 else if (queuedRestart)
@@ -477,6 +476,9 @@ namespace ColorsAction.Unity
         }
 
         private bool swingSounded;
+
+        /// <summary>Окна ввода продолжения серии для идущего удара.</summary>
+        private ComboWindows Windows => ComboWindows.For(attacking?.Item, step);
 
         /// <summary>Конец удара (начало фиксации финальной позы), секунды от начала атаки.</summary>
         private float StrikeEnd => step.Duration * step.ActiveTo;
