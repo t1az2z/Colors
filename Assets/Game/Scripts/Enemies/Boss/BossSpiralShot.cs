@@ -113,7 +113,7 @@ namespace ColorsAction.Unity
                 else
                 {
                     // Щит спереди гасит (выносливость), без щита или сзади — урон.
-                    if (playerDamage.ReceiveEnemyHit(config.ShotDamage, transform.position - direction * 2f, config.ShotKnockback, false, owner != null ? owner.CrystalColorId : null))
+                    if (playerDamage.ReceiveEnemyHit(config.ShotDamage, transform.position - direction * 2f, config.ShotKnockback, false, owner != null ? owner.DeathColorId : null))
                         GameAudio.Play("enemy.club_impact", transform.position);
                     ParticleFx.Play(ParticleFx.HitSpark, transform.position, Quaternion.LookRotation(-direction), color, 0.6f);
                     Destroy(gameObject);

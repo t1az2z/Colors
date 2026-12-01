@@ -1013,7 +1013,7 @@ namespace ColorsAction.Unity
                 {
                     var h = hands[hand];
                     var c = config.Slam;
-                    AreaHit(h.SlamGround, c.AreaRadius, c.Damage, c.Knockback, config.HandColor);
+                    AreaHit(h.SlamGround, c.AreaRadius, c.Damage, c.Knockback, DeathColorId);
                     h.Deformer?.SetSquash(-0.35f, -3f);
                     GroundFx(h.SlamGround, c.AreaRadius, handColor);
                     deformer.Impulse(-0.8f);
@@ -1022,7 +1022,7 @@ namespace ColorsAction.Unity
                 case BossAttack.Jump:
                 {
                     var c = config.Jump;
-                    AreaHit(transform.position, c.AreaRadius, c.Damage, c.Knockback, config.BodyColor);
+                    AreaHit(transform.position, c.AreaRadius, c.Damage, c.Knockback, DeathColorId);
                     GroundFx(transform.position, c.AreaRadius, bodyColor);
                     break;
                 }
@@ -1059,7 +1059,7 @@ namespace ColorsAction.Unity
                 return;
             if (to.magnitude > 0.5f && Vector3.Angle(Facing * Vector3.forward, to) > c.Arc * 0.5f)
                 return;
-            if (playerDamage.ReceiveEnemyHit(c.Damage, transform.position, c.Knockback, false, config.HandColor))
+            if (playerDamage.ReceiveEnemyHit(c.Damage, transform.position, c.Knockback, false, DeathColorId))
                 GameAudio.Play("enemy.club_impact", player.transform.position);
         }
 
@@ -1344,8 +1344,12 @@ namespace ColorsAction.Unity
 
         // ------------------------------------------------------------------ части (BossPart)
 
-        /// <summary>Цвет ромба (луч, залп осколков): им зальётся экран смерти, если убил выстрел.</summary>
-        public string CrystalColorId => config != null ? config.CrystalColor : null;
+        /// <summary>
+        /// Цвет убийцы для экрана смерти — по стадии, а не по удару (серого не бывает): 1-я стадия — цвет рук
+        /// (оранжевый → заливка оранжево-синяя), 2-я и превращение — цвет ромба (зелёный → зелёно-красная).
+        /// </summary>
+        public string DeathColorId => config == null ? null
+            : brain != null && (brain.Phase != 1 || brain.State == BossState.Transform) ? config.CrystalColor : config.HandColor;
 
         public string ColorOf(BossPart part)
         {

@@ -210,7 +210,7 @@ namespace ColorsAction.Unity
         {
             if (playerDamage == null)
                 return;
-            if (playerDamage.ReceiveEnemyHit(config.BeamDamage, transform.position - direction * 2f, config.BeamKnockback, false, owner != null ? owner.CrystalColorId : null))
+            if (playerDamage.ReceiveEnemyHit(config.BeamDamage, transform.position - direction * 2f, config.BeamKnockback, false, owner != null ? owner.DeathColorId : null))
                 GameAudio.Play("enemy.club_impact", transform.position);
         }
 
