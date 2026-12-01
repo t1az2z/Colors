@@ -25,6 +25,23 @@ namespace ColorsAction.Unity.Editor
         private const string Level = "VoxelLevels/BossTest";
 
         private static IEnumerator routine;
+
+        /// <summary>
+        /// Время игры, которое прошло на самом деле: сумма deltaTime по кадрам. Time.time не годится: со степпером
+        /// (окно Unity в фоне, редактор тикает ~4 раза в секунду) он идёт по реальному времени, а игра — по 0.02 с за кадр,
+        /// и ожидания «N секунд» кончались, пока босс не успевал ничего сделать.
+        /// </summary>
+        private static double gameTime;
+        private static int clockFrame = -1;
+        private static float Now => (float)gameTime;
+
+        private static void AdvanceClock()
+        {
+            var frame = Time.frameCount;
+            if (clockFrame >= 0 && frame > clockFrame)
+                gameTime += Time.deltaTime * (frame - clockFrame);
+            clockFrame = frame;
+        }
         private static int waitUntil;
         private static float waitUntilTime;
         private static int lastFrame;
@@ -99,6 +116,8 @@ namespace ColorsAction.Unity.Editor
             waitUntil = 0;
             waitUntilTime = 0f;
             lastFrame = -1;
+            clockFrame = -1;
+            gameTime = 0d;
             EditorApplication.update -= Tick;
             EditorApplication.update += Tick;
         }
@@ -174,8 +193,9 @@ namespace ColorsAction.Unity.Editor
             // Окно Unity потеряло фокус посреди прогона — без степпера Play Mode встал бы.
             if (!UnityEditorInternal.InternalEditorUtility.isApplicationActive && !PlayModeStepper.Enabled)
                 PlayModeStepper.Enable();
+            AdvanceClock();
             CollectHeard();
-            if (Time.frameCount == lastFrame || Time.frameCount < waitUntil || Time.time < waitUntilTime)
+            if (Time.frameCount == lastFrame || Time.frameCount < waitUntil || Now < waitUntilTime)
                 return;
             lastFrame = Time.frameCount;
             bool more;
@@ -193,7 +213,7 @@ namespace ColorsAction.Unity.Editor
             if (more && routine.Current is int frames)
                 waitUntil = Time.frameCount + frames;
             if (more && routine.Current is float seconds)
-                waitUntilTime = Time.time + seconds;
+                waitUntilTime = Now + seconds;
             if (more)
                 return;
             routine = null;
@@ -393,7 +413,7 @@ namespace ColorsAction.Unity.Editor
             Check(boss.GetComponentsInChildren<EnemyBars>(true).Length == 0, "no health bars over the fists (one bar for the whole fight)");
             yield return config.WakeDuration * 0.5f;
             Shot("1_waking");
-            for (float iEnd = Time.time + 6f, i = 0; Time.time < iEnd && brain.State == BossState.Waking; i++)
+            for (float iEnd = Now + 6f, i = 0; Now < iEnd && brain.State == BossState.Waking; i++)
             {
                 Heal();
                 yield return 1;
@@ -416,7 +436,7 @@ namespace ColorsAction.Unity.Editor
             Face(boss.transform.position);
             damage.ReceiveEnemyHit(100000f, boss.transform.position, 1f, true);
             Check(damage.Dead, "player dies");
-            for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && damage.Dead; i++)
+            for (float iEnd = Now + 8f, i = 0; Now < iEnd && damage.Dead; i++)
             {
                 Heal();
                 yield return 1;
@@ -429,7 +449,7 @@ namespace ColorsAction.Unity.Editor
             // 2в. Игрок убежал — босс возвращается и ложится (радиус возврата на время проверки уменьшен).
             var leash = config.LeashRadius;
             Place(config.WakeRadius - 1f);
-            for (float iEnd = Time.time + 5f, i = 0; Time.time < iEnd && brain.State != BossState.Rest; i++)
+            for (float iEnd = Now + 5f, i = 0; Now < iEnd && brain.State != BossState.Rest; i++)
             {
                 Heal();
                 yield return 1;
@@ -438,7 +458,7 @@ namespace ColorsAction.Unity.Editor
             config.LeashRadius = 5f;
             Place(9f);
             var returned = false;
-            for (float iEnd = Time.time + 10f, i = 0; Time.time < iEnd && !returned; i++)
+            for (float iEnd = Now + 10f, i = 0; Now < iEnd && !returned; i++)
             {
                 Heal();
                 returned = brain.State == BossState.Dormant;
@@ -450,7 +470,7 @@ namespace ColorsAction.Unity.Editor
 
             // Снова в бой.
             Place(config.WakeRadius - 1f);
-            for (float iEnd = Time.time + 6f, i = 0; Time.time < iEnd && brain.State != BossState.Rest; i++)
+            for (float iEnd = Now + 6f, i = 0; Now < iEnd && brain.State != BossState.Rest; i++)
             {
                 Heal();
                 yield return 1;
@@ -463,7 +483,7 @@ namespace ColorsAction.Unity.Editor
             Heal();
             var hitBySlam = false;
             var telegraph = false;
-            for (float fEnd = Time.time + 12f, f = 0; Time.time < fEnd && !hitBySlam; f++)
+            for (float fEnd = Now + 12f, f = 0; Now < fEnd && !hitBySlam; f++)
             {
                 if (brain.State == BossState.Slam)
                 {
@@ -484,7 +504,7 @@ namespace ColorsAction.Unity.Editor
             // Кулаки бьют не в центр, а со смещением к своей стороне, и повёрнуты к центру; кадр каждого кулака на земле.
             var slamShots = new bool[2];
             var sideOk = new bool[2];
-            for (float iEnd = Time.time + 12f, i = 0; Time.time < iEnd && !(slamShots[0] && slamShots[1]); i++)
+            for (float iEnd = Now + 12f, i = 0; Now < iEnd && !(slamShots[0] && slamShots[1]); i++)
             {
                 Heal();
                 if (brain.State == BossState.Rest)
@@ -504,7 +524,7 @@ namespace ColorsAction.Unity.Editor
             }
 
             Check(sideOk[0] && sideOk[1], "slams land off-centre on their own side, fists turned to the centre");
-            for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && brain.State == BossState.Slam; i++)
+            for (float iEnd = Now + 8f, i = 0; Now < iEnd && brain.State == BossState.Slam; i++)
             {
                 Heal();
                 yield return 1;
@@ -514,7 +534,7 @@ namespace ColorsAction.Unity.Editor
             config.SlamWeight = 0f;
             config.PunchWeight = 1f;
             var punchShot = false;
-            for (float iEnd = Time.time + 12f, i = 0; Time.time < iEnd && !punchShot; i++)
+            for (float iEnd = Now + 12f, i = 0; Now < iEnd && !punchShot; i++)
             {
                 Heal();
                 if (brain.State == BossState.Rest || brain.State == BossState.Approach)
@@ -528,7 +548,7 @@ namespace ColorsAction.Unity.Editor
                 yield return 1;
             }
 
-            for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && brain.State == BossState.Punch; i++)
+            for (float iEnd = Now + 8f, i = 0; Now < iEnd && brain.State == BossState.Punch; i++)
             {
                 Heal();
                 yield return 1;
@@ -536,7 +556,7 @@ namespace ColorsAction.Unity.Editor
 
             var parried = false;
             var poiseBefore = 0f;
-            for (float fEnd = Time.time + 20f, f = 0; Time.time < fEnd && !parried; f++)
+            for (float fEnd = Now + 20f, f = 0; Now < fEnd && !parried; f++)
             {
                 Heal();
                 if (brain.State == BossState.Rest || brain.State == BossState.Approach)
@@ -560,7 +580,7 @@ namespace ColorsAction.Unity.Editor
             Check(brain.Poise.Current > poiseBefore || brain.State == BossState.Stunned, $"parry fills the stun bar: {brain.Poise.Current:F0}", "> before");
 
             // 5. Игрок далеко — прыжок.
-            for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && brain.State != BossState.Rest; i++)
+            for (float iEnd = Now + 8f, i = 0; Now < iEnd && brain.State != BossState.Rest; i++)
             {
                 Heal();
                 yield return 1;
@@ -568,7 +588,7 @@ namespace ColorsAction.Unity.Editor
 
             Place(config.Jump.MinDistance + 2f);
             var jumped = false;
-            for (float fEnd = Time.time + 8f, f = 0; Time.time < fEnd && !jumped; f++)
+            for (float fEnd = Now + 8f, f = 0; Now < fEnd && !jumped; f++)
             {
                 Heal();
                 jumped = brain.State == BossState.JumpAir;
@@ -580,7 +600,7 @@ namespace ColorsAction.Unity.Editor
             Shot("4_jump");
 
             // 5б. Игрок под боссом, когда тот опускается: тело выталкивает его, а не вдавливает в пол (раньше — смерть в воде).
-            for (float wEnd = Time.time + 2f, w = 0; Time.time < wEnd && brain.State == BossState.JumpAir && brain.StateProgress < 0.6f; w++)
+            for (float wEnd = Now + 2f, w = 0; Now < wEnd && brain.State == BossState.JumpAir && brain.StateProgress < 0.6f; w++)
             {
                 Heal();
                 yield return 1;
@@ -595,7 +615,7 @@ namespace ColorsAction.Unity.Editor
                 // До конца серии прыжков: каждый следующий целится в игрока, который стоит рядом.
                 var landings = 0;
                 var wasLand = false;
-                for (float wEnd = Time.time + 7f, w = 0; Time.time < wEnd && brain.State != BossState.Rest; w++)
+                for (float wEnd = Now + 7f, w = 0; Now < wEnd && brain.State != BossState.Rest; w++)
                 {
                     Heal();
                     minY = Mathf.Min(minY, player.transform.position.y);
@@ -615,7 +635,7 @@ namespace ColorsAction.Unity.Editor
             }
             else
                 Check(false, $"boss still in the air to test landing on the player: {brain.State}", "JumpAir");
-            for (float iEnd = Time.time + 3f, i = 0; Time.time < iEnd && brain.State != BossState.Rest; i++)
+            for (float iEnd = Now + 3f, i = 0; Now < iEnd && brain.State != BossState.Rest; i++)
             {
                 Heal();
                 yield return 1;
@@ -661,13 +681,13 @@ namespace ColorsAction.Unity.Editor
             }
 
             Check(hanging == 0, $"debris of the broken hand lies on the ground (or on something): {hanging} of {chips} hang in the air", "0");
-            for (float iEnd = Time.time + 3f, i = 0; Time.time < iEnd && brain.State == BossState.HandBreak; i++)
+            for (float iEnd = Now + 3f, i = 0; Now < iEnd && brain.State == BossState.HandBreak; i++)
             {
                 Heal();
                 yield return 1;
             }
             brain.HitHand(1, 100000f, 0f);
-            for (float iEnd = Time.time + 3f, i = 0; Time.time < iEnd && brain.State != BossState.Transform; i++)
+            for (float iEnd = Now + 3f, i = 0; Now < iEnd && brain.State != BossState.Transform; i++)
             {
                 Heal();
                 yield return 1;
@@ -706,7 +726,7 @@ namespace ColorsAction.Unity.Editor
 
             yield return Mathf.Max(0f, config.TransformDuration * 0.8f - 0.4f);
             Shot("6_transform");
-            for (float iEnd = Time.time + 8f, i = 0; Time.time < iEnd && brain.State != BossState.CrystalWindow; i++)
+            for (float iEnd = Now + 8f, i = 0; Now < iEnd && brain.State != BossState.CrystalWindow; i++)
             {
                 Heal();
                 yield return 1;
@@ -731,7 +751,7 @@ namespace ColorsAction.Unity.Editor
             var reflectedHealth = brain.BodyHealth;
             var reflected = false;
             var ringHum = false;
-            for (float fEnd = Time.time + 20f, f = 0; Time.time < fEnd && !(gotHit && reflected); f++)
+            for (float fEnd = Now + 20f, f = 0; Now < fEnd && !(gotHit && reflected); f++)
             {
                 if (!gotHit)
                 {
@@ -788,7 +808,7 @@ namespace ColorsAction.Unity.Editor
             IEnumerable SpiralChecks()
             {
                 var sc = config.Crystal.Spiral;
-                for (float iEnd = Time.time + config.Crystal.Window + 25f, i = 0; Time.time < iEnd && brain.State != BossState.CrystalSpiralDown; i++)
+                for (float iEnd = Now + config.Crystal.Window + 25f, i = 0; Now < iEnd && brain.State != BossState.CrystalSpiralDown; i++)
                 {
                     Heal();
                     yield return 1;
@@ -803,7 +823,7 @@ namespace ColorsAction.Unity.Editor
                 var crystalUp = boss.transform.Find("Crystal").up;
                 Check(crystalUp.y > 0.95f && boss.CrystalCenter.y < boss.transform.position.y + config.Crystal.HoverHeight - 0.3f,
                     $"it first comes down upright: up.y {crystalUp.y:F2}, height {boss.CrystalCenter.y - boss.transform.position.y:F2}", "upright, lower than hover");
-                for (float iEnd = Time.time + sc.Lower + sc.Tilt + 2f, i = 0; Time.time < iEnd && brain.State != BossState.CrystalSpiral; i++)
+                for (float iEnd = Now + sc.Lower + sc.Tilt + 2f, i = 0; Now < iEnd && brain.State != BossState.CrystalSpiral; i++)
                     yield return 1;
                 yield return 0.15f;
                 crystalUp = boss.transform.Find("Crystal").up;
@@ -839,7 +859,7 @@ namespace ColorsAction.Unity.Editor
                 // Без блока снаряд попадает.
                 var before = session.Vitals.Health.Current.Value;
                 var hit = false;
-                for (float iEnd = Time.time + 6f, i = 0; Time.time < iEnd && !hit; i++)
+                for (float iEnd = Now + 6f, i = 0; Now < iEnd && !hit; i++)
                 {
                     hit = session.Vitals.Health.Current.Value < before - 0.01f;
                     yield return 1;
@@ -857,7 +877,7 @@ namespace ColorsAction.Unity.Editor
                 before = session.Vitals.Health.Current.Value;
                 var stamina = session.Stamina.Current.Value;
                 var blocked = false;
-                for (float iEnd = Time.time + 6f, i = 0; Time.time < iEnd && !blocked && brain.State == BossState.CrystalSpiral; i++)
+                for (float iEnd = Now + 6f, i = 0; Now < iEnd && !blocked && brain.State == BossState.CrystalSpiral; i++)
                 {
                     Face(boss.transform.position);
                     blocked = combat.Blocking && session.Stamina.Current.Value < stamina - 0.5f;
@@ -871,7 +891,7 @@ namespace ColorsAction.Unity.Editor
 
                 // Вращение меняет направление на середине.
                 var spinBefore = brain.SpinSpeed;
-                for (float iEnd = Time.time + sc.Duration, i = 0; Time.time < iEnd && brain.State == BossState.CrystalSpiral && brain.StateTime < sc.ReverseAt * sc.Duration + sc.ReverseBlend + 0.5f; i++)
+                for (float iEnd = Now + sc.Duration, i = 0; Now < iEnd && brain.State == BossState.CrystalSpiral && brain.StateTime < sc.ReverseAt * sc.Duration + sc.ReverseBlend + 0.5f; i++)
                 {
                     Heal();
                     yield return 1;
@@ -882,7 +902,7 @@ namespace ColorsAction.Unity.Editor
                 yield return 2.5f;
                 SpiralTopShot("9c_spiral_top_after_turn");
 
-                for (float iEnd = Time.time + sc.Duration + 2f, i = 0; Time.time < iEnd && brain.State == BossState.CrystalSpiral; i++)
+                for (float iEnd = Now + sc.Duration + 2f, i = 0; Now < iEnd && brain.State == BossState.CrystalSpiral; i++)
                 {
                     Heal();
                     yield return 1;
@@ -890,7 +910,7 @@ namespace ColorsAction.Unity.Editor
 
                 Check(brain.SpiralFired == sc.Shots, $"pairs fired over the whole spiral: {brain.SpiralFired}", sc.Shots.ToString());
                 Check(brain.State == BossState.CrystalSpiralUp, $"after {sc.Duration} s it stands up: {brain.State}", "CrystalSpiralUp");
-                for (float iEnd = Time.time + sc.Tilt + sc.Rise + 2f, i = 0; Time.time < iEnd && brain.State != BossState.CrystalWindow; i++)
+                for (float iEnd = Now + sc.Tilt + sc.Rise + 2f, i = 0; Now < iEnd && brain.State != BossState.CrystalWindow; i++)
                 {
                     Heal();
                     yield return 1;
@@ -936,7 +956,7 @@ namespace ColorsAction.Unity.Editor
             // 9. Победа: ромб разбит — награда на земле, бой окончен, музыка у костра возвращается.
             var explodeAt = boss.CrystalCenter;
             brain.HitBody(100000f, 0f);
-            for (float iEnd = Time.time + 3f, i = 0; Time.time < iEnd && brain.State != BossState.Dead; i++)
+            for (float iEnd = Now + 3f, i = 0; Now < iEnd && brain.State != BossState.Dead; i++)
             {
                 Heal();
                 yield return 1;
@@ -946,7 +966,7 @@ namespace ColorsAction.Unity.Editor
             CloseShot("c9_explosion", explodeAt, boss.FacingRotation * Vector3.forward, 9f);
             yield return 0.3f;
             Shot("8_dying");
-            for (float iEnd = Time.time + 4f, i = 0; Time.time < iEnd && brain.State != BossState.Dead; i++)
+            for (float iEnd = Now + 4f, i = 0; Now < iEnd && brain.State != BossState.Dead; i++)
             {
                 Heal();
                 yield return 1;
@@ -976,7 +996,7 @@ namespace ColorsAction.Unity.Editor
                 var stand = drop.transform.position - (to.sqrMagnitude > 0.01f ? to.normalized : Vector3.forward) * 1.1f;
                 player.Teleport(new Vector3(stand.x, drop.transform.position.y, stand.z), 0f);
                 yield return 0.3f;
-                for (float iEnd = Time.time + 2f, i = 0; Time.time < iEnd && !player.Grounded; i++)
+                for (float iEnd = Now + 2f, i = 0; Now < iEnd && !player.Grounded; i++)
                     yield return 1;
                 Face(drop.transform.position);
                 yield return 0.2f;
@@ -986,11 +1006,11 @@ namespace ColorsAction.Unity.Editor
                 Check(PickupSequence.Playing, "F on the green shard starts the pickup scene (like a flask)", "PickupSequence.Playing");
                 // Кадр, когда осколок поднялся и висит перед персонажем (сцена идёт по реальному времени).
                 var scene = player.GetComponent<PickupSequence>();
-                for (float iEnd = Time.time + 10f, i = 0; Time.time < iEnd && PickupSequence.Playing && scene != null &&
+                for (float iEnd = Now + 10f, i = 0; Now < iEnd && PickupSequence.Playing && scene != null &&
                                                          scene.Elapsed < scene.Config.Item.RiseEnd; i++)
                     yield return 1;
                 Shot("10_shard_pickup");
-                for (float iEnd = Time.time + 10f, i = 0; Time.time < iEnd && PickupSequence.Playing; i++)
+                for (float iEnd = Now + 10f, i = 0; Now < iEnd && PickupSequence.Playing; i++)
                     yield return 1;
                 Check(!PickupSequence.Playing && session.Inventory.CountOf(config.Drop) == shardsBefore + 1,
                     $"the green shard is in the inventory after the scene: {session.Inventory.CountOf(config.Drop)}", (shardsBefore + 1).ToString());
