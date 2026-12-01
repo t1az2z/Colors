@@ -281,11 +281,21 @@ namespace ColorsAction.Unity.Editor
                 $"short presses run the shield combo: {string.Join(", ", motions)}", "SlashLeft, SlashRight, Uppercut");
             Check(combat.ShieldTapCount >= taps + 3, $"each short press counted as a shield hit: {combat.ShieldTapCount - taps}", ">= 3");
 
-            // Апперкот: подлёт на высоту прыжка; в верхней точке (куб пошёл вниз) — кадр апекса и удар щитом о землю.
+            // Апперкот: подлёт на высоту прыжка. Нажатие щита на подъёме в окне удара в прыжке (не ниже minHeight)
+            // запоминается, удар щитом о землю начнётся на вершине; в верхней точке (куб пошёл вниз) — кадр апекса.
             var apexShot = false;
+            var smashPressed = false;
+            var plunges = combat.PlungeCount;
+            var damageBeforeSmash = dummy.TotalDamage;
             for (int f = 0; f < 60; f++)
             {
                 var y = player.transform.position.y;
+                if (!smashPressed && y > y0 + shield.Plunge.MinHeight + 0.02f && player.VerticalVelocity > 0f)
+                {
+                    smashPressed = true;
+                    input.ScriptTap(GameAction.Secondary);
+                }
+
                 if (y > y0 + 0.3f && y < peak - 0.01f)
                 {
                     apexShot = true;
@@ -304,10 +314,7 @@ namespace ColorsAction.Unity.Editor
             Check(dummy.TotalDamage > damage0 + 0.5f, $"shield combo damages the dummy: {dummy.TotalDamage - damage0:F1}", "> 0.5");
             Check(swordAside, "the sword stays out of the cube while the shield swings", "blade depth < 0.05");
 
-            var plunges = combat.PlungeCount;
-            var damageBeforeSmash = dummy.TotalDamage;
-            input.ScriptTap(GameAction.Secondary);
-            yield return 2;
+            Check(smashPressed, "RMB pressed while rising in the jump-attack window", $"height > {shield.Plunge.MinHeight:F2}");
             // Удар в прыжке ждёт вершины: начинается, когда скорость вверх упала до apexSpeed.
             for (int f = 0; f < 40 && !combat.Plunging; f++)
                 yield return 1;
@@ -396,11 +403,19 @@ namespace ColorsAction.Unity.Editor
             plunges = combat.PlungeCount;
             var rising = player.VerticalVelocity > shield.Plunge.ApexSpeed + 0.5f;
             input.ScriptHold(GameAction.Secondary, true);
-            yield return 3;
-            Check(!combat.Blocking && (!rising || !combat.Plunging),
-                $"pressed in the window while rising: the smash waits for the apex, no air block (rising={rising}, plunging={combat.Plunging})", "not plunging yet");
+            // Удар начинается не на подъёме, а когда скорость вверх упала до apexSpeed.
+            var startSpeed = float.NaN;
+            var blockedInAir = false;
             for (int f = 0; f < 60 && !combat.Plunging; f++)
+            {
                 yield return 1;
+                blockedInAir |= combat.Blocking;
+                if (combat.Plunging)
+                    startSpeed = player.VerticalVelocity;
+            }
+
+            Check(!blockedInAir && !(startSpeed > shield.Plunge.ApexSpeed + 0.5f),
+                $"pressed in the window while rising (rising={rising}): the smash starts after the apex at vertical speed {startSpeed:F2}, no air block", $"<= {shield.Plunge.ApexSpeed:F2}");
             Check(combat.Plunging && combat.ShieldAttacking && !combat.Blocking,
                 $"holding RMB in a plain jump smashes with the shield, no air block (plunging={combat.Plunging}, shield={combat.ShieldAttacking}, blocking={combat.Blocking})",
                 "Plunging with the shield, not blocking");
