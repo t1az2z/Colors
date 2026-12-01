@@ -211,6 +211,16 @@ namespace ColorsAction.Unity.Editor
                 yield break;
             Check(wheel.ColorHintSummary == "", $"hint hidden while the wheel is closed: '{wheel.ColorHintSummary}'", "empty");
 
+            // Рядом с подсказкой на полу — чтобы плашка HUD была видна и проверялось, что колесо её прячет.
+            var player = Object.FindAnyObjectByType<PlayerController>();
+            var hint = Object.FindObjectsByType<HintMarker>(FindObjectsInactive.Exclude).OrderBy(m => Vector3.Distance(m.transform.position, player.transform.position)).FirstOrDefault();
+            if (hint != null)
+            {
+                var at = hint.transform.position;
+                player.Teleport(new Vector3(at.x, at.y - 0.02f, at.z - 1.2f), 0f);
+                yield return 90;
+            }
+
             input.ScriptHold(GameAction.Wheel, true);
             yield return 20;
             Check(WeaponWheel.IsOpen, "wheel opens on hold", "open");
@@ -228,6 +238,12 @@ namespace ColorsAction.Unity.Editor
                 var expected = $"{opposite} ▲▲ | {near} ▲ | {own} ▼";
                 var got = wheel.ColorHintSummary;
                 Check(got == expected, $"sector {i} ({own}): '{got}'", expected);
+                if (i == 0)
+                {
+                    var banner = GameObject.Find("HintBanner")?.GetComponent<CanvasGroup>();
+                    Check(banner == null || banner.alpha < 0.05f, $"HUD hint banner hidden under the wheel: {(banner != null ? banner.alpha : 0f):0.00}", "< 0.05");
+                }
+
                 if (own == "red" || own == "yellow" || own == "lilac")
                     Shot($"{i:00}_{own}");
             }
