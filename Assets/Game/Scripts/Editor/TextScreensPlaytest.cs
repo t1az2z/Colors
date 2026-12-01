@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Linq;
 using System.Text;
 using ColorsAction.States;
 using UnityEditor;
@@ -22,6 +23,8 @@ namespace ColorsAction.Unity.Editor
         private static int lastFrame;
         private static readonly StringBuilder report = new StringBuilder();
         private static readonly PlaytestResultFile result = new PlaytestResultFile("TextScreensPlaytest", "text_screens_playtest_result.txt");
+
+        private const string MutedKey = "ColorsAction.TextScreens.WasMuted";
 
         public static string LastReport { get; private set; } = "not run";
 
@@ -46,6 +49,9 @@ namespace ColorsAction.Unity.Editor
             options.Weapons.Add(new StartWeapon { Item = "shotgun" });
             LaunchOptionsStore.NextRunOverride = options;
             LastReport = "starting";
+            // Звук выключен на время прогона и возвращается как был (переживает перезагрузку домена).
+            SessionState.SetBool(MutedKey, EditorUtility.audioMasterMute);
+            EditorUtility.audioMasterMute = true;
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             EditorApplication.EnterPlaymode();
@@ -70,6 +76,7 @@ namespace ColorsAction.Unity.Editor
             {
                 EditorApplication.playModeStateChanged -= OnPlayModeChanged;
                 LaunchOptionsStore.NextRunOverride = null;
+                EditorUtility.audioMasterMute = SessionState.GetBool(MutedKey, false);
             }
         }
 
@@ -213,6 +220,20 @@ namespace ColorsAction.Unity.Editor
             Shot("02_hud");
             yield return 2;
             CountTexts("hud");
+            // Плашка опыта видна всегда; под кружком оружия — глиф кнопки колеса, а не текст «Y/Tab».
+            var hud = Object.FindAnyObjectByType<Hud>();
+            var xpGroup = hud != null ? hud.GetComponentsInChildren<CanvasGroup>(true).FirstOrDefault(g => g.name.Contains("Experience") || g.name.Contains("Xp")) : null;
+            Check(xpGroup == null || xpGroup.alpha > 0.99f, $"experience plate always shown: alpha {(xpGroup != null ? xpGroup.alpha : -1f):0.00} ({xpGroup?.name})", "1");
+            var wheelKey = hud != null ? hud.GetComponentsInChildren<PromptLine>(false).FirstOrDefault(p => p.name == "Key_Prompt") : null;
+            Check(wheelKey != null && wheelKey.Text == "{action:wheel}" && wheelKey.GetComponentsInChildren<UnityEngine.UI.Image>(false).Any(i => i.sprite != null),
+                $"weapon circle shows the wheel button glyph: {(wheelKey != null ? wheelKey.Text : "none")}", "{action:wheel} glyph");
+            var setHudPad = typeof(GameInput).GetMethod("SetGamepad", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            setHudPad?.Invoke(input, new object[] { true });
+            yield return 20;
+            Shot("02b_hud_gamepad");
+            yield return 2;
+            setHudPad?.Invoke(input, new object[] { false });
+            yield return 10;
 
             input.ScriptHold(GameAction.Wheel, true);
             yield return 40;

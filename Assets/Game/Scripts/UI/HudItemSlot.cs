@@ -88,5 +88,20 @@ namespace ColorsAction.Unity
             if (key != null)
                 key.text = label;
         }
+
+        private PromptLine keyLine;
+
+        /// <summary>
+        /// Подпись — кнопка глифом по текущему устройству (разметка строки подсказки, например <c>{action:wheel}</c>):
+        /// Tab на клавиатуре, Y / треугольник на геймпаде. Текст «Key» прячется, вместо него строка подсказки на том же месте.
+        /// </summary>
+        public void SetKeyPrompt(string markup, InputGlyphs glyphs)
+        {
+            if (key == null || glyphs == null)
+                return;
+            if (keyLine == null)
+                keyLine = PromptLine.Replace(key, glyphs);
+            keyLine.SetText(markup);
+        }
     }
 }

@@ -215,7 +215,7 @@ namespace ColorsAction.Unity
 
             // Подпись кружка — кнопка колеса: им оружие и меняется.
             if (primaryWeapon != null)
-                primaryWeapon.SetKey(glyphs.Label("wheel"));
+                primaryWeapon.SetKeyPrompt("{action:wheel}", glyphs);
 
             var target = interactor != null ? interactor.Target : null;
             promptLine.SetText(target == null ? string.Empty
