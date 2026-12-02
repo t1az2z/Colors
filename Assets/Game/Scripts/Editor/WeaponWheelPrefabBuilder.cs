@@ -37,7 +37,7 @@ namespace ColorsAction.Unity.Editor
             group.blocksRaycasts = false;
             group.interactable = false;
 
-            var dim = UiFactory.Image(root, "Dim", new Color(0.06f, 0.04f, 0.08f, 0.35f), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            var dim = UiFactory.Image(root, "Dim", ScreenDim.Color, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
             UiFactory.Stretch(dim.rectTransform);
             dim.raycastTarget = false;
 

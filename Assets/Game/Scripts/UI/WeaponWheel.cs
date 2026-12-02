@@ -176,6 +176,7 @@ namespace ColorsAction.Unity
             group.alpha = 0f;
             group.blocksRaycasts = false;
             group.interactable = false;
+            ScreenDim.Apply(group.transform);
             if (marker != null)
                 marker.gameObject.SetActive(false);
             BuildColorHint();

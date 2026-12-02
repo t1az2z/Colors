@@ -656,7 +656,7 @@ namespace ColorsAction.Unity.Editor
             var go = CanvasRoot("InventoryScreen", 20);
             var view = go.AddComponent<InventoryView>();
             var dim = StretchRect(go.transform, "Dim", new Vector2(0.5f, 0.5f)).gameObject.AddComponent<Image>();
-            dim.color = new Color(0.03f, 0.02f, 0.05f, 0.5f);
+            dim.color = ScreenDim.Color;
 
             var window = UiFactory.Image(go.transform, "Panel", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1814, 970));
             window.sprite = AtlasSprite("Panel");

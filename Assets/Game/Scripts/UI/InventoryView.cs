@@ -78,6 +78,7 @@ namespace ColorsAction.Unity
             input = resolver.Resolve<GameInput>();
             glyphs = resolver.Resolve<InputGlyphs>();
             palette = resolver.Resolve<Palette>();
+            ScreenDim.Apply(transform);
             if (dragGhost != null)
             {
                 dragGhost.raycastTarget = false;

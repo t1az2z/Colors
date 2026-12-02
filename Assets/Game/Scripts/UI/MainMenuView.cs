@@ -88,7 +88,10 @@ namespace ColorsAction.Unity
             title.text = TitleText();
             openedFrame = Time.frameCount;
             if (dim != null)
+            {
+                ScreenDim.Apply(dim.GetComponent<Image>());
                 dim.SetActive(vm.IsPause);
+            }
             if (controls != null)
                 controls.gameObject.SetActive(vm.IsPause);
             if (vm.IsPause)
@@ -601,7 +604,7 @@ namespace ColorsAction.Unity
             go.AddComponent<GraphicRaycaster>();
             var view = go.AddComponent<MainMenuView>();
             view.group = go.AddComponent<CanvasGroup>();
-            var dim = UiFactory.Image(go.transform, "Dim", new Color(0.05f, 0.03f, 0.06f, 0.55f), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            var dim = UiFactory.Image(go.transform, "Dim", ScreenDim.Color, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
             UiFactory.Stretch(dim.rectTransform);
             dim.raycastTarget = true; // мышь не кликает сквозь меню паузы
             dim.gameObject.SetActive(false);
