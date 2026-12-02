@@ -83,11 +83,28 @@ namespace ColorsAction.Unity
         {
             if (quickCooldown > 0f)
                 quickCooldown -= Time.deltaTime;
-            if (input?.QuickItems == null || !session.PlayerControl.Value || !controller.HasControl || quickCooldown > 0f)
+            if (input?.QuickItems == null || !session.PlayerControl.Value || !controller.HasControl)
                 return;
+            // Альтернативная схема геймпада: крестовина только выбирает активный слот (зелёная рамка в HUD),
+            // предмет из него — по X (UseItem). Клавиши 1–4 используют предмет сразу, как раньше.
+            var pressedOnPad = -1;
+            if (input.AltPadScheme)
+                for (int i = 0; i < input.QuickItems.Length; i++)
+                    if (input.QuickItems[i] != null && input.QuickItems[i].WasPressedThisFrame()
+                        && input.QuickItems[i].activeControl?.device is UnityEngine.InputSystem.Gamepad)
+                    {
+                        input.ActiveQuickSlot = i;
+                        pressedOnPad = i;
+                        GameAudio.Play("ui.menu_hover");
+                    }
+
+            if (quickCooldown > 0f)
+                return;
+            var useActive = input.AltPadScheme && input.Pressed(GameAction.UseItem);
             for (int i = 0; i < input.QuickItems.Length; i++)
             {
-                if (input.QuickItems[i] == null || !input.QuickItems[i].WasPressedThisFrame())
+                var pressed = input.QuickItems[i] != null && input.QuickItems[i].WasPressedThisFrame() && i != pressedOnPad;
+                if (!pressed && !(useActive && i == input.ActiveQuickSlot))
                     continue;
                 var item = session.Inventory.QuickCount > i ? session.Inventory.Get(SlotRef.Quick(i)) : null;
                 if (session.UseQuickItem(i) != QuickUseResult.Healed)

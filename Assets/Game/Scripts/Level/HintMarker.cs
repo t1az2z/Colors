@@ -34,10 +34,14 @@ namespace ColorsAction.Unity
         private System.Action completed;
         private bool finished;
         private bool builtForGamepad;
+        private int builtScheme = -1;
         private float weight;
 
         /// <summary>Окончание ключа текста для геймпада ("hint.switchTarget.gamepad"), если жест там другой.</summary>
         public const string GamepadSuffix = ".gamepad";
+
+        /// <summary>Окончание ключа текста для альтернативной схемы геймпада ("hint.items.gamepadAlt"); нет такой строки — <see cref="GamepadSuffix"/>.</summary>
+        public const string GamepadAltSuffix = ".gamepadAlt";
 
         /// <summary>Ключ текста подсказки действия в файле языка: "hint.jump", "hint.interact"…</summary>
         public static string KeyFor(string action) => "hint." + action;
@@ -107,7 +111,10 @@ namespace ColorsAction.Unity
         {
             var strings = glyphs?.Strings;
             builtForGamepad = glyphs != null && glyphs.UsingGamepad;
-            var key = builtForGamepad && strings != null && strings.Has(textKey + GamepadSuffix) ? textKey + GamepadSuffix : textKey;
+            builtScheme = glyphs != null && glyphs.Input != null ? glyphs.Input.SchemeRevision : -1;
+            var alt = builtForGamepad && glyphs.Input != null && glyphs.Input.AltPadScheme;
+            var key = alt && strings != null && strings.Has(textKey + GamepadAltSuffix) ? textKey + GamepadAltSuffix
+                : builtForGamepad && strings != null && strings.Has(textKey + GamepadSuffix) ? textKey + GamepadSuffix : textKey;
             // Нет строки для действия — хотя бы кнопка.
             Text = strings != null && strings.Has(key) ? strings.Get(key) : "{action:" + action + "}";
         }
@@ -162,7 +169,7 @@ namespace ColorsAction.Unity
             }
 
             // Сменилось устройство — у подсказки может быть своя строка для геймпада.
-            if (glyphs != null && glyphs.UsingGamepad != builtForGamepad)
+            if (glyphs != null && (glyphs.UsingGamepad != builtForGamepad || (glyphs.Input != null && glyphs.Input.SchemeRevision != builtScheme)))
                 Refresh();
 
             if (!finished && done != null && done())

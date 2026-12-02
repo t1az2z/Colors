@@ -302,11 +302,43 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Settings_PadSchemeAndInvertCamera()
+        {
+            var platform = new FakePlatform();
+            var vm = Menu(platform);
+            vm.Click(1);
+            vm.Hover((int)SettingsRow.PadScheme);
+            Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Main), "default — main scheme");
+            Assert.That(vm.Value(SettingsRow.PadScheme), Is.EqualTo("menu.padScheme.main"));
+            vm.Navigate(1, 0);
+            Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Alternative));
+            Assert.That(vm.Value(SettingsRow.PadScheme), Is.EqualTo("menu.padScheme.alternative"));
+            vm.Confirm();
+            Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Main), "wraps around");
+            vm.Navigate(-1, 0);
+            Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Alternative));
+
+            vm.Hover((int)SettingsRow.InvertCamera);
+            Assert.That(vm.Value(SettingsRow.InvertCamera), Is.EqualTo("menu.off"), "not inverted by default");
+            vm.Confirm();
+            Assert.That(vm.Settings.InvertCamera, Is.True);
+            Assert.That(vm.Value(SettingsRow.InvertCamera), Is.EqualTo("menu.on"));
+            vm.Navigate(-1, 0);
+            Assert.That(vm.Settings.InvertCamera, Is.False, "left and right both toggle");
+            vm.Navigate(1, 0);
+            vm.Cancel();
+            Assert.That(platform.Stored.PadScheme, Is.EqualTo(PadScheme.Alternative), "saved on leaving settings");
+            Assert.That(platform.Stored.InvertCamera, Is.True);
+        }
+
+        [Test]
         public void Settings_SerializeRoundTrip()
         {
             var serializer = new NewtonsoftConfigSerializer();
-            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, VibrationLevel = VibrationLevel.Weak, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900 });
+            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, VibrationLevel = VibrationLevel.Weak, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900, PadScheme = PadScheme.Alternative, InvertCamera = true });
             var back = (GameSettings)serializer.Deserialize(text, typeof(GameSettings));
+            Assert.That(back.PadScheme, Is.EqualTo(PadScheme.Alternative));
+            Assert.That(back.InvertCamera, Is.True);
             Assert.That(back.MasterVolume, Is.EqualTo(0.5f));
             Assert.That(back.VibrationLevel, Is.EqualTo(VibrationLevel.Weak));
             Assert.That(back.FrameRateLimit, Is.EqualTo(144));

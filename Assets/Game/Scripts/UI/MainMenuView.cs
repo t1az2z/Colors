@@ -112,6 +112,7 @@ namespace ColorsAction.Unity
             rowTemplate.gameObject.SetActive(false);
             for (int i = 0; i < vm.SettingsRows.Count; i++)
                 rows.Add(Spawn(rowTemplate, rowsRoot, i, rowStep));
+            FitSettingsPage();
 
             vm.Page.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.Cursor.Subscribe(_ => Refresh()).DisposeWith(gameObject);
@@ -212,6 +213,20 @@ namespace ColorsAction.Unity
             var top = -buttonsRoot.anchoredPosition.y;
             var height = top + vm.Items.Count * buttonStep + ButtonsBottomPadding;
             if (!Mathf.Approximately(page.sizeDelta.y, height))
+                page.sizeDelta = new Vector2(page.sizeDelta.x, height);
+        }
+
+        /// <summary>
+        /// Высота окна настроек — под число строк (схема управления и инверсия камеры добавили две): от верха до первой
+        /// строки, строки с шагом <see cref="rowStep"/>, отступ снизу. Меньше высоты префаба окно не становится.
+        /// </summary>
+        private void FitSettingsPage()
+        {
+            if (settingsPage == null || rowsRoot == null)
+                return;
+            var page = (RectTransform)settingsPage.transform;
+            var height = -rowsRoot.anchoredPosition.y + vm.SettingsRows.Count * rowStep + ButtonsBottomPadding;
+            if (height > page.sizeDelta.y)
                 page.sizeDelta = new Vector2(page.sizeDelta.x, height);
         }
 

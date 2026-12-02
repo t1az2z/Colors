@@ -89,6 +89,50 @@ namespace ColorsAction.Unity
                 key.text = label;
         }
 
+        /// <summary>Цвет рамки активного слота (альтернативная схема геймпада).</summary>
+        public static readonly Color ActiveFrameColor = new Color(0.45f, 1f, 0.5f, 1f);
+
+        private GameObject activeFrame;
+
+        /// <summary>
+        /// Зелёная рамка вокруг слота: активный слот крестовины в альтернативной схеме геймпада (X использует его предмет).
+        /// Четыре полоски чуть шире ячейки — рамка не зависит от формы спрайта.
+        /// </summary>
+        public void SetActiveFrame(bool active)
+        {
+            if (activeFrame == null)
+            {
+                if (!active)
+                    return;
+                var root = UiFactory.Rect(transform, "ActiveFrame", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                root.anchorMin = Vector2.zero;
+                root.anchorMax = Vector2.one;
+                root.offsetMin = new Vector2(-7f, -7f);
+                root.offsetMax = new Vector2(7f, 7f);
+                const float t = 5f;
+                Bar(root, "Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, t));
+                Bar(root, "Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, t));
+                Bar(root, "Left", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(t, 0f));
+                Bar(root, "Right", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(t, 0f));
+                activeFrame = root.gameObject;
+            }
+
+            if (activeFrame.activeSelf != active)
+                activeFrame.SetActive(active);
+        }
+
+        private static void Bar(RectTransform parent, string name, Vector2 min, Vector2 max, Vector2 size)
+        {
+            var img = UiFactory.Image(parent, name, ActiveFrameColor, min, (min + max) * 0.5f, Vector2.zero, size);
+            var r = img.rectTransform;
+            r.anchorMin = min;
+            r.anchorMax = max;
+            r.pivot = new Vector2(0.5f, 0.5f);
+            r.anchoredPosition = Vector2.zero;
+            r.sizeDelta = size;
+            img.raycastTarget = false;
+        }
+
         private PromptLine keyLine;
 
         /// <summary>

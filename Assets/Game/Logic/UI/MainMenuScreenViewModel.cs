@@ -34,6 +34,12 @@ namespace ColorsAction.UI
         MusicVolume,
         EffectsVolume,
         Vibration,
+
+        /// <summary>Схема управления геймпада: основная / альтернативная.</summary>
+        PadScheme,
+
+        /// <summary>Галочка инверсии поворота камеры.</summary>
+        InvertCamera,
         Resolution,
         DisplayMode,
         FrameRate,
@@ -177,6 +183,8 @@ namespace ColorsAction.UI
                 case SettingsRow.MusicVolume: return Text("menu.volume.music");
                 case SettingsRow.EffectsVolume: return Text("menu.volume.effects");
                 case SettingsRow.Vibration: return Text("menu.vibration");
+                case SettingsRow.PadScheme: return Text("menu.padScheme");
+                case SettingsRow.InvertCamera: return Text("menu.invertCamera");
                 case SettingsRow.Resolution: return Text("menu.resolution");
                 case SettingsRow.DisplayMode: return Text("menu.displayMode");
                 case SettingsRow.FrameRate: return Text("menu.frameRate");
@@ -194,6 +202,9 @@ namespace ColorsAction.UI
                 case SettingsRow.EffectsVolume:
                     return $"{Math.Round(Volume(row) * 100f)}%";
                 case SettingsRow.Vibration: return Text(VibrationKey(settings.VibrationLevel));
+                case SettingsRow.PadScheme:
+                    return Text(settings.PadScheme == PadScheme.Alternative ? "menu.padScheme.alternative" : "menu.padScheme.main");
+                case SettingsRow.InvertCamera: return Text(settings.InvertCamera ? "menu.on" : "menu.off");
                 case SettingsRow.DisplayMode: return Text(DisplayModeKey(settings.DisplayMode));
                 case SettingsRow.Resolution: return CurrentResolution().ToString();
                 case SettingsRow.FrameRate:
@@ -330,6 +341,8 @@ namespace ColorsAction.UI
                     if (settings.VibrationLevel != VibrationLevel.Off)
                         VibrationChanged?.Invoke(settings.VibrationLevel);
                     break;
+                case SettingsRow.PadScheme: settings.PadScheme = GameSettings.StepPadScheme(settings.PadScheme, dir); break;
+                case SettingsRow.InvertCamera: settings.InvertCamera = !settings.InvertCamera; break;
                 case SettingsRow.DisplayMode:
                     settings.DisplayMode = GameSettings.StepDisplayMode(settings.DisplayMode, dir);
                     displayDirty = true;

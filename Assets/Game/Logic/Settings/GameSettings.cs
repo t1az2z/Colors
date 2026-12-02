@@ -32,6 +32,12 @@ namespace ColorsAction.Settings
         /// </summary>
         public VibrationLevel VibrationLevel { get; set; } = VibrationLevel.Medium;
 
+        /// <summary>Схема управления геймпада: основная или альтернативная (камера на правом стике, бег на L2, D-pad — активный слот).</summary>
+        public PadScheme PadScheme { get; set; } = PadScheme.Main;
+
+        /// <summary>Инверсия поворота камеры (кнопки, клавиши и правый стик крутят камеру в другую сторону).</summary>
+        public bool InvertCamera { get; set; }
+
         /// <summary>Разрешение экрана; 0 — родное разрешение монитора.</summary>
         public int ResolutionWidth { get; set; }
 
@@ -55,6 +61,8 @@ namespace ColorsAction.Settings
                 ResolutionWidth = ResolutionHeight = 0;
             if (!Enum.IsDefined(typeof(VibrationLevel), VibrationLevel))
                 VibrationLevel = VibrationLevel.Medium;
+            if (!Enum.IsDefined(typeof(PadScheme), PadScheme))
+                PadScheme = PadScheme.Main;
             if (!Enum.IsDefined(typeof(DisplayMode), DisplayMode))
                 DisplayMode = DisplayMode.Borderless;
             if (Array.IndexOf(FrameRateOptions, FrameRateLimit) < 0)
@@ -81,6 +89,13 @@ namespace ColorsAction.Settings
         {
             const int n = 4;
             return (VibrationLevel)((((int)current + Math.Sign(direction)) % n + n) % n);
+        }
+
+        /// <summary>Следующая схема управления геймпада по кругу.</summary>
+        public static PadScheme StepPadScheme(PadScheme current, int direction)
+        {
+            const int n = 2;
+            return (PadScheme)((((int)current + Math.Sign(direction)) % n + n) % n);
         }
 
         /// <summary>Следующий вариант ограничения FPS по кругу.</summary>
@@ -114,6 +129,19 @@ namespace ColorsAction.Settings
         Weak = 1,
         Medium = 2,
         Strong = 3
+    }
+
+    /// <summary>Схема управления геймпада.</summary>
+    public enum PadScheme
+    {
+        /// <summary>Основная: RT/LT — атака и блок, LB/RB — поворот камеры, B — перекат (удержание — бег), D-pad — предметы сразу.</summary>
+        Main = 0,
+
+        /// <summary>
+        /// Альтернативная: правый стик влево-вправо — поворот камеры (при фиксации — смена цели), R2/R1 — атака и блок,
+        /// L2 — бег (пока держишь), L1 — взаимодействие, D-pad выбирает активный слот, X — использовать предмет из него.
+        /// </summary>
+        Alternative = 1
     }
 
     /// <summary>Режим экрана.</summary>

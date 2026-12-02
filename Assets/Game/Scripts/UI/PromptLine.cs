@@ -61,6 +61,7 @@ namespace ColorsAction.Unity
         private string text = string.Empty;
         private bool builtForGamepad;
         private string builtFamily;
+        private int builtScheme = -1;
         private bool built;
         private readonly List<GameObject> parts = new List<GameObject>();
         private readonly List<GameObject> rows = new List<GameObject>();
@@ -166,7 +167,8 @@ namespace ColorsAction.Unity
                 return;
             var gamepad = glyphs.UsingGamepad;
             var family = gamepad ? glyphs.Input.GamepadFamily : null;
-            if (gamepad != builtForGamepad || family != builtFamily)
+            // Схема геймпада сменилась в настройках — кнопки другие.
+            if (gamepad != builtForGamepad || family != builtFamily || (glyphs.Input != null && glyphs.Input.SchemeRevision != builtScheme))
                 Rebuild();
         }
 
@@ -182,6 +184,7 @@ namespace ColorsAction.Unity
             parts.Clear();
             builtForGamepad = glyphs != null && glyphs.UsingGamepad;
             builtFamily = builtForGamepad ? glyphs.Input.GamepadFamily : null;
+            builtScheme = glyphs != null && glyphs.Input != null ? glyphs.Input.SchemeRevision : -1;
             built = true;
 
             var row = NewRow();

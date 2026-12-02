@@ -194,6 +194,11 @@ namespace ColorsAction.Unity
             xpText.text = strings.Format("hud.experience", session.Experience.Value);
 
             UpdateQuickCrossMode();
+            // Альтернативная схема геймпада: активный слот крестовины — в зелёной рамке.
+            var altSlots = input.UsingGamepad && input.AltPadScheme;
+            for (int i = 0; i < quick.Length; i++)
+                if (quick[i] != null)
+                    quick[i].SetActiveFrame(altSlots && i == input.ActiveQuickSlot);
 
             // Подпись кружка — кнопка колеса: им оружие и меняется.
             if (primaryWeapon != null)

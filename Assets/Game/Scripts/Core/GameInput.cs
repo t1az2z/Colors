@@ -24,7 +24,10 @@ namespace ColorsAction.Unity
         Wheel,
 
         /// <summary>Пауза: Esc / Start.</summary>
-        Pause
+        Pause,
+
+        /// <summary>Использовать предмет активного слота: X в альтернативной схеме геймпада (в основной кнопки нет).</summary>
+        UseItem
     }
 
     /// <summary>
@@ -70,6 +73,30 @@ namespace ColorsAction.Unity
         public InputAction SwitchTarget { get; private set; }
 
         public InputAction[] QuickItems { get; private set; }
+
+        /// <summary>
+        /// Использовать предмет активного слота (<see cref="ActiveQuickSlot"/>): X в альтернативной схеме геймпада.
+        /// В основной схеме у действия кнопки нет — предметы крестовины используются сразу.
+        /// </summary>
+        public InputAction UseItem { get; private set; }
+
+        /// <summary>Альтернативная схема геймпада: D-pad выбирает активный слот, X использует предмет из него. 0..3.</summary>
+        public int ActiveQuickSlot { get; set; }
+
+        /// <summary>Схема управления геймпада (настройки): переназначает кнопки геймпада, клавиатура не меняется.</summary>
+        public ColorsAction.Settings.PadScheme PadScheme { get; private set; }
+
+        /// <summary>Альтернативная схема геймпада включена.</summary>
+        public bool AltPadScheme => PadScheme == ColorsAction.Settings.PadScheme.Alternative;
+
+        /// <summary>Инверсия поворота камеры (настройки).</summary>
+        public bool InvertCamera { get; private set; }
+
+        /// <summary>
+        /// Меняется при смене схемы геймпада: подсказки и экран управления перерисовывают кнопки
+        /// (как при смене устройства).
+        /// </summary>
+        public int SchemeRevision { get; private set; }
 
         public InputAction Navigate { get; private set; }
         public InputAction Submit { get; private set; }
@@ -149,6 +176,7 @@ namespace ColorsAction.Unity
                 case GameAction.LockOn: return LockOn;
                 case GameAction.Wheel: return Wheel;
                 case GameAction.Pause: return Pause;
+                case GameAction.UseItem: return UseItem;
                 default: return Cancel;
             }
         }
@@ -169,6 +197,23 @@ namespace ColorsAction.Unity
                 return true;
             var a = ActionOf(action);
             return a != null && a.IsPressed();
+        }
+
+        /// <summary>
+        /// Удерживается кнопкой геймпада (или скриптом): бег на удержании B после переката и L2 в альтернативной схеме
+        /// работают только с геймпада, клавиатура остаётся как была.
+        /// </summary>
+        public bool HeldOnGamepad(GameAction action)
+        {
+            if (scriptedHeld.Contains(action))
+                return true;
+            var a = ActionOf(action);
+            if (a == null)
+                return false;
+            foreach (var control in a.controls)
+                if (control.device is Gamepad && control is UnityEngine.InputSystem.Controls.ButtonControl b && b.isPressed)
+                    return true;
+            return false;
         }
 
         /// <summary>Движение (WASD / левый стик), длина до 1.</summary>
@@ -260,6 +305,8 @@ namespace ColorsAction.Unity
             Wheel.AddBinding("<Keyboard>/tab");
             Wheel.AddBinding("<Gamepad>/buttonNorth");
 
+            UseItem = player.AddAction("UseItem", InputActionType.Button);
+            UseItem.AddBinding("<Gamepad>/buttonWest");
 
             QuickItems = new InputAction[4];
             string[] pads = { "<Gamepad>/dpad/up", "<Gamepad>/dpad/right", "<Gamepad>/dpad/down", "<Gamepad>/dpad/left" };
@@ -299,10 +346,60 @@ namespace ColorsAction.Unity
 
             player.Enable();
             ui.Enable();
+            ApplyPadScheme(GamePlatform.Current.PadScheme, true);
+            InvertCamera = GamePlatform.Current.InvertCamera;
+        }
+
+        /// <summary>
+        /// Кнопки геймпада по схемам: (действие, основная, альтернативная); пустая строка — у действия нет кнопки в этой схеме.
+        /// Правый стик влево-вправо в альтернативной — поворот камеры: стик как кнопка (рывок за порог — шаг 90°).
+        /// </summary>
+        private (InputAction action, string main, string alt)[] PadLayout() => new[]
+        {
+            (Run, "<Gamepad>/leftStickPress", "<Gamepad>/leftTrigger"),
+            (Secondary, "<Gamepad>/leftTrigger", "<Gamepad>/rightShoulder"),
+            (Interact, "<Gamepad>/buttonWest", "<Gamepad>/leftShoulder"),
+            (CameraLeft, "<Gamepad>/rightShoulder", "<Gamepad>/rightStick/left"),
+            (CameraRight, "<Gamepad>/leftShoulder", "<Gamepad>/rightStick/right"),
+            (UseItem, "", "<Gamepad>/buttonWest"),
+        };
+
+        /// <summary>Переназначить кнопки геймпада под схему (переопределения привязок — подсказки берут <c>effectivePath</c>).</summary>
+        public void ApplyPadScheme(ColorsAction.Settings.PadScheme scheme, bool force = false)
+        {
+            if (!force && scheme == PadScheme)
+                return;
+            PadScheme = scheme;
+            var alt = scheme == ColorsAction.Settings.PadScheme.Alternative;
+            foreach (var (action, main, altPath) in PadLayout())
+            {
+                var bindings = action.bindings;
+                for (int i = 0; i < bindings.Count; i++)
+                {
+                    // Привязка геймпада — по исходному пути (path), переопределение его не меняет.
+                    if (bindings[i].isComposite || bindings[i].isPartOfComposite || !bindings[i].path.StartsWith("<Gamepad>", StringComparison.Ordinal))
+                        continue;
+                    var wanted = alt ? altPath : main;
+                    if (wanted == bindings[i].path)
+                        action.RemoveBindingOverride(i);
+                    else
+                        action.ApplyBindingOverride(i, wanted);
+                    break;
+                }
+            }
+
+            ActiveQuickSlot = 0;
+            SchemeRevision++;
         }
 
         private void Update()
         {
+            // Настройки меняют в меню паузы и применяют через GamePlatform — схема и инверсия подхватываются здесь.
+            var current = GamePlatform.Current;
+            if (current.PadScheme != PadScheme)
+                ApplyPadScheme(current.PadScheme);
+            InvertCamera = current.InvertCamera;
+
             // Скриптовые нажатия видны ровно один кадр — как WasPressedThisFrame.
             scriptedPressed.Clear();
             scriptedPressed.UnionWith(scriptedQueued);
@@ -383,6 +480,7 @@ namespace ColorsAction.Unity
                 case "items": result.AddRange(QuickItems); break;
                 // Лечилка встаёт в быстрый слот 1 (1 / D-pad вверх) — подсказка «использовать лечение».
                 case "heal": result.Add(QuickItems[0]); break;
+                case "useitem": result.Add(UseItem); break;
                 case "camera": result.Add(CameraStick); break;
                 default:
                     var action = player?.FindAction(id) ?? ui?.FindAction(id);
@@ -422,12 +520,21 @@ namespace ColorsAction.Unity
                     continue;
                 if (IsGamepadPath(b.effectivePath) == gamepad)
                 {
-                    result.Add(b.effectivePath);
+                    result.Add(StickPath(b.effectivePath));
                     return result;
                 }
             }
 
             return result;
+        }
+
+        /// <summary>Направление стика как кнопка (<c>rightStick/left</c>) в подсказке — весь стик (одна иконка).</summary>
+        private static string StickPath(string path)
+        {
+            foreach (var stick in new[] { "<Gamepad>/rightStick/", "<Gamepad>/leftStick/" })
+                if (path.StartsWith(stick, StringComparison.Ordinal))
+                    return stick.Substring(0, stick.Length - 1);
+            return path;
         }
 
         private static bool IsGamepadPath(string path) =>

@@ -277,6 +277,38 @@ namespace ColorsAction.Unity.Editor
             xboxPad.MakeCurrent();
             yield return 10;
             Check(gamepad.gameObject.activeSelf && (gamepadPs == null || !gamepadPs.gameObject.activeSelf), "Xbox scheme again after DualShock removed", "Gamepad");
+
+            // Альтернативная схема геймпада (настройки): другие выноски и кнопки в подсказках, файл настроек не пишется.
+            var platform = new GamePlatform();
+            var before = GamePlatform.Current.Clone();
+            var altSettings = before.Clone();
+            altSettings.PadScheme = ColorsAction.Settings.PadScheme.Alternative;
+            platform.ApplySettings(altSettings, false);
+            yield return 10;
+            var altGroup = gamepad.Find("Callouts_Alt");
+            var mainGroup = gamepad.Find("Callouts_Main");
+            Check(altGroup != null && altGroup.gameObject.activeSelf && mainGroup != null && !mainGroup.gameObject.activeSelf,
+                "alternative scheme callouts shown", "Callouts_Alt");
+            string Pad(UnityEngine.InputSystem.InputAction a) => string.Join(",", input.ControlPaths(a, true));
+            Check(Pad(input.Run) == "<Gamepad>/leftTrigger" && Pad(input.Interact) == "<Gamepad>/leftShoulder"
+                  && Pad(input.Secondary) == "<Gamepad>/rightShoulder" && Pad(input.UseItem) == "<Gamepad>/buttonWest"
+                  && Pad(input.CameraLeft) == "<Gamepad>/rightStick",
+                $"alt bindings: run={Pad(input.Run)} interact={Pad(input.Interact)} block={Pad(input.Secondary)} use={Pad(input.UseItem)} cam={Pad(input.CameraLeft)}",
+                "LT, LB, RB, X, right stick");
+            Shot("04_gamepad_alt");
+            CheckInside(scheme, gamepad, "gamepad alt");
+            var ps2 = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.DualShock.DualShock4GamepadHID>();
+            ps2.MakeCurrent();
+            yield return 30;
+            Shot("05_gamepad_ps_alt");
+            if (gamepadPs != null)
+                CheckInside(scheme, gamepadPs, "gamepad PS alt");
+            UnityEngine.InputSystem.InputSystem.RemoveDevice(ps2);
+            xboxPad.MakeCurrent();
+            platform.ApplySettings(before, false);
+            yield return 10;
+            Check(Pad(input.Run) == "<Gamepad>/leftStickPress" && Pad(input.UseItem) == "" && Pad(input.Interact) == "<Gamepad>/buttonWest",
+                $"main bindings back: run={Pad(input.Run)} use='{Pad(input.UseItem)}' interact={Pad(input.Interact)}", "L3, none, X");
             UnityEngine.InputSystem.InputSystem.RemoveDevice(xboxPad);
             set?.Invoke(input, new object[] { false });
             yield return 5;

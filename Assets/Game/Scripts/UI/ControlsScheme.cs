@@ -72,7 +72,7 @@ namespace ColorsAction.Unity
             new Callout("attack", "attack", 0.73f, 0.83f, 205f, 200f, Side.Right),
             new Callout("cameraLeft", "cameraLeft", 0.66f, 0.785f, 205f, 130f, Side.Right),
             new Callout("wheel", "wheel", 0.727f, 0.67f, 205f, 60f, Side.Right),
-            new Callout("roll", "roll", 0.779f, 0.59f, 205f, 0f, Side.Right),
+            new Callout("roll", "rollRun", 0.779f, 0.59f, 205f, 0f, Side.Right),
             new Callout("interact", "interact", 0.672f, 0.59f, 205f, -60f, Side.Right),
             new Callout("jump", "jump", 0.727f, 0.506f, 205f, -120f, Side.Right),
             new Callout("switchTarget", "switchTarget", 0.59f, 0.42f, 205f, -220f, Side.Right),
@@ -92,10 +92,51 @@ namespace ColorsAction.Unity
             new Callout("attack", "attack", 0.78f, 0.93f, 205f, 200f, Side.Right),
             new Callout("cameraLeft", "cameraLeft", 0.71f, 0.885f, 205f, 130f, Side.Right),
             new Callout("wheel", "wheel", 0.79f, 0.755f, 205f, 60f, Side.Right),
-            new Callout("roll", "roll", 0.855f, 0.67f, 205f, 0f, Side.Right),
+            new Callout("roll", "rollRun", 0.855f, 0.67f, 205f, 0f, Side.Right),
             new Callout("interact", "interact", 0.735f, 0.67f, 205f, -60f, Side.Right),
             new Callout("jump", "jump", 0.79f, 0.58f, 205f, -120f, Side.Right),
             new Callout("switchTarget", "switchTarget", 0.66f, 0.47f, 205f, -220f, Side.Right),
+            new Callout("lockOn", "lockOn", 0.66f, 0.465f, 205f, -280f, Side.Right),
+        };
+
+        /// <summary>
+        /// Альтернативная схема геймпада (Xbox): L2/LT — бег, L1/LB — взаимодействие, R2/RT — атака, R1/RB — блок,
+        /// D-pad — выбор слота, X — предмет из слота, правый стик — поворот камеры / смена цели.
+        /// </summary>
+        public static readonly Callout[] GamepadAltCallouts =
+        {
+            new Callout("run", "run", 0.27f, 0.83f, -205f, 200f, Side.Left),
+            new Callout("interact", "interact", 0.33f, 0.785f, -205f, 130f, Side.Left),
+            new Callout("move", "move", 0.29f, 0.61f, -205f, 50f, Side.Left),
+            new Callout("items", "itemSlot", 0.385f, 0.42f, -205f, -140f, Side.Left),
+            new Callout("inventory", "inventory", 0.437f, 0.58f, -100f, 290f, Side.Above),
+            new Callout("pause", "pause", 0.545f, 0.58f, 100f, 290f, Side.Above),
+            new Callout("attack", "attack", 0.73f, 0.83f, 205f, 200f, Side.Right),
+            new Callout("block", "block", 0.66f, 0.785f, 205f, 130f, Side.Right),
+            new Callout("wheel", "wheel", 0.727f, 0.67f, 205f, 60f, Side.Right),
+            new Callout("roll", "roll", 0.779f, 0.59f, 205f, 0f, Side.Right),
+            new Callout("useItem", "useItem", 0.672f, 0.59f, 205f, -60f, Side.Right),
+            new Callout("jump", "jump", 0.727f, 0.506f, 205f, -120f, Side.Right),
+            new Callout("cameraTurn", "cameraStick", 0.59f, 0.42f, 205f, -220f, Side.Right),
+            new Callout("lockOn", "lockOn", 0.59f, 0.415f, 205f, -280f, Side.Right),
+        };
+
+        /// <summary>Альтернативная схема геймпада на картинке PlayStation.</summary>
+        public static readonly Callout[] PsGamepadAltCallouts =
+        {
+            new Callout("run", "run", 0.22f, 0.93f, -205f, 200f, Side.Left),
+            new Callout("interact", "interact", 0.29f, 0.885f, -205f, 130f, Side.Left),
+            new Callout("items", "itemSlot", 0.225f, 0.675f, -205f, 50f, Side.Left),
+            new Callout("move", "move", 0.35f, 0.47f, -205f, -40f, Side.Left),
+            new Callout("inventory", "inventory", 0.29f, 0.808f, -100f, 290f, Side.Above),
+            new Callout("pause", "pause", 0.721f, 0.808f, 100f, 290f, Side.Above),
+            new Callout("attack", "attack", 0.78f, 0.93f, 205f, 200f, Side.Right),
+            new Callout("block", "block", 0.71f, 0.885f, 205f, 130f, Side.Right),
+            new Callout("wheel", "wheel", 0.79f, 0.755f, 205f, 60f, Side.Right),
+            new Callout("roll", "roll", 0.855f, 0.67f, 205f, 0f, Side.Right),
+            new Callout("useItem", "useItem", 0.735f, 0.67f, 205f, -60f, Side.Right),
+            new Callout("jump", "jump", 0.79f, 0.58f, 205f, -120f, Side.Right),
+            new Callout("cameraTurn", "cameraStick", 0.66f, 0.47f, 205f, -220f, Side.Right),
             new Callout("lockOn", "lockOn", 0.66f, 0.465f, 205f, -280f, Side.Right),
         };
 
@@ -125,6 +166,8 @@ namespace ColorsAction.Unity
 
         private InputGlyphs glyphs;
         private bool built;
+        private readonly List<GameObject> mainGroups = new List<GameObject>();
+        private readonly List<GameObject> altGroups = new List<GameObject>();
 
         /// <summary>Создать выноски (кнопки под устройство рисует <see cref="PromptLine"/>).</summary>
         public void Init(InputGlyphs inputGlyphs, Strings strings)
@@ -135,9 +178,12 @@ namespace ColorsAction.Unity
             built = true;
             if (title != null && strings != null)
                 title.text = strings.Get("controls.title");
-            BuildCallouts(gamepad, GamepadCallouts, strings);
-            BuildCallouts(gamepadPs, PsGamepadCallouts, strings);
-            BuildCallouts(keyboard, KeyboardCallouts, strings);
+            // У геймпадов — две группы выносок (основная и альтернативная схема), видна та, что выбрана в настройках.
+            mainGroups.Add(BuildCallouts(gamepad, GamepadCallouts, strings, "Main"));
+            altGroups.Add(BuildCallouts(gamepad, GamepadAltCallouts, strings, "Alt"));
+            mainGroups.Add(BuildCallouts(gamepadPs, PsGamepadCallouts, strings, "Main"));
+            altGroups.Add(BuildCallouts(gamepadPs, PsGamepadAltCallouts, strings, "Alt"));
+            BuildCallouts(keyboard, KeyboardCallouts, strings, "Main");
             Refresh();
         }
 
@@ -155,18 +201,26 @@ namespace ColorsAction.Unity
                 gamepadPs.gameObject.SetActive(ps);
             if (keyboard != null && keyboard.gameObject.activeSelf == pad)
                 keyboard.gameObject.SetActive(!pad);
+            var alt = glyphs != null && glyphs.Input != null && glyphs.Input.AltPadScheme;
+            foreach (var g in mainGroups)
+                if (g != null && g.activeSelf == alt)
+                    g.SetActive(!alt);
+            foreach (var g in altGroups)
+                if (g != null && g.activeSelf != alt)
+                    g.SetActive(alt);
         }
 
-        private void BuildCallouts(RectTransform root, Callout[] callouts, Strings strings)
+        /// <summary>Выноски одной схемы — в группе <c>Callouts_&lt;name&gt;</c> поверх картинки; null — нет картинки.</summary>
+        private GameObject BuildCallouts(RectTransform root, Callout[] callouts, Strings strings, string name)
         {
             if (root == null)
-                return;
+                return null;
             var art = (RectTransform)root.Find("Art");
             if (art == null)
-                return;
-            var lines = UiFactory.Rect(root, "Lines", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            lines.SetSiblingIndex(art.GetSiblingIndex() + 1);
-            var labels = UiFactory.Rect(root, "Labels", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                return null;
+            var group = UiFactory.Rect(root, "Callouts_" + name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var lines = UiFactory.Rect(group, "Lines", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var labels = UiFactory.Rect(group, "Labels", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
 
             var drawnDots = new HashSet<Vector2>();
             foreach (var c in callouts)
@@ -184,6 +238,8 @@ namespace ColorsAction.Unity
                     Dot(lines, point);
                 Label(labels, c, strings);
             }
+
+            return group.gameObject;
         }
 
         private static Vector2 PointOnArt(RectTransform art, Vector2 uv)

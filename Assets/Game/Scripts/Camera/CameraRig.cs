@@ -195,10 +195,17 @@ namespace ColorsAction.Unity
             if (control && fixedAngles)
             {
                 // Схема 2: четыре угла на LB/RB (Q/E), мышь и правый стик заняты направлением взгляда.
-                if (input.Pressed(GameAction.CameraLeft))
-                    StartTurn(targetYaw - config.FixedAngleStep);
-                if (input.Pressed(GameAction.CameraRight))
-                    StartTurn(targetYaw + config.FixedAngleStep);
+                // Альтернативная схема геймпада: поворот — правым стиком влево-вправо, а при фиксации на цели
+                // стик меняет цель (PlayerLockOn) и камеру не крутит. Инверсия из настроек меняет направление.
+                var stickTurns = input.AltPadScheme && input.UsingGamepad;
+                if (stickTurns && lockOn == null && followTarget != null)
+                    lockOn = followTarget.GetComponentInParent<PlayerLockOn>();
+                var blocked = stickTurns && lockOn != null && lockOn.Active;
+                var step = input.InvertCamera ? -config.FixedAngleStep : config.FixedAngleStep;
+                if (!blocked && input.Pressed(GameAction.CameraLeft))
+                    StartTurn(targetYaw - step);
+                if (!blocked && input.Pressed(GameAction.CameraRight))
+                    StartTurn(targetYaw + step);
             }
             else if (control && LockedYaw(out var lockedYaw))
             {
@@ -211,10 +218,11 @@ namespace ColorsAction.Unity
             else if (control)
             {
                 var mouse = Mouse.current;
+                var invert = input.InvertCamera ? -1f : 1f;
                 if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
-                    yaw += mouse.delta.ReadValue().x * config.MouseRotateSpeed;
+                    yaw += mouse.delta.ReadValue().x * config.MouseRotateSpeed * invert;
                 var stick = input.CameraStick.ReadValue<Vector2>();
-                yaw += stick.x * config.StickRotateSpeed * Time.deltaTime;
+                yaw += stick.x * config.StickRotateSpeed * Time.deltaTime * invert;
                 targetYaw = yaw;
             }
 

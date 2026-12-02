@@ -81,9 +81,12 @@ namespace ColorsAction.Unity
                 return result;
             }
 
+            // Одна кнопка у нескольких действий (поворот камеры правым стиком влево и вправо) — одна иконка.
+            var seen = new HashSet<string>();
             foreach (var action in Input.ActionsFor(actionId))
                 foreach (var path in Input.ControlPaths(action, gamepad))
-                    result.Add(Glyph(path, family));
+                    if (seen.Add(path))
+                        result.Add(Glyph(path, family));
             // У действия нет кнопки на этом устройстве (F1 — только клавиатура): показать кнопку другого устройства.
             if (result.Count == 0)
             {
@@ -119,10 +122,12 @@ namespace ColorsAction.Unity
         private string Label(string actionId, bool gamepad)
         {
             var glyphs = new List<InputGlyph>();
+            var seen = new HashSet<string>();
             if (Input != null)
                 foreach (var action in Input.ActionsFor(actionId))
                     foreach (var path in Input.ControlPaths(action, gamepad))
-                        glyphs.Add(Glyph(path, gamepad ? Input.GamepadFamily : null));
+                        if (seen.Add(path))
+                            glyphs.Add(Glyph(path, gamepad ? Input.GamepadFamily : null));
             if (glyphs.Count == 0)
                 glyphs = Resolve(actionId, gamepad);
             var parts = new string[glyphs.Count];

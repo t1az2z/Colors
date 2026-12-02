@@ -178,7 +178,11 @@ namespace ColorsAction.Unity
             if (rolling && !dodge.Active)
                 UpdateRoll(1f);
             if (control && input.Pressed(GameAction.Roll))
+            {
                 dodge.Press();
+                // Основная схема геймпада: B держат после переката — персонаж бежит, пока кнопка зажата.
+                rollHoldRun = !input.AltPadScheme && input.HeldOnGamepad(GameAction.Roll);
+            }
             if (control && dodge.CanBegin)
                 TryStartRoll(move);
 
@@ -218,12 +222,27 @@ namespace ColorsAction.Unity
 
         private bool runToggled;
 
+        /// <summary>Перекат начат кнопкой геймпада, и её всё ещё держат: после переката — бег (основная схема).</summary>
+        private bool rollHoldRun;
+
         /// <summary>
         /// Бег: при RunToggle кнопка (Shift / L3) включает и выключает бег, а остановка (нет ввода движения)
         /// сбрасывает его. Без RunToggle — бег, пока кнопка зажата.
         /// </summary>
         private bool UpdateRunState(Vector3 move)
         {
+            // Бег на удержании B после переката (основная схема геймпада): отпустили — снова шаг.
+            if (rollHoldRun && (input.AltPadScheme || !input.HeldOnGamepad(GameAction.Roll)))
+                rollHoldRun = false;
+            if (rollHoldRun && !rolling && move.sqrMagnitude > 0.01f)
+                return true;
+            // Альтернативная схема: L2 — бег, пока держишь (клавиатура — как настроено, Shift).
+            if (input.AltPadScheme && input.HeldOnGamepad(GameAction.Run))
+            {
+                runToggled = false;
+                return true;
+            }
+
             if (!config.RunToggle)
                 return input.Held(GameAction.Run);
             if (input.Pressed(GameAction.Run))
@@ -317,7 +336,8 @@ namespace ColorsAction.Unity
             if (!FixedAnglesScheme || cameraConfig == null)
                 return null;
             var camYaw = cameraTransform != null ? cameraTransform.eulerAngles.y : 0f;
-            var stick = input.AimStick;
+            // Альтернативная схема геймпада: правый стик крутит камеру, взгляд — по направлению движения.
+            var stick = input.AltPadScheme ? Vector2.zero : input.AimStick;
             if (stick.magnitude > cameraConfig.AimDeadzone)
             {
                 var dir = Quaternion.Euler(0, camYaw, 0) * new Vector3(stick.x, 0, stick.y).normalized;
