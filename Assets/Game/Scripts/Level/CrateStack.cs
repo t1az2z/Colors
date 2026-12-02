@@ -240,7 +240,8 @@ namespace ColorsAction.Unity
         {
             if (state == null)
                 return;
-            var result = state.Hit(hit.WeaponId, hit.Damage);
+            // Ящик — препятствие: урон постоянный, цвет, прокачка и комбо не влияют.
+            var result = state.Hit(hit.WeaponId, config.HitDamage);
             if (result == BreakHitResult.Ignored)
             {
                 Deflect(hit.Direction, hit.WeaponColor);
@@ -261,7 +262,7 @@ namespace ColorsAction.Unity
             Shake(direction, config.ShakeAmount * Mathf.Max(1f, hit.Knockback));
             flashTimer = config.FlashTime;
             // Чем меньше здоровья, тем больше досок уже отлетело: стопка на глазах разваливается.
-            KnockOffPlanks(direction, Mathf.RoundToInt(pieces.Count * 0.12f * hit.Damage / state.MaxHp * 3f));
+            KnockOffPlanks(direction, Mathf.RoundToInt(pieces.Count * 0.12f * config.HitDamage / state.MaxHp * 3f));
         }
 
         /// <summary>Точка на стороне стопки, обращённой к удару (откуда летят щепки).</summary>

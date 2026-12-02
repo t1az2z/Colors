@@ -12,14 +12,17 @@ namespace ColorsAction.Configs
     [Preserve]
     public sealed class CrateConfig : IConfigPostLoad
     {
-        /// <summary>Здоровье стопки. Синий меч по синим ящикам бьёт ×0.2 (свой цвет на круге): 1 / 1 / 1.4 за первые
-        /// три удара комбо — 3 HP ломаются ровно третьим базовым ударом.</summary>
+        /// <summary>Здоровье стопки. Ящик — препятствие, а не враг: каждый удар подходящим оружием снимает ровно
+        /// <see cref="HitDamage"/>, без цвета, прокачки и множителей комбо. 3 HP при уроне 1 — три удара.</summary>
         public float Hp { get; set; } = 3f;
+
+        /// <summary>Постоянный урон по стопке за одно попадание оружием из <see cref="BreakableBy"/>.</summary>
+        public float HitDamage { get; set; } = 1f;
 
         /// <summary>Id оружия из Items.json, которым ящики ломаются. Пусто — любым.</summary>
         public List<string> BreakableBy { get; set; } = new List<string> { "sword" };
 
-        /// <summary>Цвет ящиков (Colors.json): красит доски и даёт бонус урона оружию того же цвета.</summary>
+        /// <summary>Цвет ящиков (Colors.json): красит доски; на урон не влияет.</summary>
         public string Color { get; set; } = "blue";
 
         /// <summary>Цвет досок в hex (например "#B07A45" — дерево). Пусто — цвет <see cref="Color"/> из палитры.</summary>
@@ -64,6 +67,8 @@ namespace ColorsAction.Configs
             BreakableBy ??= new List<string>();
             if (Hp <= 0f)
                 throw new InvalidOperationException("crates: hp must be > 0");
+            if (HitDamage <= 0f)
+                throw new InvalidOperationException("crates: hitDamage must be > 0");
         }
     }
 }

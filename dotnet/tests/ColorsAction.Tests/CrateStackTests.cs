@@ -73,33 +73,29 @@ namespace ColorsAction.Tests
         {
             var service = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
             var crates = service.Load<CrateConfig>(ConfigKeys.Crates);
-            var sword = service.LoadTable<ItemConfig>(ConfigKeys.Items).Get("sword");
             Assert.That(crates.BreakableBy, Does.Contain("sword"));
             Assert.That(crates.BreakableBy, Does.Not.Contain("shotgun"));
-            var rules = new DamageRules(service.Load<CombatConfig>(ConfigKeys.Combat));
-            var hit = rules.Calculate(sword, sword.Combo[0], crates.Color).Damage;
-            Assert.That(crates.Hp, Is.GreaterThan(hit), "a single hit should not break the stack");
+            Assert.That(crates.Hp, Is.GreaterThan(crates.HitDamage), "a single hit should not break the stack");
         }
 
         [Test]
-        public void CratesConfig_BreaksOnThirdBaseSwordHit()
+        public void CratesConfig_BreaksOnThirdHit_WhateverTheHit()
         {
+            // Ящик — препятствие: урон за удар постоянный (hitDamage), цвет, прокачка и шаг комбо не важны.
             var service = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
             var crates = service.Load<CrateConfig>(ConfigKeys.Crates);
-            var sword = service.LoadTable<ItemConfig>(ConfigKeys.Items).Get("sword");
-            var rules = new DamageRules(service.Load<CombatConfig>(ConfigKeys.Combat));
-
-            // Комбо по порядку и одним и тем же первым ударом — оба ломают ровно с третьего.
-            foreach (var steps in new[] { new[] { 0, 1, 2 }, new[] { 0, 0, 0 } })
+            var state = new BreakableState(crates.Hp, crates.BreakableBy);
+            for (int i = 0; i < 3; i++)
             {
-                var state = new BreakableState(crates.Hp, crates.BreakableBy);
-                for (int i = 0; i < 3; i++)
-                {
-                    var damage = rules.Calculate(sword, sword.Combo[steps[i]], crates.Color).Damage;
-                    var result = state.Hit("sword", damage);
-                    Assert.That(result == BreakHitResult.Broken, Is.EqualTo(i == 2), $"steps {string.Join(",", steps)}, hit {i + 1}");
-                }
+                var result = state.Hit("sword", crates.HitDamage);
+                Assert.That(result == BreakHitResult.Broken, Is.EqualTo(i == 2), $"hit {i + 1}");
             }
+        }
+
+        [Test]
+        public void CratesConfig_RejectsNonPositiveHitDamage()
+        {
+            Assert.Throws<System.InvalidOperationException>(() => new CrateConfig { HitDamage = 0f }.OnConfigLoaded());
         }
 
         [Test]

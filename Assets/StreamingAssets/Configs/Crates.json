@@ -1,5 +1,6 @@
 {
   "hp": 3,
+  "hitDamage": 1,
   "breakableBy": ["sword"],
   "color": "blue",
   "tint": "",
