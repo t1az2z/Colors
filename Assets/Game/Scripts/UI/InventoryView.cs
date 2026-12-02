@@ -52,6 +52,7 @@ namespace ColorsAction.Unity
         private PromptLine descriptionLine;
         private Image crossDpad;
         private bool? crossForGamepad;
+        private string crossFamily;
         private Palette palette;
         private CharacterPreview preview;
         private readonly Dictionary<SlotRef, SlotView> slots = new Dictionary<SlotRef, SlotView>();
@@ -227,9 +228,12 @@ namespace ColorsAction.Unity
         private void UpdateCrossMode()
         {
             var pad = input.UsingGamepad;
-            if (crossForGamepad == pad)
+            // Смена Xbox ↔ PlayStation без клавиатуры между ними — тоже перерисовать крестовину.
+            var family = pad ? input.GamepadFamily : null;
+            if (crossForGamepad == pad && crossFamily == family)
                 return;
             crossForGamepad = pad;
+            crossFamily = family;
             if (crossDpad != null)
             {
                 // Крестовина под семейство геймпада (Xbox / PlayStation).

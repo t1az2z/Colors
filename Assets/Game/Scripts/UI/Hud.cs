@@ -309,6 +309,7 @@ namespace ColorsAction.Unity
 
         private Image quickDpad;
         private bool? quickForGamepad;
+        private string quickFamily;
 
         /// <summary>
         /// Геймпад — в центре крестовины предметов рисуется D-pad, цифры 1–4 на слотах прячутся; клавиатура — цифры.
@@ -318,9 +319,12 @@ namespace ColorsAction.Unity
             if (quickCross == null)
                 return;
             var pad = input.UsingGamepad;
-            if (quickForGamepad == pad)
+            // Смена Xbox ↔ PlayStation без клавиатуры между ними — тоже перерисовать крестовину.
+            var family = pad ? input.GamepadFamily : null;
+            if (quickForGamepad == pad && quickFamily == family)
                 return;
             quickForGamepad = pad;
+            quickFamily = family;
             if (quickDpad == null && glyphs.Dpad != null)
             {
                 quickDpad = UiFactory.Image(quickCross.transform, "Dpad", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
