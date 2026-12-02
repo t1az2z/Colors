@@ -7,7 +7,8 @@ namespace ColorsAction.Unity
 {
     /// <summary>
     /// Бэкстаб после парирования (<see cref="RiposteConfig"/>, у меча — Items.json <c>sword.riposte</c>): враг ошеломлён
-    /// парированием, удар оружием рядом с ним — игрок подтягивается к врагу, замахивается, как на уколе (3-й удар меча),
+    /// парированием (или ударами), удар оружием рядом с ним из-за спины — бэкстаб, спереди — рипост (та же сцена лицом к лицу,
+    /// урон × <see cref="RiposteConfig.FrontDamageMultiplier"/>). Игрок подтягивается к врагу, замахивается, как на уколе (3-й удар меча),
     /// клинок проваливается во врага (урон × <see cref="RiposteConfig.DamageMultiplier"/>), враг висит на мече, щит
     /// сталкивает его с клинка и отбрасывает. Пока идёт бэкстаб, атаки врагов на паузе (<see cref="CombatDirector.Suspended"/>),
     /// игрок неуязвим и не управляется; убитый враг раскалывается только после приземления (<see cref="EnemyBrain.EndRiposte"/>).
@@ -27,6 +28,7 @@ namespace ColorsAction.Unity
         private Vector3 riposteForward;
         private Pose riposteSwordFrom;
         private Pose riposteShieldFrom;
+        private RiposteSide riposteSide;
 
         /// <summary>Идёт бэкстаб.</summary>
         public bool Riposting => riposte.Active;
@@ -37,12 +39,14 @@ namespace ColorsAction.Unity
         /// <summary>Враг текущего бэкстаба (null — не идёт).</summary>
         public EnemyController RiposteTarget => Riposting ? riposteTarget : null;
 
-        /// <summary>Бэкстабов за игру и урон последнего (для автотестов).</summary>
+        /// <summary>Бэкстабов и рипостов за игру, рипостов спереди из них, урон и сторона последнего (для автотестов).</summary>
         public int RiposteCount { get; private set; }
+        public int FrontRiposteCount { get; private set; }
         public float LastRiposteDamage { get; private set; }
+        public RiposteSide LastRiposteSide { get; private set; }
 
         /// <summary>
-        /// Нажата атака: рядом перед игроком враг, ошеломлённый парированием, — начать бэкстаб. Только на земле и оружием
+        /// Нажата атака: рядом перед игроком враг, ошеломлённый парированием, — начать бэкстаб (за спиной врага) или рипост (перед ним). Только на земле и оружием
         /// с <see cref="ItemConfig.Riposte"/> (с открытым апгрейдом, если он нужен).
         /// </summary>
         private bool TryStartRiposte(HandState hand)
@@ -51,8 +55,8 @@ namespace ColorsAction.Unity
             var config = weapon?.Riposte;
             if (config == null || Riposting || attacking != null || !controller.Grounded || !HasUpgrade(weapon, config.Upgrade))
                 return false;
-            var target = FindRiposteTarget(config);
-            if (target == null || !target.BeginRiposte(config.AfterPoiseBreak))
+            var target = FindRiposteTarget(config, out var side);
+            if (target == null || !target.BeginRiposte(config.AfterPoiseBreak, side == RiposteSide.Front))
                 return false;
 
             if (director != null)
@@ -76,9 +80,13 @@ namespace ColorsAction.Unity
             riposteSwordFrom = hand.Current;
             var shield = ShieldHand;
             riposteShieldFrom = shield != null ? shield.Current : default;
+            riposteSide = side;
             riposte.Start(config);
             GameAudio.Play("riposte.start", target.HitPoint);
             RiposteCount++;
+            if (side == RiposteSide.Front)
+                FrontRiposteCount++;
+            LastRiposteSide = side;
             Blocking = false;
             session.Stamina.Blocking = false;
             controller.Deformer.Impulse(-0.6f, new Vector2(0f, 0.8f));
@@ -86,12 +94,14 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>
-        /// Ближайший враг, которого можно взять бэкстабом: в радиусе, в секторе перед игроком (вплотную — любой) и спиной к нему —
-        /// игрок в секторе <see cref="RiposteConfig.BehindAngle"/> за спиной врага.
+        /// Ближайший враг, которого можно взять бэкстабом или рипостом: в радиусе, в секторе перед игроком (вплотную — любой),
+        /// игрок в секторе <see cref="RiposteConfig.BehindAngle"/> за спиной врага (<paramref name="side"/> — Back) или в секторе
+        /// <see cref="RiposteConfig.FrontAngle"/> перед его лицом (Front).
         /// </summary>
-        private EnemyController FindRiposteTarget(RiposteConfig config)
+        private EnemyController FindRiposteTarget(RiposteConfig config, out RiposteSide side)
         {
             EnemyController best = null;
+            side = RiposteSide.Back;
             var bestDistance = float.MaxValue;
             foreach (var enemy in EnemyController.All)
             {
@@ -106,14 +116,16 @@ namespace ColorsAction.Unity
                     continue;
                 if (distance > 0.9f && Vector3.Angle(controller.Forward, to) > config.Angle * 0.5f)
                     continue;
-                // Только удар в спину: игрок в узком секторе за спиной врага.
+                // Удар в спину или в лицо: игрок в узком секторе за спиной врага или перед ним.
                 var facing = enemy.Facing;
-                if (!RiposteRules.IsBehind(facing.x, facing.z, -to.x, -to.z, config.BehindAngle))
+                var at = RiposteRules.SideOf(config, facing.x, facing.z, -to.x, -to.z);
+                if (at == null)
                     continue;
                 if (distance < bestDistance)
                 {
                     best = enemy;
                     bestDistance = distance;
+                    side = at.Value;
                 }
             }
 
@@ -163,7 +175,7 @@ namespace ColorsAction.Unity
             var target = riposteTarget;
             var weapon = riposteWeapon;
             var color = palette.Get(weapon.Color);
-            var result = StatusDamage.Scale(session.PlayerStatus, target, Upgraded(RiposteTimeline.Damage(rules, weapon, config, target.ColorId), UpgradeId(weapon)));
+            var result = StatusDamage.Scale(session.PlayerStatus, target, Upgraded(RiposteTimeline.Damage(rules, weapon, config, target.ColorId, riposteSide), UpgradeId(weapon)));
             LastRiposteDamage = result.Damage;
             target.ReceiveHit(new HitInfo
             {

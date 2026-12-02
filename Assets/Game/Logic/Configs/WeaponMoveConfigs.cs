@@ -256,6 +256,16 @@ namespace ColorsAction.Configs
         public float BehindAngle { get; set; } = 30f;
 
         /// <summary>
+        /// Рипост спереди: тот же приём по ошеломлённому врагу, но игрок стоит в этом секторе перед лицом врага (весь сектор,
+        /// градусы; 30 — по 15° от оси взгляда). 0 — рипоста спереди нет. Где сектор пересекается с <see cref="BehindAngle"/>,
+        /// это бэкстаб.
+        /// </summary>
+        public float FrontAngle { get; set; } = 30f;
+
+        /// <summary>Множитель урона рипоста спереди к урону удара серии <see cref="BaseStep"/> (цвет и статусы — сверху).</summary>
+        public float FrontDamageMultiplier { get; set; } = 5f;
+
+        /// <summary>
         /// На каком расстоянии от центра врага размера 1 встаёт игрок (у врага крупнее — дальше на половину разницы), м.
         /// Ближе — клинок уходит во врага глубже.
         /// </summary>
@@ -322,14 +332,15 @@ namespace ColorsAction.Configs
 
         public void Validate(string id)
         {
-            if (DamageMultiplier < 0f || Range <= 0f || Angle <= 0f || StandOff < 0f)
-                throw new InvalidOperationException($"weapon '{id}': riposte needs damageMultiplier >= 0, range > 0, angle > 0, standOff >= 0");
+            if (DamageMultiplier < 0f || FrontDamageMultiplier < 0f || Range <= 0f || Angle <= 0f || StandOff < 0f)
+                throw new InvalidOperationException($"weapon '{id}': riposte needs damageMultiplier >= 0, frontDamageMultiplier >= 0, range > 0, angle > 0, standOff >= 0");
             if (Align < 0f || Windup < 0f || Thrust < 0f || Impale < 0f || Shove < 0f || Recovery < 0f || ThrowTime < 0f)
                 throw new InvalidOperationException($"weapon '{id}': riposte phase times must be >= 0");
             if (BaseStep < 0)
                 BaseStep = 0;
             CameraZoom = Math.Max(0f, Math.Min(0.8f, CameraZoom));
             BehindAngle = Math.Max(1f, Math.Min(360f, BehindAngle));
+            FrontAngle = Math.Max(0f, Math.Min(360f, FrontAngle));
             ShoveWindup = Math.Max(0f, Math.Min(Impale, ShoveWindup));
             ShoveFollow = Math.Max(0f, Math.Min(Recovery, ShoveFollow));
         }

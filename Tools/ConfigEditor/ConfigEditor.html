@@ -1267,6 +1267,8 @@ const RIPOSTE_FIELDS = [
   { k: 'range', l: 'Дальность', u: U.bl, min: 0.5, max: 5, step: 0.1, def: 2.4, d: 'Дальше от центра врага бэкстаб не начинается (у крупного врага — больше на половину разницы размера).' },
   { k: 'angle', l: 'Сектор', u: U.deg, min: 10, max: 360, step: 5, def: 140, d: 'Враг должен быть в этом секторе перед игроком (вплотную — любой).' },
   { k: 'behindAngle', l: 'Сектор за спиной', u: U.deg, min: 5, max: 360, step: 5, def: 30, d: 'Бэкстаб только со спины: игрок должен стоять в этом секторе за спиной врага (30 — по 15° от оси спины). 360 — откуда угодно.' },
+  { k: 'frontAngle', l: 'Сектор рипоста спереди', u: U.deg, min: 0, max: 360, step: 5, def: 30, d: 'Рипост: та же сцена по ошеломлённому врагу, но спереди — игрок в этом секторе перед лицом врага (30 — по 15° от оси взгляда). 0 — рипоста нет. Где сектора пересекаются — бэкстаб.' },
+  { k: 'frontDamageMultiplier', l: 'Множитель урона рипоста', u: U.x, min: 0, max: 30, step: 0.5, def: 5, d: 'Как «Множитель урона», но для рипоста спереди.' },
   { k: 'standOff', l: 'Встаёт от врага', u: U.bl, min: 0.6, max: 2.5, step: 0.05, def: 1.2, d: 'Расстояние от центра врага, куда игрок подтягивается. Ближе — клинок уходит глубже.' },
   { k: 'align', l: 'Подтяжка', u: U.s, min: 0, max: 0.5, step: 0.01, def: 0.12, d: 'Подтянуться и развернуться к врагу.' },
   { k: 'windup', l: 'Замах', u: U.s, min: 0, max: 1, step: 0.01, def: 0.35, d: 'Клинок отводится к боку, как у укола.' },
@@ -1872,7 +1874,7 @@ function renderItems(main, f) {
       }
 
       // Бэкстаб после парирования.
-      const rps = el(`<div class="subhead">Бэкстаб после парирования ${it.riposte ? '<button class="small danger">убрать</button>' : '<button class="small">+ бэкстаб</button>'}</div>`);
+      const rps = el(`<div class="subhead">Бэкстаб и рипост после парирования ${it.riposte ? '<button class="small danger">убрать</button>' : '<button class="small">+ бэкстаб</button>'}</div>`);
       card.fields.append(rps);
       $('button', rps).onclick = () => { if (it.riposte) { if (confirm('Убрать бэкстаб?')) delete it.riposte; } else it.riposte = defaultsOf(RIPOSTE_FIELDS); renderPage(); };
       if (it.riposte) {

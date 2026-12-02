@@ -41,6 +41,37 @@ namespace ColorsAction.Combat
             var angle = Math.Acos(Math.Max(-1.0, Math.Min(1.0, cos))) * 180.0 / Math.PI;
             return angle <= behindAngle * 0.5f + 1e-4;
         }
+
+        /// <summary>
+        /// Игрок перед лицом врага: направление от врага к игроку отклоняется от взгляда врага не больше чем на половину
+        /// <paramref name="frontAngle"/>. 0 и меньше — никогда, 360 и больше — откуда угодно.
+        /// </summary>
+        public static bool IsInFront(float forwardX, float forwardZ, float toPlayerX, float toPlayerZ, float frontAngle) =>
+            frontAngle > 0f && IsBehind(-forwardX, -forwardZ, toPlayerX, toPlayerZ, frontAngle);
+
+        /// <summary>
+        /// Откуда можно взять ошеломлённого врага: из-за спины — бэкстаб (<see cref="RiposteConfig.BehindAngle"/>, он важнее),
+        /// спереди — рипост (<see cref="RiposteConfig.FrontAngle"/>); иначе <c>null</c>.
+        /// </summary>
+        public static RiposteSide? SideOf(RiposteConfig config, float forwardX, float forwardZ, float toPlayerX, float toPlayerZ)
+        {
+            if (config == null)
+                return null;
+            if (IsBehind(forwardX, forwardZ, toPlayerX, toPlayerZ, config.BehindAngle))
+                return RiposteSide.Back;
+            if (IsInFront(forwardX, forwardZ, toPlayerX, toPlayerZ, config.FrontAngle))
+                return RiposteSide.Front;
+            return null;
+        }
+    }
+
+    /// <summary>С какой стороны взят ошеломлённый враг.</summary>
+    public enum RiposteSide
+    {
+        /// <summary>Бэкстаб: удар в спину.</summary>
+        Back,
+        /// <summary>Рипост: удар в лицо, та же сцена спереди.</summary>
+        Front
     }
 
     /// <summary>
@@ -148,14 +179,19 @@ namespace ColorsAction.Combat
             PhaseProgress = 1f;
         }
 
-        /// <summary>Урон бэкстаба: урон удара серии <see cref="RiposteConfig.BaseStep"/> × <see cref="RiposteConfig.DamageMultiplier"/>.</summary>
-        public static HitResult Damage(DamageRules rules, ItemConfig weapon, RiposteConfig config, string targetColor)
+        /// <summary>
+        /// Урон бэкстаба: урон удара серии <see cref="RiposteConfig.BaseStep"/> × <see cref="RiposteConfig.DamageMultiplier"/>;
+        /// рипоста спереди — × <see cref="RiposteConfig.FrontDamageMultiplier"/>.
+        /// </summary>
+        public static HitResult Damage(DamageRules rules, ItemConfig weapon, RiposteConfig config, string targetColor,
+            RiposteSide side = RiposteSide.Back)
         {
             if (rules == null || weapon == null || config == null || weapon.Combo.Count == 0)
                 return new HitResult(0f, 1f, ColorEffect.Neutral);
             var step = weapon.Combo[Math.Min(config.BaseStep, weapon.Combo.Count - 1)];
             var hit = rules.Calculate(weapon, step, targetColor);
-            return hit.WithDamage(hit.Damage * config.DamageMultiplier);
+            var multiplier = side == RiposteSide.Front ? config.FrontDamageMultiplier : config.DamageMultiplier;
+            return hit.WithDamage(hit.Damage * multiplier);
         }
     }
 }

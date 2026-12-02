@@ -208,6 +208,12 @@ namespace ColorsAction.Tests
             var riposte = RiposteTimeline.Damage(rules, sword, new RiposteConfig { DamageMultiplier = 8f }, "nope");
             Assert.That(riposte.Damage, Is.EqualTo(normal.Damage * 8f).Within(1e-4));
             Assert.That(normal.Damage, Is.EqualTo(7f).Within(1e-4));
+
+            // Рипост спереди — свой множитель.
+            var config = new RiposteConfig { DamageMultiplier = 8f, FrontDamageMultiplier = 5f };
+            var front = RiposteTimeline.Damage(rules, sword, config, "nope", RiposteSide.Front);
+            Assert.That(front.Damage, Is.EqualTo(normal.Damage * 5f).Within(1e-4));
+            Assert.That(RiposteTimeline.Damage(rules, sword, config, "nope", RiposteSide.Back).Damage, Is.EqualTo(normal.Damage * 8f).Within(1e-4));
         }
 
         [Test]
@@ -237,6 +243,26 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void FrontRiposte_FromTheFace_WithinNarrowCone_BackstabWins()
+        {
+            // Враг смотрит в +Z: лицо — в +Z.
+            var config = new RiposteConfig { BehindAngle = 30f, FrontAngle = 30f };
+            var in14 = (float)System.Math.Tan(14.0 * System.Math.PI / 180.0);
+            var out16 = (float)System.Math.Tan(16.0 * System.Math.PI / 180.0);
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 0f, 1f), Is.EqualTo(RiposteSide.Front), "straight in front");
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, in14, 1f), Is.EqualTo(RiposteSide.Front), "14° off the face axis");
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, out16, 1f), Is.Null, "16° off the face axis");
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 1f, 0f), Is.Null, "from the side");
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 0f, -1f), Is.EqualTo(RiposteSide.Back), "from behind");
+
+            config.FrontAngle = 0f;
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 0f, 1f), Is.Null, "frontAngle 0 — no front riposte");
+            config.FrontAngle = 360f;
+            config.BehindAngle = 360f;
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 0f, 1f), Is.EqualTo(RiposteSide.Back), "overlap — backstab");
+        }
+
+        [Test]
         public void SwordConfig_HasRiposte()
         {
             var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
@@ -245,6 +271,8 @@ namespace ColorsAction.Tests
             Assert.That(riposte.DamageMultiplier, Is.GreaterThan(1f));
             Assert.That(riposte.Duration, Is.InRange(1.5f, 3f), "about two seconds");
             Assert.That(riposte.BehindAngle, Is.EqualTo(30f), "backstab from a narrow cone behind the enemy");
+            Assert.That(riposte.FrontAngle, Is.EqualTo(30f), "front riposte from a narrow cone in front of the enemy");
+            Assert.That(riposte.FrontDamageMultiplier, Is.GreaterThan(1f), "front riposte deals extra damage");
         }
     }
 }

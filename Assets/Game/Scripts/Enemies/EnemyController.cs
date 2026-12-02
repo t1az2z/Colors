@@ -855,11 +855,15 @@ namespace ColorsAction.Unity
         /// <summary>Враг на мече бэкстаба (в том числе пока летит от толчка щитом).</summary>
         public bool Riposted => brain != null && brain.Riposted;
 
-        /// <summary>Начать бэкстаб по этому врагу: он перестаёт думать и ждёт клинка.</summary>
-        public bool BeginRiposte(bool afterPoiseBreak)
+        /// <summary>
+        /// Начать бэкстаб по этому врагу: он перестаёт думать и ждёт клинка — спиной к игроку, а при рипосте
+        /// (<paramref name="fromFront"/>) лицом к нему.
+        /// </summary>
+        public bool BeginRiposte(bool afterPoiseBreak, bool fromFront = false)
         {
             if (brain == null || Dead || !brain.BeginRiposte(afterPoiseBreak))
                 return false;
+            ripostedFromFront = fromFront;
             RiposteLift = 0f;
             idle?.Interrupt();
             return true;
@@ -930,6 +934,9 @@ namespace ColorsAction.Unity
         /// <summary>Как быстро враг разворачивается спиной к игроку в начале бэкстаба, градусы в секунду.</summary>
         private const float RiposteTurnSpeed = 900f;
 
+        /// <summary>Текущий бэкстаб — рипост спереди: враг висит на клинке лицом к игроку.</summary>
+        private bool ripostedFromFront;
+
         /// <summary>Пока враг на мече — стоит спиной к игроку и висит на клинке; отброшенный — встаёт или раскалывается после приземления.</summary>
         private void UpdateRiposte(float dt, Vector3 dirToPlayer, float distance)
         {
@@ -942,9 +949,12 @@ namespace ColorsAction.Unity
 
             if (throwTimer < 0f)
             {
-                // Бэкстаб: враг разворачивается спиной к игроку — клинок входит в спину.
+                // Бэкстаб: враг разворачивается спиной к игроку — клинок входит в спину; рипост — лицом, клинок входит в грудь.
                 if (distance > 0.01f)
-                    yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(-dirToPlayer.x, -dirToPlayer.z) * Mathf.Rad2Deg, RiposteTurnSpeed * dt);
+                {
+                    var away = ripostedFromFront ? 1f : -1f;
+                    yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(away * dirToPlayer.x, away * dirToPlayer.z) * Mathf.Rad2Deg, RiposteTurnSpeed * dt);
+                }
                 body.localPosition = Vector3.up * RiposteLift;
                 return;
             }

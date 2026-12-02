@@ -12,8 +12,9 @@ namespace ColorsAction.Unity.Editor
     /// Автопрогон бэкстаба после парирования (<see cref="PlayerCombat"/> — PlayerCombat.Riposte.cs): своя арена без меню,
     /// меч в руках; игрок парирует удар обычного врага (шкала заполняется одним парированием), жмёт атаку — бэкстаб:
     /// подтяжка, укол, враг на мече, толчок щитом, отброс. Проверки: урон × множитель, враг на мече не раскалывается,
-    /// пока его не отбросят, остальные враги не атакуют, игрок неуязвим, камера подъезжает и возвращается.
-    /// Меню: ColorsAction → Debug → Run Riposte Playtest (fresh). Итог — <c>Logs/riposte_playtest_result.txt</c>,
+    /// пока его не отбросят, остальные враги не атакуют, игрок неуязвим, камера подъезжает и возвращается. Удар сбоку —
+    /// обычный удар. Вариант Front — рипост спереди: та же сцена лицом к лицу, урон × frontDamageMultiplier.
+    /// Меню: ColorsAction → Debug → Run Riposte Playtest (fresh) / Elite / Front. Итог — <c>Logs/riposte_playtest_result.txt</c>,
     /// кадры — Temp/Riposte_&lt;время&gt;.
     /// </summary>
     public static class RipostePlaytest
@@ -30,6 +31,7 @@ namespace ColorsAction.Unity.Editor
         public static string ShotDir => shotDir;
 
         private const string EliteKey = "ColorsAction.RipostePlaytest.Elite";
+        private const string FrontKey = "ColorsAction.RipostePlaytest.Front";
         private const string MutedKey = "ColorsAction.RipostePlaytest.WasMuted";
 
         [MenuItem("ColorsAction/Debug/Run Riposte Playtest (fresh)")]
@@ -39,7 +41,11 @@ namespace ColorsAction.Unity.Editor
         [MenuItem("ColorsAction/Debug/Run Riposte Playtest Elite (fresh)")]
         public static void RunEliteFresh() => Launch(true);
 
-        private static void Launch(bool elite)
+        /// <summary>Рипост спереди по ошеломлённому обычному врагу.</summary>
+        [MenuItem("ColorsAction/Debug/Run Riposte Playtest Front (fresh)")]
+        public static void RunFrontFresh() => Launch(false, true);
+
+        private static void Launch(bool elite, bool front = false)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -56,6 +62,7 @@ namespace ColorsAction.Unity.Editor
             };
             LastReport = "starting";
             SessionState.SetBool(EliteKey, elite);
+            SessionState.SetBool(FrontKey, front);
             // Звук выключен на время прогона и возвращается как был (переживает перезагрузку домена).
             SessionState.SetBool(MutedKey, EditorUtility.audioMasterMute);
             EditorUtility.audioMasterMute = true;
@@ -238,7 +245,8 @@ namespace ColorsAction.Unity.Editor
 
             // Обычный враг: одно парирование заполняет шкалу; элитному — несколько.
             var elite = SessionState.GetBool(EliteKey, false);
-            report.AppendLine(elite ? "  (elite enemy)" : "  (regular enemy)");
+            var fromFront = SessionState.GetBool(FrontKey, false);
+            report.AppendLine((elite ? "  (elite enemy" : "  (regular enemy") + (fromFront ? ", front riposte)" : ", backstab)"));
             EnemyController foe = null;
             var best = float.MaxValue;
             foreach (var e in EnemyController.All)
@@ -302,13 +310,13 @@ namespace ColorsAction.Unity.Editor
             sideFocus = null;
             var cam = Camera.main.transform;
             var camDistance = Vector3.Distance(cam.position, player.transform.position);
-            // Спереди (враг смотрит на игрока) атака — обычный удар, не бэкстаб.
-            var front = foe.transform.position - player.transform.position;
-            front.y = 0f;
-            player.Teleport(player.transform.position, Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg);
+            // Сбоку (вне секторов спины и лица) атака — обычный удар, не бэкстаб и не рипост.
+            var aside = Vector3.Cross(Vector3.up, foe.Facing).normalized;
+            player.Teleport(foe.transform.position + aside * 1.5f, Mathf.Atan2(-aside.x, -aside.z) * Mathf.Rad2Deg);
+            yield return 2;
             input.ScriptPress(GameAction.Primary);
             yield return 2;
-            Check(!combat.Riposting && !foe.Brain.Riposted, $"attack from the front is a normal hit, not a backstab: riposting={combat.Riposting}", "no riposte from the front");
+            Check(!combat.Riposting && !foe.Brain.Riposted, $"attack from the side is a normal hit, not a riposte: riposting={combat.Riposting}", "no riposte from the side");
             // Обычный удар может начаться на кадр позже нажатия: ждём его начала, конца и пару спокойных кадров.
             for (int f = 0; f < 10 && !combat.IsBusy; f++)
                 yield return 1;
@@ -318,16 +326,19 @@ namespace ColorsAction.Unity.Editor
                 calmFrames = combat.IsBusy ? 0 : calmFrames + 1;
                 yield return 1;
             }
-            Check(foe != null && foe.CanBeRiposted(false), $"the enemy is still stunned after the front hit: {(foe != null ? foe.Brain.State.ToString() : "gone")}", "Parried");
+            Check(foe != null && foe.CanBeRiposted(false), $"the enemy is still stunned after the side hit: {(foe != null ? foe.Brain.State.ToString() : "gone")}", "Parried");
             if (foe == null || !foe.CanBeRiposted(false))
                 yield break;
 
-            // За спину врага (по оси спины) — бэкстаб.
+            // За спину врага (по оси спины) — бэкстаб; перед лицом (по оси взгляда) — рипост спереди.
             var facing = foe.Facing;
-            player.Teleport(foe.transform.position - facing * 1.5f, Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg);
+            var side = fromFront ? RiposteSide.Front : RiposteSide.Back;
+            var stand = fromFront ? foe.transform.position + facing * 1.5f : foe.transform.position - facing * 1.5f;
+            player.Teleport(stand, Mathf.Atan2((foe.transform.position - stand).x, (foe.transform.position - stand).z) * Mathf.Rad2Deg);
             yield return 2;
             var hpBefore = foe.Brain.Health.Current.Value;
-            var expected = RiposteTimeline.Damage(bootstrap.Resolver.Resolve<DamageRules>(), sword, config, foe.ColorId).Damage;
+            var expected = RiposteTimeline.Damage(bootstrap.Resolver.Resolve<DamageRules>(), sword, config, foe.ColorId, side).Damage;
+            var frontBefore = combat.FrontRiposteCount;
             var playerHp = session.Vitals.Health.Current.Value;
             var toTarget = foe.transform.position - player.transform.position;
             toTarget.y = 0f;
@@ -341,8 +352,9 @@ namespace ColorsAction.Unity.Editor
             sideFocus = player.transform.position + toTarget * 0.5f + Vector3.up * 0.5f;
             input.ScriptPress(GameAction.Primary);
             yield return 2;
-            Check(combat.Riposting && combat.RiposteTarget == foe && foe.Brain.Riposted,
-                $"attack from behind a parried enemy starts the backstab: riposting={combat.Riposting}, enemy {foe.Brain.State}, busy after {combat.IsBusy} ({before})", "Riposting, enemy Riposted");
+            Check(combat.Riposting && combat.RiposteTarget == foe && foe.Brain.Riposted && combat.LastRiposteSide == side,
+                $"attack from {(fromFront ? "the front of" : "behind")} a parried enemy starts the {side} riposte: riposting={combat.Riposting}, side {combat.LastRiposteSide}, enemy {foe.Brain.State}, busy after {combat.IsBusy} ({before})", $"Riposting, enemy Riposted, side {side}");
+            Check(combat.FrontRiposteCount == frontBefore + (fromFront ? 1 : 0), $"front riposte counter: {frontBefore} → {combat.FrontRiposteCount}", fromFront ? "+1" : "unchanged");
             Check(director.Suspended, "enemy attacks are suspended during the riposte", "CombatDirector.Suspended");
             if (!combat.Riposting)
                 yield break;
@@ -390,7 +402,8 @@ namespace ColorsAction.Unity.Editor
                     var back = foe.transform.Find("Body");
                     var bodyForward = back != null ? back.forward : foe.transform.forward;
                     bodyForward.y = 0f;
-                    backTurned = Vector3.Dot(bodyForward.normalized, to.normalized) > 0.9f;
+                    // Бэкстаб — враг спиной к игроку (взгляд от игрока), рипост — лицом (взгляд на игрока).
+                    backTurned = Vector3.Dot(bodyForward.normalized, to.normalized) * (fromFront ? -1f : 1f) > 0.9f;
                     heldWhileDead = foe != null && foe.Brain.Health.IsDead && foe.Brain.DeathPending && foe.Brain.Riposted;
                     cameraCloser = Vector3.Distance(cam.position, player.transform.position) < camDistance * 0.92f;
                 }
@@ -419,12 +432,14 @@ namespace ColorsAction.Unity.Editor
             }
 
             var dealt = combat.LastRiposteDamage;
-            Check(dealt >= expected * 0.99f, $"riposte damage {dealt:F0} = base step × {config.DamageMultiplier} (expected ≥ {expected:F0}), enemy hp was {hpBefore:F0}", $">= {expected:F0}");
+            var multiplier = fromFront ? config.FrontDamageMultiplier : config.DamageMultiplier;
+            Check(dealt >= expected * 0.99f, $"riposte damage {dealt:F0} = base step × {multiplier} (expected ≥ {expected:F0}), enemy hp was {hpBefore:F0}", $">= {expected:F0}");
             Check(attacksSeen == 0, $"no other enemy winds up or strikes during the riposte: {attacksSeen} frames", "0");
             Check(Mathf.Approximately(session.Vitals.Health.Current.Value, playerHp), $"player took no damage: {playerHp:F0} → {session.Vitals.Health.Current.Value:F0}", "unchanged");
             Check(gap < config.StandOff + 0.35f, $"player stood close for the stab: {gap:F2} m ({blockInfo})", $"< {config.StandOff + 0.35f:F2}");
             Check(shoveStep >= config.ShoveLunge * 0.7f, $"the shield shove throws the whole body forward: {shoveStep:F2} m", $">= {config.ShoveLunge * 0.7f:F2}");
-            Check(backTurned, "the enemy stands with its back to the player while on the sword", "enemy forward points away from the player");
+            Check(backTurned, fromFront ? "the enemy faces the player while on the sword" : "the enemy stands with its back to the player while on the sword",
+                fromFront ? "enemy forward points at the player" : "enemy forward points away from the player");
             Check(cameraCloser, "camera moved in during the riposte", "closer than normal");
             if (hpBefore <= expected)
             {
