@@ -180,8 +180,8 @@ namespace ColorsAction.Unity
             if (control && input.Pressed(GameAction.Roll))
             {
                 dodge.Press();
-                // Основная схема геймпада: B держат после переката — персонаж бежит, пока кнопка зажата.
-                rollHoldRun = !input.AltPadScheme && input.HeldOnGamepad(GameAction.Roll);
+                // Геймпад (обе схемы): B держат после переката — персонаж бежит, пока кнопка зажата.
+                rollHoldRun = input.HeldOnGamepad(GameAction.Roll);
             }
             if (control && dodge.CanBegin)
                 TryStartRoll(move);
@@ -222,7 +222,7 @@ namespace ColorsAction.Unity
 
         private bool runToggled;
 
-        /// <summary>Перекат начат кнопкой геймпада, и её всё ещё держат: после переката — бег (основная схема).</summary>
+        /// <summary>Перекат начат кнопкой геймпада, и её всё ещё держат: после переката — бег.</summary>
         private bool rollHoldRun;
 
         /// <summary>
@@ -231,17 +231,12 @@ namespace ColorsAction.Unity
         /// </summary>
         private bool UpdateRunState(Vector3 move)
         {
-            // Бег на удержании B после переката (основная схема геймпада): отпустили — снова шаг.
-            if (rollHoldRun && (input.AltPadScheme || !input.HeldOnGamepad(GameAction.Roll)))
+            // Бег на удержании B после переката (геймпад, обе схемы): отпустили — снова шаг.
+            // Кнопка бега (L3 / LT во второй схеме, Shift) — включает и выключает бег, как настроено в RunToggle.
+            if (rollHoldRun && !input.HeldOnGamepad(GameAction.Roll))
                 rollHoldRun = false;
             if (rollHoldRun && !rolling && move.sqrMagnitude > 0.01f)
                 return true;
-            // Альтернативная схема: L2 — бег, пока держишь (клавиатура — как настроено, Shift).
-            if (input.AltPadScheme && input.HeldOnGamepad(GameAction.Run))
-            {
-                runToggled = false;
-                return true;
-            }
 
             if (!config.RunToggle)
                 return input.Held(GameAction.Run);

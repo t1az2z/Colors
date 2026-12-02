@@ -100,7 +100,7 @@ namespace ColorsAction.Unity
         };
 
         /// <summary>
-        /// Альтернативная схема геймпада (Xbox): L2/LT — бег, L1/LB — взаимодействие, R2/RT — атака, R1/RB — блок,
+        /// Альтернативная схема геймпада (Xbox): L2/LT — бег (нажатие), B — перекат и бег на удержании, L1/LB — взаимодействие, R2/RT — атака, R1/RB — блок,
         /// D-pad — выбор слота, X — предмет из слота, правый стик — поворот камеры / смена цели.
         /// </summary>
         public static readonly Callout[] GamepadAltCallouts =
@@ -114,7 +114,7 @@ namespace ColorsAction.Unity
             new Callout("attack", "attack", 0.73f, 0.83f, 205f, 200f, Side.Right),
             new Callout("block", "block", 0.66f, 0.785f, 205f, 130f, Side.Right),
             new Callout("wheel", "wheel", 0.727f, 0.67f, 205f, 60f, Side.Right),
-            new Callout("roll", "roll", 0.779f, 0.59f, 205f, 0f, Side.Right),
+            new Callout("roll", "rollRun", 0.779f, 0.59f, 205f, 0f, Side.Right),
             new Callout("useItem", "useItem", 0.672f, 0.59f, 205f, -60f, Side.Right),
             new Callout("jump", "jump", 0.727f, 0.506f, 205f, -120f, Side.Right),
             new Callout("cameraTurn", "cameraStick", 0.59f, 0.42f, 205f, -220f, Side.Right),
@@ -133,7 +133,7 @@ namespace ColorsAction.Unity
             new Callout("attack", "attack", 0.78f, 0.93f, 205f, 200f, Side.Right),
             new Callout("block", "block", 0.71f, 0.885f, 205f, 130f, Side.Right),
             new Callout("wheel", "wheel", 0.79f, 0.755f, 205f, 60f, Side.Right),
-            new Callout("roll", "roll", 0.855f, 0.67f, 205f, 0f, Side.Right),
+            new Callout("roll", "rollRun", 0.855f, 0.67f, 205f, 0f, Side.Right),
             new Callout("useItem", "useItem", 0.735f, 0.67f, 205f, -60f, Side.Right),
             new Callout("jump", "jump", 0.79f, 0.58f, 205f, -120f, Side.Right),
             new Callout("cameraTurn", "cameraStick", 0.66f, 0.47f, 205f, -220f, Side.Right),
