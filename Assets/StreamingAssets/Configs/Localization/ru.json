@@ -24,7 +24,7 @@
     "controls.run": "бег",
     "controls.jump": "прыжок",
     "controls.roll": "перекат",
-    "controls.rollRun": "перекат, удерживать — бег",
+    "controls.rollRun": "перекат,\nудерживать — бег",
     "controls.attack": "атака",
     "controls.block": "блок / парирование",
     "controls.interact": "взаимодействие",

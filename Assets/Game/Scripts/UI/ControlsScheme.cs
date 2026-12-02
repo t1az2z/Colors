@@ -302,7 +302,10 @@ namespace ColorsAction.Unity
             var text = strings != null ? strings.Get("controls." + c.Text) : c.Text;
             var key = "{action:" + c.Action + "}";
             // Кнопка — снаружи, как на референсе: слева от текста у левых подписей, справа — у правых.
-            line.SetText(!c.Icon ? text : c.Side == Side.Right ? text + " " + key : key + " " + text);
+            // Длинная подпись в две строки (текст с \n, например у B): кнопка — у первой строки.
+            var lines = text.Split('\n');
+            var first = !c.Icon ? lines[0] : c.Side == Side.Right ? lines[0] + " " + key : key + " " + lines[0];
+            line.SetText(lines.Length > 1 ? first + "\n" + string.Join("\n", lines, 1, lines.Length - 1) : first);
         }
 
         /// <summary>
