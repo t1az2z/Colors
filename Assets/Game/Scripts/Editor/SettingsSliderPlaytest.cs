@@ -359,7 +359,8 @@ namespace ColorsAction.Unity.Editor
             vm.SwitchTab(1);
             yield return 10;
             Check(vm.Tab.Value == SettingsTab.Game, $"RB from Sound wraps to Game: {vm.Tab.Value}", "Game");
-            Check(rows.Count(r => r.gameObject.activeSelf) == vm.SettingsRows.Count, "row count follows the tab", vm.SettingsRows.Count.ToString());
+            var listed = vm.SettingsRows.Count(r => !MainMenuScreenViewModel.IsButton(r));
+            Check(rows.Count(r => r.gameObject.activeSelf) == listed, "row count follows the tab (buttons are not rows)", listed.ToString());
             var modeRow = vm.SettingsRows.ToList().IndexOf(SettingsRow.Vibration);
             var modeButton = modeRow >= 0 && modeRow < rows.Count ? rows[modeRow] : null;
             if (modeButton != null)
@@ -370,6 +371,41 @@ namespace ColorsAction.Unity.Editor
                     Click(ScreenPoint((RectTransform)modeRight.transform, 0.5f, 0.5f));
                 yield return 5;
                 Check(vm.Settings.VibrationLevel != level, $"vibration right arrow: {level} → {vm.Settings.VibrationLevel}", "changed");
+            }
+
+            // Кнопки — отдельной панелью под окном: «Назад» слева, «По умолчанию» и «Применить» справа.
+            var bars = view.GetComponentsInChildren<MenuButton>(false).Where(b => b.name.StartsWith("BarButton_")).ToList();
+            Check(bars.Count == 3, $"three buttons in the bottom bar: {string.Join(",", bars.Select(b => b.name))}", "3");
+            var panel = view.transform.Find("SettingsPage") as RectTransform;
+            if (bars.Count == 3 && panel != null)
+            {
+                var panelBottom = ScreenPoint(panel, 0.5f, 0f).y;
+                var back = (RectTransform)bars.First(b => b.name.EndsWith("Back")).transform;
+                var apply = (RectTransform)bars.First(b => b.name.EndsWith("Apply")).transform;
+                Check(ScreenPoint(back, 0.5f, 1f).y < panelBottom && ScreenPoint(apply, 0.5f, 1f).y < panelBottom,
+                    $"buttons are below the settings window: panel bottom {panelBottom:0}, back top {ScreenPoint(back, 0.5f, 1f).y:0}", "below");
+                Check(ScreenPoint(back, 0.5f, 0.5f).x < ScreenPoint(panel, 0.5f, 0.5f).x && ScreenPoint(apply, 0.5f, 0.5f).x > ScreenPoint(panel, 0.5f, 0.5f).x,
+                    "Back on the left, Apply on the right", "left/right");
+                Check(ScreenPoint(back, 0.5f, 0f).y > 0f, $"bar on screen: bottom {ScreenPoint(back, 0.5f, 0f).y:0}", "> 0");
+
+                // Клавиатура / геймпад: вниз с последней строки — «Применить», влево — «По умолчанию», «Назад».
+                vm.Hover(vm.SettingsRows.Count(r => !MainMenuScreenViewModel.IsButton(r)) - 1);
+                vm.Navigate(0, 1);
+                Check(vm.SelectedRow == SettingsRow.Apply, $"down from the last row: {vm.SelectedRow}", "Apply");
+                vm.Navigate(-1, 0);
+                vm.Navigate(-1, 0);
+                Check(vm.SelectedRow == SettingsRow.Back, $"left twice along the bar: {vm.SelectedRow}", "Back");
+                vm.Navigate(1, 0);
+                yield return 10;
+                Shot("03_button_bar");
+                Check(vm.SelectedRow == SettingsRow.Defaults, $"right: {vm.SelectedRow}", "Defaults");
+
+                // Мышь: щелчок по «Применить» сохраняет.
+                Click(ScreenPoint(apply, 0.5f, 0.5f));
+                yield return 5;
+                Check(!vm.HasChanges, "mouse click on Apply applies the changes", "applied");
+                vm.SelectTab(SettingsTab.Sound);
+                vm.Change(SettingsRow.MusicVolume, -1);
             }
 
             vm.SelectTab(SettingsTab.Sound);

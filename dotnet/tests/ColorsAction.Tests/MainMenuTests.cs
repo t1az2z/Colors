@@ -179,6 +179,29 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Settings_ButtonBarNavigatesSideways()
+        {
+            var vm = Menu(new FakePlatform());
+            Select(vm, SettingsRow.InvertCamera);
+            vm.Navigate(0, 1);
+            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Apply), "down from the last row lands on Apply");
+            vm.Navigate(-1, 0);
+            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Defaults));
+            vm.Navigate(-1, 0);
+            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Back));
+            vm.Navigate(-1, 0);
+            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Back), "stops at the left end");
+            Assert.That(vm.HasChanges, Is.False, "sideways on the bar changes no setting");
+            vm.Navigate(0, -1);
+            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.InvertCamera), "up from the bar — last row");
+            vm.Navigate(0, 1);
+            vm.Navigate(0, 1);
+            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Vibration), "down from the bar — first row");
+            vm.Navigate(0, -1);
+            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Apply), "up from the first row — Apply");
+        }
+
+        [Test]
         public void Settings_TabsSwitchAndHoldTheirRows()
         {
             var vm = Menu(new FakePlatform());

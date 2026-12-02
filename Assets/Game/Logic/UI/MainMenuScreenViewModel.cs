@@ -99,6 +99,12 @@ namespace ColorsAction.UI
 
         private static readonly SettingsRow[] Buttons = { SettingsRow.Apply, SettingsRow.Defaults, SettingsRow.Back };
 
+        /// <summary>
+        /// Кнопки настроек в нижней панели слева направо: «Назад» слева, «По умолчанию» и «Применить» справа.
+        /// На кнопке ← → переходят к соседней, ↑ — к последней строке вкладки, ↓ — к первой.
+        /// </summary>
+        public static readonly SettingsRow[] ButtonBar = { SettingsRow.Back, SettingsRow.Defaults, SettingsRow.Apply };
+
         public static readonly SettingsTab[] Tabs = (SettingsTab[])Enum.GetValues(typeof(SettingsTab));
 
         /// <summary>Наибольшее число строк на вкладке (с кнопками) — столько строк держит вью.</summary>
@@ -371,9 +377,25 @@ namespace ColorsAction.UI
             }
 
             if (dy != 0)
-                SettingsCursor.Value = Wrap(SettingsCursor.Value + Math.Sign(dy), rows.Count);
+                SettingsCursor.Value = NextRow(Math.Sign(dy));
+            else if (dx != 0 && IsButton(SelectedRow))
+                SettingsCursor.Value = rows.IndexOf(ButtonBar[Math.Max(0, Math.Min(ButtonBar.Length - 1, Array.IndexOf(ButtonBar, SelectedRow) + Math.Sign(dx)))]);
             else if (dx != 0)
                 Change(SelectedRow, dx);
+        }
+
+        /// <summary>
+        /// Строка выше или ниже: со строк вкладки вниз за последней (и вверх с первой) — на «Применить» нижней панели;
+        /// с любой кнопки панели вверх — последняя строка вкладки, вниз — первая.
+        /// </summary>
+        private int NextRow(int dir)
+        {
+            var count = rows.Count - Buttons.Length;
+            var apply = rows.IndexOf(SettingsRow.Apply);
+            if (IsButton(SelectedRow))
+                return dir < 0 ? count - 1 : 0;
+            var next = SettingsCursor.Value + dir;
+            return next < 0 || next >= count ? apply : next;
         }
 
         /// <summary>LB/RB (Q/E): соседняя вкладка настроек по кругу, курсор — на первую строку.</summary>

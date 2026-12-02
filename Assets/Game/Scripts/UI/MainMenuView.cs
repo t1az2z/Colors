@@ -50,6 +50,7 @@ namespace ColorsAction.Unity
         private PromptLine helpLine;
         private readonly List<MenuButton> buttons = new List<MenuButton>();
         private readonly List<MenuButton> rows = new List<MenuButton>();
+        private readonly List<MenuButton> barButtons = new List<MenuButton>();
         private Vector2 navHeld;
         private float navRepeat;
         private float shown;
@@ -111,10 +112,11 @@ namespace ColorsAction.Unity
                 buttons.Add(Spawn(buttonTemplate, buttonsRoot, i, buttonStep));
             rowTemplate.gameObject.SetActive(false);
             BuildTabs();
-            // Строк — сколько на самой длинной вкладке; лишние на короткой прячутся.
-            for (int i = 0; i < MainMenuScreenViewModel.MaxRows; i++)
+            // Строк — сколько на самой длинной вкладке (без кнопок, они в нижней панели); лишние на короткой прячутся.
+            for (int i = 0; i < MainMenuScreenViewModel.MaxRows - MainMenuScreenViewModel.ButtonBar.Length; i++)
                 rows.Add(Spawn(rowTemplate, rowsRoot, i, rowStep));
             FitSettingsPage();
+            BuildButtonBar();
 
             vm.Page.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.Cursor.Subscribe(_ => Refresh()).DisposeWith(gameObject);
@@ -220,17 +222,86 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>
-        /// Высота окна настроек — под число строк (схема управления и инверсия камеры добавили две): от верха до первой
-        /// строки, строки с шагом <see cref="rowStep"/>, отступ снизу. Меньше высоты префаба окно не становится.
+        /// Высота окна настроек — под строки вкладки (кнопки — в отдельной панели под окном): от верха до первой
+        /// строки, строки с шагом <see cref="rowStep"/>, отступ снизу. Окно с панелью кнопок под ним — по центру по высоте.
         /// </summary>
         private void FitSettingsPage()
         {
             if (settingsPage == null || rowsRoot == null)
                 return;
             var page = (RectTransform)settingsPage.transform;
-            var height = -rowsRoot.anchoredPosition.y + MainMenuScreenViewModel.MaxRows * rowStep + ButtonsBottomPadding;
-            if (height > page.sizeDelta.y)
-                page.sizeDelta = new Vector2(page.sizeDelta.x, height);
+            var height = -rowsRoot.anchoredPosition.y + rows.Count * rowStep + ButtonsBottomPadding;
+            page.sizeDelta = new Vector2(page.sizeDelta.x, height);
+            page.anchoredPosition = new Vector2(page.anchoredPosition.x, (BarGap + BarHeight) * 0.5f);
+        }
+
+        // ------------------------------------------------------------------ нижняя панель кнопок настроек
+
+        private const float BarGap = 28f;
+        private const float BarHeight = 80f;
+        private const float BarButtonWidth = 290f;
+        private const float BarButtonSpacing = 36f;
+
+        /// <summary>
+        /// Кнопки «Назад» (слева), «По умолчанию» и «Применить» (справа) — отдельной панелью под окном настроек, не в
+        /// списке строк. Строятся кодом из кнопки главной страницы; индексы — строки модели (<see cref="MainMenuScreenViewModel.SettingsRows"/>).
+        /// </summary>
+        private void BuildButtonBar()
+        {
+            if (settingsPage == null || buttonTemplate == null || barButtons.Count > 0)
+                return;
+            var page = (RectTransform)settingsPage.transform;
+            var width = page.sizeDelta.x;
+            var bar = UiFactory.Rect(settingsPage.transform, "ButtonBar", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -BarGap), new Vector2(width, BarHeight));
+            var inner = width * 0.5f - BarButtonWidth * 0.5f - 30f;
+            foreach (var row in MainMenuScreenViewModel.ButtonBar)
+            {
+                var b = Instantiate(buttonTemplate, bar, false);
+                b.name = "BarButton_" + row;
+                b.gameObject.SetActive(true);
+                var rect = (RectTransform)b.transform;
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(BarButtonWidth, BarHeight - 8f);
+                // «Назад» — у левого края, «Применить» — у правого, «По умолчанию» — рядом с ним.
+                var x = row == SettingsRow.Back ? -inner : row == SettingsRow.Apply ? inner : inner - BarButtonWidth - BarButtonSpacing;
+                rect.anchoredPosition = new Vector2(x, 0f);
+                var label = b.GetComponentInChildren<TMP_Text>(true);
+                if (label != null)
+                {
+                    label.fontSize = 30;
+                    label.enableAutoSizing = true;
+                    label.fontSizeMin = 20;
+                    label.fontSizeMax = 30;
+                    label.rectTransform.offsetMin = new Vector2(30f, 2f);
+                    label.rectTransform.offsetMax = new Vector2(-30f, 0f);
+                }
+
+                var marks = b.transform.Find("SelectionMarks");
+                if (marks != null)
+                    foreach (Transform mark in marks)
+                        mark.localPosition = new Vector3(Mathf.Sign(mark.localPosition.x) * (BarButtonWidth * 0.5f + 22f), 0f, 0f);
+                b.gameObject.AddComponent<CanvasGroup>();
+                barButtons.Add(b);
+            }
+        }
+
+        private void RefreshButtonBar()
+        {
+            for (int i = 0; i < barButtons.Count; i++)
+            {
+                var row = MainMenuScreenViewModel.ButtonBar[i];
+                var index = -1;
+                for (int r = 0; r < vm.SettingsRows.Count; r++)
+                    if (vm.SettingsRows[r] == row)
+                        index = r;
+                var b = barButtons[i];
+                b.Init(this, index);
+                var selected = index >= 0 && index == vm.SettingsCursor.Value;
+                b.Show(vm.Label(row), null, -1f, selected);
+                // «Применить» без изменений — приглушена (нажать можно, просто нечего применять).
+                if (b.TryGetComponent<CanvasGroup>(out var cg))
+                    cg.alpha = row == SettingsRow.Apply && !vm.HasChanges && !selected ? 0.45f : 1f;
+            }
         }
 
         // ------------------------------------------------------------------ вкладки настроек
@@ -336,9 +407,10 @@ namespace ColorsAction.Unity
             for (int i = 0; i < buttons.Count; i++)
                 buttons[i].Show(vm.Label(vm.Items[i]), null, -1f, i == vm.Cursor.Value);
             RefreshTabs();
+            RefreshButtonBar();
             for (int i = 0; i < rows.Count; i++)
             {
-                var visible = i < vm.SettingsRows.Count;
+                var visible = i < vm.SettingsRows.Count && !MainMenuScreenViewModel.IsButton(vm.SettingsRows[i]);
                 if (rows[i].gameObject.activeSelf != visible)
                     rows[i].gameObject.SetActive(visible);
                 if (!visible)
