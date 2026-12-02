@@ -112,12 +112,12 @@ namespace ColorsAction.Unity
             new Callout("inventory", "inventory", 0.437f, 0.58f, -100f, 290f, Side.Above),
             new Callout("pause", "pause", 0.545f, 0.58f, 100f, 290f, Side.Above),
             new Callout("attack", "attack", 0.73f, 0.83f, 205f, 200f, Side.Right),
-            new Callout("block", "block", 0.66f, 0.785f, 205f, 130f, Side.Right),
+            new Callout("block", "blockShort", 0.66f, 0.785f, 205f, 130f, Side.Right),
             new Callout("wheel", "wheel", 0.727f, 0.67f, 205f, 60f, Side.Right),
             new Callout("roll", "rollRun", 0.779f, 0.59f, 205f, 0f, Side.Right),
-            new Callout("useItem", "useItem", 0.672f, 0.59f, 205f, -60f, Side.Right),
+            new Callout("useItem", "useItem", 0.672f, 0.59f, 205f, -70f, Side.Right),
             new Callout("jump", "jump", 0.727f, 0.506f, 205f, -120f, Side.Right),
-            new Callout("cameraTurn", "cameraStick", 0.59f, 0.42f, 205f, -220f, Side.Right),
+            new Callout("cameraTurn", "cameraStick", 0.59f, 0.42f, 205f, -205f, Side.Right),
             new Callout("lockOn", "lockOn", 0.59f, 0.415f, 205f, -280f, Side.Right),
         };
 
@@ -131,12 +131,12 @@ namespace ColorsAction.Unity
             new Callout("inventory", "inventory", 0.29f, 0.808f, -100f, 290f, Side.Above),
             new Callout("pause", "pause", 0.721f, 0.808f, 100f, 290f, Side.Above),
             new Callout("attack", "attack", 0.78f, 0.93f, 205f, 200f, Side.Right),
-            new Callout("block", "block", 0.71f, 0.885f, 205f, 130f, Side.Right),
+            new Callout("block", "blockShort", 0.71f, 0.885f, 205f, 130f, Side.Right),
             new Callout("wheel", "wheel", 0.79f, 0.755f, 205f, 60f, Side.Right),
             new Callout("roll", "rollRun", 0.855f, 0.67f, 205f, 0f, Side.Right),
-            new Callout("useItem", "useItem", 0.735f, 0.67f, 205f, -60f, Side.Right),
+            new Callout("useItem", "useItem", 0.735f, 0.67f, 205f, -70f, Side.Right),
             new Callout("jump", "jump", 0.79f, 0.58f, 205f, -120f, Side.Right),
-            new Callout("cameraTurn", "cameraStick", 0.66f, 0.47f, 205f, -220f, Side.Right),
+            new Callout("cameraTurn", "cameraStick", 0.66f, 0.47f, 205f, -205f, Side.Right),
             new Callout("lockOn", "lockOn", 0.66f, 0.465f, 205f, -280f, Side.Right),
         };
 
@@ -292,7 +292,8 @@ namespace ColorsAction.Unity
                 FontSize = FontSize,
                 FontStyle = FontStyles.Normal,
                 TextColor = MainMenuView.SoftText,
-                Alignment = TextAnchor.MiddleCenter,
+                // Две строки — по краю у линии: у правых подписей влево, у левых вправо.
+                Alignment = c.Side == Side.Right ? TextAnchor.MiddleLeft : c.Side == Side.Left ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter,
                 KeyColor = new Color(0.93f, 0.93f, 0.9f, 0.95f),
                 KeyTextColor = new Color(0.16f, 0.16f, 0.19f, 1f),
                 PadColor = new Color(0.32f, 0.32f, 0.36f, 1f),
