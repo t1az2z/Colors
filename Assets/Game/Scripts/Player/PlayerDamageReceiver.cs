@@ -91,7 +91,7 @@ namespace ColorsAction.Unity
             if (input.AltPadScheme)
                 for (int i = 0; i < input.QuickItems.Length; i++)
                     if (input.QuickItems[i] != null && input.QuickItems[i].WasPressedThisFrame()
-                        && input.QuickItems[i].activeControl?.device is UnityEngine.InputSystem.Gamepad)
+                        && PressedOnPad(input.QuickItems[i]))
                     {
                         input.ActiveQuickSlot = i;
                         pressedOnPad = i;
@@ -120,6 +120,16 @@ namespace ColorsAction.Unity
                 GameAudio.Play("item.heal");
                 return;
             }
+        }
+
+        /// <summary>
+        /// Нажатие быстрого слота пришло с геймпада. Нажали и отпустили за один кадр — <c>activeControl</c> уже пуст:
+        /// тогда судим по активному устройству, иначе короткое нажатие крестовины сразу тратило бы предмет.
+        /// </summary>
+        private bool PressedOnPad(UnityEngine.InputSystem.InputAction action)
+        {
+            var control = action.activeControl;
+            return control != null ? control.device is UnityEngine.InputSystem.Gamepad : input.UsingGamepad;
         }
 
         private void Start()
