@@ -239,8 +239,8 @@ namespace ColorsAction.Unity
 
         private const float BarGap = 28f;
         private const float BarHeight = 80f;
-        private const float BarButtonWidth = 290f;
-        private const float BarButtonSpacing = 36f;
+        private const float BarButtonWidth = 260f;
+        private const float BarButtonSpacing = 40f;
 
         /// <summary>
         /// Кнопки «Назад» (слева), «По умолчанию» и «Применить» (справа) — отдельной панелью под окном настроек, не в
@@ -253,7 +253,7 @@ namespace ColorsAction.Unity
             var page = (RectTransform)settingsPage.transform;
             var width = page.sizeDelta.x;
             var bar = UiFactory.Rect(settingsPage.transform, "ButtonBar", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -BarGap), new Vector2(width, BarHeight));
-            var inner = width * 0.5f - BarButtonWidth * 0.5f - 30f;
+            var inner = width * 0.5f - BarButtonWidth * 0.5f - 20f;
             foreach (var row in MainMenuScreenViewModel.ButtonBar)
             {
                 var b = Instantiate(buttonTemplate, bar, false);
@@ -276,10 +276,21 @@ namespace ColorsAction.Unity
                     label.rectTransform.offsetMax = new Vector2(-30f, 0f);
                 }
 
+                // Кнопка геймпада / клавиша справа на кнопке: «Назад» — B / Esc, «Применить» — X / F.
+                var key = row == SettingsRow.Back ? "{action:cancel}" : row == SettingsRow.Apply ? "{action:menuApply}" : null;
+                if (key != null && glyphs != null && label != null)
+                {
+                    label.rectTransform.offsetMax = new Vector2(-84f, 0f);
+                    var keyText = UiFactory.Text(b.transform, "Key", string.Empty, 30, TextAnchor.MiddleCenter, SoftText);
+                    Place(keyText.rectTransform, new Vector2(1f, 0.5f), new Vector2(-52f, 2f), new Vector2(64f, 48f));
+                    keyText.raycastTarget = false;
+                    PromptLine.Replace(keyText, glyphs).SetText(key);
+                }
+
+                // Ромбы выбора по бокам здесь налезают на соседние кнопки — выбор виден по плашке и цвету подписи.
                 var marks = b.transform.Find("SelectionMarks");
                 if (marks != null)
-                    foreach (Transform mark in marks)
-                        mark.localPosition = new Vector3(Mathf.Sign(mark.localPosition.x) * (BarButtonWidth * 0.5f + 22f), 0f, 0f);
+                    Destroy(marks.gameObject);
                 b.gameObject.AddComponent<CanvasGroup>();
                 barButtons.Add(b);
             }
@@ -473,6 +484,11 @@ namespace ColorsAction.Unity
             if (settingsPage && (input.Pressed(GameAction.TabLeft) || input.Pressed(GameAction.TabRight)))
             {
                 vm.SwitchTab(input.Pressed(GameAction.TabLeft) ? -1 : 1);
+            }
+            else if (settingsPage && input.Pressed(GameAction.MenuApply))
+            {
+                GameAudio.Play("ui.menu_select");
+                vm.Apply();
             }
             else if (input.Pressed(GameAction.Submit))
             {

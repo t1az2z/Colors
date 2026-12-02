@@ -33,7 +33,10 @@ namespace ColorsAction.Unity
         TabLeft,
 
         /// <summary>Вкладки меню (настройки): RB / E — вправо.</summary>
-        TabRight
+        TabRight,
+
+        /// <summary>«Применить» в настройках: X / F.</summary>
+        MenuApply
     }
 
     /// <summary>
@@ -114,6 +117,9 @@ namespace ColorsAction.Unity
 
         public InputAction TabRight { get; private set; }
 
+        /// <summary>«Применить» в настройках: X / F.</summary>
+        public InputAction MenuApply { get; private set; }
+
         /// <summary>Последнее устройство — геймпад: подсказки показывают кнопки геймпада.</summary>
         public bool UsingGamepad { get; private set; }
 
@@ -190,6 +196,7 @@ namespace ColorsAction.Unity
                 case GameAction.UseItem: return UseItem;
                 case GameAction.TabLeft: return TabLeft;
                 case GameAction.TabRight: return TabRight;
+                case GameAction.MenuApply: return MenuApply;
                 default: return Cancel;
             }
         }
@@ -363,6 +370,9 @@ namespace ColorsAction.Unity
             TabRight = ui.AddAction("TabRight", InputActionType.Button);
             TabRight.AddBinding("<Keyboard>/e");
             TabRight.AddBinding("<Gamepad>/rightShoulder");
+            MenuApply = ui.AddAction("MenuApply", InputActionType.Button);
+            MenuApply.AddBinding("<Keyboard>/f");
+            MenuApply.AddBinding("<Gamepad>/buttonWest");
 
             player.Enable();
             ui.Enable();
