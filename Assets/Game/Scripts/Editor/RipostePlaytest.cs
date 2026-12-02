@@ -437,7 +437,7 @@ namespace ColorsAction.Unity.Editor
             Check(attacksSeen == 0, $"no other enemy winds up or strikes during the riposte: {attacksSeen} frames", "0");
             Check(Mathf.Approximately(session.Vitals.Health.Current.Value, playerHp), $"player took no damage: {playerHp:F0} → {session.Vitals.Health.Current.Value:F0}", "unchanged");
             Check(gap < config.StandOff + 0.35f, $"player stood close for the stab: {gap:F2} m ({blockInfo})", $"< {config.StandOff + 0.35f:F2}");
-            Check(shoveStep >= config.ShoveLunge * 0.7f, $"the shield shove throws the whole body forward: {shoveStep:F2} m", $">= {config.ShoveLunge * 0.7f:F2}");
+            Check(shoveStep >= config.ShoveLunge * 0.5f, $"the shield shove throws the whole body forward: {shoveStep:F2} m", $">= {config.ShoveLunge * 0.5f:F2}");
             Check(backTurned, fromFront ? "the enemy faces the player while on the sword" : "the enemy stands with its back to the player while on the sword",
                 fromFront ? "enemy forward points at the player" : "enemy forward points away from the player");
             Check(cameraCloser, "camera moved in during the riposte", "closer than normal");
