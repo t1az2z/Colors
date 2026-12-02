@@ -465,6 +465,10 @@ namespace ColorsAction.Unity
                 var d = other.transform.position - from;
                 if (Mathf.Abs(d.y) >= 3f || new Vector2(d.x, d.z).sqrMagnitude > radius * radius)
                     continue;
+                // Дальше своего радиуса потери поднятый враг сразу бросил бы погоню: «!» и снова покой.
+                var toPlayer = player.transform.position - other.transform.position;
+                if (new Vector2(toPlayer.x, toPlayer.z).sqrMagnitude > other.brain.LoseRadius * other.brain.LoseRadius)
+                    continue;
                 if (other.CanReachPlayer())
                     other.brain.Alarm();
             }
