@@ -1099,7 +1099,7 @@ namespace ColorsAction.Configs
         /// Множитель урона по расстоянию на круге между цветом оружия и цветом цели: [0] — свой цвет, [1] — сосед,
         /// [2] — через один, [3] — напротив. Цвет не на круге (или без цвета) — ×1.
         /// </summary>
-        public List<float> ColorDistanceMultipliers { get; set; } = new List<float> { 0.4f, 0.9f, 1.2f, 1.6f };
+        public List<float> ColorDistanceMultipliers { get; set; } = new List<float> { 0.2f, 0.9f, 1.2f, 1.6f };
 
         /// <summary>Прибавка к урону оружия за каждый купленный уровень прокачки у костра: 0.1 — +10% за уровень.</summary>
         public float UpgradeDamagePerLevel { get; set; } = 0.1f;

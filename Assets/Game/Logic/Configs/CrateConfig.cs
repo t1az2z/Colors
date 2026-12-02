@@ -12,9 +12,9 @@ namespace ColorsAction.Configs
     [Preserve]
     public sealed class CrateConfig : IConfigPostLoad
     {
-        /// <summary>Здоровье стопки. Синий меч по синим ящикам бьёт ×0.4 (свой цвет на круге): 2 / 2 / 2.8 за первые
-        /// три удара комбо — 6 HP ломаются ровно третьим базовым ударом.</summary>
-        public float Hp { get; set; } = 6f;
+        /// <summary>Здоровье стопки. Синий меч по синим ящикам бьёт ×0.2 (свой цвет на круге): 1 / 1 / 1.4 за первые
+        /// три удара комбо — 3 HP ломаются ровно третьим базовым ударом.</summary>
+        public float Hp { get; set; } = 3f;
 
         /// <summary>Id оружия из Items.json, которым ящики ломаются. Пусто — любым.</summary>
         public List<string> BreakableBy { get; set; } = new List<string> { "sword" };

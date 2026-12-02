@@ -629,7 +629,7 @@ const SCHEMA = {
     title: 'Бой', desc: 'Общие правила боя.',
     sections: [
       { title: 'Круг цветов и урон', viz: vizCombat, known: ['colorWheel', 'colorDistanceMultipliers'], fields: [
-        { k: 'colorDistanceMultipliers.0', l: 'Свой цвет (0)', d: 'Множитель урона, когда цвет оружия совпадает с цветом врага: такой враг почти не получает урона.', u: U.x, min: 0, max: 3, step: 0.05, def: 0.4 },
+        { k: 'colorDistanceMultipliers.0', l: 'Свой цвет (0)', d: 'Множитель урона, когда цвет оружия совпадает с цветом врага: такой враг почти не получает урона.', u: U.x, min: 0, max: 3, step: 0.05, def: 0.2 },
         { k: 'colorDistanceMultipliers.1', l: 'Сосед на круге (1)', d: 'Цвет врага — соседний сектор круга.', u: U.x, min: 0, max: 3, step: 0.05, def: 0.9 },
         { k: 'colorDistanceMultipliers.2', l: 'Через один (2)', d: 'Между цветами оружия и врага один сектор.', u: U.x, min: 0, max: 3, step: 0.05, def: 1.2 },
         { k: 'colorDistanceMultipliers.3', l: 'Напротив (3)', d: 'Цвет-антипод: самый сильный урон, цифра с «!».', u: U.x, min: 0, max: 4, step: 0.05, def: 1.6 },
@@ -702,7 +702,7 @@ const SCHEMA = {
     title: 'Ящики', desc: 'Стопка ломаемых ящиков 2×1×2: закрывает проход, ломается только оружием из списка breakableBy (id из Items.json, по умолчанию меч).',
     sections: [
       { title: 'Прочность', fields: [
-        { k: 'hp', l: 'Здоровье стопки', d: 'Меч бьёт на 5, по своему цвету ×1.5: 20 — это 3 обычных удара.', u: U.pts, min: 1, max: 200, step: 1 },
+        { k: 'hp', l: 'Здоровье стопки', d: 'Меч бьёт на 5, по своему (синему) цвету ×0.2 — 1 за удар: 3 — это 3 обычных удара.', u: U.pts, min: 1, max: 200, step: 1 },
         { k: 'color', l: 'Цвет ящиков', t: 'colorRef', d: 'Оружие того же цвета бьёт с бонусом; им же красятся доски.' },
         { k: 'tint', l: 'Цвет досок (hex)', t: 'text', d: 'Например #B07A45 — дерево. Пусто — цвет ящиков из палитры.' },
         { k: 'showDamageNumbers', l: 'Цифры урона', t: 'bool', d: 'Показывать цифры урона над ящиками.' },
@@ -2900,7 +2900,7 @@ function itemDamage(it, step, combat) { return num(it.damage) * num(step.damageM
 function vizCombat({ d }) {
   // Множитель урона по расстоянию на круге цветов: 0 — свой цвет, 3 — напротив.
   const wheel = Array.isArray(d.colorWheel) && d.colorWheel.length ? d.colorWheel : ['yellow', 'orange', 'red', 'lilac', 'blue', 'green'];
-  const mults = Array.isArray(d.colorDistanceMultipliers) && d.colorDistanceMultipliers.length ? d.colorDistanceMultipliers.map(x => num(x, 1)) : [0.4, 0.9, 1.2, 1.6];
+  const mults = Array.isArray(d.colorDistanceMultipliers) && d.colorDistanceMultipliers.length ? d.colorDistanceMultipliers.map(x => num(x, 1)) : [0.2, 0.9, 1.2, 1.6];
   const distance = (a, b) => { const i = wheel.indexOf(a), j = wheel.indexOf(b); if (i < 0 || j < 0) return -1; const k = Math.abs(i - j); return Math.min(k, wheel.length - k); };
   const mult = (a, b) => { const k = distance(a, b); return k < 0 ? 1 : mults[Math.min(k, mults.length - 1)]; };
   // Круг: секторы цветов, жёлтый сверху, по часовой.

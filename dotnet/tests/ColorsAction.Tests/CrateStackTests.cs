@@ -76,7 +76,9 @@ namespace ColorsAction.Tests
             var sword = service.LoadTable<ItemConfig>(ConfigKeys.Items).Get("sword");
             Assert.That(crates.BreakableBy, Does.Contain("sword"));
             Assert.That(crates.BreakableBy, Does.Not.Contain("shotgun"));
-            Assert.That(crates.Hp, Is.GreaterThan(sword.Damage), "a single hit should not break the stack");
+            var rules = new DamageRules(service.Load<CombatConfig>(ConfigKeys.Combat));
+            var hit = rules.Calculate(sword, sword.Combo[0], crates.Color).Damage;
+            Assert.That(crates.Hp, Is.GreaterThan(hit), "a single hit should not break the stack");
         }
 
         [Test]

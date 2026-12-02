@@ -396,7 +396,7 @@ li{margin:3px 0}
   <p>Враг получает <b>сильно меньше урона от оружия своего цвета</b> и тем больше, чем дальше цвет оружия от его цвета на круге. <b>Противоположный цвет наносит больше всего урона.</b> На 6 цветах всего 4 ступени расстояния, их легко прочитать по цифрам. Множители — <span class="prop">предложение</span>, подберём на тестах (В8).</p>
   <table>
     <tr><th>Расстояние на круге</th><th>Пример для синего оружия</th><th>Множитель</th></tr>
-    <tr><td>0 — свой цвет</td><td>синий враг</td><td>×0.4</td></tr>
+    <tr><td>0 — свой цвет</td><td>синий враг</td><td>×0.2</td></tr>
     <tr><td>1 — сосед</td><td>сиреневый, зелёный</td><td>×0.9</td></tr>
     <tr><td>2 — через один</td><td>красный, жёлтый</td><td>×1.2</td></tr>
     <tr><td>3 — напротив</td><td>оранжевый</td><td>×1.6</td></tr>
@@ -741,7 +741,7 @@ li{margin:3px 0}
     <tr><th>Трещины и раскол</th><td>Маска трещин в шейдере по % здоровья; при смерти — заранее нарезанный меш с Rigidbody на кусках.</td></tr>
     <tr><th>UI</th><td>Инвентарь и HUD: UI Toolkit или uGUI (решить), drag&amp;drop и навигация геймпадом.</td></tr>
     <tr><th>Цвета</th><td>Единый ScriptableObject <code>ColorPalette</code>: id цвета, оттенок, связанные оружие, барьеры, враги.</td></tr>
-    <tr><th>Урон по цвету</th><td>В коде (<code>DamageRules</code> + <code>ColorWheel</code>) — множитель по расстоянию на круге из 6 цветов: ×0.4 / ×0.9 / ×1.2 / ×1.6. Порядок круга и множители — в <code>Combat.json</code> (<code>colorWheel</code>, <code>colorDistanceMultipliers</code>) <span class="done">сделано</span></td></tr>
+    <tr><th>Урон по цвету</th><td>В коде (<code>DamageRules</code> + <code>ColorWheel</code>) — множитель по расстоянию на круге из 6 цветов: ×0.2 / ×0.9 / ×1.2 / ×1.6. Порядок круга и множители — в <code>Combat.json</code> (<code>colorWheel</code>, <code>colorDistanceMultipliers</code>) <span class="done">сделано</span></td></tr>
   </table>
 </section>
 
@@ -1076,7 +1076,7 @@ strip('kfRoll',[
   s.setAttribute('viewBox','-20 10 400 280');s.innerHTML=h;})();
 
 /* ===================== DAMAGE BY WHEEL DISTANCE ===================== */
-(function(){const s=document.getElementById('dmgSvg');const base=10,mult=[.4,.9,1.2,1.6];const bi=WHEEL_ORDER.indexOf('blue');let h='';
+(function(){const s=document.getElementById('dmgSvg');const base=10,mult=[.2,.9,1.2,1.6];const bi=WHEEL_ORDER.indexOf('blue');let h='';
   h+=`<text x="20" y="22" font-size="13" font-weight="700" fill="#444">Удар синим оружием, база ${base}:</text>`;
   [0,1,5,2,4,3].map(o=>WHEEL_ORDER[(bi+o)%6]).forEach((k,i)=>{const w=WEAPONS.find(q=>q.k===k);let d=Math.abs(WHEEL_ORDER.indexOf(k)-bi);d=Math.min(d,6-d);
     const v=Math.round(base*mult[d]);const x=70+i*135,y=108;

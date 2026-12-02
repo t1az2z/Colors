@@ -249,7 +249,7 @@ namespace ColorsAction.Tests
             var vsRed = rules.Calculate(sword, step, "red");
             var vsOrange = rules.Calculate(sword, step, "orange");
             var vsNone = rules.Calculate(sword, step, "none");
-            Assert.That(vsBlue.Damage, Is.EqualTo(base_ * 0.4f).Within(0.001f));
+            Assert.That(vsBlue.Damage, Is.EqualTo(base_ * 0.2f).Within(0.001f));
             Assert.That(vsBlue.Effect, Is.EqualTo(ColorEffect.Weak));
             Assert.That(vsGreen.Damage, Is.EqualTo(base_ * 0.9f).Within(0.001f));
             Assert.That(vsRed.Damage, Is.EqualTo(base_ * 1.2f).Within(0.001f));
