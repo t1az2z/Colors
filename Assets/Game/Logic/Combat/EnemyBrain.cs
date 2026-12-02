@@ -90,6 +90,18 @@ namespace ColorsAction.Combat
         /// <summary>Дальше этого враг теряет игрока: радиус потери типа, но не меньше своего радиуса агро.</summary>
         public float LoseRadius => Math.Max(Config.LoseRadius, AggroRadius);
 
+        /// <summary>Радиус тревоги, м: заметив игрока, враг поднимает спокойных врагов в этом радиусе. По умолчанию — радиус агро.</summary>
+        public float AlertRadius { get; }
+
+        /// <summary>Поле зрения, градусы: сектор перед врагом (по половине в каждую сторону от взгляда).</summary>
+        public float ViewAngle { get; }
+
+        /// <summary>
+        /// Враг поднят тревогой соседа, а не заметил игрока сам: такой тревогу дальше не передаёт.
+        /// Сбрасывается, когда враг снова успокоился.
+        /// </summary>
+        public bool Alarmed { get; private set; }
+
         public Health Health { get; }
         public EnemyState State { get; private set; } = EnemyState.Idle;
         public float StateTime { get; private set; }
@@ -192,12 +204,16 @@ namespace ColorsAction.Combat
         /// <param name="statusConfig">StatusEffects.json; null — встроенные значения (<see cref="StatusEffectsConfig.CreateDefault"/>).</param>
         /// <param name="aggroRadius">Радиус агро врага на карте; null — <see cref="LevelEnemy.DefaultAggroRadius"/>.</param>
         /// <param name="poiseConfig">Правила шкалы выносливости (Combat.json <c>poise</c>); null — встроенные значения.</param>
+        /// <param name="alertRadius">Радиус тревоги врага на карте; null — равен радиусу агро.</param>
+        /// <param name="viewAngle">Поле зрения врага на карте, градусы; null — <see cref="LevelEnemy.DefaultViewAngle"/>.</param>
         public EnemyBrain(int id, EnemyConfig config, CombatDirector director, int seed, StatusEffectsConfig statusConfig = null,
-            float? aggroRadius = null, PoiseConfig poiseConfig = null)
+            float? aggroRadius = null, PoiseConfig poiseConfig = null, float? alertRadius = null, float? viewAngle = null)
         {
             Id = id;
             Config = config ?? throw new ArgumentNullException(nameof(config));
             AggroRadius = Math.Max(0f, aggroRadius ?? LevelEnemy.DefaultAggroRadius);
+            AlertRadius = Math.Max(0f, alertRadius ?? AggroRadius);
+            ViewAngle = Math.Max(0f, Math.Min(360f, viewAngle ?? LevelEnemy.DefaultViewAngle));
             this.director = director ?? throw new ArgumentNullException(nameof(director));
             random = new Random(seed);
             Health = new Health(config.MaxHealth);
@@ -209,8 +225,8 @@ namespace ColorsAction.Combat
         /// <param name="distance">Расстояние до игрока по горизонтали, м.</param>
         /// <param name="playerAvailable">false — игрок недоступен (мёртв, далеко по высоте): враг остывает.</param>
         /// <param name="playerReachable">
-        /// false — дойти до игрока нельзя (ящики, поднятый мост, закрытая дверь-срезка): спокойный враг его не замечает.
-        /// Уже агрессивного врага не останавливает.
+        /// false — спокойный враг игрока не замечает: дойти до него нельзя (ящики, поднятый мост, закрытая дверь-срезка)
+        /// или враг его не видит и не слышит (<see cref="Perceives"/>). Уже агрессивного врага не останавливает.
         /// </param>
         public EnemyIntent Tick(float deltaTime, float distance, bool playerAvailable = true, bool playerReachable = true)
         {
@@ -369,6 +385,39 @@ namespace ColorsAction.Combat
             }
 
             return new EnemyIntent(0f, false);
+        }
+
+        /// <summary>
+        /// Замечает ли спокойный враг игрока сам (без пути — его проверяют отдельно). Игрок в радиусе агро, по высоте не
+        /// дальше <see cref="EnemyConfig.NoticeHeight"/>, между ними нет стен, и игрок либо в поле зрения
+        /// (<see cref="ViewAngle"/> перед врагом), либо бежит — тогда враг слышит его во всём радиусе агро.
+        /// </summary>
+        /// <param name="distance">Расстояние до игрока по горизонтали, м.</param>
+        /// <param name="height">Разница высот ступней игрока и врага, м (знак не важен).</param>
+        /// <param name="angle">Угол между взглядом врага и направлением на игрока, градусы (знак не важен).</param>
+        /// <param name="lineOfSight">Между врагом и игроком нет стен.</param>
+        /// <param name="playerRunning">Игрок бежит: шум слышен вне поля зрения.</param>
+        public bool Perceives(float distance, float height, float angle, bool lineOfSight, bool playerRunning)
+        {
+            if (distance > AggroRadius || Math.Abs(height) > Config.NoticeHeight + 0.01f || !lineOfSight)
+                return false;
+            return playerRunning || InView(angle);
+        }
+
+        /// <summary>Игрок под углом <paramref name="angle"/> от взгляда врага — в поле зрения.</summary>
+        public bool InView(float angle) => ViewAngle >= 360f || Math.Abs(angle) <= ViewAngle * 0.5f + 0.01f;
+
+        /// <summary>
+        /// Тревога: сосед заметил игрока. Спокойный враг «замечает» его сразу (знак «!», потом погоня) и тревогу дальше
+        /// не передаёт (<see cref="Alarmed"/>). Возвращает true, если враг поднялся.
+        /// </summary>
+        public bool Alarm()
+        {
+            if (State != EnemyState.Idle)
+                return false;
+            Alarmed = true;
+            SetState(EnemyState.Alerted);
+            return true;
         }
 
         /// <summary>
@@ -673,6 +722,8 @@ namespace ColorsAction.Combat
         {
             State = state;
             StateTime = 0f;
+            if (state == EnemyState.Idle)
+                Alarmed = false;
             StateChanged?.Invoke(state);
         }
     }

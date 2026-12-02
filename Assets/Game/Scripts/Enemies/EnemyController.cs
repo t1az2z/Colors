@@ -32,6 +32,12 @@ namespace ColorsAction.Unity
         private string colorId;
         private float aggroRadius = LevelEnemy.DefaultAggroRadius;
 
+        /// <summary>Радиус тревоги (из уровня); null — равен радиусу агро.</summary>
+        private float? alertRadius;
+
+        /// <summary>Поле зрения, градусы (из уровня).</summary>
+        private float viewAngle = LevelEnemy.DefaultViewAngle;
+
         /// <summary>Проверка "дойдёт ли до игрока" (воксельные уровни); null — не проверяем.</summary>
         private EnemyReach reach;
 
@@ -106,8 +112,11 @@ namespace ColorsAction.Unity
         /// <param name="color">Цвет этого врага (из уровня); null — цвет типа из Enemies.json.</param>
         /// <param name="aggroRadius">Радиус агро этого врага (из уровня).</param>
         /// <param name="reach">Проверка достижимости игрока; null — враг замечает игрока по одной дистанции.</param>
+        /// <param name="alertRadius">Радиус тревоги (из уровня); null — равен радиусу агро.</param>
+        /// <param name="viewAngle">Поле зрения, градусы (из уровня).</param>
         public static EnemyController Spawn(string type, Vector3 position, float yaw, Transform parent, GameBootstrap bootstrap,
-            Mesh mesh, Material[] materials, string color = null, float aggroRadius = LevelEnemy.DefaultAggroRadius, EnemyReach reach = null)
+            Mesh mesh, Material[] materials, string color = null, float aggroRadius = LevelEnemy.DefaultAggroRadius, EnemyReach reach = null,
+            float? alertRadius = null, float viewAngle = LevelEnemy.DefaultViewAngle)
         {
             var go = new GameObject($"Enemy_{type}");
             go.transform.SetParent(parent, false);
@@ -120,6 +129,8 @@ namespace ColorsAction.Unity
             enemy.bodyMaterials = materials;
             enemy.yaw = yaw;
             enemy.aggroRadius = aggroRadius;
+            enemy.alertRadius = alertRadius;
+            enemy.viewAngle = viewAngle;
             enemy.reach = reach;
             bootstrap.Inject(go);
             return enemy;
@@ -162,7 +173,7 @@ namespace ColorsAction.Unity
             var combat = configs.Load<CombatConfig>(ConfigKeys.Combat);
             hitShake = combat?.HitShake ?? 0f;
             brain = new EnemyBrain(id, config, resolver.Resolve<CombatDirector>(), id * 7919, session.StatusConfig, aggroRadius,
-                combat?.Poise);
+                combat?.Poise, alertRadius, viewAngle);
             if (reach != null)
             {
                 var profiles = configs.LoadTable<MovementProfile>(MovementProfileKey);
@@ -319,7 +330,10 @@ namespace ColorsAction.Unity
             var brainDistance = chaseSteer.Mode == NavSteerMode.Path
                 ? Mathf.Max(distance, Mathf.Min(chaseSteer.Remaining, brain.LoseRadius - 0.05f))
                 : distance;
-            var intent = brain.Tick(dt, brainDistance, available, PlayerReachable(available, distance));
+            // Спокойный враг замечает игрока сам: в радиусе агро, не выше/ниже NoticeHeight, не через стены,
+            // в поле зрения или на бегу (слышит). Уже агрессивного это не касается.
+            var noticed = brain.State != EnemyState.Idle || NoticesPlayer(available, distance, vertical, toPlayer);
+            var intent = brain.Tick(dt, brainDistance, available, noticed && PlayerReachable(available, distance));
             var dir = distance > 0.001f ? toPlayer / distance : transform.forward;
 
             // Движение: к игроку / от игрока, а в очереди — к точке за спиной игрока; по пути A*, если прямо не пройти;
@@ -397,6 +411,77 @@ namespace ColorsAction.Unity
             if (bars != null)
                 bars.Set(brain.Health.Fraction, brain.Poise.Fraction, brain.Staggering,
                     brain.Status.Get(StatusEffectsConfig.StunId)?.RemainingFraction ?? 0f);
+        }
+
+        /// <summary>Игрок бежит (для слуха врагов): <see cref="PlayerController.RunningNow"/>.</summary>
+        private bool PlayerRunning => player != null && player.RunningNow;
+
+        /// <summary>
+        /// Спокойный враг сам видит или слышит игрока (<see cref="EnemyBrain.Perceives"/>): стены — луч от глаз врага
+        /// к игроку по геометрии мира. Дорогие проверки (лучи) — только когда игрок уже в радиусе агро и по высоте.
+        /// </summary>
+        private bool NoticesPlayer(bool available, float distance, float vertical, Vector3 toPlayerFlat)
+        {
+            if (!available || distance > brain.AggroRadius || vertical > config.NoticeHeight + 0.01f)
+                return false;
+            var running = PlayerRunning;
+            var angle = distance > 0.01f ? Vector3.Angle(Forward, toPlayerFlat) : 0f;
+            if (!running && !brain.InView(angle))
+                return false;
+            return brain.Perceives(distance, vertical, angle, SeesPlayer(), running);
+        }
+
+        /// <summary>Взгляд врага (по горизонтали).</summary>
+        private Vector3 Forward => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+
+        /// <summary>
+        /// Между глазами врага и игроком нет стен: луч к груди или к макушке игрока не задевает геометрию мира
+        /// (блоки, двери, ящики, реквизит с коллайдером). Враги, осколки и сам игрок лучу не мешают.
+        /// </summary>
+        private bool SeesPlayer()
+        {
+            var eye = transform.position + Vector3.up * (config.Size * 0.75f);
+            var feet = player.transform.position;
+            var height = playerConfig != null ? playerConfig.ColliderHeight : 1f;
+            var mask = motor.CollisionMask & ~(1 << player.gameObject.layer);
+            return !Physics.Linecast(eye, feet + Vector3.up * (height * 0.5f), mask, QueryTriggerInteraction.Ignore)
+                   || !Physics.Linecast(eye, feet + Vector3.up * (height * 0.9f), mask, QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>
+        /// Тревога: враг заметил игрока (сам или от удара) — спокойные враги в его радиусе тревоги тоже его замечают,
+        /// если могут дойти до игрока. Поднятые тревогой дальше её не передают.
+        /// </summary>
+        private void RaiseAlarm()
+        {
+            var radius = brain.AlertRadius;
+            if (radius <= 0f || player == null)
+                return;
+            var from = transform.position;
+            foreach (var other in all)
+            {
+                if (other == this || other.brain == null || other.brain.State != EnemyState.Idle)
+                    continue;
+                var d = other.transform.position - from;
+                if (Mathf.Abs(d.y) >= 3f || new Vector2(d.x, d.z).sqrMagnitude > radius * radius)
+                    continue;
+                if (other.CanReachPlayer())
+                    other.brain.Alarm();
+            }
+        }
+
+        /// <summary>Может ли враг дойти до игрока (без карты пути — может); тревога не поднимает отрезанных врагов.</summary>
+        private bool CanReachPlayer()
+        {
+            if (player == null || (playerDamage != null && playerDamage.Dead))
+                return false;
+            var to = player.transform.position;
+            if (Mathf.Abs(to.y - transform.position.y) >= 3f)
+                return false;
+            if (reach == null || movement == null)
+                return true;
+            var from = transform.position;
+            return reach.CanReach(movement, from.x, from.y + 0.1f, from.z, to.x, to.y + 0.1f, to.z);
         }
 
         /// <summary>
@@ -769,6 +854,9 @@ namespace ColorsAction.Unity
         {
             var from = lastState;
             lastState = state;
+            // Враг заметил игрока сам или от удара — тревога соседям (поднятый тревогой её не передаёт).
+            if (from == EnemyState.Idle && state != EnemyState.Idle && state != EnemyState.Dead && !brain.Alarmed)
+                RaiseAlarm();
             // Стойкого спокойного врага ударили — он идёт на игрока без «Заметил!»: реакция всё равно слышна.
             if (from == EnemyState.Idle && state == EnemyState.Chase)
                 GameAudio.Play("enemy.aggro", transform.position);

@@ -789,7 +789,7 @@ namespace ColorsAction.Unity
             foreach (var e in config.Enemies)
             {
                 var enemy = EnemyController.Spawn(e.Type, PointPosition(e), e.Yaw, root, bootstrap, mesh, materials,
-                    e.Color, e.AggroRadius, reach);
+                    e.Color, e.AggroRadius, reach, e.AlertRadius, e.ViewAngle);
                 enemies.Add(enemy);
                 // Смерть врага раскрывает его зоны мира (возрождённый у костра враг — уже ничего).
                 if (!string.IsNullOrEmpty(e.Id))

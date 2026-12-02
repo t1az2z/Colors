@@ -164,6 +164,7 @@ namespace ColorsAction.Unity
 
             var move = control ? ReadMoveInput() : Vector3.zero;
             var running = control && UpdateRunState(move);
+            RunningNow = running && !rolling && move.sqrMagnitude > 0.01f;
 
             if (control && input.Pressed(GameAction.Jump))
                 jumpBufferTimer = config.JumpBuffer;
@@ -248,6 +249,12 @@ namespace ColorsAction.Unity
         }
 
         public bool Running => runToggled;
+
+        /// <summary>
+        /// Игрок бежит прямо сейчас (кнопка бега любым способом и есть ввод движения, не перекат): враги слышат
+        /// его во всём радиусе агро, а не только в поле зрения.
+        /// </summary>
+        public bool RunningNow { get; private set; }
 
         private void UpdateWalk(Vector3 move, bool running, float dt)
         {

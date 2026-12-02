@@ -177,5 +177,108 @@ namespace ColorsAction.Tests
             open.Add("bridge_1");
             Assert.That(reach.CanReach(Walker, 1.5f, 0.1f, 0.5f, 8.5f, 0.1f, 0.5f), Is.True, "lowered far leaf");
         }
+
+        // ------------------------------------------------------------------ зрение, слух, высота, тревога
+
+        [Test]
+        public void ViewAngle_DefaultsTo120_AlertRadiusToAggro()
+        {
+            var brain = new EnemyBrain(1, Club(), Director(), 1, aggroRadius: 6f);
+            Assert.That(brain.ViewAngle, Is.EqualTo(LevelEnemy.DefaultViewAngle).And.EqualTo(120f));
+            Assert.That(brain.AlertRadius, Is.EqualTo(6f), "alert radius = aggro radius by default");
+            var custom = new EnemyBrain(2, Club(), Director(), 2, aggroRadius: 6f, alertRadius: 10f, viewAngle: 90f);
+            Assert.That(custom.AlertRadius, Is.EqualTo(10f));
+            Assert.That(custom.ViewAngle, Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void Perceives_OnlyInFrontWithinViewAngle()
+        {
+            var brain = new EnemyBrain(1, Club(), Director(), 1, aggroRadius: 7f);
+            Assert.That(brain.Perceives(5f, 0f, 0f, true, false), Is.True, "straight ahead");
+            Assert.That(brain.Perceives(5f, 0f, 59f, true, false), Is.True, "edge of 120° cone");
+            Assert.That(brain.Perceives(5f, 0f, 61f, true, false), Is.False, "just outside the cone");
+            Assert.That(brain.Perceives(1f, 0f, 180f, true, false), Is.False, "walked up from behind");
+        }
+
+        [Test]
+        public void Perceives_RunningPlayerHeardBehind_ButNotThroughWalls()
+        {
+            var brain = new EnemyBrain(1, Club(), Director(), 1, aggroRadius: 7f);
+            Assert.That(brain.Perceives(6f, 0f, 180f, true, true), Is.True, "running behind — heard");
+            Assert.That(brain.Perceives(8f, 0f, 0f, true, true), Is.False, "running outside aggro radius");
+            Assert.That(brain.Perceives(3f, 0f, 0f, false, false), Is.False, "wall in front");
+            Assert.That(brain.Perceives(3f, 0f, 180f, false, true), Is.False, "running behind a wall");
+        }
+
+        [Test]
+        public void Perceives_NotMoreThanTwoCubesAboveOrBelow()
+        {
+            var brain = new EnemyBrain(1, Club(), Director(), 1, aggroRadius: 7f);
+            Assert.That(brain.Perceives(3f, 2f, 0f, true, false), Is.True, "2 cubes up");
+            Assert.That(brain.Perceives(3f, -2f, 0f, true, true), Is.True, "2 cubes down");
+            Assert.That(brain.Perceives(3f, 2.5f, 0f, true, false), Is.False, "higher than 2 cubes");
+            Assert.That(brain.Perceives(3f, -3f, 0f, true, true), Is.False, "lower than 2 cubes, even running");
+        }
+
+        [Test]
+        public void Alarm_WakesIdleEnemy_AndMarksIt()
+        {
+            var brain = new EnemyBrain(1, Club(), Director(), 1, aggroRadius: 3f);
+            Assert.That(brain.Alarm(), Is.True);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Alerted));
+            Assert.That(brain.Alarmed, Is.True, "alarmed enemies do not pass the alarm on");
+            Assert.That(brain.Alarm(), Is.False, "already aggro");
+            for (int i = 0; i < 10; i++)
+                brain.Tick(0.02f, 10f);
+            Assert.That(brain.IsAggro, Is.True, "chases the player outside its own aggro radius (within lose radius)");
+            for (int i = 0; i < 10; i++)
+                brain.Tick(0.02f, 50f);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Idle), "lost the player");
+            Assert.That(brain.Alarmed, Is.False, "calm again — can raise the alarm next time");
+        }
+
+        [Test]
+        public void SelfNoticedEnemy_IsNotAlarmed()
+        {
+            var brain = new EnemyBrain(1, Club(), Director(), 1, aggroRadius: 7f);
+            brain.Tick(0.02f, 3f);
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Alerted));
+            Assert.That(brain.Alarmed, Is.False);
+        }
+
+        [Test]
+        public void VoxelLevel_SavesAlertRadiusAndViewAngle()
+        {
+            var level = new VoxelLevel();
+            level.PutObject(new LevelObject { Id = "e1", Kind = LevelObjectKind.EnemySpawn, Cell = new Int3(1, 0, 1), Item = "club_cube", AlertRadius = 11f, ViewAngle = 90f });
+            level.PutObject(new LevelObject { Id = "e2", Kind = LevelObjectKind.EnemySpawn, Cell = new Int3(3, 0, 1), Item = "club_cube" });
+            level.PutObject(new LevelObject { Id = "d1", Kind = LevelObjectKind.EnemySpawn, Cell = new Int3(2, 0, 1), Item = VoxelPlayLayout.DummyType });
+            var data = VoxelLevelData.From(level);
+            Assert.That(data.Objects.Single(o => o.Id == "e1").AlertRadius, Is.EqualTo(11f));
+            Assert.That(data.Objects.Single(o => o.Id == "e1").ViewAngle, Is.EqualTo(90f));
+            Assert.That(data.Objects.Single(o => o.Id == "e2").AlertRadius, Is.Null, "not set — same as aggro");
+            Assert.That(data.Objects.Single(o => o.Id == "d1").ViewAngle, Is.Null);
+
+            var config = VoxelPlayLayout.ToLevelConfig(data.ToLevel());
+            var e1 = config.Enemies.Single(e => e.Id == "e1");
+            var e2 = config.Enemies.Single(e => e.Id == "e2");
+            Assert.That(e1.AlertRadius, Is.EqualTo(11f));
+            Assert.That(e1.ViewAngle, Is.EqualTo(90f));
+            Assert.That(e2.AlertRadius, Is.Null);
+            Assert.That(e2.ViewAngle, Is.EqualTo(LevelEnemy.DefaultViewAngle));
+        }
+
+        [Test]
+        public void OldLevelWithoutViewAngle_Gets120()
+        {
+            var data = new VoxelLevelData
+            {
+                Objects = { new VoxelLevelData.ObjectData { Id = "e1", Kind = LevelObjectKind.EnemySpawn, Cell = "0,0,0", Item = "club_cube" } }
+            };
+            var o = data.ToLevel().FindObject("e1");
+            Assert.That(o.ViewAngle, Is.EqualTo(120f));
+            Assert.That(o.AlertRadius, Is.Null);
+        }
     }
 }

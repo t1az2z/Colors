@@ -214,6 +214,10 @@ function bossName(id) { const key = BOSS_INFO[id]?.name; return (key && LOC?.str
 let BOSS_BONFIRE_RADIUS = 8;
 // Радиус агро — у каждого врага в уровне свой; новым врагам и старым файлам без поля — этот (LevelEnemy.DefaultAggroRadius).
 const DEFAULT_AGGRO = 7;
+// Поле зрения врага по умолчанию, градусы (LevelEnemy.DefaultViewAngle); радиус тревоги по умолчанию = радиус агро.
+const DEFAULT_VIEW = 120;
+function viewOf(o) { return Number.isFinite(+o.viewAngle) && o.viewAngle !== null ? +o.viewAngle : DEFAULT_VIEW; }
+function alertOf(o) { return Number.isFinite(+o.alertRadius) && o.alertRadius !== null ? +o.alertRadius : aggroOf(o); }
 function isEnemy(o) { return o.kind === 'EnemySpawn' && o.item && o.item !== 'dummy'; }
 /** Цвет поставленного врага: свой, иначе цвет типа (Enemies.json). */
 function enemyColorOf(o) { return isEnemy(o) ? (o.color || ENEMY_INFO[o.item]?.color || null) : null; }
@@ -633,6 +637,8 @@ function toJSON() {
       barrier: o.kind === 'Barrier' && o.barrier && o.barrier !== 'Wall' ? o.barrier : undefined,
       height: o.height ?? 2, item: o.item, count: o.kind === 'Chest' ? Math.max(1, o.count | 0) : undefined,
       aggroRadius: isEnemy(o) ? aggroOf(o) : o.kind === 'Boss' && o.aggroRadius > 0 ? +o.aggroRadius : undefined,
+      alertRadius: isEnemy(o) && o.alertRadius !== null && o.alertRadius !== undefined ? +o.alertRadius : undefined,
+      viewAngle: isEnemy(o) ? viewOf(o) : undefined,
       key: o.kind === 'EnemySpawn' && o.key ? o.key : undefined,
       beforeBoss: o.kind === 'Bonfire' && o.beforeBoss ? true : undefined,
     })),
@@ -703,6 +709,8 @@ function fromJSON(d, file) {
     yaw: +(get(o, 'yaw') || 0), color: get(o, 'color') || null, barrier: enumOf(get(o, 'barrier'), BARRIERS, 'Wall'),
     height: get(o, 'height') ?? 2, item: get(o, 'item') || null, count: Math.max(1, +(get(o, 'count') || 1) | 0),
     aggroRadius: get(o, 'aggroRadius') ?? null,
+    alertRadius: get(o, 'alertRadius') ?? null,
+    viewAngle: get(o, 'viewAngle') ?? null,
     key: get(o, 'key') || null,
     beforeBoss: !!get(o, 'beforeBoss'),
   }));
@@ -1039,7 +1047,7 @@ const st = {
   blockShape: 'F', blockMode: 'add',
   paintColumn: false,
   objKind: 'WeaponPedestal', objItem: 'sword', objPickup: 'flask', hintPad: false, objEnemy: 'club_cube', objColor: 'red', barrier: 'Wall', barrierHeight: 2, doorHeight: 3, doorYaw: 0, keyDoorYaw: 0, crateYaw: 0, crateHeight: 2, bridgeYaw: 0, bridgeLift: 0,
-  objResource: 'metal', chestCount: 1, enemyAggro: DEFAULT_AGGRO, enemyColor: null,
+  objResource: 'metal', chestCount: 1, enemyAggro: DEFAULT_AGGRO, enemyAlert: null, enemyView: DEFAULT_VIEW, enemyColor: null,
   heightTint: true, smoothing: true, upper: 'ghost', darkBelow: true, labels: true,
   selAll: false, selCopy: false, selGround: true,
   // режим: geo — геометрия и объекты, paint — раскраска арт-слоя, props — реквизит (оба геометрию не трогают)
@@ -1181,7 +1189,17 @@ function rotChips(cur, set) {
 function aggroRow(val, set) {
   return h('div', {},
     row('Радиус агро, м', stepper(val, v => { set(v); requestRender(); }, 0, 30, v => String(v), 0.5)),
-    desc('Игрок ближе — враг заметит его, если может до него дойти (не через ящики, поднятый мост или закрытую дверь). Зона — оранжевый круг.'));
+    desc('Игрок ближе — враг заметит его, если видит (в поле зрения, не через стены, не выше и не ниже 2 кубов) или слышит бег, и может до него дойти (не через ящики, поднятый мост или закрытую дверь). Зона — оранжевый круг.'));
+}
+/** Радиус тревоги (null — как радиус агро) и поле зрения врага. */
+function senseRows(aggro, alert, view, setAlert, setView) {
+  const cur = alert ?? aggro;
+  return h('div', {},
+    row('Радиус тревоги, м', stepper(cur, v => { setAlert(v); requestRender(); }, 0, 40, v => String(v), 0.5)),
+    alert !== null && alert !== undefined ? h('button', { on: { click: () => { setAlert(null); renderPanel(); requestRender(); } } }, `Как радиус агро (${aggro})`) : '',
+    desc('Заметив игрока, враг поднимает спокойных врагов в этом радиусе (если они могут дойти до игрока). Поднятые тревогой её дальше не передают. Не задан — равен радиусу агро. У выбранного врага — красный пунктир.'),
+    row('Поле зрения, °', stepper(view, v => { setView(v); requestRender(); }, 0, 360, v => String(v), 15)),
+    desc('Сектор перед врагом (по стрелке), в котором он видит игрока. Сзади не видит, но бегущего игрока слышит во всём радиусе агро. У выбранного врага — оранжевый сектор.'));
 }
 function row(label, ctl) { return h('div', { class: 'row' }, h('label', {}, label), ctl); }
 function checkInput(val, set) {
@@ -1488,7 +1506,8 @@ function objectPanel() {
     row('Высота, кубов', stepper(st.doorHeight, v => st.doorHeight = v, 1, 12)));
   if (st.objKind === 'EnemySpawn') out.push(H3('Тип врага'), enemyList(st.objEnemy, v => { st.objEnemy = v; renderPanel(); }),
     st.objEnemy !== 'dummy' ? [H3('Цвет врага'), enemyColorChips(st.enemyColor, st.objEnemy, v => st.enemyColor = v)] : '',
-    st.objEnemy !== 'dummy' ? aggroRow(st.enemyAggro, v => st.enemyAggro = v) : '');
+    st.objEnemy !== 'dummy' ? aggroRow(st.enemyAggro, v => st.enemyAggro = v) : '',
+    st.objEnemy !== 'dummy' ? senseRows(st.enemyAggro, st.enemyAlert, st.enemyView, v => st.enemyAlert = v, v => st.enemyView = v) : '');
   if (st.objKind === 'CrateStack') out.push(
     desc('Стопка деревянных ящиков 2×1: закрывает проход, разбивается только мечом. Две в высоту не перепрыгнуть. Тап — первая клетка, вторая — по стрелке.'),
     row('Вторая клетка', chips(CRATE_DIRS, st.crateYaw, v => { st.crateYaw = v; renderPanel(); })),
@@ -1557,6 +1576,7 @@ function objectPanel() {
     if (o.kind === 'EnemySpawn') out.push(H3('Тип врага'), enemyList(o.item, v => edit(() => { o.item = v; if (v === 'dummy') o.color = null; })),
       isEnemy(o) ? [H3('Цвет врага'), enemyColorChips(o.color, o.item, v => edit(() => o.color = v))] : '',
       isEnemy(o) ? aggroRow(aggroOf(o), v => edit(() => o.aggroRadius = v)) : '',
+      isEnemy(o) ? senseRows(aggroOf(o), o.alertRadius ?? null, viewOf(o), v => edit(() => o.alertRadius = v), v => edit(() => o.viewAngle = v)) : '',
       isEnemy(o) ? [row('Ключ от двери', selectInput(o.key, [[null, '— нет'], ...L.objects.filter(d => d.kind === 'KeyDoor').map(d => [d.id, d.id]),
         ...(o.key && !L.objects.some(d => d.kind === 'KeyDoor' && d.id === o.key) ? [[o.key, o.key + ' (нет такой двери)']] : [])], v => edit(() => o.key = v))),
         desc('Враг роняет ключ от этой двери при смерти; ключ лежит, пока игрок его не подберёт.')] : '');
@@ -2500,6 +2520,28 @@ function drawOverlay() {
     octx.strokeStyle = selected ? 'rgba(230,110,10,.95)' : 'rgba(255,140,26,.45)';
     octx.lineWidth = selected ? 2.5 : 1.5; octx.setLineDash(selected ? [] : [5, 4]); octx.stroke();
   }
+  // выбранный враг: сектор поля зрения внутри зоны агро и красный пунктир радиуса тревоги
+  for (const o of L.objects) {
+    if (!isEnemy(o) || sel.obj !== o.id || st.mode !== 'geo') continue;
+    const R = aggroOf(o), A = alertOf(o), V = Math.min(360, Math.max(0, viewOf(o))), y = surfaceOf(o.cell) + .06, cx = o.cell[0] + .5, cz = o.cell[2] + .5;
+    const at = (a, r) => project(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r); // a — угол от +Z к +X, как yaw в игре
+    if (R > 0 && V > 0) {
+      const mid = (o.yaw || 0) * Math.PI / 180, half = V / 2 * Math.PI / 180, n = Math.max(8, Math.round(V / 4));
+      octx.beginPath();
+      if (V < 360) { const [sx, sy] = project(cx, y, cz); octx.moveTo(sx, sy); }
+      for (let i = 0; i <= n; i++) { const [sx, sy] = at(mid - half + i / n * half * 2, R); (i || V < 360) ? octx.lineTo(sx, sy) : octx.moveTo(sx, sy); }
+      octx.closePath();
+      octx.fillStyle = 'rgba(255,140,26,.22)'; octx.fill();
+      octx.strokeStyle = 'rgba(230,110,10,.8)'; octx.lineWidth = 1.5; octx.setLineDash([]); octx.stroke();
+    }
+    if (A > 0) {
+      octx.beginPath();
+      for (let i = 0; i <= 64; i++) { const [sx, sy] = at(i / 64 * Math.PI * 2, A); i ? octx.lineTo(sx, sy) : octx.moveTo(sx, sy); }
+      octx.closePath();
+      octx.strokeStyle = 'rgba(220,40,40,.85)'; octx.lineWidth = 2; octx.setLineDash([8, 5]); octx.stroke();
+    }
+    octx.setLineDash([]);
+  }
   // костры перед боссом: голубой круг тишины (музыки нет, только эмбиент)
   for (const o of L.objects) {
     if (o.kind !== 'Bonfire' || !o.beforeBoss || st.mode !== 'geo') continue;
@@ -2989,6 +3031,8 @@ function objectTap(px, py) {
     item: kind === 'WeaponPedestal' ? st.objItem : kind === 'Item' ? st.objPickup : kind === 'EnemySpawn' ? st.objEnemy : kind === 'Hint' ? 'interact' : kind === 'Chest' ? st.objResource : kind === 'Boss' ? (st.objBoss || BOSSES[0] || 'golem') : null,
     count: kind === 'Chest' ? st.chestCount : 1,
     aggroRadius: kind === 'EnemySpawn' ? st.enemyAggro : null,
+    alertRadius: kind === 'EnemySpawn' ? st.enemyAlert : null,
+    viewAngle: kind === 'EnemySpawn' ? st.enemyView : null,
     key: null,
     beforeBoss: kind === 'Bonfire' ? !!st.bonfireBeforeBoss : false,
   };

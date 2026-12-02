@@ -310,6 +310,12 @@ namespace ColorsAction.Level
         /// <summary>Враг: радиус агро в метрах (свой у каждого размещённого врага).</summary>
         public float AggroRadius { get; set; } = ColorsAction.Configs.LevelEnemy.DefaultAggroRadius;
 
+        /// <summary>Враг: радиус тревоги в метрах (поднимает соседей, заметив игрока); null — равен радиусу агро.</summary>
+        public float? AlertRadius { get; set; }
+
+        /// <summary>Враг: поле зрения в градусах (сектор перед врагом).</summary>
+        public float ViewAngle { get; set; } = ColorsAction.Configs.LevelEnemy.DefaultViewAngle;
+
         /// <summary>Враг: id двери на ключ (<see cref="LevelObjectKind.KeyDoor"/>), ключ от которой выпадает из него. null — без ключа.</summary>
         public string Key { get; set; }
 

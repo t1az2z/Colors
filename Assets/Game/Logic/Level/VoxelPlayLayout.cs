@@ -46,7 +46,8 @@ namespace ColorsAction.Level
                         {
                             config.Enemies.Add(Point(new LevelEnemy
                             {
-                                Id = o.Id, Type = o.Item, Color = string.IsNullOrEmpty(o.Color) ? null : o.Color, AggroRadius = o.AggroRadius, Key = string.IsNullOrEmpty(o.Key) ? null : o.Key
+                                Id = o.Id, Type = o.Item, Color = string.IsNullOrEmpty(o.Color) ? null : o.Color, AggroRadius = o.AggroRadius,
+                                AlertRadius = o.AlertRadius, ViewAngle = o.ViewAngle, Key = string.IsNullOrEmpty(o.Key) ? null : o.Key
                             }, o, y));
                         }
                         break;

@@ -180,7 +180,14 @@ namespace ColorsAction.Configs
         /// <summary>Оружие в руке: модель из Resources (Items/Club).</summary>
         public string WeaponPrefab { get; set; } = "Items/Club";
 
-        // Радиус агро — у каждого врага на карте свой: LevelEnemy.AggroRadius (VoxelLevels, редакторы уровней).
+        // Радиус агро, радиус тревоги и поле зрения — у каждого врага на карте свои: LevelEnemy.AggroRadius,
+        // LevelEnemy.AlertRadius, LevelEnemy.ViewAngle (VoxelLevels, редакторы уровней).
+
+        /// <summary>
+        /// Сам враг замечает игрока, только если разница высот (ступни) не больше этой, м: игрок на 3 куба выше
+        /// или ниже — не замечает. Тревога от соседа и погоня этим не ограничены.
+        /// </summary>
+        public float NoticeHeight { get; set; } = 2f;
 
         /// <summary>
         /// Дальше этого враг теряет игрока и возвращается в покой. Если радиус агро врага на карте больше —

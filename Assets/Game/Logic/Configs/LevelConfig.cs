@@ -244,6 +244,9 @@ namespace ColorsAction.Configs
         /// <summary>Радиус агро врага, у которого в уровне он не задан (новые враги в редакторах, старые файлы).</summary>
         public const float DefaultAggroRadius = 7f;
 
+        /// <summary>Поле зрения врага, у которого в уровне оно не задано, градусы (сектор перед врагом).</summary>
+        public const float DefaultViewAngle = 120f;
+
         /// <summary>Id объекта карты (воксельный уровень; по нему смерть врага раскрывает зону). В картах высот пусто.</summary>
         public string Id { get; set; }
 
@@ -257,6 +260,15 @@ namespace ColorsAction.Configs
 
         /// <summary>Зона агро, м: игрок ближе — враг замечает его (если может до него дойти).</summary>
         public float AggroRadius { get; set; } = DefaultAggroRadius;
+
+        /// <summary>
+        /// Радиус тревоги, м: заметивший игрока враг поднимает всех спокойных врагов в этом радиусе.
+        /// null — равен радиусу агро.
+        /// </summary>
+        public float? AlertRadius { get; set; }
+
+        /// <summary>Поле зрения, градусы: сектор перед врагом, в котором он видит игрока (бегущего слышит и вне его).</summary>
+        public float ViewAngle { get; set; } = DefaultViewAngle;
 
         /// <summary>
         /// Id двери на ключ (<see cref="LevelKeyDoor"/>): при смерти враг роняет ключ от неё, ключ лежит, пока игрок его

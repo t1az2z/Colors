@@ -83,6 +83,12 @@ namespace ColorsAction.Level
             /// <summary>Радиус агро врага, м (не задан — <see cref="LevelEnemy.DefaultAggroRadius"/>); у босса — радиус подъёма (не задан — wakeRadius из Bosses.json).</summary>
             public float? AggroRadius { get; set; }
 
+            /// <summary>Враг: радиус тревоги, м. Не задан — равен радиусу агро.</summary>
+            public float? AlertRadius { get; set; }
+
+            /// <summary>Враг: поле зрения, градусы. Не задано — <see cref="LevelEnemy.DefaultViewAngle"/>.</summary>
+            public float? ViewAngle { get; set; }
+
             /// <summary>Враг: id двери на ключ, ключ от которой он роняет. Пишется только у врагов с ключом.</summary>
             public string Key { get; set; }
 
@@ -260,6 +266,8 @@ namespace ColorsAction.Level
                     // Босс: 0 — радиус из Bosses.json (wakeRadius); врагу без поля — радиус по умолчанию.
                     AggroRadius = o.Kind == LevelObjectKind.Boss ? Math.Max(0f, o.AggroRadius ?? 0f)
                         : Math.Max(0f, o.AggroRadius ?? LevelEnemy.DefaultAggroRadius),
+                    AlertRadius = o.AlertRadius.HasValue ? Math.Max(0f, o.AlertRadius.Value) : (float?)null,
+                    ViewAngle = Math.Max(0f, Math.Min(360f, o.ViewAngle ?? LevelEnemy.DefaultViewAngle)),
                     Key = string.IsNullOrEmpty(o.Key) ? null : o.Key,
                     BeforeBoss = o.Kind == LevelObjectKind.Bonfire && o.BeforeBoss == true
                 }),
@@ -323,6 +331,8 @@ namespace ColorsAction.Level
                     Barrier = o.Barrier, Height = o.Height, Item = o.Item, Count = o.Count,
                     AggroRadius = IsEnemy(o) ? o.AggroRadius
                         : o.Kind == LevelObjectKind.Boss && o.AggroRadius > 0f ? o.AggroRadius : (float?)null,
+                    AlertRadius = IsEnemy(o) ? o.AlertRadius : null,
+                    ViewAngle = IsEnemy(o) ? o.ViewAngle : (float?)null,
                     Key = IsEnemy(o) && !string.IsNullOrEmpty(o.Key) ? o.Key : null,
                     BeforeBoss = o.Kind == LevelObjectKind.Bonfire && o.BeforeBoss ? true : (bool?)null
                 }).ToList(),
@@ -406,7 +416,8 @@ namespace ColorsAction.Level
                 level.PutObject(new LevelObject
                 {
                     Id = level.NewObjectId(LevelObjectKind.EnemySpawn), Kind = LevelObjectKind.EnemySpawn,
-                    Cell = StandCell(e.X, e.Z), Yaw = e.Yaw, Item = e.Type, Color = e.Color, AggroRadius = e.AggroRadius, Key = e.Key
+                    Cell = StandCell(e.X, e.Z), Yaw = e.Yaw, Item = e.Type, Color = e.Color, AggroRadius = e.AggroRadius,
+                    AlertRadius = e.AlertRadius, ViewAngle = e.ViewAngle, Key = e.Key
                 });
             }
 
