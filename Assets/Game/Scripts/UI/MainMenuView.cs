@@ -114,6 +114,7 @@ namespace ColorsAction.Unity
             for (int i = 0; i < vm.Items.Count; i++)
                 buttons.Add(Spawn(buttonTemplate, buttonsRoot, i, buttonStep));
             rowTemplate.gameObject.SetActive(false);
+            WidenSettings();
             BuildTabs();
             // Строк — сколько на самой длинной вкладке (без кнопок, они в нижней панели); лишние на короткой прячутся.
             for (int i = 0; i < MainMenuScreenViewModel.MaxRows - MainMenuScreenViewModel.ButtonBar.Length; i++)
@@ -241,59 +242,89 @@ namespace ColorsAction.Unity
         // ------------------------------------------------------------------ нижняя панель кнопок настроек
 
         private const float BarGap = 28f;
-        private const float BarHeight = 80f;
-        private const float BarButtonWidth = 260f;
+        private const float BarHeight = 72f;
+        private const float BarButtonWidth = 280f;
         private const float BarButtonSpacing = 40f;
+        private const float KeyWidth = 60f;
+        private const float KeyGap = 12f;
+
+        /// <summary>Ширина окна настроек и строк в нём (шире префаба: кнопки и подписи не налезают на края).</summary>
+        private const float SettingsWidth = 1240f;
+        private const float SettingsRowWidth = 1100f;
+
+        /// <summary>
+        /// Окно настроек шире префаба: окно, строки, заголовки вкладок. Ромбы выбора на краях строк (налезали на рамку;
+        /// выбор виден по золотой рамке) и нижний ромб окна (под окном панель кнопок) убраны.
+        /// </summary>
+        private void WidenSettings()
+        {
+            if (settingsPage == null || rowsRoot == null || rowTemplate == null)
+                return;
+            var page = (RectTransform)settingsPage.transform;
+            page.sizeDelta = new Vector2(SettingsWidth, page.sizeDelta.y);
+            rowsRoot.sizeDelta = new Vector2(SettingsRowWidth, rowsRoot.sizeDelta.y);
+            var template = (RectTransform)rowTemplate.transform;
+            template.sizeDelta = new Vector2(SettingsRowWidth, template.sizeDelta.y);
+            var marks = rowTemplate.transform.Find("SelectionMarks");
+            if (marks != null)
+                foreach (Transform mark in marks)
+                    mark.gameObject.SetActive(false);
+            var bottom = settingsPage.transform.Find("DiamondBottom");
+            if (bottom != null)
+                bottom.gameObject.SetActive(false);
+        }
 
         /// <summary>
         /// Кнопки «Назад» (слева), «По умолчанию» и «Применить» (справа) — отдельной панелью под окном настроек, не в
-        /// списке строк. Строятся кодом из кнопки главной страницы; индексы — строки модели (<see cref="MainMenuScreenViewModel.SettingsRows"/>).
+        /// списке строк: прямоугольные карточки строк настроек, без ромбов; кнопка геймпада / клавиша — рядом с кнопкой
+        /// справа («Назад» — B / Esc, «Применить» — X / F). Края панели — по краям строк. Индексы — строки модели
+        /// (<see cref="MainMenuScreenViewModel.SettingsRows"/>).
         /// </summary>
         private void BuildButtonBar()
         {
-            if (settingsPage == null || buttonTemplate == null || barButtons.Count > 0)
+            if (settingsPage == null || rowTemplate == null || barButtons.Count > 0)
                 return;
-            var page = (RectTransform)settingsPage.transform;
-            var width = page.sizeDelta.x;
-            var bar = UiFactory.Rect(settingsPage.transform, "ButtonBar", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -BarGap), new Vector2(width, BarHeight));
-            var inner = width * 0.5f - BarButtonWidth * 0.5f - 20f;
+            var bar = UiFactory.Rect(settingsPage.transform, "ButtonBar", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -BarGap), new Vector2(SettingsRowWidth, BarHeight));
+            var edge = SettingsRowWidth * 0.5f;
+            var applyX = edge - KeyWidth - KeyGap - BarButtonWidth * 0.5f;
             foreach (var row in MainMenuScreenViewModel.ButtonBar)
             {
-                var b = Instantiate(buttonTemplate, bar, false);
+                var b = Instantiate(rowTemplate, bar, false);
                 b.name = "BarButton_" + row;
+                // Строке настроек нужны полоса, значение и ромбы — кнопке нет.
+                b.StripToButton();
+
                 b.gameObject.SetActive(true);
                 var rect = (RectTransform)b.transform;
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.sizeDelta = new Vector2(BarButtonWidth, BarHeight - 8f);
-                // «Назад» — у левого края, «Применить» — у правого, «По умолчанию» — рядом с ним.
-                var x = row == SettingsRow.Back ? -inner : row == SettingsRow.Apply ? inner : inner - BarButtonWidth - BarButtonSpacing;
+                var x = row == SettingsRow.Back ? -edge + BarButtonWidth * 0.5f
+                    : row == SettingsRow.Apply ? applyX
+                    : applyX - BarButtonWidth - BarButtonSpacing;
                 rect.anchoredPosition = new Vector2(x, 0f);
-                var label = b.GetComponentInChildren<TMP_Text>(true);
+                var label = b.transform.Find("Label") is RectTransform l ? l.GetComponent<TMP_Text>() : null;
                 if (label != null)
                 {
-                    label.fontSize = 30;
+                    label.rectTransform.anchorMin = Vector2.zero;
+                    label.rectTransform.anchorMax = Vector2.one;
+                    label.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                    label.rectTransform.offsetMin = new Vector2(16f, 2f);
+                    label.rectTransform.offsetMax = new Vector2(-16f, 0f);
+                    label.horizontalAlignment = HorizontalAlignmentOptions.Center;
                     label.enableAutoSizing = true;
                     label.fontSizeMin = 20;
-                    label.fontSizeMax = 30;
-                    label.rectTransform.offsetMin = new Vector2(30f, 2f);
-                    label.rectTransform.offsetMax = new Vector2(-30f, 0f);
+                    label.fontSizeMax = label.fontSize;
                 }
 
-                // Кнопка геймпада / клавиша справа на кнопке: «Назад» — B / Esc, «Применить» — X / F.
                 var key = row == SettingsRow.Back ? "{action:cancel}" : row == SettingsRow.Apply ? "{action:menuApply}" : null;
-                if (key != null && glyphs != null && label != null)
+                if (key != null && glyphs != null)
                 {
-                    label.rectTransform.offsetMax = new Vector2(-84f, 0f);
-                    var keyText = UiFactory.Text(b.transform, "Key", string.Empty, 30, TextAnchor.MiddleCenter, SoftText);
-                    Place(keyText.rectTransform, new Vector2(1f, 0.5f), new Vector2(-52f, 2f), new Vector2(64f, 48f));
+                    var keyText = UiFactory.Text(bar, "Key_" + row, string.Empty, 30, TextAnchor.MiddleCenter, SoftText);
+                    Place(keyText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x + BarButtonWidth * 0.5f + KeyGap + KeyWidth * 0.5f, 0f), new Vector2(KeyWidth, 48f));
                     keyText.raycastTarget = false;
                     PromptLine.Replace(keyText, glyphs).SetText(key);
                 }
 
-                // Ромбы выбора по бокам здесь налезают на соседние кнопки — выбор виден по плашке и цвету подписи.
-                var marks = b.transform.Find("SelectionMarks");
-                if (marks != null)
-                    Destroy(marks.gameObject);
                 b.gameObject.AddComponent<CanvasGroup>();
                 barButtons.Add(b);
             }
@@ -336,7 +367,7 @@ namespace ColorsAction.Unity
             if (settingsPage == null || rowsRoot == null || tabLabels.Count > 0)
                 return;
             var top = rowsRoot.anchoredPosition.y;
-            var bar = UiFactory.Rect(settingsPage.transform, "Tabs", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, top), new Vector2(RowWidth, TabsHeight - 12f));
+            var bar = UiFactory.Rect(settingsPage.transform, "Tabs", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, top), new Vector2(SettingsRowWidth, TabsHeight - 12f));
             rowsRoot.anchoredPosition = new Vector2(rowsRoot.anchoredPosition.x, top - TabsHeight);
 
             const float tabWidth = 220f;

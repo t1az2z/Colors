@@ -55,6 +55,21 @@ namespace ColorsAction.Unity
             selectedScale = chosenScale;
         }
 
+        /// <summary>Строка настроек → простая кнопка: убрать значение со стрелками, полосу и ромбы выбора.</summary>
+        public void StripToButton()
+        {
+            foreach (var part in new Component[] { left, right })
+                if (part != null)
+                    DestroyImmediate(part.gameObject);
+            foreach (var part in new[] { valuePlate, bar, selectionMarks })
+                if (part != null)
+                    DestroyImmediate(part);
+            left = right = null;
+            value = null;
+            fill = null;
+            valuePlate = bar = selectionMarks = null;
+        }
+
         public void Init(MainMenuView view, int itemIndex)
         {
             owner = view;
