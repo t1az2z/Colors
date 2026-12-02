@@ -236,16 +236,25 @@ namespace ColorsAction.Unity
             // Кнопка бега (L3 / LT во второй схеме, Shift) — включает и выключает бег, как настроено в RunToggle.
             if (rollHoldRun && !input.HeldOnGamepad(GameAction.Roll))
                 rollHoldRun = false;
+
+            // Кнопку бега обрабатываем и во время бега на B: её нажатие не теряется.
+            bool buttonRun;
+            if (!config.RunToggle)
+            {
+                buttonRun = input.Held(GameAction.Run);
+            }
+            else
+            {
+                if (input.Pressed(GameAction.Run))
+                    runToggled = !runToggled;
+                if (move.sqrMagnitude < 0.01f)
+                    runToggled = false;
+                buttonRun = runToggled;
+            }
+
             if (rollHoldRun && !rolling && move.sqrMagnitude > 0.01f)
                 return true;
-
-            if (!config.RunToggle)
-                return input.Held(GameAction.Run);
-            if (input.Pressed(GameAction.Run))
-                runToggled = !runToggled;
-            if (move.sqrMagnitude < 0.01f)
-                runToggled = false;
-            return runToggled;
+            return buttonRun;
         }
 
         public bool Running => runToggled;
@@ -339,7 +348,8 @@ namespace ColorsAction.Unity
                 return null;
             var camYaw = cameraTransform != null ? cameraTransform.eulerAngles.y : 0f;
             // Альтернативная схема геймпада: правый стик крутит камеру, взгляд — по направлению движения.
-            var stick = input.AltPadScheme ? Vector2.zero : input.AimStick;
+            // Скриптовое направление взгляда (автотесты) работает в обеих схемах.
+            var stick = input.AltPadScheme ? input.ScriptedAim ?? Vector2.zero : input.AimStick;
             if (stick.magnitude > cameraConfig.AimDeadzone)
             {
                 var dir = Quaternion.Euler(0, camYaw, 0) * new Vector3(stick.x, 0, stick.y).normalized;
