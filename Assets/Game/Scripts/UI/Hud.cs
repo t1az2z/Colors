@@ -182,7 +182,10 @@ namespace ColorsAction.Unity
             {
                 healthShake -= dt;
                 var k = Mathf.Clamp01(healthShake / 0.35f);
-                healthFill.transform.parent.localPosition += new Vector3(UnityEngine.Random.Range(-4f, 4f) * k, 0f, 0f);
+                // Сдвиг — целыми пикселями экрана: дробный сдвиг при билинейной выборке размывает рамку и заливку.
+                var pixel = Mathf.Max(0.0001f, healthFill.canvas.scaleFactor);
+                var shift = Mathf.Round(UnityEngine.Random.Range(-3f, 3f) * k * pixel) / pixel;
+                healthFill.transform.parent.localPosition = BarHome + new Vector3(shift, 0f, 0f);
             }
 
             // Выносливость.
@@ -284,10 +287,9 @@ namespace ColorsAction.Unity
 
         private void LateUpdate()
         {
-            // Возврат полосы здоровья на место после дрожания.
-            if (started && healthFill != null)
-                healthFill.transform.parent.localPosition = Vector3.Lerp(healthFill.transform.parent.localPosition,
-                    BarHome, 0.5f);
+            // Дрожание кончилось — полоса точно на месте (без плавного дотягивания дробными пикселями).
+            if (started && healthFill != null && healthShake <= 0f)
+                healthFill.transform.parent.localPosition = BarHome;
         }
 
         private Vector3 barHome;

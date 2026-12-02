@@ -7,7 +7,7 @@ namespace ColorsAction.Unity
     /// Полосы над врагом (макет Tools/UI/ref_enemy_bars.png): красная — здоровье (со светлым «хвостом» урона),
     /// под ней белая — стойкость (<see cref="ColorsAction.Combat.Poise"/>, её заполняют удары и парирования; видна,
     /// только пока не пуста).
-    /// Повёрнуты к камере. Видны, пока враг — цель фиксации, недавно получил урон или стойкость не пуста;
+    /// Рисуются в экранном слое <see cref="WorldUiLayer"/> над точкой врага (чёткие, без пост-обработки). Видны, пока враг — цель фиксации, недавно получил урон или стойкость не пуста;
     /// трещины на теле остаются как были. Спрайты — <see cref="UiAtlas"/> (Resources/UI/UiAtlas).
     /// </summary>
     public sealed class EnemyBars : MonoBehaviour
@@ -59,10 +59,8 @@ namespace ColorsAction.Unity
         public static EnemyBars Create(Transform anchor, float height, float worldWidth, bool hasPoise)
         {
             var atlas = UiAtlas.Instance;
-            var go = new GameObject("EnemyBars", typeof(RectTransform));
-            var canvas = go.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.sortingOrder = 19;
+            // Экранный слой, а не World Space канвас: иначе полосы попадают под DOF/туман/bloom и размываются.
+            var go = WorldUiLayer.Create("EnemyBars").gameObject;
             var bars = go.AddComponent<EnemyBars>();
             bars.group = go.AddComponent<CanvasGroup>();
             bars.group.alpha = 0f;
@@ -170,12 +168,10 @@ namespace ColorsAction.Unity
             alpha = Mathf.MoveTowards(alpha, visible ? 1f : 0f, dt * (visible ? 8f : 3f));
             group.alpha = alpha;
 
-            rect.position = CurvedWorld.Bend(anchor.position + Vector3.up * height);
-            var cam = Camera.main;
-            if (cam != null)
-                rect.rotation = cam.transform.rotation;
             // Стойкость сломана — полосы коротко вздрагивают.
-            rect.localScale = Vector3.one * (scale * (1f + Mathf.Sin(Mathf.Clamp01(flash / 0.25f) * Mathf.PI) * 0.15f));
+            var pulse = 1f + Mathf.Sin(Mathf.Clamp01(flash / 0.25f) * Mathf.PI) * 0.15f;
+            if (!WorldUiLayer.Place(rect, anchor.position + Vector3.up * height, scale * pulse))
+                group.alpha = 0f;
         }
     }
 }

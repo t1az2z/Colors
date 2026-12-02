@@ -17,10 +17,8 @@ namespace ColorsAction.Unity
 
         public static AlertMarker Create(Transform anchor, float height)
         {
-            var go = new GameObject("AlertMarker", typeof(RectTransform));
-            var canvas = go.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.sortingOrder = 20;
+            // Экранный слой, а не World Space канвас: иначе знак попадает под DOF/туман/bloom и размывается.
+            var go = WorldUiLayer.Create("AlertMarker").gameObject;
             var marker = go.AddComponent<AlertMarker>();
             marker.rect = (RectTransform)go.transform;
             marker.rect.sizeDelta = new Vector2(100, 140);
@@ -39,6 +37,8 @@ namespace ColorsAction.Unity
             duration = seconds;
             time = 0f;
             gameObject.SetActive(true);
+            rect.SetAsLastSibling(); // поверх полос здоровья
+
         }
 
         public void Hide() => gameObject.SetActive(false);
@@ -62,11 +62,8 @@ namespace ColorsAction.Unity
             var pop = time < 0.18f ? Mathf.Sin(time / 0.18f * Mathf.PI * 0.5f) * 1.25f : Mathf.Lerp(1.25f, 1f, Mathf.Clamp01((time - 0.18f) / 0.15f));
             var tail = Mathf.Clamp01((duration - time) / 0.15f);
             var bob = Mathf.Sin(time * 9f) * 0.04f;
-            rect.position = CurvedWorld.Bend(anchor.position + Vector3.up * (height + bob));
-            var cam = Camera.main;
-            if (cam != null)
-                rect.rotation = cam.transform.rotation;
-            rect.localScale = Vector3.one * (0.006f * pop * tail);
+            if (!WorldUiLayer.Place(rect, anchor.position + Vector3.up * (height + bob), 0.006f * pop * tail))
+                rect.localScale = Vector3.zero;
         }
     }
 
@@ -92,10 +89,7 @@ namespace ColorsAction.Unity
 
         public static UnblockableMarker Create(Transform anchor, float height)
         {
-            var go = new GameObject("UnblockableMarker", typeof(RectTransform));
-            var canvas = go.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.sortingOrder = 21;
+            var go = WorldUiLayer.Create("UnblockableMarker").gameObject;
             var marker = go.AddComponent<UnblockableMarker>();
             marker.rect = (RectTransform)go.transform;
             marker.rect.sizeDelta = new Vector2(CanvasSize, CanvasSize);
@@ -125,7 +119,10 @@ namespace ColorsAction.Unity
         public void Set(bool on)
         {
             if (on && !active)
+            {
                 time = 0f;
+                rect.SetAsLastSibling(); // поверх полос здоровья
+            }
             active = on;
         }
 
@@ -150,11 +147,8 @@ namespace ColorsAction.Unity
             var pop = time < 0.15f ? Mathf.Sin(time / 0.15f * Mathf.PI * 0.5f) * 1.3f
                 : Mathf.Lerp(1.3f, 1f, Mathf.Clamp01((time - 0.15f) / 0.12f));
             var pulse = 1f + Mathf.Sin(time * 14f) * 0.06f;
-            rect.position = CurvedWorld.Bend(anchor.position + Vector3.up * height);
-            var cam = Camera.main;
-            if (cam != null)
-                rect.rotation = cam.transform.rotation;
-            rect.localScale = Vector3.one * (WorldSize / CanvasSize * pop * pulse * shown);
+            if (!WorldUiLayer.Place(rect, anchor.position + Vector3.up * height, WorldSize / CanvasSize * pop * pulse * shown))
+                rect.localScale = Vector3.zero;
         }
     }
 
