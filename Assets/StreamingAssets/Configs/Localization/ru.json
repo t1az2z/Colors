@@ -11,7 +11,7 @@
     "hint.items": "{action:items} использовать предмет",
     "hint.items.gamepadAlt": "{action:items} выбрать слот,  {action:useItem} использовать предмет",
     "hint.heal": "{action:heal} использовать лечение",
-    "hint.heal.gamepadAlt": "{action:useItem} использовать лечение",
+    "hint.heal.gamepadAlt": "{action:heal} выбрать лечение,  {action:useItem} использовать",
     "hint.run": "{action:run} бег",
     "hint.run.gamepad": "{action:run} бег,  удерживайте {action:roll} — перекат и бег",
     "hint.switchTarget": "{action:switchTarget} — сменить цель",
