@@ -27,7 +27,13 @@ namespace ColorsAction.Unity
         Pause,
 
         /// <summary>Использовать предмет активного слота: X в альтернативной схеме геймпада (в основной кнопки нет).</summary>
-        UseItem
+        UseItem,
+
+        /// <summary>Вкладки меню (настройки): LB / Q — влево.</summary>
+        TabLeft,
+
+        /// <summary>Вкладки меню (настройки): RB / E — вправо.</summary>
+        TabRight
     }
 
     /// <summary>
@@ -103,6 +109,11 @@ namespace ColorsAction.Unity
         public InputAction Cancel { get; private set; }
         public InputAction Pause { get; private set; }
 
+        /// <summary>Соседняя вкладка в меню: LB / Q и RB / E.</summary>
+        public InputAction TabLeft { get; private set; }
+
+        public InputAction TabRight { get; private set; }
+
         /// <summary>Последнее устройство — геймпад: подсказки показывают кнопки геймпада.</summary>
         public bool UsingGamepad { get; private set; }
 
@@ -177,6 +188,8 @@ namespace ColorsAction.Unity
                 case GameAction.Wheel: return Wheel;
                 case GameAction.Pause: return Pause;
                 case GameAction.UseItem: return UseItem;
+                case GameAction.TabLeft: return TabLeft;
+                case GameAction.TabRight: return TabRight;
                 default: return Cancel;
             }
         }
@@ -343,6 +356,13 @@ namespace ColorsAction.Unity
             Pause = ui.AddAction("Pause", InputActionType.Button);
             Pause.AddBinding("<Keyboard>/escape");
             Pause.AddBinding("<Gamepad>/start");
+
+            TabLeft = ui.AddAction("TabLeft", InputActionType.Button);
+            TabLeft.AddBinding("<Keyboard>/q");
+            TabLeft.AddBinding("<Gamepad>/leftShoulder");
+            TabRight = ui.AddAction("TabRight", InputActionType.Button);
+            TabRight.AddBinding("<Keyboard>/e");
+            TabRight.AddBinding("<Gamepad>/rightShoulder");
 
             player.Enable();
             ui.Enable();

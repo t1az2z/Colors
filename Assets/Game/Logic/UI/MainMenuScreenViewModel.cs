@@ -24,7 +24,21 @@ namespace ColorsAction.UI
         ConfirmYes,
 
         /// <summary>Страница подтверждения новой игры: «Нет» — назад.</summary>
-        ConfirmNo
+        ConfirmNo,
+
+        /// <summary>Выход из настроек с несохранёнными изменениями: «Применить».</summary>
+        SettingsApply,
+
+        /// <summary>Выход из настроек с несохранёнными изменениями: «Не сохранять» — вернуть как было.</summary>
+        SettingsDiscard
+    }
+
+    /// <summary>Вкладка экрана настроек (переключение LB/RB, Q/E или мышью по заголовку).</summary>
+    public enum SettingsTab
+    {
+        Game,
+        Video,
+        Sound
     }
 
     /// <summary>Строка экрана настроек.</summary>
@@ -43,6 +57,12 @@ namespace ColorsAction.UI
         Resolution,
         DisplayMode,
         FrameRate,
+
+        /// <summary>Кнопка «Применить»: применить и сохранить изменения.</summary>
+        Apply,
+
+        /// <summary>Кнопка «По умолчанию»: все настройки — как в новой игре (до «Применить» не сохраняются).</summary>
+        Defaults,
         Back
     }
 
@@ -52,20 +72,57 @@ namespace ColorsAction.UI
         Settings,
 
         /// <summary>«Новая игра» поверх сохранения: прогресс сотрётся — да / нет. Пункты — в <see cref="MainMenuScreenViewModel.Items"/>.</summary>
-        ConfirmNewGame
+        ConfirmNewGame,
+
+        /// <summary>Выход из настроек с изменениями: «Применить» / «Не сохранять»; Esc/B — обратно в настройки.</summary>
+        ConfirmSettings
     }
 
     /// <summary>
     /// Главное меню: «Продолжить» (есть сохранение) или «Начать игру», «Настройки», «Выход»; страница настроек — звук,
     /// вибрация, разрешение, режим экрана, ограничение FPS. Клавиатура и геймпад: <see cref="Navigate"/> (вверх-вниз —
     /// пункт, влево-вправо — значение), <see cref="Confirm"/>, <see cref="Cancel"/>; мышь — <see cref="Hover"/> и
-    /// <see cref="Click"/>/<see cref="Change"/>. Громкость, вибрация и FPS применяются сразу, экран — при выходе из
-    /// настроек или по <see cref="Confirm"/> на строке экрана; при выходе из настроек они сохраняются.
+    /// <see cref="Click"/>/<see cref="Change"/>. Настройки — на вкладках «Игра», «Видео», «Звук» (<see cref="SwitchTab"/>, LB/RB);
+    /// громкость, вибрация, FPS и схема управления видны сразу (предпросмотр), экран и сохранение — по «Применить»;
+    /// «По умолчанию» — все настройки как в новой игре; выход с неприменёнными изменениями спрашивает «применить?».
     /// <para>Та же модель — меню паузы (<see cref="IsPause"/>): «Продолжить» и Esc/B возвращают в игру.</para>
     /// </summary>
     public sealed class MainMenuScreenViewModel : ViewModel, IExclusiveScreen
     {
-        private static readonly SettingsRow[] Rows = (SettingsRow[])Enum.GetValues(typeof(SettingsRow));
+        /// <summary>Строки вкладок; под каждой вкладкой — кнопки <see cref="Buttons"/>.</summary>
+        private static readonly SettingsRow[][] TabRows =
+        {
+            new[] { SettingsRow.Vibration, SettingsRow.PadScheme, SettingsRow.InvertCamera },
+            new[] { SettingsRow.Resolution, SettingsRow.DisplayMode, SettingsRow.FrameRate },
+            new[] { SettingsRow.MasterVolume, SettingsRow.MusicVolume, SettingsRow.EffectsVolume },
+        };
+
+        private static readonly SettingsRow[] Buttons = { SettingsRow.Apply, SettingsRow.Defaults, SettingsRow.Back };
+
+        public static readonly SettingsTab[] Tabs = (SettingsTab[])Enum.GetValues(typeof(SettingsTab));
+
+        /// <summary>Наибольшее число строк на вкладке (с кнопками) — столько строк держит вью.</summary>
+        public static int MaxRows
+        {
+            get
+            {
+                var max = 0;
+                foreach (var t in TabRows)
+                    max = Math.Max(max, t.Length + Buttons.Length);
+                return max;
+            }
+        }
+
+        /// <summary>Вкладка, на которой строка (кнопки — на текущей).</summary>
+        public static SettingsTab TabOf(SettingsRow row)
+        {
+            for (int i = 0; i < TabRows.Length; i++)
+                if (Array.IndexOf(TabRows[i], row) >= 0)
+                    return (SettingsTab)i;
+            return SettingsTab.Game;
+        }
+
+        private readonly List<SettingsRow> rows = new List<SettingsRow>();
 
         private readonly IGamePlatform platform;
         private readonly Strings strings;
@@ -74,22 +131,42 @@ namespace ColorsAction.UI
         private readonly bool confirmNewGame;
         private readonly List<MainMenuItem> mainItems = new List<MainMenuItem>();
         private readonly List<MainMenuItem> confirmItems = new List<MainMenuItem> { MainMenuItem.ConfirmNo, MainMenuItem.ConfirmYes };
+        private readonly List<MainMenuItem> settingsConfirmItems = new List<MainMenuItem> { MainMenuItem.SettingsApply, MainMenuItem.SettingsDiscard };
         private int mainCursor;
         private GameSettings settings;
-        private bool displayDirty;
-        private bool settingsDirty;
+
+        /// <summary>Сохранённые (применённые) настройки: с ними сравниваются изменения, к ним возвращает «Не сохранять».</summary>
+        private GameSettings saved;
         private bool started;
 
-        /// <summary>Пункты текущей страницы: главной или подтверждения новой игры.</summary>
+        /// <summary>Пункты текущей страницы: главной, подтверждения новой игры или выхода из настроек с изменениями.</summary>
         public IReadOnlyList<MainMenuItem> Items => items;
 
-        private List<MainMenuItem> items => Page != null && Page.Value == MainMenuPage.ConfirmNewGame ? confirmItems : mainItems;
+        private List<MainMenuItem> items
+        {
+            get
+            {
+                if (Page == null)
+                    return mainItems;
+                switch (Page.Value)
+                {
+                    case MainMenuPage.ConfirmNewGame: return confirmItems;
+                    case MainMenuPage.ConfirmSettings: return settingsConfirmItems;
+                    default: return mainItems;
+                }
+            }
+        }
 
         /// <summary>Есть сохранение: первый пункт «Продолжить», вторым — «Новая игра».</summary>
         public bool HasSave { get; }
-        public IReadOnlyList<SettingsRow> SettingsRows => Rows;
+
+        /// <summary>Строки текущей вкладки настроек и под ними кнопки «Применить», «По умолчанию», «Назад».</summary>
+        public IReadOnlyList<SettingsRow> SettingsRows => rows;
 
         public ReactiveProperty<MainMenuPage> Page { get; }
+
+        /// <summary>Вкладка настроек: «Игра», «Видео», «Звук».</summary>
+        public ReactiveProperty<SettingsTab> Tab { get; }
 
         /// <summary>Выбранный пункт главной страницы (индекс в <see cref="Items"/>).</summary>
         public ReactiveProperty<int> Cursor { get; }
@@ -105,6 +182,9 @@ namespace ColorsAction.UI
 
         /// <summary>Текущие настройки (копия; меняются через <see cref="Change"/>).</summary>
         public GameSettings Settings => settings;
+
+        /// <summary>Есть изменения, которые ещё не применены кнопкой «Применить».</summary>
+        public bool HasChanges => !settings.SameAs(saved);
 
         /// <summary>Уровень вибрации сменили не на «Выкл» — вью коротко вибрирует геймпадом с новой силой.</summary>
         public event Action<VibrationLevel> VibrationChanged;
@@ -131,6 +211,7 @@ namespace ColorsAction.UI
             HasSave = !pause && (hasSave ?? platform.HasSave);
             this.confirmNewGame = !pause && (confirmNewGame ?? HasSave);
             settings = (platform.LoadSettings() ?? new GameSettings()).Clone().Normalize();
+            saved = settings.Clone();
 
             if (pause)
             {
@@ -147,19 +228,42 @@ namespace ColorsAction.UI
             mainItems.Add(MainMenuItem.Quit);
 
             Page = Own(new ReactiveProperty<MainMenuPage>(MainMenuPage.Main));
+            Tab = Own(new ReactiveProperty<SettingsTab>(SettingsTab.Game));
             Cursor = Own(new ReactiveProperty<int>(0));
             SettingsCursor = Own(new ReactiveProperty<int>(0));
+            FillRows();
         }
 
         public MainMenuItem Selected => items[Cursor.Value];
-        public SettingsRow SelectedRow => Rows[SettingsCursor.Value];
+        public SettingsRow SelectedRow => rows[SettingsCursor.Value];
+
+        private void FillRows()
+        {
+            rows.Clear();
+            rows.AddRange(TabRows[(int)Tab.Value]);
+            rows.AddRange(Buttons);
+        }
 
         // ------------------------------------------------------------------ тексты
 
         public string Text(string key) => strings != null ? strings.Get(key) : key;
 
         /// <summary>Заголовок главной страницы: название игры или «Пауза»; на подтверждении — вопрос.</summary>
-        public string Title => Page.Value == MainMenuPage.ConfirmNewGame ? Text("menu.newGame.confirm") : Text(IsPause ? "menu.pause" : "menu.title");
+        public string Title
+        {
+            get
+            {
+                switch (Page.Value)
+                {
+                    case MainMenuPage.ConfirmNewGame: return Text("menu.newGame.confirm");
+                    case MainMenuPage.ConfirmSettings: return Text("menu.settings.confirm");
+                    default: return Text(IsPause ? "menu.pause" : "menu.title");
+                }
+            }
+        }
+
+        /// <summary>Страница-вопрос (новая игра, выход из настроек с изменениями): заголовок мельче, без логотипа.</summary>
+        public bool IsConfirmPage => Page.Value == MainMenuPage.ConfirmNewGame || Page.Value == MainMenuPage.ConfirmSettings;
 
         public string Label(MainMenuItem item)
         {
@@ -171,7 +275,19 @@ namespace ColorsAction.UI
                 case MainMenuItem.Settings: return Text("menu.settings");
                 case MainMenuItem.ConfirmYes: return Text("menu.newGame.yes");
                 case MainMenuItem.ConfirmNo: return Text("menu.newGame.no");
+                case MainMenuItem.SettingsApply: return Text("menu.apply");
+                case MainMenuItem.SettingsDiscard: return Text("menu.discard");
                 default: return Text("menu.quit");
+            }
+        }
+
+        public string Label(SettingsTab tab)
+        {
+            switch (tab)
+            {
+                case SettingsTab.Video: return Text("menu.tab.video");
+                case SettingsTab.Sound: return Text("menu.tab.sound");
+                default: return Text("menu.tab.game");
             }
         }
 
@@ -188,11 +304,13 @@ namespace ColorsAction.UI
                 case SettingsRow.Resolution: return Text("menu.resolution");
                 case SettingsRow.DisplayMode: return Text("menu.displayMode");
                 case SettingsRow.FrameRate: return Text("menu.frameRate");
+                case SettingsRow.Apply: return Text("menu.apply");
+                case SettingsRow.Defaults: return Text("menu.defaults");
                 default: return Text("menu.back");
             }
         }
 
-        /// <summary>Значение строки текстом: «80%», «вкл», «1920 × 1080», «60», «без ограничения». У «Назад» — пусто.</summary>
+        /// <summary>Значение строки текстом: «80%», «вкл», «1920 × 1080», «60», «без ограничения». У кнопок — пусто.</summary>
         public string Value(SettingsRow row)
         {
             switch (row)
@@ -216,8 +334,11 @@ namespace ColorsAction.UI
         /// <summary>Заполнение полосы громкости 0..1; у строк без полосы — -1.</summary>
         public float Fill(SettingsRow row) => IsVolume(row) ? Volume(row) : -1f;
 
-        /// <summary>У строки есть значение, которое листается влево-вправо.</summary>
-        public static bool HasValue(SettingsRow row) => row != SettingsRow.Back;
+        /// <summary>У строки есть значение, которое листается влево-вправо (у кнопок — нет).</summary>
+        public static bool HasValue(SettingsRow row) => !IsButton(row);
+
+        /// <summary>Кнопка внизу настроек: «Применить», «По умолчанию», «Назад».</summary>
+        public static bool IsButton(SettingsRow row) => Array.IndexOf(Buttons, row) >= 0;
 
         public static bool IsVolume(SettingsRow row) =>
             row == SettingsRow.MasterVolume || row == SettingsRow.MusicVolume || row == SettingsRow.EffectsVolume;
@@ -250,12 +371,31 @@ namespace ColorsAction.UI
             }
 
             if (dy != 0)
-                SettingsCursor.Value = Wrap(SettingsCursor.Value + Math.Sign(dy), Rows.Length);
+                SettingsCursor.Value = Wrap(SettingsCursor.Value + Math.Sign(dy), rows.Count);
             else if (dx != 0)
                 Change(SelectedRow, dx);
         }
 
-        /// <summary>Enter / A: пункт меню; в настройках — переключить или следующее значение, «Назад» — назад.</summary>
+        /// <summary>LB/RB (Q/E): соседняя вкладка настроек по кругу, курсор — на первую строку.</summary>
+        public void SwitchTab(int direction)
+        {
+            if (started || Page.Value != MainMenuPage.Settings || direction == 0)
+                return;
+            SelectTab((SettingsTab)Wrap((int)Tab.Value + Math.Sign(direction), Tabs.Length));
+        }
+
+        /// <summary>Открыть вкладку (щелчок мышью по заголовку).</summary>
+        public void SelectTab(SettingsTab tab)
+        {
+            if (started || Page.Value != MainMenuPage.Settings || tab == Tab.Value)
+                return;
+            Tab.Value = tab;
+            FillRows();
+            SettingsCursor.Value = 0;
+            Revision.Value++;
+        }
+
+        /// <summary>Enter / A: пункт меню; в настройках — следующее значение или кнопка («Применить», «По умолчанию», «Назад»).</summary>
         public void Confirm()
         {
             if (started)
@@ -266,36 +406,33 @@ namespace ColorsAction.UI
                 return;
             }
 
-            var row = SelectedRow;
-            if (row == SettingsRow.Back)
+            switch (SelectedRow)
             {
-                Back();
-                return;
+                case SettingsRow.Back: Back(); return;
+                case SettingsRow.Apply: Apply(); return;
+                case SettingsRow.Defaults: ResetToDefaults(); return;
+                default: Change(SelectedRow, 1); return;
             }
-
-            if (row == SettingsRow.Resolution || row == SettingsRow.DisplayMode)
-            {
-                // Режим экрана листается дальше по кругу; на разрешении Enter применяет выбранное.
-                if (row == SettingsRow.DisplayMode)
-                    Change(row, 1);
-                ApplyDisplay();
-                return;
-            }
-
-            Change(row, 1);
         }
 
-        /// <summary>Esc / B: из настроек — назад (с сохранением); в паузе на главной странице — вернуться в игру.</summary>
+        /// <summary>
+        /// Esc / B: из настроек — назад (есть изменения — вопрос «применить?»); с вопроса — обратно в настройки;
+        /// в паузе на главной странице — вернуться в игру.
+        /// </summary>
         public void Cancel()
         {
             if (started)
                 return;
-            if (Page.Value == MainMenuPage.Settings)
-                Back();
-            else if (Page.Value == MainMenuPage.ConfirmNewGame)
-                Activate(MainMenuItem.ConfirmNo);
-            else if (IsPause)
-                Activate(MainMenuItem.Resume);
+            switch (Page.Value)
+            {
+                case MainMenuPage.Settings: Back(); break;
+                case MainMenuPage.ConfirmSettings: Page.Value = MainMenuPage.Settings; break;
+                case MainMenuPage.ConfirmNewGame: Activate(MainMenuItem.ConfirmNo); break;
+                default:
+                    if (IsPause)
+                        Activate(MainMenuItem.Resume);
+                    break;
+            }
         }
 
         /// <summary>Мышь над пунктом (индекс в <see cref="Items"/> или <see cref="SettingsRows"/> — по текущей странице).</summary>
@@ -308,7 +445,7 @@ namespace ColorsAction.UI
                 if (index >= 0 && index < items.Count)
                     Cursor.Value = index;
             }
-            else if (index >= 0 && index < Rows.Length)
+            else if (index >= 0 && index < rows.Count)
             {
                 SettingsCursor.Value = index;
             }
@@ -320,12 +457,15 @@ namespace ColorsAction.UI
             Hover(index);
             // Строка громкости щелчком только выбирается: значение ставит щелчок по полосе или стрелки
             // (иначе щелчок по подписи прибавлял громкость).
-            if (Page.Value == MainMenuPage.Settings && index >= 0 && index < Rows.Length && IsVolume(Rows[index]))
+            if (Page.Value == MainMenuPage.Settings && index >= 0 && index < rows.Count && IsVolume(rows[index]))
                 return;
             Confirm();
         }
 
-        /// <summary>Значение строки на шаг влево (-1) или вправо (+1).</summary>
+        /// <summary>
+        /// Значение строки на шаг влево (-1) или вправо (+1). Громкость, вибрация, FPS и схема управления сразу видны
+        /// (предпросмотр), экран — только по «Применить»; сохраняется всё по «Применить».
+        /// </summary>
         public void Change(SettingsRow row, int direction)
         {
             if (started || direction == 0)
@@ -343,22 +483,13 @@ namespace ColorsAction.UI
                     break;
                 case SettingsRow.PadScheme: settings.PadScheme = GameSettings.StepPadScheme(settings.PadScheme, dir); break;
                 case SettingsRow.InvertCamera: settings.InvertCamera = !settings.InvertCamera; break;
-                case SettingsRow.DisplayMode:
-                    settings.DisplayMode = GameSettings.StepDisplayMode(settings.DisplayMode, dir);
-                    displayDirty = true;
-                    break;
-                case SettingsRow.Resolution:
-                    StepResolution(dir);
-                    displayDirty = true;
-                    break;
+                case SettingsRow.DisplayMode: settings.DisplayMode = GameSettings.StepDisplayMode(settings.DisplayMode, dir); break;
+                case SettingsRow.Resolution: StepResolution(dir); break;
                 case SettingsRow.FrameRate: settings.FrameRateLimit = GameSettings.StepFrameRate(settings.FrameRateLimit, dir); break;
                 default: return;
             }
 
-            settingsDirty = true;
-            if (row != SettingsRow.Resolution && row != SettingsRow.DisplayMode)
-                platform.ApplySettings(settings, false);
-            Revision.Value++;
+            Preview();
         }
 
         /// <summary>Шаг громкости, когда её ставят мышью по полосе (щелчок, перетаскивание).</summary>
@@ -382,10 +513,49 @@ namespace ColorsAction.UI
                 default: settings.EffectsVolume = snapped; break;
             }
 
-            settingsDirty = true;
+            Preview();
+            return true;
+        }
+
+        /// <summary>Предпросмотр без экрана: громкость, вибрация, FPS, схема управления, инверсия.</summary>
+        private void Preview()
+        {
             platform.ApplySettings(settings, false);
             Revision.Value++;
-            return true;
+        }
+
+        /// <summary>«Применить»: применить (с экраном, если он менялся) и сохранить.</summary>
+        public void Apply()
+        {
+            if (started)
+                return;
+            var display = settings.DisplayMode != saved.DisplayMode || settings.ResolutionWidth != saved.ResolutionWidth
+                                                                     || settings.ResolutionHeight != saved.ResolutionHeight;
+            platform.ApplySettings(settings, display);
+            if (HasChanges)
+                platform.SaveSettings(settings.Clone());
+            saved = settings.Clone();
+            Revision.Value++;
+        }
+
+        /// <summary>«По умолчанию»: все настройки как в новой игре; сохраняются только по «Применить».</summary>
+        public void ResetToDefaults()
+        {
+            if (started)
+                return;
+            var vibration = settings.VibrationLevel;
+            settings = new GameSettings().Normalize();
+            if (settings.VibrationLevel != vibration && settings.VibrationLevel != VibrationLevel.Off)
+                VibrationChanged?.Invoke(settings.VibrationLevel);
+            Preview();
+        }
+
+        /// <summary>«Не сохранять»: вернуть применённые настройки (и предпросмотр — громкость, схему…).</summary>
+        private void Revert()
+        {
+            settings = saved.Clone();
+            platform.ApplySettings(settings, false);
+            Revision.Value++;
         }
 
         private void StepResolution(int dir)
@@ -446,8 +616,22 @@ namespace ColorsAction.UI
                     Page.Value = MainMenuPage.Main;
                     Cursor.Value = mainCursor;
                     break;
+                case MainMenuItem.SettingsApply:
+                    Apply();
+                    ToMain();
+                    break;
+                case MainMenuItem.SettingsDiscard:
+                    Revert();
+                    ToMain();
+                    break;
                 case MainMenuItem.Settings:
                     mainCursor = Cursor.Value;
+                    if (Tab.Value != SettingsTab.Game)
+                    {
+                        Tab.Value = SettingsTab.Game;
+                        FillRows();
+                    }
+
                     SettingsCursor.Value = 0;
                     Page.Value = MainMenuPage.Settings;
                     break;
@@ -457,32 +641,30 @@ namespace ColorsAction.UI
             }
         }
 
-        private void ApplyDisplay()
+        private void ToMain()
         {
-            if (!displayDirty)
-                return;
-            displayDirty = false;
-            platform.ApplySettings(settings, true);
+            Page.Value = MainMenuPage.Main;
+            Cursor.Value = mainCursor;
         }
 
-        /// <summary>Выйти из настроек: применить экран, если меняли, и сохранить.</summary>
+        /// <summary>Выйти из настроек: есть неприменённые изменения — спросить («Применить» / «Не сохранять»).</summary>
         private void Back()
         {
-            ApplyDisplay();
-            if (settingsDirty)
+            if (HasChanges)
             {
-                settingsDirty = false;
-                platform.SaveSettings(settings.Clone());
+                Page.Value = MainMenuPage.ConfirmSettings;
+                Cursor.Value = 0;
+                return;
             }
 
-            Page.Value = MainMenuPage.Main;
+            ToMain();
         }
 
         protected override void OnDispose()
         {
-            // Меню закрыли, не выходя из настроек (например, сменили состояние): изменения не теряются.
-            if (Page.Value == MainMenuPage.Settings)
-                Back();
+            // Меню закрыли, не выходя из настроек (например, сменили состояние): неприменённое возвращается как было.
+            if (HasChanges)
+                Revert();
         }
 
         private static string VibrationKey(VibrationLevel level)

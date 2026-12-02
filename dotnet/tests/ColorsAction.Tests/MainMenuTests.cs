@@ -158,30 +158,156 @@ namespace ColorsAction.Tests
             Assert.That(vm.Cursor.Value, Is.EqualTo(0));
         }
 
+        /// <summary>Открыть настройки, вкладку строки и навести на строку.</summary>
+        private static void Select(MainMenuScreenViewModel vm, SettingsRow row)
+        {
+            if (vm.Page.Value != MainMenuPage.Settings)
+            {
+                while (vm.Selected != MainMenuItem.Settings)
+                    vm.Navigate(0, 1);
+                vm.Confirm();
+            }
+
+            vm.SelectTab(MainMenuScreenViewModel.TabOf(row));
+            var index = -1;
+            for (int i = 0; i < vm.SettingsRows.Count; i++)
+                if (vm.SettingsRows[i] == row)
+                    index = i;
+            Assert.That(index, Is.GreaterThanOrEqualTo(0), $"{row} is on its tab");
+            vm.Hover(index);
+            Assert.That(vm.SelectedRow, Is.EqualTo(row));
+        }
+
         [Test]
-        public void Settings_ChangeAppliesAndBackSaves()
+        public void Settings_TabsSwitchAndHoldTheirRows()
+        {
+            var vm = Menu(new FakePlatform());
+            vm.Click(1);
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Settings));
+            Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Game), "opens on Game");
+            Assert.That(vm.SettingsRows, Is.EqualTo(new[]
+            {
+                SettingsRow.Vibration, SettingsRow.PadScheme, SettingsRow.InvertCamera, SettingsRow.Apply, SettingsRow.Defaults, SettingsRow.Back
+            }));
+            vm.Navigate(0, 1);
+            vm.SwitchTab(1);
+            Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Video));
+            Assert.That(vm.SettingsCursor.Value, Is.Zero, "new tab — first row");
+            Assert.That(vm.SettingsRows[0], Is.EqualTo(SettingsRow.Resolution));
+            vm.SwitchTab(1);
+            Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Sound));
+            Assert.That(vm.SettingsRows[0], Is.EqualTo(SettingsRow.MasterVolume));
+            vm.SwitchTab(1);
+            Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Game), "wraps around");
+            vm.SwitchTab(-1);
+            Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Sound));
+            Assert.That(MainMenuScreenViewModel.MaxRows, Is.EqualTo(6));
+
+            vm.Cancel();
+            vm.Click(1);
+            Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Game), "settings reopen on Game");
+        }
+
+        [Test]
+        public void Settings_ChangePreviewsApplySaves()
         {
             var platform = new FakePlatform();
             var vm = Menu(platform);
-            vm.Click(1);
-            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Settings));
+            Select(vm, SettingsRow.MasterVolume);
 
             vm.Navigate(-1, 0); // общая громкость 0.6 (по умолчанию) → 0.5
             Assert.That(vm.Settings.MasterVolume, Is.EqualTo(0.5f).Within(1e-4));
             Assert.That(vm.Value(SettingsRow.MasterVolume), Is.EqualTo("50%"));
             Assert.That(vm.Fill(SettingsRow.MasterVolume), Is.EqualTo(0.5f).Within(1e-4));
-            Assert.That(platform.Applies, Is.EqualTo(1), "volume applies at once");
-            Assert.That(platform.Saves, Is.Zero, "saved only when leaving settings");
+            Assert.That(platform.Applies, Is.EqualTo(1), "volume is heard at once");
+            Assert.That(platform.Saves, Is.Zero, "saved only by Apply");
+            Assert.That(vm.HasChanges, Is.True);
 
-            vm.Cancel();
-            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Main));
+            Select(vm, SettingsRow.Apply);
+            vm.Confirm();
             Assert.That(platform.Saves, Is.EqualTo(1));
             Assert.That(platform.Stored.MasterVolume, Is.EqualTo(0.5f).Within(1e-4));
+            Assert.That(vm.HasChanges, Is.False);
 
-            // Без изменений — не пишем файл.
-            vm.Click(1);
             vm.Cancel();
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Main), "no changes — no question");
+            Assert.That(vm.Selected, Is.EqualTo(MainMenuItem.Settings));
+
+            // Без изменений «Применить» файл не пишет.
+            Select(vm, SettingsRow.Apply);
+            vm.Confirm();
             Assert.That(platform.Saves, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Settings_LeavingWithChanges_Asks()
+        {
+            var platform = new FakePlatform();
+            var vm = Menu(platform);
+            Select(vm, SettingsRow.MasterVolume);
+            vm.Navigate(1, 0);
+            vm.Cancel();
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.ConfirmSettings));
+            Assert.That(vm.Title, Is.EqualTo("menu.settings.confirm"));
+            Assert.That(vm.Items, Is.EqualTo(new[] { MainMenuItem.SettingsApply, MainMenuItem.SettingsDiscard }));
+            Assert.That(vm.IsConfirmPage, Is.True);
+
+            vm.Cancel();
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Settings), "Esc / B — back to the settings");
+            Assert.That(vm.Settings.MasterVolume, Is.EqualTo(0.7f).Within(1e-4), "changes are kept");
+
+            // «Не сохранять» — как было, и предпросмотр (громкость) возвращается.
+            vm.Cancel();
+            vm.Navigate(0, 1);
+            Assert.That(vm.Selected, Is.EqualTo(MainMenuItem.SettingsDiscard));
+            var applies = platform.Applies;
+            vm.Confirm();
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Main));
+            Assert.That(vm.Selected, Is.EqualTo(MainMenuItem.Settings), "back on the Settings item");
+            Assert.That(vm.Settings.MasterVolume, Is.EqualTo(0.6f).Within(1e-4));
+            Assert.That(platform.Applies, Is.EqualTo(applies + 1), "saved values re-applied");
+            Assert.That(platform.Saves, Is.Zero);
+
+            // «Применить» из вопроса — сохраняет и выходит.
+            Select(vm, SettingsRow.MusicVolume);
+            vm.Navigate(-1, 0);
+            vm.Cancel();
+            vm.Confirm();
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Main));
+            Assert.That(platform.Saves, Is.EqualTo(1));
+            Assert.That(platform.Stored.MusicVolume, Is.EqualTo(0.4f).Within(1e-4));
+        }
+
+        [Test]
+        public void Settings_Defaults_ResetsUntilApply()
+        {
+            var platform = new FakePlatform
+            {
+                Stored = new GameSettings { MasterVolume = 0.2f, FrameRateLimit = 144, PadScheme = PadScheme.Alternative, InvertCamera = true }
+            };
+            var vm = Menu(platform);
+            Select(vm, SettingsRow.Defaults);
+            vm.Confirm();
+            Assert.That(vm.Settings.SameAs(new GameSettings()), Is.True, "every setting back to default");
+            Assert.That(platform.Saves, Is.Zero, "not saved until Apply");
+            Assert.That(vm.HasChanges, Is.True);
+            vm.Cancel();
+            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.ConfirmSettings));
+            vm.Confirm();
+            Assert.That(platform.Stored.SameAs(new GameSettings()), Is.True);
+        }
+
+        [Test]
+        public void Settings_DisposeWithChanges_Reverts()
+        {
+            var platform = new FakePlatform();
+            var vm = Menu(platform);
+            Select(vm, SettingsRow.InvertCamera);
+            vm.Confirm();
+            Assert.That(vm.Settings.InvertCamera, Is.True);
+            vm.Dispose();
+            Assert.That(vm.Settings.InvertCamera, Is.False, "closing the menu drops what was not applied");
+            Assert.That(platform.Saves, Is.Zero);
         }
 
         [Test]
@@ -203,11 +329,9 @@ namespace ColorsAction.Tests
             Assert.That(vm.Settings.MasterVolume, Is.EqualTo(0f));
             Assert.That(vm.SetVolume(SettingsRow.Vibration, 0.5f), Is.False, "rows without a bar ignore it");
             // Щелчок по строке громкости (по подписи) только выбирает её, значение не меняет.
-            vm.Click(1);
-            Assert.That(vm.Page.Value, Is.EqualTo(MainMenuPage.Settings));
-            var musicRow = 0;
-            while (vm.SettingsRows[musicRow] != SettingsRow.MusicVolume)
-                musicRow++;
+            Select(vm, SettingsRow.MusicVolume);
+            var musicRow = vm.SettingsCursor.Value;
+            vm.Hover(0);
             var music = vm.Settings.MusicVolume;
             vm.Click(musicRow);
             Assert.That(vm.SettingsCursor.Value, Is.EqualTo(musicRow), "click selects the row");
@@ -231,8 +355,7 @@ namespace ColorsAction.Tests
         public void Settings_FrameRateCyclesAndUnlimited()
         {
             var vm = Menu(new FakePlatform());
-            vm.Click(1);
-            vm.Hover((int)SettingsRow.FrameRate);
+            Select(vm, SettingsRow.FrameRate);
             Assert.That(vm.Value(SettingsRow.FrameRate), Is.EqualTo("60"));
             vm.Navigate(1, 0);
             Assert.That(vm.Settings.FrameRateLimit, Is.EqualTo(120));
@@ -246,34 +369,36 @@ namespace ColorsAction.Tests
         }
 
         [Test]
-        public void Settings_DisplayAppliesOnConfirmOrBack()
+        public void Settings_DisplayAppliesOnlyByApply()
         {
             var platform = new FakePlatform();
             var vm = Menu(platform);
-            vm.Click(1);
-            vm.Hover((int)SettingsRow.Resolution);
+            Select(vm, SettingsRow.Resolution);
             Assert.That(vm.Value(SettingsRow.Resolution), Is.EqualTo("1920 × 1080"), "0 × 0 shows the native resolution");
             vm.Navigate(-1, 0);
             Assert.That(vm.Value(SettingsRow.Resolution), Is.EqualTo("1600 × 900"));
             vm.Navigate(1, 0);
             vm.Navigate(1, 0);
             Assert.That(vm.Settings.ResolutionWidth, Is.EqualTo(1920), "stops at the biggest");
-            Assert.That(platform.DisplayApplies, Is.Zero, "browsing resolutions does not switch the screen");
-            vm.Confirm();
-            Assert.That(platform.DisplayApplies, Is.EqualTo(1));
 
-            vm.Hover((int)SettingsRow.DisplayMode);
+            Select(vm, SettingsRow.DisplayMode);
             Assert.That(vm.Value(SettingsRow.DisplayMode), Is.EqualTo("menu.displayMode.borderless"), "borderless by default");
             vm.Confirm();
             Assert.That(vm.Settings.DisplayMode, Is.EqualTo(DisplayMode.Fullscreen));
-            Assert.That(platform.DisplayApplies, Is.EqualTo(2));
-
             vm.Navigate(1, 0);
             Assert.That(vm.Settings.DisplayMode, Is.EqualTo(DisplayMode.Windowed), "three modes in a circle");
-            vm.Hover((int)SettingsRow.Back);
+            Assert.That(platform.DisplayApplies, Is.Zero, "browsing does not switch the screen");
+
+            Select(vm, SettingsRow.Apply);
             vm.Confirm();
-            Assert.That(platform.DisplayApplies, Is.EqualTo(3), "leaving settings applies pending screen changes");
+            Assert.That(platform.DisplayApplies, Is.EqualTo(1), "Apply switches the screen");
             Assert.That(platform.Stored.DisplayMode, Is.EqualTo(DisplayMode.Windowed));
+
+            Select(vm, SettingsRow.FrameRate);
+            vm.Navigate(1, 0);
+            Select(vm, SettingsRow.Apply);
+            vm.Confirm();
+            Assert.That(platform.DisplayApplies, Is.EqualTo(1), "screen untouched when it did not change");
             Assert.That(GameSettings.StepDisplayMode(DisplayMode.Windowed, -1), Is.EqualTo(DisplayMode.Fullscreen));
             Assert.That(new GameSettings { DisplayMode = (DisplayMode)7 }.Normalize().DisplayMode, Is.EqualTo(DisplayMode.Borderless));
         }
@@ -285,8 +410,7 @@ namespace ColorsAction.Tests
             VibrationLevel? buzz = null;
             var count = 0;
             vm.VibrationChanged += level => { buzz = level; count++; };
-            vm.Click(1);
-            vm.Hover((int)SettingsRow.Vibration);
+            Select(vm, SettingsRow.Vibration);
             Assert.That(vm.Settings.VibrationLevel, Is.EqualTo(VibrationLevel.Medium), "default — medium");
             vm.Confirm();
             Assert.That(vm.Settings.VibrationLevel, Is.EqualTo(VibrationLevel.Strong));
@@ -306,8 +430,7 @@ namespace ColorsAction.Tests
         {
             var platform = new FakePlatform();
             var vm = Menu(platform);
-            vm.Click(1);
-            vm.Hover((int)SettingsRow.PadScheme);
+            Select(vm, SettingsRow.PadScheme);
             Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Main), "default — main scheme");
             Assert.That(vm.Value(SettingsRow.PadScheme), Is.EqualTo("menu.padScheme.main"));
             vm.Navigate(1, 0);
@@ -318,7 +441,7 @@ namespace ColorsAction.Tests
             vm.Navigate(-1, 0);
             Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Alternative));
 
-            vm.Hover((int)SettingsRow.InvertCamera);
+            Select(vm, SettingsRow.InvertCamera);
             Assert.That(vm.Value(SettingsRow.InvertCamera), Is.EqualTo("menu.off"), "not inverted by default");
             vm.Confirm();
             Assert.That(vm.Settings.InvertCamera, Is.True);
@@ -326,8 +449,9 @@ namespace ColorsAction.Tests
             vm.Navigate(-1, 0);
             Assert.That(vm.Settings.InvertCamera, Is.False, "left and right both toggle");
             vm.Navigate(1, 0);
-            vm.Cancel();
-            Assert.That(platform.Stored.PadScheme, Is.EqualTo(PadScheme.Alternative), "saved on leaving settings");
+            Select(vm, SettingsRow.Apply);
+            vm.Confirm();
+            Assert.That(platform.Stored.PadScheme, Is.EqualTo(PadScheme.Alternative), "saved by Apply");
             Assert.That(platform.Stored.InvertCamera, Is.True);
         }
 

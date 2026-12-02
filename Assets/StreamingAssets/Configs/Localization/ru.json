@@ -74,6 +74,13 @@
     "menu.settings": "Настройки",
     "menu.quit": "Выход",
     "menu.back": "Назад",
+    "menu.apply": "Применить",
+    "menu.defaults": "По умолчанию",
+    "menu.discard": "Не сохранять",
+    "menu.settings.confirm": "Применить изменения?",
+    "menu.tab.game": "Игра",
+    "menu.tab.video": "Видео",
+    "menu.tab.sound": "Звук",
     "menu.volume.master": "Общая громкость",
     "menu.volume.music": "Музыка",
     "menu.volume.effects": "Эффекты",
@@ -98,8 +105,8 @@
     "menu.help.keyboard": "{action:navigate} / мышь — выбор   ·   {action:submit} / щелчок — выбрать",
     "menu.pause.help.gamepad": "{action:navigate} выбор   ·   {action:submit} выбрать   ·   {action:cancel} вернуться в игру",
     "menu.pause.help.keyboard": "{action:navigate} / мышь — выбор   ·   {action:submit} / щелчок — выбрать   ·   {action:cancel} вернуться в игру",
-    "menu.settings.help.gamepad": "{action:navigate} выбор и значение   ·   {action:submit} переключить   ·   {action:cancel} назад",
-    "menu.settings.help.keyboard": "{action:navigate} выбор и значение   ·   {action:submit} / щелчок — переключить   ·   {action:cancel} назад"
+    "menu.settings.help.gamepad": "{action:tabLeft} {action:tabRight} вкладки   ·   {action:navigate} выбор и значение   ·   {action:submit} переключить   ·   {action:cancel} назад",
+    "menu.settings.help.keyboard": "{action:tabLeft} {action:tabRight} вкладки   ·   {action:navigate} выбор и значение   ·   {action:submit} / щелчок — переключить   ·   {action:cancel} назад"
   },
   "controls": {
     "<Keyboard>/space": "Пробел",

@@ -275,6 +275,10 @@ namespace ColorsAction.Unity.Editor
             vm.Click(vm.Items.ToList().IndexOf(MainMenuItem.Settings));
             yield return 40;
             Check(vm.Page.Value == MainMenuPage.Settings, "settings page opens", "Settings");
+            Check(vm.Tab.Value == SettingsTab.Game, $"opens on the Game tab: {vm.Tab.Value}", "Game");
+            Shot("00_tab_game");
+            vm.SelectTab(SettingsTab.Sound);
+            yield return 10;
             var row = vm.SettingsRows.ToList().IndexOf(SettingsRow.MusicVolume);
             var view = Object.FindAnyObjectByType<MainMenuView>();
             var rows = view.GetComponentsInChildren<MenuButton>(false).Where(b => b.name.StartsWith("Row")).ToList();
@@ -351,7 +355,11 @@ namespace ColorsAction.Unity.Editor
             yield return 5;
             Check(vm.Settings.MusicVolume < before - 0.05f, $"navigate left: music {before:0.00} → {vm.Settings.MusicVolume:0.00}", "-0.1");
 
-            // Строка без полосы (вибрация): щелчок по стрелке листает значение.
+            // Строка без полосы (вибрация, вкладка «Игра»): щелчок по стрелке листает значение.
+            vm.SwitchTab(1);
+            yield return 10;
+            Check(vm.Tab.Value == SettingsTab.Game, $"RB from Sound wraps to Game: {vm.Tab.Value}", "Game");
+            Check(rows.Count(r => r.gameObject.activeSelf) == vm.SettingsRows.Count, "row count follows the tab", vm.SettingsRows.Count.ToString());
             var modeRow = vm.SettingsRows.ToList().IndexOf(SettingsRow.Vibration);
             var modeButton = modeRow >= 0 && modeRow < rows.Count ? rows[modeRow] : null;
             if (modeButton != null)
@@ -364,9 +372,20 @@ namespace ColorsAction.Unity.Editor
                 Check(vm.Settings.VibrationLevel != level, $"vibration right arrow: {level} → {vm.Settings.VibrationLevel}", "changed");
             }
 
+            vm.SelectTab(SettingsTab.Sound);
             vm.Hover(row);
             yield return 20;
             Shot("03_final");
+
+            // Выход с изменениями — вопрос «Применить изменения?»; «Не сохранять» возвращает как было.
+            vm.Cancel();
+            yield return 20;
+            Check(vm.Page.Value == MainMenuPage.ConfirmSettings, $"leaving with changes asks: {vm.Page.Value}", "ConfirmSettings");
+            Shot("04_confirm");
+            vm.Navigate(0, 1);
+            vm.Confirm();
+            yield return 10;
+            Check(vm.Page.Value == MainMenuPage.Main && !vm.HasChanges, "discard returns to the main page without changes", "Main");
         }
 
         private static string Describe(GameObject go)

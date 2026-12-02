@@ -51,6 +51,14 @@ namespace ColorsAction.Settings
 
         public GameSettings Clone() => (GameSettings)MemberwiseClone();
 
+        /// <summary>Все значения совпадают (есть ли что применять в меню настроек).</summary>
+        public bool SameAs(GameSettings other) =>
+            other != null && Math.Abs(MasterVolume - other.MasterVolume) < 0.0001f && Math.Abs(MusicVolume - other.MusicVolume) < 0.0001f
+            && Math.Abs(EffectsVolume - other.EffectsVolume) < 0.0001f && VibrationLevel == other.VibrationLevel
+            && PadScheme == other.PadScheme && InvertCamera == other.InvertCamera
+            && ResolutionWidth == other.ResolutionWidth && ResolutionHeight == other.ResolutionHeight
+            && DisplayMode == other.DisplayMode && FrameRateLimit == other.FrameRateLimit;
+
         /// <summary>Привести значения в допустимые пределы (файл могли поправить руками).</summary>
         public GameSettings Normalize()
         {

@@ -110,13 +110,16 @@ namespace ColorsAction.Unity
             for (int i = 0; i < vm.Items.Count; i++)
                 buttons.Add(Spawn(buttonTemplate, buttonsRoot, i, buttonStep));
             rowTemplate.gameObject.SetActive(false);
-            for (int i = 0; i < vm.SettingsRows.Count; i++)
+            BuildTabs();
+            // Строк — сколько на самой длинной вкладке; лишние на короткой прячутся.
+            for (int i = 0; i < MainMenuScreenViewModel.MaxRows; i++)
                 rows.Add(Spawn(rowTemplate, rowsRoot, i, rowStep));
             FitSettingsPage();
 
             vm.Page.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.Cursor.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.SettingsCursor.Subscribe(_ => Refresh()).DisposeWith(gameObject);
+            vm.Tab.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.Revision.Subscribe(_ => Refresh()).DisposeWith(gameObject);
             vm.VibrationChanged += Buzz;
             vm.GameStarting += PlayStart;
@@ -225,9 +228,82 @@ namespace ColorsAction.Unity
             if (settingsPage == null || rowsRoot == null)
                 return;
             var page = (RectTransform)settingsPage.transform;
-            var height = -rowsRoot.anchoredPosition.y + vm.SettingsRows.Count * rowStep + ButtonsBottomPadding;
+            var height = -rowsRoot.anchoredPosition.y + MainMenuScreenViewModel.MaxRows * rowStep + ButtonsBottomPadding;
             if (height > page.sizeDelta.y)
                 page.sizeDelta = new Vector2(page.sizeDelta.x, height);
+        }
+
+        // ------------------------------------------------------------------ вкладки настроек
+
+        /// <summary>Отступ строк настроек под заголовками вкладок, px.</summary>
+        private const float TabsHeight = 76f;
+
+        private readonly List<TMP_Text> tabLabels = new List<TMP_Text>();
+        private readonly List<Image> tabMarks = new List<Image>();
+
+        /// <summary>
+        /// Заголовки вкладок «Игра», «Видео», «Звук» под чертой окна настроек (строятся кодом поверх префаба):
+        /// по краям — кнопки LB / RB (Q / E), выбранная вкладка — цветом заголовка и чертой снизу, щелчок мышью открывает вкладку.
+        /// Строки сдвигаются ниже на <see cref="TabsHeight"/>.
+        /// </summary>
+        private void BuildTabs()
+        {
+            if (settingsPage == null || rowsRoot == null || tabLabels.Count > 0)
+                return;
+            var top = rowsRoot.anchoredPosition.y;
+            var bar = UiFactory.Rect(settingsPage.transform, "Tabs", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, top), new Vector2(RowWidth, TabsHeight - 12f));
+            rowsRoot.anchoredPosition = new Vector2(rowsRoot.anchoredPosition.x, top - TabsHeight);
+
+            const float tabWidth = 220f;
+            var tabs = MainMenuScreenViewModel.Tabs;
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                var tab = tabs[i];
+                var x = (i - (tabs.Length - 1) * 0.5f) * tabWidth;
+                var label = UiFactory.Text(bar, "Tab_" + tab, vm.Label(tab), 34, TextAnchor.MiddleCenter, SoftText);
+                Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, 4f), new Vector2(tabWidth - 12f, TabsHeight - 20f));
+                label.fontStyle = FontStyles.Bold;
+                label.raycastTarget = true;
+                UiFactory.Outline(label);
+                var button = label.gameObject.AddComponent<Button>();
+                button.transition = Selectable.Transition.None;
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                button.onClick.AddListener(() =>
+                {
+                    if (vm != null)
+                        vm.SelectTab(tab);
+                });
+                tabLabels.Add(label);
+
+                var mark = UiFactory.Image(bar, "TabMark_" + tab, TitleColor, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(x, -(TabsHeight - 12f) * 0.5f + 4f), new Vector2(tabWidth - 60f, 4f));
+                mark.raycastTarget = false;
+                tabMarks.Add(mark);
+            }
+
+            // Кнопки смены вкладки — глифы под устройство (LB / RB, Q / E).
+            var span = tabs.Length * tabWidth * 0.5f + 40f;
+            TabKey(bar, "TabLeftKey", "{action:tabLeft}", -span);
+            TabKey(bar, "TabRightKey", "{action:tabRight}", span);
+        }
+
+        private void TabKey(RectTransform parent, string name, string markup, float x)
+        {
+            if (glyphs == null)
+                return;
+            var text = UiFactory.Text(parent, name, string.Empty, 28, TextAnchor.MiddleCenter, SoftText);
+            Place(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, 4f), new Vector2(90f, 44f));
+            PromptLine.Replace(text, glyphs).SetText(markup);
+        }
+
+        private void RefreshTabs()
+        {
+            for (int i = 0; i < tabLabels.Count; i++)
+            {
+                var selected = (int)vm.Tab.Value == i;
+                tabLabels[i].color = selected ? TitleColor : new Color(SoftText.r, SoftText.g, SoftText.b, 0.55f);
+                tabMarks[i].enabled = selected;
+            }
         }
 
         private void Refresh()
@@ -254,13 +330,19 @@ namespace ColorsAction.Unity
             FitMainPage();
             if (titleSize == 0)
                 titleSize = Mathf.RoundToInt(title.fontSize);
-            var confirm = vm.Page.Value == MainMenuPage.ConfirmNewGame;
+            var confirm = vm.IsConfirmPage;
             title.text = TitleText();
             title.fontSize = confirm ? Mathf.RoundToInt(titleSize * 0.55f) : titleSize;
             for (int i = 0; i < buttons.Count; i++)
                 buttons[i].Show(vm.Label(vm.Items[i]), null, -1f, i == vm.Cursor.Value);
+            RefreshTabs();
             for (int i = 0; i < rows.Count; i++)
             {
+                var visible = i < vm.SettingsRows.Count;
+                if (rows[i].gameObject.activeSelf != visible)
+                    rows[i].gameObject.SetActive(visible);
+                if (!visible)
+                    continue;
                 var row = vm.SettingsRows[i];
                 rows[i].Show(vm.Label(row), MainMenuScreenViewModel.HasValue(row) ? vm.Value(row) : null, vm.Fill(row), i == vm.SettingsCursor.Value);
             }
@@ -316,7 +398,11 @@ namespace ColorsAction.Unity
                 navHeld = Vector2.zero;
             }
 
-            if (input.Pressed(GameAction.Submit))
+            if (settingsPage && (input.Pressed(GameAction.TabLeft) || input.Pressed(GameAction.TabRight)))
+            {
+                vm.SwitchTab(input.Pressed(GameAction.TabLeft) ? -1 : 1);
+            }
+            else if (input.Pressed(GameAction.Submit))
             {
                 GameAudio.Play("ui.menu_select");
                 vm.Confirm();
