@@ -62,6 +62,18 @@ namespace ColorsAction.Unity
 
         public bool ShotActive => shotActive;
 
+        /// <summary>Последний кадр сцены (<see cref="SetShot"/>): угол, наклон, расстояние, точка взгляда — следующая сцена продолжает с него.</summary>
+        public float ShotYaw { get; private set; }
+
+        public float ShotPitch { get; private set; }
+
+        public float ShotDistance { get; private set; }
+
+        public Vector3 ShotLook { get; private set; }
+
+        /// <summary>Вертикальный угол обзора камеры, градусы.</summary>
+        public float FieldOfView => config != null ? config.FieldOfView : 25f;
+
         /// <summary>
         /// Насколько камера сейчас ближе обычного (доля расстояния, 0 — как обычно): бэкстаб подъезжает к игроку.
         /// Подъезд и возврат плавные — радиус и так сглаживается в <see cref="Apply"/>.
@@ -97,6 +109,10 @@ namespace ColorsAction.Unity
             }
 
             shotAnchor.position = lookAt;
+            ShotYaw = shotYaw;
+            ShotPitch = shotPitch;
+            ShotDistance = shotDistance;
+            ShotLook = lookAt;
             orbit.HorizontalAxis.Value = Mathf.Repeat(shotYaw + 180f, 360f) - 180f;
             orbit.VerticalAxis.Value = shotPitch;
             orbit.Radius = shotDistance;

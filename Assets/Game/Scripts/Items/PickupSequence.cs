@@ -184,6 +184,14 @@ namespace ColorsAction.Unity
             UpdateFacing();
             UpdateCamera();
             UpdateEvents();
+            // Подбор раскрыл зону мира: камера не возвращается к персонажу, а прямо с крупного плана уходит в отлёт
+            // на раскрытие (RevealDirector) — одна сцена вместо двух подряд.
+            if (time >= Mathf.Max(config.Camera.ReturnStart, config.Player.CheerEnd) && RevealDirector.WantsHandOff)
+            {
+                Finish(handOff: true);
+                return;
+            }
+
             if (time >= config.Duration)
                 Finish();
         }
@@ -400,7 +408,7 @@ namespace ColorsAction.Unity
 
         // ------------------------------------------------------------------ конец
 
-        private void Finish(bool effects = true)
+        private void Finish(bool effects = true, bool handOff = false)
         {
             if (!active)
                 return;
@@ -426,6 +434,8 @@ namespace ColorsAction.Unity
 
             if (damage != null)
                 damage.SetPickupGlow(Color.black, 0f, 0f);
+            if (handOff && RevealDirector.TakeHandOff())
+                return;
             if (rig != null)
                 rig.ClearShot();
             GameTimeScale.SetCinematic(false);

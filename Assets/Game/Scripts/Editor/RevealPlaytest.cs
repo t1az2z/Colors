@@ -250,7 +250,8 @@ namespace ColorsAction.Unity.Editor
                 var monotonic = true;
                 var shots = 0;
                 var t0 = Time.realtimeSinceStartup;
-                while (Time.realtimeSinceStartup - t0 < 8f)
+                // Кольцо ждёт отлёта камеры (RevealDirector), у осколка — ещё и конца сцены подбора.
+                while (Time.realtimeSinceStartup - t0 < 14f)
                 {
                     var r = view.RadiusOf(index);
                     if (r > 0f && r < 1000f)

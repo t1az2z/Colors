@@ -243,12 +243,14 @@ namespace ColorsAction.States
         private readonly WeaponUpgradeShop shop;
         private readonly WorldClock clock;
         private readonly SaveService saves;
+        private readonly CinematicGate cinematic;
         private BonfireScreenViewModel screen;
 
         public BonfireState(GameSession session, StateMachine fsm, IEventBus events, ScreenStack screens, WeaponUpgradeShop shop,
-            WorldClock clock = null, SaveService saves = null)
+            WorldClock clock = null, SaveService saves = null, CinematicGate cinematic = null)
         {
             this.saves = saves;
+            this.cinematic = cinematic;
             this.session = session;
             this.fsm = fsm;
             this.events = events;
@@ -260,8 +262,11 @@ namespace ColorsAction.States
 
         public BonfireScreenViewModel Screen => screen;
 
-        /// <summary>Сел у костра, время проматывается (<see cref="DayNightConfig.BonfireSkipHours"/>) — меню ещё не открыто.</summary>
-        public bool Resting => screen == null && clock != null && clock.IsSkipping;
+        /// <summary>
+        /// Сел у костра, время проматывается (<see cref="DayNightConfig.BonfireSkipHours"/>) или идёт отлёт камеры на
+        /// раскрытие зоны (<see cref="CinematicGate"/>) — меню ещё не открыто.
+        /// </summary>
+        public bool Resting => screen == null && ((clock != null && clock.IsSkipping) || (cinematic != null && cinematic.Busy));
 
         public override void Enter()
         {
@@ -279,7 +284,8 @@ namespace ColorsAction.States
 
         private void OpenMenuWhenRested()
         {
-            if (screen != null || (clock != null && clock.IsSkipping))
+            // Меню — после промотки времени и после отлёта камеры на раскрытие зоны (первый отдых у этого костра).
+            if (screen != null || (clock != null && clock.IsSkipping) || (cinematic != null && cinematic.Busy))
                 return;
             screen = screens.Open(new BonfireScreenViewModel(shop, session.Inventory, () => fsm.SetState<PlayState>()));
             // Отдых закончен (время промотано): костёр — точка возрождения, сохраняем.

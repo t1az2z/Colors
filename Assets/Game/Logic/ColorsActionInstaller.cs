@@ -92,9 +92,11 @@ namespace ColorsAction
                     r.Resolve<TickScheduler>().Add(saves);
                     return saves;
                 })
+                // Сцены, которые логика пережидает (отлёт камеры на раскрытие зоны: меню костра — после него).
+                .Register(_ => new CinematicGate())
                 .Register(r => new BonfireState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(),
                     r.Resolve<IEventBus>(), r.Resolve<ScreenStack>(), r.Resolve<WeaponUpgradeShop>(), r.Resolve<WorldClock>(),
-                    r.Resolve<SaveService>()));
+                    r.Resolve<SaveService>(), r.Resolve<CinematicGate>()));
         }
     }
 }

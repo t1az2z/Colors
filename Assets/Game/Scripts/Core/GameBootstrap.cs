@@ -90,6 +90,9 @@ namespace ColorsAction.Unity
             // Время суток → атмосфера; у костра HUD уходит, персонаж садится.
             if (GetComponent<DayNightDriver>() == null)
                 gameObject.AddComponent<DayNightDriver>();
+            // Отлёт камеры на раскрытие зоны мира: очередь колец раскрытия (Configs/RevealCinematic.json).
+            if (GetComponent<RevealDirector>() == null)
+                gameObject.AddComponent<RevealDirector>();
             // Вибрация геймпада: события — id звуков (Configs/Rumble.json).
             var rumble = GetComponent<Rumble>();
             if (rumble == null)
@@ -173,12 +176,13 @@ namespace ColorsAction.Unity
         {
             base.Update();
             // I / Select открывает и закрывает инвентарь: состояния FSM сами решают, что делать.
-            // Во время сцены подбора предмета инвентарь не открывается.
-            if (Host != null && input != null && input.Pressed(GameAction.Inventory) && !PickupSequence.Playing)
+            // Во время сцены подбора предмета и отлёта на раскрытие зоны инвентарь не открывается.
+            if (Host != null && input != null && input.Pressed(GameAction.Inventory) && !PickupSequence.Playing && !RevealDirector.Playing)
                 Host.Events.Publish(new InventoryToggleRequested());
             // Esc / Start — пауза, только из игры (в меню, инвентаре и у костра Esc закрывает их), не в сцене подбора и не с колесом.
+            // В отлёте на раскрытие зоны Esc / Start — пропуск отлёта (RevealDirector), не пауза.
             if (Host != null && input != null && input.Pressed(GameAction.Pause) && Host.States.Current is PlayState
-                && !PickupSequence.Playing && !WeaponWheel.IsOpen)
+                && !PickupSequence.Playing && !RevealDirector.Playing && !WeaponWheel.IsOpen)
                 Host.Events.Publish(new PauseRequested());
         }
 

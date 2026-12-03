@@ -30,6 +30,88 @@ namespace ColorsAction.Unity.Voxel
             public float Elapsed;
             public float Duration;
             public float Radius;
+            public float Rate = 1f;
+            public float OriginX;
+            public float OriginZ;
+        }
+
+        /// <summary>Кольцо, ждущее отлёта камеры (<see cref="Deferred"/>): зона уже раскрыта в сессии, на карте ещё серая.</summary>
+        public readonly struct HeldRing
+        {
+            public readonly int Index;
+            public readonly RevealZone Zone;
+            public readonly float OriginX;
+            public readonly float OriginZ;
+            public readonly float Duration;
+
+            public HeldRing(int index, RevealZone zone, float originX, float originZ, float duration)
+            {
+                Index = index;
+                Zone = zone;
+                OriginX = originX;
+                OriginZ = originZ;
+                Duration = duration;
+            }
+        }
+
+        private readonly List<Ring> held = new List<Ring>();
+
+        /// <summary>
+        /// Кольца с анимацией не стартуют сами, а ждут (<see cref="Held"/>), пока их не запустит отлёт камеры
+        /// (<see cref="Release"/>) или не откроет сразу (<see cref="OpenHeld"/>). Ставит RevealDirector.
+        /// </summary>
+        public bool Deferred { get; set; }
+
+        /// <summary>Кольцо встало в очередь (номер зоны) — сразу, в момент срабатывания триггера.</summary>
+        public event System.Action<int> RingHeld;
+
+        public int HeldCount => held.Count;
+
+        public HeldRing Held(int i)
+        {
+            var r = held[i];
+            return new HeldRing(r.Index, reveal.Zones[r.Index - 1], r.OriginX, r.OriginZ, r.Duration);
+        }
+
+        /// <summary>Запустить все ждущие кольца сейчас (без задержки <see cref="RevealConfig.Delay"/>).</summary>
+        public void Release()
+        {
+            foreach (var r in held)
+            {
+                r.Elapsed = 0f;
+                rings.RemoveAll(x => x.Index == r.Index);
+                rings.Add(r);
+            }
+
+            held.Clear();
+        }
+
+        /// <summary>Открыть все ждущие зоны сразу, без кольца (персонаж умер, пока они ждали).</summary>
+        public void OpenHeld()
+        {
+            foreach (var r in held)
+                zones[r.Index].z = Open;
+            held.Clear();
+            Push();
+        }
+
+        /// <summary>Идущие кольца — во столько раз быстрее (пропуск отлёта).</summary>
+        public void SpeedUp(float rate)
+        {
+            foreach (var r in rings)
+                r.Rate = Mathf.Max(r.Rate, rate);
+        }
+
+        /// <summary>Доля пути кольца зоны 0..1 (1 — раскрыта или не идёт).</summary>
+        public float Progress(int index)
+        {
+            foreach (var r in rings)
+                if (r.Index == index)
+                    return Mathf.Clamp01(r.Elapsed / Mathf.Max(0.01f, r.Duration));
+            foreach (var r in held)
+                if (r.Index == index)
+                    return 0f;
+            return 1f;
         }
 
         private readonly Vector4[] zones = new Vector4[MaxZones];
@@ -84,7 +166,17 @@ namespace ColorsAction.Unity.Voxel
             var duration = config.DurationFor(radius);
             zones[index] = new Vector4(ox, oz, Closed, radius / Mathf.Max(0.01f, duration));
             rings.RemoveAll(r => r.Index == index);
-            rings.Add(new Ring { Index = index, Elapsed = -config.Delay, Duration = duration, Radius = radius });
+            var ring = new Ring { Index = index, Elapsed = -config.Delay, Duration = duration, Radius = radius, OriginX = ox, OriginZ = oz };
+            if (Deferred)
+            {
+                // Отлёт камеры запустит кольцо сам (Release), зона до тех пор серая.
+                held.RemoveAll(r => r.Index == index);
+                held.Add(ring);
+                RingHeld?.Invoke(index);
+                return;
+            }
+
+            rings.Add(ring);
         }
 
         private void Update()
@@ -96,7 +188,7 @@ namespace ColorsAction.Unity.Voxel
             for (int i = rings.Count - 1; i >= 0; i--)
             {
                 var r = rings[i];
-                r.Elapsed += dt;
+                r.Elapsed += dt * r.Rate;
                 if (r.Elapsed < 0f)
                     continue;
                 var t = Mathf.Clamp01(r.Elapsed / r.Duration);
