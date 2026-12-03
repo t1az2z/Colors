@@ -35,7 +35,18 @@ namespace ColorsAction.Unity.Voxel
         private static readonly List<Vector2> Uvs = new List<Vector2>();
         private static readonly List<Vector4> Terrain = new List<Vector4>();
         private static readonly List<Color> Ao = new List<Color>();
+        // UV2: сдвиг скоса вершины (xyz, м) — шейдер Terrain выпускает его при раскрытии (EdgeBevel, Reveal.json edges).
+        private static readonly List<Vector4> BevelOff = new List<Vector4>();
+        // UV3: градиент затухания неровного верха (xy, 1/м) — нормаль рельефа в шейдере; затухание — UV2.w.
+        private static readonly List<Vector2> ReliefGrad = new List<Vector2>();
         private static VoxelLevel curLevel;
+        private static Func<Int3, int> curZoneOf;
+
+        /// <summary>Скос верхних открытых рёбер раскрашенных кубов, м (0 — нет; ставит LevelBuilder из Reveal.json edges).</summary>
+        public static float Bevel { get; set; }
+
+        /// <summary>Сетка верха клетки с неровным верхом: <see cref="ReliefGrid"/>×<see cref="ReliefGrid"/> квадов.</summary>
+        public const int ReliefGrid = 3;
 
         // Слои текущего блока для UV1; writeTerrain — писать ли UV1 вообще.
         private static bool writeTerrain;
@@ -56,7 +67,10 @@ namespace ColorsAction.Unity.Voxel
             Uvs.Clear();
             Terrain.Clear();
             Ao.Clear();
+            BevelOff.Clear();
+            ReliefGrad.Clear();
             curLevel = level;
+            curZoneOf = zoneOf;
             writeTerrain = layersOf != null;
             var buffers = new Dictionary<string, Buffer>();
             var order = new List<string>();
@@ -98,6 +112,15 @@ namespace ColorsAction.Unity.Voxel
             {
                 mesh.SetUVs(1, Terrain);
                 mesh.SetColors(Ao);
+                while (BevelOff.Count < Verts.Count)
+                    BevelOff.Add(Vector4.zero);
+                mesh.SetUVs(2, BevelOff);
+                if (ReliefGrad.Count > 0)
+                {
+                    while (ReliefGrad.Count < Verts.Count)
+                        ReliefGrad.Add(Vector2.zero);
+                    mesh.SetUVs(3, ReliefGrad);
+                }
             }
             mesh.subMeshCount = order.Count;
             var result = new Result { Mesh = mesh };
@@ -110,6 +133,7 @@ namespace ColorsAction.Unity.Voxel
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
             curLevel = null;
+            curZoneOf = null;
             return result;
         }
 
@@ -207,20 +231,347 @@ namespace ColorsAction.Unity.Voxel
                         for (var up = c.Above; Hides(level, up, sameBand, 1f); up = up.Above)
                             curWallExtra += 1f;
                     }
+                    var first = Verts.Count;
+                    // неровный верх (TerrainRelief): верх — сеткой, затухание у границ в вершинах
+                    var relief = writeTerrain && h >= 1f && TerrainRelief.Current != null && TerrainRelief.Current.Level == level &&
+                                 TerrainRelief.Current.Holds(c);
                     AddBox(o, new Vector3(1, h, 1), dir =>
                     {
                         if (dir == Vector3Int.up)
-                            return h >= 1f && Hides(level, c.Above, sameBand, 1f);
+                            return relief || (h >= 1f && Hides(level, c.Above, sameBand, 1f));
                         if (dir == Vector3Int.down)
                             return Hides(level, c.Below, sameBand, 1f) && level.TryGet(c.Below, out var below) &&
                                    BlockShapes.FillsCell(below.Shape);
                         return Hides(level, c + new Int3(dir.x, 0, dir.z), sameBand, h);
                     }, tris);
+                    if (relief)
+                        AddReliefTop(c, tris);
+                    if (writeTerrain && Bevel > 0f && EdgeBevel.CanBevel(block))
+                        AddBevel(level, c, sameBand, first, tris);
                     return;
                 }
                 default:
                     AddSlope(level, c, block, sameBand, tris);
                     return;
+            }
+        }
+
+        // ------------------------------------------------------------------ скосы рёбер (EdgeBevel)
+
+        private static readonly Int3[] Sides = { new Int3(-1, 0, 0), new Int3(1, 0, 0), new Int3(0, 0, -1), new Int3(0, 0, 1) };
+
+        /// <summary>
+        /// Закрывает ли соседняя клетка <paramref name="n"/> ребро верха клетки <paramref name="c"/> для скоса. Строже, чем
+        /// отсечение граней: верх закрыт любым блоком сверху (сглаженная ступень, полублок), сторона — ещё и соседом,
+        /// чей верх у общей стороны доходит до кромки (слоп, сглаженная ступень), или блоком над соседом (стена,
+        /// нависшая над пустотой): скос там дал бы выемку-щель под ним.
+        /// </summary>
+        private static bool BevelCovers(VoxelLevel level, Int3 c, Int3 n, Func<Int3, bool> sameBand)
+        {
+            if (n.Y > c.Y)
+                return level.TryGet(n, out var above) && above.Shape != BlockShape.Decor;
+            if (Hides(level, n, sameBand, 1f))
+                return true;
+            // над соседней клеткой стоит стена (камень над пустотой у песка): её низ — на кромке, скос открыл бы щель
+            // под стеной, сквозь которую видно пустоту и воду под ней
+            if (level.TryGet(n.Above, out var wall) && wall.Shape != BlockShape.Decor)
+                return true;
+            if (!level.TryGet(n, out var b) || b.Shape == BlockShape.Decor || !sameBand(n))
+                return false;
+            int dx = c.X - n.X, dz = c.Z - n.Z;
+            var top = SurfaceSmoothing.TryGetCorners(level, n, out var k)
+                ? k.EdgeMax(dx, dz) - n.Y
+                : Math.Max(BlockShapes.TopAt(b.Shape, b.Rotation, dx > 0 ? 1f : 0f, dz > 0 ? 1f : 0f),
+                    BlockShapes.TopAt(b.Shape, b.Rotation, dx < 0 ? 0f : dx > 0 ? 1f : 1f, dz < 0 ? 0f : dz > 0 ? 1f : 1f));
+            return top > 1f - EdgeBevel.MaxSize - 1e-3f;
+        }
+
+        private static bool BevelsEdge(VoxelLevel level, Int3 cell, Func<Int3, bool> sameBand, Int3 side)
+        {
+            if (!level.TryGet(cell, out var b) || !EdgeBevel.CanBevel(b) || SurfaceSmoothing.TryGetCorners(level, cell, out _))
+                return false;
+            var open = EdgeBevel.OpenEdges(cell, n => BevelCovers(level, cell, n, sameBand));
+            return EdgeBevel.Drops(open, side.X, side.Z);
+        }
+
+        /// <summary>
+        /// Скос открытых верхних рёбер куба: вершины меша остаются на кубе (коллизия и закрытая зона — куб), сдвиг —
+        /// в UV2. Верх у открытой стороны сдвигается внутрь, верх бока — вниз, между ними полоса скоса (в кубе
+        /// нулевой площади). На стыке с соседом без такого же скоса (не раскрашен, другая зона) — крышка-треугольник.
+        /// </summary>
+        private static void AddBevel(VoxelLevel level, Int3 c, Func<Int3, bool> sameBand, int first, List<int> tris)
+        {
+            var open = EdgeBevel.OpenEdges(c, n => BevelCovers(level, c, n, sameBand));
+            if (open == EdgeMask.None)
+                return;
+            var top = c.Y + 1f;
+            while (BevelOff.Count < Verts.Count)
+                BevelOff.Add(Vector4.zero);
+            // сдвиги уже добавленных вершин куба
+            for (int i = first; i < Verts.Count; i++)
+            {
+                var p = Verts[i];
+                if (Mathf.Abs(p.y - top) > 1e-4f)
+                    continue;
+                var n = Normals[i];
+                var s = EdgeBevel.SizeAt(p.x, p.z, Bevel);
+                if (n.y > 0.5f)
+                {
+                    // сдвигаются только углы; вершины сетки неровного верха лежат на сторонах, через которые рельеф идёт
+                    // к соседу (у соседа там те же вершины без сдвига), — их не трогаем, иначе стык расходится.
+                    // Затухание рельефа (w) сохраняем.
+                    var fx = p.x - c.X;
+                    var fz = p.z - c.Z;
+                    var corner = (fx < 1e-4f || fx > 1f - 1e-4f) && (fz < 1e-4f || fz > 1f - 1e-4f);
+                    var off = corner ? TopOffset(p, c, open) : Vector4.zero;
+                    off.w = BevelOff[i].w;
+                    BevelOff[i] = off;
+                }
+                else if (Mathf.Abs(n.y) < 0.5f && EdgeBevel.Drops(open, Mathf.RoundToInt(n.x), Mathf.RoundToInt(n.z)))
+                    BevelOff[i] = new Vector4(0f, -s, 0f, 0f);
+            }
+
+            var zone = curZoneOf != null ? curZoneOf(c) : 0;
+            var relief = TerrainRelief.Current != null && TerrainRelief.Current.Level == level && TerrainRelief.Current.Holds(c);
+            foreach (var d in Sides)
+            {
+                if (!EdgeBevel.Drops(open, d.X, d.Z))
+                    continue;
+                // ребро стороны d: два угла k0 → k1 вдоль перпендикуляра a (в плюс, внутри клетки)
+                var a = new Int3(Math.Abs(d.Z), 0, Math.Abs(d.X));
+                var ux0 = d.X != 0 ? (d.X > 0 ? 1 : 0) : 0;
+                var uz0 = d.Z != 0 ? (d.Z > 0 ? 1 : 0) : 0;
+                var k0 = new Vector3(c.X + ux0, top, c.Z + uz0);
+                var k1 = k0 + new Vector3(a.X, 0f, a.Z);
+                var outward = new Vector3(d.X, 1f, d.Z).normalized;
+                var t0 = TopOffset(k0, c, open);
+                var t1 = TopOffset(k1, c, open);
+                var s0 = new Vector4(0f, -EdgeBevel.SizeAt(k0.x, k0.z, Bevel), 0f, 0f);
+                var s1 = new Vector4(0f, -EdgeBevel.SizeAt(k1.x, k1.z, Bevel), 0f, 0f);
+                AddBevelFace(new[] { k0, k1, k1, k0 }, new[] { t0, t1, s1, s0 }, outward, tris);
+
+                // крышки на концах ребра, где соседняя сторона закрыта, а у соседа нет такого же скоса
+                for (int e = 0; e < 2; e++)
+                {
+                    var side = e == 0 ? new Int3(-a.X, 0, -a.Z) : a;
+                    var k = e == 0 ? k0 : k1;
+                    if (EdgeBevel.Drops(open, side.X, side.Z))
+                        continue; // угол двух открытых сторон — полосы сходятся
+                    var nb = c + side;
+                    var same = BevelsEdge(level, nb, sameBand, d) && (curZoneOf == null || curZoneOf(nb) == zone);
+                    if (same)
+                        continue;
+                    var t = e == 0 ? t0 : t1;
+                    var s = e == 0 ? s0 : s1;
+                    AddBevelFace(new[] { k, k, k }, new[] { Vector4.zero, t, s }, new Vector3(-side.X, 0f, -side.Z), tris);
+                    // неровный верх продолжается к соседу: клин между сдвинутым углом и поднятой стороной
+                    if (relief && TerrainRelief.Current.Continues(c, side.X, side.Z))
+                        AddReliefSeamFill(c, d, side, k, t, tris);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Верх держащей клетки (<see cref="TopRelief.Holds"/>) — сеткой <see cref="ReliefGrid"/>×<see cref="ReliefGrid"/>:
+        /// вершины на кубе, в UV2.w — затухание у границ, в UV3 — его градиент; подъём и нормаль — шейдер (TerrainBevelOS).
+        /// AO — билинейно от углов, как у обычного верха. Затухание везде 0 — обычный квад.
+        /// <para>Без щелей: на сторонах, через которые рельеф продолжается к соседу (<see cref="TopRelief.Continues"/>), —
+        /// те же вершины, что у соседа; на остальных сторонах рельеф 0 по всей длине и там только углы — без Т-стыков с
+        /// полосой скоса и верхом соседа. Кольцо от края к внутренней сетке сшивается по периметру.</para>
+        /// </summary>
+        private static void AddReliefTop(Int3 c, List<int> tris)
+        {
+            var relief = TerrainRelief.Current;
+            const int n = ReliefGrid;
+            const int row = n + 1;
+            var top = c.Y + 1f;
+            var fades = new float[row * row];
+            var grads = new Vector2[row * row];
+            var any = false;
+            for (int j = 0; j <= n; j++)
+            for (int i = 0; i <= n; i++)
+            {
+                var k = j * row + i;
+                fades[k] = ReliefGridFade(relief, c, i, j, out grads[k]);
+                any |= fades[k] > 0f;
+            }
+
+            if (!any)
+            {
+                Quad(new Vector3(c.X, top, c.Z), new Vector3(c.X, top, c.Z + 1), new Vector3(c.X + 1, top, c.Z + 1),
+                    new Vector3(c.X + 1, top, c.Z), Vector3Int.up, tris);
+                return;
+            }
+
+            var center = new Vector3(c.X + 0.5f, top, c.Z + 0.5f);
+            var ao00 = VertexAo(new Vector3(c.X, top, c.Z), Vector3.up, center);
+            var ao10 = VertexAo(new Vector3(c.X + 1, top, c.Z), Vector3.up, center);
+            var ao01 = VertexAo(new Vector3(c.X, top, c.Z + 1), Vector3.up, center);
+            var ao11 = VertexAo(new Vector3(c.X + 1, top, c.Z + 1), Vector3.up, center);
+            while (BevelOff.Count < Verts.Count)
+                BevelOff.Add(Vector4.zero);
+            while (ReliefGrad.Count < Verts.Count)
+                ReliefGrad.Add(Vector2.zero);
+            var index = new int[row * row];
+            for (int k = 0; k < index.Length; k++)
+                index[k] = -1;
+
+            int V(int i, int j)
+            {
+                var k = j * row + i;
+                if (index[k] >= 0)
+                    return index[k];
+                float u = (float)i / n, v = (float)j / n;
+                var p = ReliefGridPoint(c, i, j);
+                index[k] = Verts.Count;
+                Verts.Add(p);
+                Normals.Add(Vector3.up);
+                Uvs.Add(new Vector2(p.x, p.z));
+                Terrain.Add(new Vector4(curTop, curSide, top, curZone));
+                Ao.Add(AoColor(Mathf.Lerp(Mathf.Lerp(ao00, ao10, u), Mathf.Lerp(ao01, ao11, u), v)));
+                BevelOff.Add(new Vector4(0f, 0f, 0f, fades[k]));
+                ReliefGrad.Add(grads[k]);
+                return index[k];
+            }
+
+            // внешний контур против часовой (сверху): z0 → x1 → z1 → x0, параметр — доля периметра 0..4
+            var keepZ0 = relief.Continues(c, 0, -1);
+            var keepX1 = relief.Continues(c, 1, 0);
+            var keepZ1 = relief.Continues(c, 0, 1);
+            var keepX0 = relief.Continues(c, -1, 0);
+            var outer = new List<(int v, float t)>();
+            for (int i = 0; i < n; i++)
+                if (i == 0 || keepZ0) outer.Add((V(i, 0), (float)i / n));
+            for (int j = 0; j < n; j++)
+                if (j == 0 || keepX1) outer.Add((V(n, j), 1f + (float)j / n));
+            for (int i = n; i > 0; i--)
+                if (i == n || keepZ1) outer.Add((V(i, n), 2f + (float)(n - i) / n));
+            for (int j = n; j > 0; j--)
+                if (j == n || keepX0) outer.Add((V(0, j), 3f + (float)(n - j) / n));
+            // внутренний контур — углы внутренней сетки, напротив углов клетки
+            var inner = new[] { V(1, 1), V(n - 1, 1), V(n - 1, n - 1), V(1, n - 1) };
+            int ia = 0, ib = 0, count = outer.Count;
+            while (ia < count || ib < 4)
+            {
+                var ta = ia < count ? outer[(ia + 1) % count].t + (ia + 1 >= count ? 4f : 0f) : float.MaxValue;
+                var tb = ib < 4 ? (ib + 1) + 0f : float.MaxValue;
+                if (ta <= tb)
+                {
+                    TriUp(outer[ia % count].v, outer[(ia + 1) % count].v, inner[ib % 4], tris);
+                    ia++;
+                }
+                else
+                {
+                    TriUp(outer[ia % count].v, inner[(ib + 1) % 4], inner[ib % 4], tris);
+                    ib++;
+                }
+            }
+
+            // внутренняя сетка
+            for (int j = 1; j < n - 1; j++)
+            for (int i = 1; i < n - 1; i++)
+            {
+                TriUp(V(i, j), V(i, j + 1), V(i + 1, j + 1), tris);
+                TriUp(V(i, j), V(i + 1, j + 1), V(i + 1, j), tris);
+            }
+        }
+
+        /// <summary>Точка сетки верха (<paramref name="i"/>, <paramref name="j"/> — 0..ReliefGrid) — одна формула для всех.</summary>
+        private static Vector3 ReliefGridPoint(Int3 c, int i, int j) =>
+            new Vector3(c.X + (float)i / ReliefGrid, c.Y + 1f, c.Z + (float)j / ReliefGrid);
+
+        private static float ReliefGridFade(TopRelief relief, Int3 c, int i, int j, out Vector2 grad)
+        {
+            // клетка точки — своя: на правой/дальней кромке FadeAt взял бы соседа
+            var x = c.X + Mathf.Clamp((float)i / ReliefGrid, 1e-4f, 1f - 1e-4f);
+            var z = c.Z + Mathf.Clamp((float)j / ReliefGrid, 1e-4f, 1f - 1e-4f);
+            var f = relief.FadeAt(x, c.Y, z, out var gx, out var gz);
+            grad = new Vector2(gx, gz);
+            return f;
+        }
+
+        /// <summary>Треугольник верха по индексам: обход — лицом вверх (как верх в <see cref="Quad"/>).</summary>
+        private static void TriUp(int a, int b, int c, List<int> tris)
+        {
+            var up = Vector3.Cross(Verts[b] - Verts[a], Verts[c] - Verts[a]).y >= 0f;
+            tris.Add(a);
+            tris.Add(up ? b : c);
+            tris.Add(up ? c : b);
+        }
+
+        /// <summary>
+        /// Щель-клин на стыке неровного верха с соседом, у которого нет такого же скоса: угол этой клетки сдвинут скосом
+        /// внутрь, у соседа — нет, а следующая вершина стороны поднята рельефом. Треугольник (угол куба, сдвинутый угол,
+        /// следующая вершина) в плоскости стыка закрывает клин с обеих сторон; на ровном верхе он нулевой площади.
+        /// </summary>
+        private static void AddReliefSeamFill(Int3 c, Int3 d, Int3 side, Vector3 corner, Vector4 inset, List<int> tris)
+        {
+            var relief = TerrainRelief.Current;
+            const int n = ReliefGrid;
+            var ux = Mathf.RoundToInt(corner.x - c.X);
+            var uz = Mathf.RoundToInt(corner.z - c.Z);
+            // от угла внутрь клетки по направлению −d — следующая вершина стороны
+            var i = d.X != 0 ? (ux == 0 ? 1 : n - 1) : ux * n;
+            var j = d.Z != 0 ? (uz == 0 ? 1 : n - 1) : uz * n;
+            var fade = ReliefGridFade(relief, c, i, j, out var grad);
+            if (fade <= 0f)
+                return;
+            while (BevelOff.Count < Verts.Count)
+                BevelOff.Add(Vector4.zero);
+            while (ReliefGrad.Count < Verts.Count)
+                ReliefGrad.Add(Vector2.zero);
+            var first = Verts.Count;
+            var points = new[] { corner, corner, ReliefGridPoint(c, i, j) };
+            var offs = new[] { Vector4.zero, inset, new Vector4(0f, 0f, 0f, fade) };
+            var normal = new Vector3(side.X, 0f, side.Z);
+            for (int k = 0; k < 3; k++)
+            {
+                Verts.Add(points[k]);
+                Normals.Add(normal);
+                Uvs.Add(new Vector2(points[k].x, points[k].z));
+                Terrain.Add(new Vector4(curTop, curSide, points[k].y, curZone));
+                Ao.Add(AoColor(1f));
+                BevelOff.Add(offs[k]);
+                ReliefGrad.Add(k == 2 ? grad : Vector2.zero);
+            }
+
+            // с обеих сторон: какая выше — зависит от рельефа
+            tris.Add(first); tris.Add(first + 1); tris.Add(first + 2);
+            tris.Add(first); tris.Add(first + 2); tris.Add(first + 1);
+        }
+
+        private static Vector4 TopOffset(Vector3 corner, Int3 c, EdgeMask open)
+        {
+            var s = EdgeBevel.SizeAt(corner.x, corner.z, Bevel);
+            var (dx, dz) = EdgeBevel.TopInset(Mathf.RoundToInt(corner.x - c.X), Mathf.RoundToInt(corner.z - c.Z), open, s);
+            return new Vector4(dx, 0f, dz, 0f);
+        }
+
+        /// <summary>Грань скоса (3 или 4 вершины): позиции на кубе, сдвиги — в UV2; обход — по позициям со сдвигом.</summary>
+        private static void AddBevelFace(Vector3[] cube, Vector4[] off, Vector3 normal, List<int> tris)
+        {
+            var count = cube.Length;
+            var p = new Vector3[count];
+            for (int k = 0; k < count; k++)
+                p[k] = cube[k] + (Vector3)off[k];
+            var flip = Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), normal) < 0f;
+            var i = Verts.Count;
+            for (int k = 0; k < count; k++)
+            {
+                Verts.Add(cube[k]);
+                Normals.Add(normal);
+                Uvs.Add(new Vector2(cube[k].x, cube[k].z));
+                Terrain.Add(new Vector4(curTop, curSide, cube[k].y, curZone));
+                Ao.Add(AoColor(VertexAo(cube[k], Vector3.up, cube[k] - normal * 0.1f)));
+                BevelOff.Add(off[k]);
+            }
+
+            // как у Quad: cross(b − a, c − a) смотрит наружу
+            for (int t = 1; t + 1 < count; t++)
+            {
+                tris.Add(i);
+                tris.Add(flip ? i + t + 1 : i + t);
+                tris.Add(flip ? i + t : i + t + 1);
             }
         }
 
@@ -301,6 +652,10 @@ namespace ColorsAction.Unity.Voxel
                 Terrain.Add(new Vector4(curTop, curSide, a.y, curZone));
                 Terrain.Add(new Vector4(curTop, curSide, b.y, curZone));
                 Terrain.Add(new Vector4(curTop, curSide, c.y, curZone));
+                // UV2 — по вершине на каждую, как у Quad (иначе сдвиги скосов съезжают на чужие вершины)
+                BevelOff.Add(Vector4.zero);
+                BevelOff.Add(Vector4.zero);
+                BevelOff.Add(Vector4.zero);
                 var center = (a + b + c) / 3f;
                 Ao.Add(AoColor(VertexAo(a, normal, center)));
                 Ao.Add(AoColor(VertexAo(b, normal, center)));
@@ -432,6 +787,7 @@ namespace ColorsAction.Unity.Voxel
 
                     Terrain.Add(new Vector4(up ? curTop : curLip, curSide, edge, curZone));
                     Ao.Add(AoColor(k == 0 ? ao0 : k == 1 ? ao1 : k == 2 ? ao2 : ao3));
+                    BevelOff.Add(Vector4.zero);
                 }
             }
 

@@ -383,6 +383,7 @@ namespace ColorsAction.Unity
                 }
             }
 
+            reliefOffset = Voxel.TerrainRelief.Smooth(reliefOffset, transform.position, motor.Grounded, dt);
             UpdateRiposte(dt, dir, distance);
             if (intent.FacePlayer && distance > 0.01f && !pathing)
                 yaw =Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, config.TurnSpeed * dt);
@@ -1068,13 +1069,17 @@ namespace ColorsAction.Unity
         /// <summary>Текущий бэкстаб — рипост спереди: враг висит на клинке лицом к игроку.</summary>
         private bool ripostedFromFront;
 
+        /// <summary>Подъём вида на неровный верх (<see cref="Voxel.TerrainRelief"/>): только модель, коллизия кубическая.</summary>
+        private float reliefOffset;
+
         /// <summary>Пока враг на мече — стоит спиной к игроку и висит на клинке; отброшенный — встаёт или раскалывается после приземления.</summary>
         private void UpdateRiposte(float dt, Vector3 dirToPlayer, float distance)
         {
+            var rest = Vector3.up * reliefOffset;
             if (!brain.Riposted)
             {
-                if (body.localPosition.sqrMagnitude > 0f)
-                    body.localPosition = Vector3.zero;
+                if (body.localPosition != rest)
+                    body.localPosition = rest;
                 return;
             }
 
@@ -1086,11 +1091,11 @@ namespace ColorsAction.Unity
                     var away = ripostedFromFront ? 1f : -1f;
                     yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(away * dirToPlayer.x, away * dirToPlayer.z) * Mathf.Rad2Deg, RiposteTurnSpeed * dt);
                 }
-                body.localPosition = Vector3.up * RiposteLift;
+                body.localPosition = Vector3.up * (RiposteLift + reliefOffset);
                 return;
             }
 
-            body.localPosition = Vector3.zero;
+            body.localPosition = rest;
             throwTimer -= dt;
             thrownFor += dt;
             // Встаёт (или раскалывается), когда долетел и приземлился; не дольше 1.5 с, если упал с обрыва.

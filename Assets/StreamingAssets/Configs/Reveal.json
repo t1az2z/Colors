@@ -8,5 +8,55 @@
   "edgeColor": "#FFFFFF",
   "edgeNoise": 0.35,
   "punchDuration": 0.45,
-  "punchOvershoot": 2.4
+  "punchOvershoot": 2.4,
+  "border": {
+    "width": 1.5,
+    "inset": 0.78,
+    "grain": 0.36,
+    "grainScale": 1.5,
+    "plantWidth": 2,
+    "plantNoise": 0.5,
+    "plantMinHeight": 0.3
+  },
+  "contrast": {
+    "greyFloor": "#C2BFD2",
+    "greyWall": "#F3F3F0",
+    "minValueDelta": 0.2,
+    "minSaturationDelta": 0.18,
+    "exempt": ["stone"]
+  },
+  "bonfire": {
+    "radius": 2,
+    "noise": 0.5,
+    "noiseScale": 1.3,
+    "heightTolerance": 0.6,
+    "plantWidth": 0.35
+  },
+  "light": {
+    "enabled": true,
+    "cold": "#F1F4FF",
+    "warm": "#FFF8EE",
+    "flatten": 0.45,
+    "shadowLift": 0.35,
+    "mid": 0.85,
+    "contrast": 0.08,
+    "closedSaturation": 0.6,
+    "openSaturation": 1.1
+  },
+  "edges": {
+    "bevel": 0.09,
+    "relief": {
+      "height": 0.08,
+      "edgeWidth": 0.4
+    },
+    "rubble": {
+      "wallFoot": 0.35,
+      "innerCorner": 0.9,
+      "outerCorner": 0.7,
+      "inset": 0.18,
+      "minScale": 0.7,
+      "maxScale": 1.3,
+      "assets": ["Rubble/Rubble_0", "Rubble/Rubble_1", "Rubble/Rubble_2", "Rubble/Rubble_3", "Rubble/Rubble_4"]
+    }
+  }
 }

@@ -1,0 +1,18 @@
+// Проверка шума неровного верха (TopRelief.hlsl) против Logic TopRelief — TopReliefGpuCheck.
+#pragma kernel CSMain
+#include "Assets/Game/Art/Shaders/TopRelief.hlsl"
+
+StructuredBuffer<float2> _Points;
+RWStructuredBuffer<float4> _Result; // x — шум, yz — градиент
+
+[numthreads(64, 1, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    uint count, stride;
+    _Points.GetDimensions(count, stride);
+    if (id.x >= count)
+        return;
+    float2 p = _Points[id.x];
+    float2 g = TopReliefNoiseGrad(p);
+    _Result[id.x] = float4(TopReliefNoise(p), g.x, g.y, 0.0);
+}

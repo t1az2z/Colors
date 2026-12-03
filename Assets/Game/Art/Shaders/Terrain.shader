@@ -92,10 +92,24 @@ Shader "ColorsAction/Terrain"
             #include "Assets/Game/Art/Shaders/TerrainInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
-            Varyings TerrainShadowVertex(Attributes input)
+            struct TerrainShadowAttributes
             {
-                UNITY_SETUP_INSTANCE_ID(input);
-                input.positionOS.xyz = CurvedWorldBendOS(input.positionOS.xyz);
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                float2 texcoord   : TEXCOORD0;
+                float4 terrain    : TEXCOORD1;
+                float4 bevel      : TEXCOORD2;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            Varyings TerrainShadowVertex(TerrainShadowAttributes v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                Attributes input = (Attributes)0;
+                UNITY_TRANSFER_INSTANCE_ID(v, input);
+                input.normalOS = v.normalOS;
+                input.texcoord = v.texcoord;
+                input.positionOS = v.positionOS;
+                input.positionOS.xyz = CurvedWorldBendOS(TerrainBevelOS(v.positionOS.xyz, v.terrain, v.bevel));
                 return ShadowPassVertex(input);
             }
             ENDHLSL
@@ -119,10 +133,22 @@ Shader "ColorsAction/Terrain"
             #include "Assets/Game/Art/Shaders/TerrainInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
-            Varyings TerrainDepthVertex(Attributes input)
+            struct TerrainDepthAttributes
             {
-                UNITY_SETUP_INSTANCE_ID(input);
-                input.position.xyz = CurvedWorldBendOS(input.position.xyz);
+                float4 position : POSITION;
+                float2 texcoord : TEXCOORD0;
+                float4 terrain  : TEXCOORD1;
+                float4 bevel    : TEXCOORD2;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            Varyings TerrainDepthVertex(TerrainDepthAttributes v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                Attributes input = (Attributes)0;
+                UNITY_TRANSFER_INSTANCE_ID(v, input);
+                input.texcoord = v.texcoord;
+                input.position = v.position;
+                input.position.xyz = CurvedWorldBendOS(TerrainBevelOS(v.position.xyz, v.terrain, v.bevel));
                 return DepthOnlyVertex(input);
             }
             ENDHLSL
@@ -147,10 +173,28 @@ Shader "ColorsAction/Terrain"
             #include "Assets/Game/Art/Shaders/TerrainInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthNormalsPass.hlsl"
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
-            Varyings TerrainDepthNormalsVertex(Attributes input)
+            struct TerrainDepthNormalsAttributes
             {
-                UNITY_SETUP_INSTANCE_ID(input);
-                input.positionOS.xyz = CurvedWorldBendOS(input.positionOS.xyz);
+                float4 positionOS : POSITION;
+                float4 tangentOS  : TANGENT;
+                float2 texcoord   : TEXCOORD0;
+                float3 normal     : NORMAL;
+                float4 terrain    : TEXCOORD1;
+                float4 bevel      : TEXCOORD2;
+                float2 reliefGrad : TEXCOORD3;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            Varyings TerrainDepthNormalsVertex(TerrainDepthNormalsAttributes v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                Attributes input = (Attributes)0;
+                UNITY_TRANSFER_INSTANCE_ID(v, input);
+                input.tangentOS = v.tangentOS;
+                input.texcoord = v.texcoord;
+                input.positionOS = v.positionOS;
+                float reveal;
+                input.positionOS.xyz = CurvedWorldBendOS(TerrainBevelOS(v.positionOS.xyz, v.terrain, v.bevel, reveal));
+                input.normal = TerrainReliefNormalOS(v.normal, v.positionOS.xyz, v.bevel, v.reliefGrad, reveal);
                 return DepthNormalsVertex(input);
             }
             ENDHLSL

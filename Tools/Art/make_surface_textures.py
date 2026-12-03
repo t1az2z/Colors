@@ -9,6 +9,10 @@ Assets/Game/Resources/Surfaces/SurfaceArray.png (кадр под кадром), 
     python Tools/Art/make_surface_textures.py          # нарисовать заглушки для ключей без картинки и упаковать
     python Tools/Art/make_surface_textures.py --force  # перерисовать все заглушки
     python Tools/Art/make_surface_textures.py --pack   # только упаковать (картинки положили руками)
+    python Tools/Art/make_surface_textures.py --stats  # только средние цвета кадров (colors) в SurfaceArrayKeys.json
+
+В SurfaceArrayKeys.json кроме порядка кадров — средний цвет каждого кадра (colors): по нему тест логики проверяет,
+что раскрытые поверхности не сливаются с грейбоксом (SurfaceContrast, Reveal.json "contrast").
 
 Настоящие текстуры: положить PNG в Art/Textures (бесшовные, высота в альфе; без альфы — высота = яркость),
 указать имя в Surfaces.json и запустить с --pack. Кадр массива — PACK_SIZE (512), картинки подгоняются.
@@ -275,14 +279,43 @@ def pack(keys):
     os.makedirs(OUT_DIR, exist_ok=True)
     strip_path = os.path.join(OUT_DIR, "SurfaceArray.png")
     strip.save(strip_path)
-    with open(os.path.join(OUT_DIR, "SurfaceArrayKeys.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"size": size, "keys": keys}, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+    write_keys(keys, size, strip)
     print("packed", strip_path, f"{len(keys)} x {size}px")
+
+
+def mean_colors(strip, count, size):
+    """Средний цвет каждого кадра: среднее в линейном пространстве, записано hex в sRGB (для правила контраста
+    раскрытых поверхностей с грейбоксом — SurfaceContrast в логике, тест SurfaceContrastTests)."""
+    rgb = np.asarray(strip.convert("RGB"), dtype=np.float64) / 255.0
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    colors = []
+    for i in range(count):
+        m = lin[i * size:(i + 1) * size].reshape(-1, 3).mean(axis=0)
+        s = np.where(m <= 0.0031308, m * 12.92, 1.055 * m ** (1 / 2.4) - 0.055)
+        colors.append("#%02X%02X%02X" % tuple(int(round(v * 255)) for v in np.clip(s, 0, 1)))
+    return colors
+
+
+def write_keys(keys, size, strip):
+    with open(os.path.join(OUT_DIR, "SurfaceArrayKeys.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"size": size, "keys": keys, "colors": mean_colors(strip, len(keys), size)}, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+def stats():
+    """Только средние цвета кадров уже упакованного массива (сам массив не перезаписывается)."""
+    with open(os.path.join(OUT_DIR, "SurfaceArrayKeys.json"), encoding="utf-8") as f:
+        data = json.load(f)
+    strip = Image.open(os.path.join(OUT_DIR, "SurfaceArray.png"))
+    write_keys(data["keys"], data["size"], strip)
+    print("colors", len(data["keys"]))
 
 
 def main():
     args = sys.argv[1:]
+    if "--stats" in args:
+        stats()
+        return
     keys = catalog_keys()
     if "--pack" not in args:
         for key in keys:

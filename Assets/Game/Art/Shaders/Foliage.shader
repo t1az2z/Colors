@@ -87,6 +87,7 @@ Shader "ColorsAction/Foliage"
                 float3 normalOS   : NORMAL;
                 float2 texcoord   : TEXCOORD0;
                 float4 pivot      : TEXCOORD1;
+                float2 border     : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -101,7 +102,7 @@ Shader "ColorsAction/Foliage"
                 UNITY_SETUP_INSTANCE_ID(input);
                 ShadowVaryings o;
                 float amount, glow;
-                float3 p = CurvedWorldBendOS(FoliagePosition(input.positionOS.xyz, input.pivot, amount, glow));
+                float3 p = CurvedWorldBendOS(FoliagePosition(input.positionOS.xyz, input.pivot, input.border, amount, glow));
                 float3 positionWS = TransformObjectToWorld(p);
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
             #if _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -147,6 +148,7 @@ Shader "ColorsAction/Foliage"
                 float4 positionOS : POSITION;
                 float2 texcoord   : TEXCOORD0;
                 float4 pivot      : TEXCOORD1;
+                float2 border     : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -161,7 +163,7 @@ Shader "ColorsAction/Foliage"
                 UNITY_SETUP_INSTANCE_ID(input);
                 DepthVaryings o;
                 float amount, glow;
-                float3 p = FoliagePosition(input.positionOS.xyz, input.pivot, amount, glow);
+                float3 p = FoliagePosition(input.positionOS.xyz, input.pivot, input.border, amount, glow);
                 o.positionCS = TransformObjectToHClip(CurvedWorldBendOS(p));
                 o.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
                 return o;

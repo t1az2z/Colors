@@ -29,6 +29,12 @@ namespace ColorsAction.Unity
         private const int ChunkSize = 16;
 
         [SerializeField] private Material worldMaterial;
+
+        /// <summary>
+        /// Ключ ColorsAction/Lit: свет закрытых зон у реквизита уровня (серые блоки, двери, сундуки — World.mat).
+        /// Игрок, враги, оружие — без него.
+        /// </summary>
+        public const string RevealLightKeyword = "_REVEAL_LIGHT";
         [SerializeField] private GameObject dummyPrefab;
         [SerializeField] private PlayerController player;
         [SerializeField] private TMP_FontAsset hintFont;
@@ -205,6 +211,11 @@ namespace ColorsAction.Unity
             var view = go.AddComponent<VoxelLevelView>();
             view.BaseMaterial = worldMaterial;
             view.Colliders = true;
+            // скосы верхних рёбер раскрытых блоков (Reveal.json edges.bevel), коллизия остаётся кубической
+            VoxelMesher.Bevel = revealConfig?.Edges?.Bevel ?? 0f;
+            var boxes = PropBoxes.Build(source, props);
+            // неровный верх раскрытых блоков (Reveal.json edges.relief): меш, трава, россыпь, вид персонажей
+            TerrainRelief.Set(surfaces != null ? new TopRelief(source, revealConfig?.Edges?.Relief, boxes) : null);
             var art = surfaces != null ? SurfaceArt.Load(surfaces) : null;
             view.Bind(source, id => palette != null ? palette.Get(id) : Color.white, art);
             // серый мир до раскрытия для реквизита и листвы (ColorsAction/Foliage, режим «серое»)
@@ -213,7 +224,6 @@ namespace ColorsAction.Unity
             // палитра листвы (Configs/Foliage.json): плющ кита замка и, если включено, листва кита природы
             FoliagePalette.Apply(foliage);
             var zones = RevealTriggers.IndexByColumn(source);
-            var boxes = PropBoxes.Build(source, props);
             // Разрушаемый реквизит (бочки, малые ящики) — не в общем запечённом куске: свой объект, модель и коллайдер.
             var whole = new List<PropBox>();
             var breakable = new List<PropBox>();
@@ -229,13 +239,22 @@ namespace ColorsAction.Unity
                 return;
             }
 
-            ScatterView.Build(source, surfaces, boxes, scatter, root, zones);
+            // у границы с закрытой зоной россыпь и трава реже и ниже (Reveal.json border)
+            var border = revealConfig?.Border;
+            // и осыпь у подножия стен и углов уступов (Reveal.json edges.rubble) — той же россыпью
+            ScatterView.Build(source, surfaces, boxes, scatter, root, zones, null, border, revealConfig?.Edges?.Rubble);
             // густая трава (Grass.json): GPU instancing, ветер и расступание в шейдере
-            GrassField.Build(source, grass, boxes, scatter, root, zones);
+            GrassField.Build(source, grass, boxes, scatter, root, zones, border);
             if (session != null)
             {
                 reveal = new WorldReveal(source, session);
-                go.AddComponent<WorldRevealView>().Init(reveal, revealConfig);
+                go.AddComponent<WorldRevealView>().Init(reveal, revealConfig, source);
+                foreach (var spot in RevealSpots.Bonfires(source, revealConfig?.Bonfire))
+                {
+                    var grey = RevealSpots.Unpainted(source, spot, revealConfig.Bonfire.HeightTolerance);
+                    if (grey.Count > 0)
+                        Debug.LogWarning($"Раскрытие: у костра {spot} {grey.Count} клеток без раскраски — пятна там не видно", this);
+                }
                 foreach (var problem in RevealTriggers.Problems(source))
                     Debug.LogWarning("Раскрытие: " + problem, this);
             }
@@ -268,6 +287,8 @@ namespace ColorsAction.Unity
             var parent = new GameObject("Props").transform;
             parent.SetParent(root, false);
             var material = new Material(CurvedWorld.FindLit()) { name = "PropGreybox (runtime)", enableInstancing = true };
+            // свет закрытых зон по карте зон столбцов (Reveal.hlsl, WorldRevealView)
+            material.EnableKeyword(RevealLightKeyword);
             var color = palette != null ? palette.Get("none") : new Color(0.62f, 0.63f, 0.65f);
             if (material.HasProperty("_BaseColor"))
                 material.SetColor("_BaseColor", color);
@@ -310,6 +331,7 @@ namespace ColorsAction.Unity
                 if (model == null && greybox == null)
                 {
                     greybox = new Material(CurvedWorld.FindLit()) { name = "PropGreybox (runtime)" };
+                    greybox.EnableKeyword(RevealLightKeyword);
                     var grey = palette != null ? palette.Get("none") : new Color(0.62f, 0.63f, 0.65f);
                     if (greybox.HasProperty("_BaseColor"))
                         greybox.SetColor("_BaseColor", grey);

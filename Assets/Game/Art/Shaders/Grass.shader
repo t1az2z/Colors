@@ -54,7 +54,7 @@ Shader "ColorsAction/Grass"
                 float3 positionWS : TEXCOORD0;
                 half3 normalWS    : TEXCOORD1;
                 half3 color       : TEXCOORD2;
-                half2 data        : TEXCOORD3; // x — доля высоты, y — свечение кромки раскрытия
+                half3 data        : TEXCOORD3; // x — доля высоты, y — свечение кромки раскрытия, z — доля раскрытия (свет)
                 half3 sh          : TEXCOORD4;
             };
 
@@ -83,7 +83,10 @@ Shader "ColorsAction/Grass"
                 col *= 1.0 + jitter;
                 col.r *= 1.0 + jitter * 0.5;
                 o.color = col;
-                o.data = half2(t, glow);
+                GrassInstance gi = _GrassInstances[input.instanceID];
+                float revealed = gi.zone < 0.0 ? 1.0 : max(RevealAmount(RevealInside(RevealZone(gi.zone), gi.position.xz)),
+                    RevealAmount(RevealSpotInside(gi.position.xz, gi.position.y)));
+                o.data = half3(t, glow, revealed);
                 return o;
             }
 
@@ -114,6 +117,8 @@ Shader "ColorsAction/Grass"
 
                 half4 color = UniversalFragmentPBR(inputData, surface);
                 color.rgb += input.color * GroundGlow(CurvedWorldUnbendWS(input.positionWS), inputData.normalWS);
+                // свет закрытых зон (Reveal.hlsl): холоднее и ровнее до раскрытия
+                color.rgb = RevealLightGrade(color.rgb, input.color, input.data.z);
                 color.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * input.data.y);
                 color.rgb = ApplyAtmosphereFog(color.rgb, input.positionWS);
                 color.a = 1;

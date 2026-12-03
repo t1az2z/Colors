@@ -59,6 +59,38 @@ FOG_WRAPPER = """
             }}
 """
 
+# Lit forward only: material keyword _REVEAL_LIGHT (grey props, doors, chests of the level — LevelBuilder) grades the lit
+# colour by how revealed the point is (column zone map + bonfire spots, Reveal.hlsl), before the fog. Off — plain URP.
+REVEAL_LIGHT_KEYWORD = "#pragma shader_feature_local_fragment _REVEAL_LIGHT\n            "
+
+REVEAL_WRAPPER = """
+            // ColorsAction: свет закрытых зон (Reveal.hlsl) — только у материалов с _REVEAL_LIGHT (реквизит уровня)
+            #include "Assets/Game/Art/Shaders/Reveal.hlsl"
+            void Revealed{entry}(
+                Varyings input
+                , out half4 outColor : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {{
+                {entry}(input, outColor
+            #ifdef _WRITE_RENDERING_LAYERS
+                    , outRenderingLayers
+            #endif
+                );
+            #ifdef _REVEAL_LIGHT
+                float depth = input.positionCS.z;
+                #if !UNITY_REVERSED_Z
+                    depth = lerp(UNITY_NEAR_CLIP_VALUE, 1.0, depth);
+                #endif
+                float3 p = CurvedWorldUnbendWS(ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(input.positionCS), depth, UNITY_MATRIX_I_VP));
+                half3 albedo = SampleAlbedoAlpha(input.uv, TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap)).rgb * _BaseColor.rgb;
+                outColor.rgb = RevealLightGrade(outColor.rgb, albedo, RevealAtPoint(p));
+            #endif
+            }}
+"""
+
 
 def convert(src_path, name, dst_path):
     text = open(src_path, encoding="utf-8").read()
@@ -77,8 +109,15 @@ def convert(src_path, name, dst_path):
         extra = WRAPPER.format(entry=entry, field=FIELDS[entry]).lstrip("\n")
         fm = re.search(r"#pragma fragment (\w+)", part)
         if fm and any(p in part for p in FOG_PASSES):
-            part = part.replace(fm.group(0), f"#pragma fragment Fogged{fm.group(1)}", 1)
-            extra += FOG_WRAPPER.format(entry=fm.group(1)).lstrip("\n")
+            frag = fm.group(1)
+            if "/LitForwardPass.hlsl" in part:
+                # Lit: свет закрытых зон, поверх него туман (FoggedRevealed…)
+                part = part.replace(fm.group(0), REVEAL_LIGHT_KEYWORD + f"#pragma fragment FoggedRevealed{frag}", 1)
+                extra += REVEAL_WRAPPER.format(entry=frag).lstrip("\n")
+                frag = "Revealed" + frag
+            else:
+                part = part.replace(fm.group(0), f"#pragma fragment Fogged{frag}", 1)
+            extra += FOG_WRAPPER.format(entry=frag).lstrip("\n")
         part = part[: -len("ENDHLSL")].rstrip(" ") + extra + "            ENDHLSL"
         parts[i] = part
         patched += 1

@@ -662,6 +662,7 @@ namespace ColorsAction.Unity
 
         private Quaternion groundTilt = Quaternion.identity;
         private float groundOffset;
+        private float reliefOffset;
 
         /// <summary>
         /// На слопе куб ложится на поверхность: наклон по нормали и опускание до высоты под центром
@@ -685,7 +686,9 @@ namespace ColorsAction.Unity
             var k = 1f - Mathf.Exp(-dt * 18f);
             groundTilt = Quaternion.Slerp(groundTilt, targetTilt, k);
             groundOffset = Mathf.Lerp(groundOffset, targetOffset, k);
-            body.localPosition = new Vector3(0f, groundOffset, 0f);
+            // неровный верх раскрытых блоков (TerrainRelief): только вид, коллизия кубическая
+            reliefOffset = Voxel.TerrainRelief.Smooth(reliefOffset, transform.position, motor.Grounded, dt);
+            body.localPosition = new Vector3(0f, groundOffset + reliefOffset, 0f);
         }
 
         // ------------------------------------------------------------------ деформация
@@ -775,7 +778,7 @@ namespace ColorsAction.Unity
             // Центр куба (0, 0.5) после поворота вокруг точки у ног — вернуть на место и опустить на боковую грань.
             var offset = new Vector3(0.5f * Mathf.Sin(a), Mathf.Lerp(0.5f, half, s) - 0.5f * Mathf.Cos(a), 0f);
             body.rotation = body.rotation * Quaternion.Euler(0f, 0f, roll);
-            body.localPosition = new Vector3(0f, groundOffset, 0f) + Quaternion.Euler(0f, yaw, 0f) * offset;
+            body.localPosition = new Vector3(0f, groundOffset + reliefOffset, 0f) + Quaternion.Euler(0f, yaw, 0f) * offset;
         }
 
         private SitPose sitPose;

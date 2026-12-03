@@ -94,7 +94,18 @@
       "variantScale": 9,
       "hue": 0.012,
       "value": 0.07,
-      "macro": 0.06
+      "macro": 0.06,
+      "brightness": 0.88,
+      "moss": {
+        "color": "#5A7A36",
+        "amount": 0.45,
+        "height": 0.58,
+        "softness": 0.05,
+        "noiseScale": 2.5,
+        "strength": 0.8
+      },
+      "sideTint": "#FFFFFF",
+      "sideBrightness": 0.88
     }
   },
   "sand": {
@@ -132,7 +143,8 @@
       "stochastic": true,
       "hue": 0.012,
       "value": 0.05,
-      "macro": 0.07
+      "macro": 0.07,
+      "brightness": 0.88
     }
   }
 }

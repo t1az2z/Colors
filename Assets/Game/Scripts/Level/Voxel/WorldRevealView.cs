@@ -23,6 +23,18 @@ namespace ColorsAction.Unity.Voxel
         private static readonly int EdgeId = Shader.PropertyToID("_RevealEdge");
         private static readonly int EdgeColorId = Shader.PropertyToID("_RevealEdgeColor");
         private static readonly int PunchId = Shader.PropertyToID("_RevealPunch");
+        private static readonly int BorderId = Shader.PropertyToID("_RevealBorder");
+        private static readonly int BorderPlantId = Shader.PropertyToID("_RevealBorderPlant");
+        private static readonly int SpotsId = Shader.PropertyToID("_RevealSpots");
+        private static readonly int SpotInfoId = Shader.PropertyToID("_RevealSpotInfo");
+        private static readonly int SpotPlantId = Shader.PropertyToID("_RevealSpotPlant");
+        private static readonly int LightColdId = Shader.PropertyToID("_RevealLightCold");
+        private static readonly int LightWarmId = Shader.PropertyToID("_RevealLightWarm");
+        private static readonly int LightLevelId = Shader.PropertyToID("_RevealLightLevel");
+        private static readonly int LightSatId = Shader.PropertyToID("_RevealLightSat");
+        private static readonly int ZoneMapId = Shader.PropertyToID("_RevealZoneMap");
+        private static readonly int ZoneMapInfoId = Shader.PropertyToID("_RevealZoneMapInfo");
+        private Texture2D zoneMap;
 
         private sealed class Ring
         {
@@ -127,7 +139,46 @@ namespace ColorsAction.Unity.Voxel
         /// <summary>Текущий радиус кольца зоны (для автопрогона), м.</summary>
         public float RadiusOf(int index) => index >= 0 && index < MaxZones ? zones[index].z : Closed;
 
-        public void Init(WorldReveal worldReveal, RevealConfig revealConfig)
+        /// <summary>Вид раскрытия текущего уровня (null — нет: всё раскрыто).</summary>
+        public static WorldRevealView Current { get; private set; }
+
+        private Dictionary<Column, int> columnZones;
+        private List<RevealSpot> spots;
+
+        /// <summary>
+        /// Доля неровного верха в точке (как TerrainRevealScale в TerrainInput.hlsl): закрытая зона — 0, кольцо прошло —
+        /// панч с перелётом до 1, пятно костра на высоте <paramref name="floorY"/> — 1. Для вида персонажей (TerrainRelief).
+        /// </summary>
+        public float ReliefScale(float x, float floorY, float z)
+        {
+            if (spots != null)
+            {
+                foreach (var spot in spots)
+                {
+                    var dx = x - spot.X;
+                    var dz = z - spot.Z;
+                    if (Mathf.Abs(floorY - spot.Y) <= (config.Bonfire?.HeightTolerance ?? 0.5f) && dx * dx + dz * dz < spot.Radius * spot.Radius)
+                        return 1f;
+                }
+            }
+
+            var index = columnZones != null && columnZones.TryGetValue(new Column(Mathf.FloorToInt(x), Mathf.FloorToInt(z)), out var i) ? i : 0;
+            var zone = zones[Mathf.Clamp(index, 0, MaxZones - 1)];
+            if (zone.z >= Open)
+                return 1f;
+            if (zone.z < 0f)
+                return 0f;
+            var px = x - zone.x;
+            var pz = z - zone.y;
+            var inside = zone.z - (Mathf.Sqrt(px * px + pz * pz) + RevealNoise(x, z) * config.EdgeNoise);
+            return TopRelief.RevealScale(inside / Mathf.Max(zone.w, 0.01f), config.PunchDuration, config.PunchOvershoot);
+        }
+
+        /// <summary>Reveal.hlsl RevealNoise.</summary>
+        private static float RevealNoise(float x, float z) =>
+            Mathf.Sin(x * 1.3f + Mathf.Sin(z * 0.7f) * 2f) * 0.6f + Mathf.Sin(z * 2.9f - x * 1.7f) * 0.4f;
+
+        public void Init(WorldReveal worldReveal, RevealConfig revealConfig, VoxelLevel level)
         {
             if (reveal != null)
                 reveal.Revealed -= OnRevealed;
@@ -138,6 +189,12 @@ namespace ColorsAction.Unity.Voxel
             for (int i = 0; i < MaxZones; i++)
                 zones[i] = new Vector4(0f, 0f, reveal.IsRevealed(i) ? Open : Closed, config.Speed);
             reveal.Revealed += OnRevealed;
+            spots = RevealSpots.Bonfires(level, config.Bonfire);
+            columnZones = RevealTriggers.IndexByColumn(level);
+            Current = this;
+            PushSpots(spots, config.Bonfire);
+            PushLight(reveal.AllOpen ? null : config.Light);
+            zoneMap = PushZoneMap(reveal.AllOpen ? null : RevealTriggers.IndexByColumn(level), zoneMap);
             // Триггеры, сработавшие до загрузки (сундук открыт в старом сохранении), — без анимации.
             reveal.Check(false);
             Push();
@@ -145,6 +202,10 @@ namespace ColorsAction.Unity.Voxel
 
         private void OnDestroy()
         {
+            if (Current == this)
+                Current = null;
+            if (zoneMap != null)
+                Destroy(zoneMap);
             if (reveal != null)
                 reveal.Revealed -= OnRevealed;
         }
@@ -184,7 +245,9 @@ namespace ColorsAction.Unity.Voxel
             if (reveal == null)
                 return;
             reveal.Check();
-            var dt = Time.unscaledDeltaTime;
+            // Кадры с фиксированным шагом (Time.captureDeltaTime: прогоны без фокуса окна, PlayModeStepper) — по шагу,
+            // иначе реальное время, без замедления хитстопа.
+            var dt = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
             for (int i = rings.Count - 1; i >= 0; i--)
             {
                 var r = rings[i];
@@ -212,6 +275,80 @@ namespace ColorsAction.Unity.Voxel
             var color = ColorUtility.TryParseHtmlString(config.EdgeColor, out var c) ? c : Color.white;
             Shader.SetGlobalVector(EdgeColorId, new Vector4(color.r, color.g, color.b, 1f));
             Shader.SetGlobalVector(PunchId, new Vector4(config.PunchDuration, config.PunchOvershoot, 0f, 0f));
+            PushBorder(config.Border);
+        }
+
+        /// <summary>Граница раскрытой зоны с закрытой (Reveal.json border) — глобальные шейдеров Terrain, Foliage, Grass.</summary>
+        private static void PushBorder(RevealBorderConfig border)
+        {
+            border ??= new RevealBorderConfig();
+            Shader.SetGlobalVector(BorderId, new Vector4(border.Width, border.Inset, border.Grain, border.GrainScale));
+            Shader.SetGlobalVector(BorderPlantId, new Vector4(border.PlantWidth, border.PlantNoise, border.PlantMinHeight, 0f));
+        }
+
+        /// <summary>Свет закрытых зон (Reveal.json light); null или выключен — свет везде как есть.</summary>
+        private static void PushLight(RevealLightConfig light)
+        {
+            var on = light != null && light.Enabled;
+            light ??= new RevealLightConfig();
+            var cold = SurfaceColor.ParseOrWhite(light.Cold);
+            var warm = SurfaceColor.ParseOrWhite(light.Warm);
+            Shader.SetGlobalVector(LightColdId, new Vector4(cold.R, cold.G, cold.B, light.Flatten));
+            Shader.SetGlobalVector(LightWarmId, new Vector4(warm.R, warm.G, warm.B, light.Contrast));
+            Shader.SetGlobalVector(LightLevelId, new Vector4(light.Mid, light.ShadowLift, on ? 1f : 0f, 0f));
+            Shader.SetGlobalVector(LightSatId, new Vector4(light.ClosedSaturation, light.OpenSaturation, 0f, 0f));
+        }
+
+        /// <summary>
+        /// Карта зон по столбцам (R — номер / 255) для объектов без зоны в вершинах (серый реквизит, двери, сундуки на
+        /// ColorsAction/Lit с _REVEAL_LIGHT). null — карты нет, всё считается раскрытым.
+        /// </summary>
+        private static Texture2D PushZoneMap(Dictionary<Column, int> zones, Texture2D reuse)
+        {
+            if (zones == null || zones.Count == 0)
+            {
+                Shader.SetGlobalVector(ZoneMapInfoId, Vector4.zero);
+                return reuse;
+            }
+
+            int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
+            foreach (var c in zones.Keys)
+            {
+                minX = Mathf.Min(minX, c.X);
+                minZ = Mathf.Min(minZ, c.Z);
+                maxX = Mathf.Max(maxX, c.X);
+                maxZ = Mathf.Max(maxZ, c.Z);
+            }
+
+            // запас в клетку вокруг: вне карты — зона 0 (вне зон)
+            minX--;
+            minZ--;
+            var w = maxX - minX + 2;
+            var h = maxZ - minZ + 2;
+            var tex = reuse != null && reuse.width == w && reuse.height == h
+                ? reuse
+                : new Texture2D(w, h, TextureFormat.R8, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            var pixels = new byte[w * h];
+            foreach (var kv in zones)
+                pixels[(kv.Key.Z - minZ) * w + (kv.Key.X - minX)] = (byte)Mathf.Clamp(kv.Value, 0, 255);
+            tex.SetPixelData(pixels, 0);
+            tex.Apply(false);
+            Shader.SetGlobalTexture(ZoneMapId, tex);
+            Shader.SetGlobalVector(ZoneMapInfoId, new Vector4(minX, minZ, w, h));
+            return tex;
+        }
+
+        /// <summary>Пятна вокруг костров (Reveal.json bonfire, <see cref="RevealSpots"/>) — раскрыты всегда.</summary>
+        private static void PushSpots(List<RevealSpot> spots, RevealSpotConfig spot)
+        {
+            var data = new Vector4[RevealSpots.Max];
+            var count = spots == null ? 0 : Mathf.Min(spots.Count, RevealSpots.Max);
+            for (int i = 0; i < count; i++)
+                data[i] = new Vector4(spots[i].X, spots[i].Y, spots[i].Z, spots[i].Radius);
+            Shader.SetGlobalVectorArray(SpotsId, data);
+            spot ??= new RevealSpotConfig();
+            Shader.SetGlobalVector(SpotInfoId, new Vector4(count, spot.Noise, spot.NoiseScale, spot.HeightTolerance));
+            Shader.SetGlobalVector(SpotPlantId, new Vector4(spot.PlantWidth, 0f, 0f, 0f));
         }
 
         /// <summary>
@@ -225,6 +362,10 @@ namespace ColorsAction.Unity.Voxel
                 open[i] = new Vector4(0f, 0f, Open, 1f);
             Shader.SetGlobalVectorArray(ZonesId, open);
             Shader.SetGlobalVector(PunchId, new Vector4(0.45f, 2.4f, 0f, 0f));
+            PushBorder(null);
+            PushSpots(null, null);
+            PushLight(null);
+            Shader.SetGlobalVector(ZoneMapInfoId, Vector4.zero);
         }
     }
 }

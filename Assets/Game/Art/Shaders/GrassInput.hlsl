@@ -1,5 +1,6 @@
 // Густая трава (GrassField, ColorsAction/Grass): пучки рисуются через Graphics.RenderMeshIndirect, данные пучка —
-// в _GrassInstances[SV_InstanceID] (точка корня, поворот, высота, ширина, зона раскрытия (< 0 — всегда видна), случайное число).
+// в _GrassInstances[SV_InstanceID] (точка корня, поворот, высота, ширина, зона раскрытия (< 0 — всегда видна), случайное число,
+// граница с другой зоной — у неё трава реже и ниже, пока та закрыта).
 // Меш пучка (GrassField.BuildClumpMesh): позиция — в долях (xz — смещение травинки от центра пучка при ширине 1,
 // y — доля высоты 0..1), uv0: x — сторона травинки 0..1, y — доля высоты; uv1.xy — наклон травинки наружу (доля высоты),
 // uv1.z — номер травинки (для дрожания), uv1.w — высота травинки относительно пучка.
@@ -36,6 +37,7 @@ struct GrassInstance
     float width;
     float zone;
     float seed;
+    float2 border; // граница с другой зоной (RevealBorders): x — её номер + 1 (0 — нет), y — расстояние, м
 };
 
 StructuredBuffer<GrassInstance> _GrassInstances;
@@ -101,6 +103,12 @@ float3 GrassVertex(GrassAttributes input, out float3 normalWS, out float t, out 
         float inside = RevealInside(zone, g.position.xz);
         glow = RevealGlow(zone, inside);
         grow = RevealPunch(inside / max(zone.w, 0.01));
+        // у границы с ещё закрытой зоной — реже и ниже
+        grow *= RevealBorderScale(RevealBorderFade(g.border, g.position.xz), frac(g.seed * 91.7 + 0.37));
+        // пятно у костра: трава есть всегда, к кромке реже и ниже
+        float spot = RevealSpotFade(g.position.xz, g.position.y);
+        grow = max(grow, RevealBorderScale(spot, frac(g.seed * 91.7 + 0.37)));
+        glow *= 1.0 - spot;
     }
 
     // своя высота у каждой травинки каждого пучка: случайное число от пучка и номера травинки

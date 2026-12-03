@@ -24,6 +24,9 @@ namespace ColorsAction.Unity.Voxel
             public float Width;
             public float Zone;
             public float Seed;
+
+            /// <summary>Граница с другой зоной (как у GrassField); у островка её нет — нули.</summary>
+            public Vector2 Border;
         }
 
         [Tooltip("Средний радиус пятна, м (край неровный).")]

@@ -1,5 +1,6 @@
 // Листва, россыпь и реквизит (трава, цветы, камешки, кусты, деревья, камни) — запечённые меши кусков
-// (ScatterView, PropArtView). Меш в мировых координатах: uv1 — xyz: точка штуки (её низ), w: номер зоны раскрытия.
+// (ScatterView, PropArtView). Меш в мировых координатах: uv1 — xyz: точка штуки (её низ), w: номер зоны раскрытия;
+// uv2 — граница с другой зоной (x — её номер + 1, 0 — нет; y — расстояние, м): россыпь у неё реже и меньше.
 // Режим 0 (_RevealMode): пока кольцо зоны не дошло до штуки — масштаб 0, дошло — вырастает с перелётом (RevealPunch).
 // Режим 1: штука видна серой (_WorldGrey), кольцо её раскрашивает (ствол, камни). В обоих — короткое белое свечение.
 // Ветер — в вершинах (FoliageWind). Свет — как у URP Lit, плюс изгиб мира и атмосферный туман.
@@ -18,6 +19,7 @@ struct FoliageAttributes
     float3 normalOS   : NORMAL;
     float2 texcoord   : TEXCOORD0;
     float4 pivot      : TEXCOORD1;
+    float2 border     : TEXCOORD2;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -44,7 +46,7 @@ FoliageVaryings FoliageVertex(FoliageAttributes input)
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 
     float amount, glow;
-    float3 p = FoliagePosition(input.positionOS.xyz, input.pivot, amount, glow);
+    float3 p = FoliagePosition(input.positionOS.xyz, input.pivot, input.border, amount, glow);
     p = CurvedWorldBendOS(p);
     VertexPositionInputs pos = GetVertexPositionInputs(p);
     o.positionCS = pos.positionCS;
@@ -107,6 +109,8 @@ void FoliageFragment(FoliageVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
     half4 color = UniversalFragmentPBR(inputData, surface);
     // свет костров — как у земли под листвой
     color.rgb += albedo.rgb * GroundGlow(CurvedWorldUnbendWS(input.positionWS), inputData.normalWS);
+    // свет закрытых зон (Reveal.hlsl): холоднее и ровнее до раскрытия
+    color.rgb = RevealLightGrade(color.rgb, albedo.rgb, input.reveal.y);
     color.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * input.reveal.x);
     color.rgb = ApplyAtmosphereFog(color.rgb, input.positionWS);
     color.a = 1;

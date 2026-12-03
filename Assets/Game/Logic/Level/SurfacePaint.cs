@@ -46,6 +46,13 @@ namespace ColorsAction.Level
 
             if (catalog == null)
                 return;
+            foreach (var kv in SurfaceContrast.SideLooks(catalog))
+            {
+                var side = Layer(slices, kv.Key);
+                if (side != Grey && !sideLooks.ContainsKey(side))
+                    sideLooks[side] = new SideLayerLook(kv.Value);
+            }
+
             foreach (var kv in catalog)
             {
                 var s = kv.Value;
@@ -68,12 +75,42 @@ namespace ColorsAction.Level
         }
 
         private readonly Dictionary<int, LayerLook> looks = new Dictionary<int, LayerLook>();
+        private readonly Dictionary<int, SideLayerLook> sideLooks = new Dictionary<int, SideLayerLook>();
+
+        /// <summary>
+        /// Оттенок слоя, когда он идёт на бока (Surfaces.json <c>sideTint</c>, <see cref="SurfaceContrast.SideLooks"/>);
+        /// без него — <see cref="SideLayerLook.None"/> (белый, насыщенность 1).
+        /// </summary>
+        public SideLayerLook SideLook(int layer) => sideLooks.TryGetValue(layer, out var look) ? look : SideLayerLook.None;
+
+        /// <summary>Вид слоя на боках: оттенок × яркость (линейный цвет) и насыщенность.</summary>
+        public readonly struct SideLayerLook
+        {
+            public readonly SurfaceColor Tint;
+            public readonly float Saturation;
+
+            public SideLayerLook(SurfaceColor tint, float saturation)
+            {
+                Tint = tint;
+                Saturation = saturation;
+            }
+
+            public SideLayerLook(SurfaceLook look)
+                : this(SurfaceColor.ParseOrWhite(look.SideTint) * look.SideBrightness, look.SideSaturation)
+            {
+            }
+
+            public static SideLayerLook None => new SideLayerLook(SurfaceColor.White, 1f);
+        }
 
         /// <summary>
         /// Вариативность слоя верха для шейдера (Surfaces.json "look"); у слоя без неё — пустая (<see cref="LayerLook.None"/>).
         /// Слой с несколькими поверхностями берёт вид первой.
         /// </summary>
         public LayerLook Look(int layer) => looks.TryGetValue(layer, out var look) ? look : default;
+
+        /// <summary>Задан ли у слоя верха вид (иначе <see cref="Look"/> — пустой, оттенка нет).</summary>
+        public bool HasLook(int layer) => looks.ContainsKey(layer);
 
         /// <summary>Вид одного слоя массива в числах шейдера.</summary>
         public readonly struct LayerLook
@@ -90,6 +127,19 @@ namespace ColorsAction.Level
             public readonly float VariantScale;
             public readonly float Brightness;
 
+            /// <summary>Оттенок (линейный цвет, белый — без оттенка) и насыщенность верха; оттенок клеток варианта.</summary>
+            public readonly SurfaceColor Tint;
+            public readonly float Saturation;
+            public readonly SurfaceColor VariantTint;
+
+            /// <summary>Мох в швах: цвет (линейный), доля, порог высоты, мягкость, размер пятен (м), сила; доля 0 — нет.</summary>
+            public readonly SurfaceColor MossColor;
+            public readonly float MossAmount;
+            public readonly float MossHeight;
+            public readonly float MossSoftness;
+            public readonly float MossScale;
+            public readonly float MossStrength;
+
             public LayerLook(SurfaceLook look, int variant)
             {
                 Size = look.Size;
@@ -100,6 +150,16 @@ namespace ColorsAction.Level
                 Value = look.Value;
                 VariantScale = look.VariantScale;
                 Brightness = look.Brightness;
+                Tint = SurfaceColor.ParseOrWhite(look.Tint);
+                Saturation = look.Saturation;
+                VariantTint = look.VariantTint != null ? SurfaceColor.ParseOrWhite(look.VariantTint) : Tint;
+                var moss = look.Moss;
+                MossColor = SurfaceColor.ParseOrWhite(moss?.Color);
+                MossAmount = moss?.Amount ?? 0f;
+                MossHeight = moss?.Height ?? 0f;
+                MossSoftness = moss?.Softness ?? 1f;
+                MossScale = moss?.NoiseScale ?? 1f;
+                MossStrength = moss?.Strength ?? 0f;
             }
 
             public bool None => Size == 0f && Variant == Grey && Flags == 0 && Macro == 0f && Hue == 0f && Value == 0f;
@@ -142,9 +202,12 @@ namespace ColorsAction.Level
     /// <summary>
     /// Карта поверхностей этажа для шейдера ColorsAction/Terrain: пиксель на столбец клеток (x, z), RGBA8:
     /// R — слой верха самого верхнего блока столбца в этаже, G — высота его верха (четверти метра, по модулю 256),
-    /// B — 255, если в столбце есть блок, A — 0 (запас под зону раскрытия мира).
+    /// B — 255, если в столбце есть блок, A — зона раскрытия столбца (<see cref="RevealTriggers.IndexByColumn"/>, 0 — вне
+    /// зон) + <see cref="NearBorderFlag"/>, если у столбца есть сосед (из 8) этого этажа в другой зоне.
     /// Пиксель верхней грани смешивает свою клетку с тремя соседними; сосед на другой высоте (обрыв, уступ) в смешивание
     /// не идёт. Свою клетку шейдер берёт из вершины, поэтому блок под навесом тоже красится правильно.
+    /// Граница раскрытой зоны (шейдер, Reveal.json <c>border</c>): только у столбцов с флагом шейдер смотрит зоны 8
+    /// соседей той же высоты и смешивает их раскрытие с рваной кромкой; у остальных — зона из вершины, как раньше.
     /// По краю — пустая рамка в 1 пиксель.
     /// </summary>
     public sealed class SurfaceMap
@@ -168,7 +231,14 @@ namespace ColorsAction.Level
             return cell.Y + BlockShapes.CenterTop(block.Shape);
         }
 
-        public static SurfaceMap Build(VoxelLevel level, int floor, SurfaceLayers layers)
+        /// <summary>Бит канала A: рядом граница зон раскрытия.</summary>
+        public const byte NearBorderFlag = 128;
+
+        /// <summary>Номер зоны в канале A — до 127 (шейдер знает 63).</summary>
+        public const int MaxZone = 127;
+
+        /// <param name="zones">Зона раскрытия по столбцу; null — все 0 (карта без зон).</param>
+        public static SurfaceMap Build(VoxelLevel level, int floor, SurfaceLayers layers, IReadOnlyDictionary<Column, int> zones = null)
         {
             var (from, to) = level.FloorRange(floor);
             var tops = new Dictionary<(int x, int z), Int3>();
@@ -207,9 +277,28 @@ namespace ColorsAction.Level
                 map.Pixels[i] = (byte)Math.Min(255, layers.Of(block).Top);
                 map.Pixels[i + 1] = HeightCode(TopHeight(level, cell, block));
                 map.Pixels[i + 2] = 255;
+                map.Pixels[i + 3] = ZoneCode(tops, zones, cell.X, cell.Z);
             }
 
             return map;
+        }
+
+        private static int ZoneAt(IReadOnlyDictionary<Column, int> zones, int x, int z) =>
+            zones != null && zones.TryGetValue(new Column(x, z), out var i) ? Math.Min(i, MaxZone) : 0;
+
+        private static byte ZoneCode(Dictionary<(int x, int z), Int3> tops, IReadOnlyDictionary<Column, int> zones, int x, int z)
+        {
+            if (zones == null || zones.Count == 0)
+                return 0;
+            var own = ZoneAt(zones, x, z);
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                if ((dx != 0 || dz != 0) && tops.ContainsKey((x + dx, z + dz)) && ZoneAt(zones, x + dx, z + dz) != own)
+                    return (byte)(own | NearBorderFlag);
+            }
+
+            return (byte)own;
         }
 
         public int IndexOf(int x, int z) => (z - MinZ) * Width + (x - MinX);

@@ -4,6 +4,7 @@
 //   uv0          — мировые метры грани (верх — xz, бок — x/z и y), для грейбокса и боков;
 //   uv1 (float4) — x: слой верха своего блока (у бока — 0, если верх блока закрыт), y: слой боков,
 //                  z: высота верхней кромки над этой вершиной (у бока под закрытым верхом — верх стены), w: зона раскрытия мира (0 — вне зон, см. Reveal.hlsl).
+// Карта этажа _SurfaceMap: R — слой верха, G — код высоты, B — есть блок, A — зона столбца + 128 у границы зон (TerrainReveal).
 //   color.r      — запечённый AO угла (1 — открыт, 0 — зажат соседями), сила — _VoxelAO / _VoxelAODirect.
 // Слой 0 — грейбокс: _BaseMap × _BaseColor (серый мир или игровой цвет блока), слой k — кадр k−1 массива _SurfaceArray.
 //
@@ -30,6 +31,8 @@ struct TerrainAttributes
     float3 normalOS   : NORMAL;
     float2 texcoord   : TEXCOORD0;
     float4 terrain    : TEXCOORD1;
+    float4 bevel      : TEXCOORD2; // xyz — сдвиг скоса ребра, w — затухание рельефа верха (TerrainBevelOS)
+    float2 reliefGrad : TEXCOORD3; // градиент затухания рельефа (TerrainReliefNormalOS)
     half4 color       : COLOR;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
@@ -58,12 +61,15 @@ TerrainVaryings TerrainVertex(TerrainAttributes input)
     UNITY_TRANSFER_INSTANCE_ID(input, o);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 
+    float3 cubeOS = input.positionOS.xyz;
+    float reveal;
+    input.positionOS.xyz = TerrainBevelOS(cubeOS, input.terrain, input.bevel, reveal);
     o.flatWS = TransformObjectToWorld(input.positionOS.xyz);
     float3 bentOS = CurvedWorldBendOS(input.positionOS.xyz);
     VertexPositionInputs pos = GetVertexPositionInputs(bentOS);
     o.positionCS = pos.positionCS;
     o.positionWS = pos.positionWS;
-    half3 n = TransformObjectToWorldNormal(input.normalOS);
+    half3 n = TransformObjectToWorldNormal(TerrainReliefNormalOS(input.normalOS, cubeOS, input.bevel, input.reliefGrad, reveal));
     o.normalWS = n;
     o.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
     o.terrain = input.terrain;
@@ -154,6 +160,19 @@ half3 HueShift(half3 c, half angle)
     return c * ca + cross(k, c) * sin(angle) + k * dot(k, c) * (1.0 - ca);
 }
 
+// Оттенок и насыщенность слоя (Surfaces.json tint/saturation, sideTint/...): насыщенность вокруг яркости, затем
+// множитель цвета. Не заданные глобальные (нули — до SurfaceArt) — без изменений.
+float4 LookTint(float4 t)
+{
+    return t.r + t.g + t.b > 0.0 ? t : float4(1.0, 1.0, 1.0, 1.0);
+}
+
+half3 ApplyTint(half3 c, float3 tint, float saturation)
+{
+    half l = dot(c, half3(0.2126, 0.7152, 0.0722));
+    return max(l + (c - l) * saturation, 0.0) * tint;
+}
+
 #ifdef _TERRAIN_STOCHASTIC
 // Стохастический тайлинг: три выборки со случайными сдвигами по треугольной сетке, смешивание по весам вершин,
 // усиленным высотой (альфа), чтобы не было мыла. Сетка — примерно 2 шестиугольника на текстуру.
@@ -212,7 +231,10 @@ half4 SampleTop(float layer, float2 xz, float2 dx, float2 dy, half4 grey)
     // Вариант у плитки — целой клеткой: доля клеток варианта растёт к центру пятна.
     float variant = la.y;
     float slice = max(layer - 1.0, 0.0);
-    slice = plate && variant > 0.5 && h.y < spots ? variant - 1.0 : slice;
+    bool plateVariant = plate && variant > 0.5 && h.y < spots;
+    slice = plateVariant ? variant - 1.0 : slice;
+    // доля варианта в пикселе — для его оттенка (мох)
+    float variantWeight = plateVariant ? 1.0 : 0.0;
 
     half4 c;
 #ifdef _TERRAIN_STOCHASTIC
@@ -233,12 +255,31 @@ half4 SampleTop(float layer, float2 xz, float2 dx, float2 dy, half4 grey)
         half4 v = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv, variant - 1.0, gx, gy);
         float t = saturate((edge + (v.a - c.a) * 0.3) / 0.06 + 0.5);
         c = lerp(c, v, t);
+        variantWeight = t;
     }
 
     // Оттенок и яркость: у плитки — своя на клетку, у сплошной — плавным шумом (~3 м), без шахматки.
     float2 jitter = plate ? LookHash2(cell + 41.0) : float2(GrainNoise(xz * 0.33 + 3.1), GrainNoise(xz * 0.33 + 19.7));
     c.rgb = HueShift(c.rgb, (jitter.x - 0.5) * 2.0 * lb.x * 6.2831853);
     c.rgb *= (1.0 + (jitter.y - 0.5) * 2.0 * lb.y + (macro - 0.5) * 2.0 * la.w) * (lb.w > 0.0 ? lb.w : 1.0);
+    // Оттенок раскрытой поверхности (камень — тёплый, вариант — мох): раскрытое не должно быть похоже на грейбокс.
+    float4 lc = LookTint(_SurfaceLookC[i]);
+    float3 vt = LookTint(_SurfaceLookD[i]).rgb;
+    c.rgb = ApplyTint(c.rgb, lerp(lc.rgb, vt, variantWeight), lc.w);
+
+    // Мох в швах: низкие места по высоте текстуры (альфа), пятнами крупного шума; немного своей пестроты.
+    float4 ma = _SurfaceMossA[i];
+    UNITY_BRANCH
+    if (ma.w > 0.0)
+    {
+        float4 mb = _SurfaceMossB[i];
+        float seam = saturate((mb.x - c.a) / mb.y);
+        float patches = GrainNoise(xz / mb.z) * 0.7 + GrainNoise(xz / mb.z * 2.7 + 5.1) * 0.3;
+        float grow = saturate((patches - (1.0 - ma.w)) / 0.2);
+        float speck = GrainNoise(xz * 9.0 + 2.3);
+        float moss = seam * grow * mb.w * saturate(0.55 + speck);
+        c.rgb = lerp(c.rgb, ma.rgb * (0.8 + 0.4 * speck), moss);
+    }
 
     return layer < 0.5 ? grey : c;
 }
@@ -279,17 +320,79 @@ half4 SideAlbedo(float4 terrain, float y, float2 uv, float2 along, float2 dx, fl
     float lip = round(terrain.x);
     float side = round(terrain.y);
     half4 c = SampleLayer(side, uv, dx, dy, grey);
+    float4 sl = LookTint(_SurfaceSideLook[(int)min(side, SURFACE_LOOK_LAYERS - 1.0)]);
+    c.rgb = side > 0.5 ? ApplyTint(c.rgb, sl.rgb, sl.w) : c.rgb;
     float depth = terrain.z - y; // глубина под верхней кромкой
     UNITY_BRANCH
     if (lip > 0.5 && lip != side && depth < _LipWidth * 1.6)
     {
         half4 t = SampleLayer(lip, uv, dx, dy, grey);
+        // кромка — цвет верха: его оттенок и яркость
+        int li = (int)min(lip, SURFACE_LOOK_LAYERS - 1.0);
+        float4 lc = LookTint(_SurfaceLookC[li]);
+        float lb = _SurfaceLookB[li].w;
+        t.rgb = ApplyTint(t.rgb * (lb > 0.0 ? lb : 1.0), lc.rgb, lc.w);
         // рваный низ кромки: шум вдоль грани (uv — мировые метры)
         float edge = _LipWidth * (0.45 + t.a) + (GrainNoise(along * _EdgeGrainScale) - 0.5) * _EdgeGrain;
         c = lerp(c, t, saturate((edge - depth) / 0.025));
     }
 
     return c;
+}
+
+// ---------------------------------------------------------------------------- граница раскрытия
+
+// Сколько раскрыто (0 — грейбокс, 1 — раскраска) в точке p верха или бока. Своя зона — из вершины (UV1.w).
+// У столбцов рядом с границей зон (флаг в канале A карты этажа, SurfaceMap) — смешивание раскрытия 9 столбцов
+// (своего и 8 соседей той же высоты; другая высота — стена, обрыв: граница по ребру) весами-«шатрами» радиуса
+// _RevealBorder.x и порог _RevealBorder.y с шумом: краска сходит на нет рваной кромкой с пятнами внутри раскрытой
+// зоны, закрытая остаётся серой. Раскрытие соседа — по его кольцу в этой же точке, поэтому анимация кольца и
+// постоянная граница — одна формула, а когда раскрыты обе зоны, граница исчезает. Результат пригодится и шагам
+// «свет закрытых зон» и «скосы рёбер раскрытых блоков».
+float TerrainReveal(float2 p, float2 cellPos, float ownZone, float ownHeight)
+{
+    float amount = RevealAmount(RevealInside(RevealZone(ownZone), p));
+    float2 ownCell = floor(cellPos);
+    float2 q = ownCell - _SurfaceMapInfo.xy;
+    bool inMap = all(q >= 0.0) && all(q < _SurfaceMapInfo.zw);
+    half4 m0 = LOAD_TEXTURE2D(_SurfaceMap, int2(clamp(q, 0.0, _SurfaceMapInfo.zw - 1.0)));
+    UNITY_BRANCH
+    if (inMap && m0.a > 0.5 && _RevealBorder.x > 0.0)
+    {
+        float radius = _RevealBorder.x;
+        float sum = 0.0;
+        float wsum = 0.0;
+        [unroll]
+        for (int j = -1; j <= 1; j++)
+        {
+            [unroll]
+            for (int i = -1; i <= 1; i++)
+            {
+                float2 cell = ownCell + float2(i, j);
+                float2 d = abs(p - cell - 0.5);
+                float w = saturate(1.0 - d.x / radius) * saturate(1.0 - d.y / radius);
+                float2 c = cell - _SurfaceMapInfo.xy;
+                bool inside = all(c >= 0.0) && all(c < _SurfaceMapInfo.zw);
+                half4 m = LOAD_TEXTURE2D(_SurfaceMap, int2(clamp(c, 0.0, _SurfaceMapInfo.zw - 1.0)));
+                float dh = (m.g * 255.0 - ownHeight * 4.0) / 256.0;
+                dh = (frac(dh + 0.5) - 0.5) * 64.0;
+                bool use = (i != 0 || j != 0) && inside && m.b > 0.5 && abs(dh) <= 0.35;
+                float zone = fmod(round(m.a * 255.0), 128.0);
+                float a = use ? RevealAmount(RevealInside(RevealZone(zone), p)) : amount;
+                sum += w * a;
+                wsum += w;
+            }
+        }
+
+        float b = sum / max(wsum, 1e-4);
+        // крупные языки + мелкие пятна
+        float2 g = p * _RevealBorder.w;
+        float n = (GrainNoise(g) - 0.5) + (GrainNoise(g * 2.3 + 17.1) - 0.5) * 0.6;
+        float t = saturate((b - _RevealBorder.y + n * _RevealBorder.z) / 0.05 + 0.5);
+        amount = b > 0.999 ? 1.0 : (b < 0.001 ? 0.0 : t);
+    }
+
+    return amount;
 }
 
 // ---------------------------------------------------------------------------- фрагмент
@@ -317,11 +420,18 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
     half4 topAlbedo = TopAlbedo(input.flatWS, round(input.terrain.x), tdx, tdy, grey);
     half4 sideAlbedo = SideAlbedo(input.terrain, input.flatWS.y, sideUV, input.flatWS.xz + input.flatWS.zx, sdx, sdy, grey);
     half4 albedo = normalWS.y > 0.5 ? topAlbedo : sideAlbedo;
-    // Раскрытие: вне кольца зоны — грейбокс, на границе — белая кромка.
+    // Раскрытие: вне кольца зоны — грейбокс, на границе — белая кромка; у границы зон — рваная кромка (TerrainReveal).
     float4 zone = RevealZone(input.terrain.w);
     float inside = RevealInside(zone, input.flatWS.xz);
-    albedo.rgb = lerp(grey.rgb, albedo.rgb, RevealAmount(inside));
-    half3 glow = _RevealEdgeColor.rgb * (_RevealEdge.y * RevealGlow(zone, inside));
+    bool isTop = normalWS.y > 0.5;
+    float2 cellPos = input.flatWS.xz - (isTop ? float2(0.0, 0.0) : normalWS.xz * 0.02);
+    float columnTop = isTop ? input.flatWS.y : input.terrain.z;
+    float revealed = TerrainReveal(input.flatWS.xz, cellPos, input.terrain.w, columnTop);
+    // пятно у костра — раскрыто всегда; с раскрытой зоной сливается (максимум), кромка кольца по нему не идёт
+    float spot = RevealAmount(RevealSpotInside(input.flatWS.xz, columnTop));
+    revealed = max(revealed, spot);
+    albedo.rgb = lerp(grey.rgb, albedo.rgb, revealed);
+    half3 glow = _RevealEdgeColor.rgb * (_RevealEdge.y * RevealGlow(zone, inside) * (1.0 - spot));
 
     InputData inputData = (InputData)0;
     inputData.positionWS = input.positionWS;
@@ -357,6 +467,8 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
 
     half4 color = UniversalFragmentPBR(inputData, surface);
     color.rgb += albedo.rgb * GroundGlow(input.flatWS, normalWS);
+    // свет закрытых зон: холоднее и ровнее, раскрытых — теплее (той же долей раскрытия, что и краска)
+    color.rgb = RevealLightGrade(color.rgb, albedo.rgb, revealed);
     color.rgb += glow;
     color.rgb = ApplyAtmosphereFog(color.rgb, input.positionWS);
     color.a = 1;

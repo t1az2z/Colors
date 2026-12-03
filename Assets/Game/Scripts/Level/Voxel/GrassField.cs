@@ -31,6 +31,9 @@ namespace ColorsAction.Unity.Voxel
             public float Width;
             public float Zone;
             public float Seed;
+
+            /// <summary>Граница с другой зоной (<see cref="RevealBorder.Packed"/>): x — её номер + 1 (0 — нет), y — расстояние, м.</summary>
+            public Vector2 Border;
         }
 
         private sealed class Chunk
@@ -58,7 +61,7 @@ namespace ColorsAction.Unity.Voxel
 
         /// <summary>Строит траву под <paramref name="parent"/>; null — травы нет (нет пучков или шейдера).</summary>
         public static GrassField Build(VoxelLevel level, GrassConfig config, IReadOnlyList<PropBox> props, ScatterConfig scatter,
-            Transform parent, Dictionary<Column, int> zones)
+            Transform parent, Dictionary<Column, int> zones, RevealBorderConfig border = null)
         {
             if (config == null || !SystemInfo.supportsComputeShaders)
                 return null;
@@ -78,11 +81,18 @@ namespace ColorsAction.Unity.Voxel
             field.config = config;
             field.material = material;
             field.mesh = BuildClumpMesh(config);
-            field.Fill(clumps, zones);
+            field.Fill(clumps, zones, new RevealBorders(level, zones, (border ?? new RevealBorderConfig()).PlantWidth + 0.5f));
             return field;
         }
 
-        private void Fill(List<GrassClump> clumps, Dictionary<Column, int> zones)
+        /// <summary>Граница для шейдера: x — номер зоны + 1 (0 — нет), y — расстояние, м (Reveal.hlsl, RevealBorderFade).</summary>
+        public static Vector2 PackBorder(RevealBorder border)
+        {
+            var (zone, distance) = border.Packed;
+            return new Vector2(zone, distance);
+        }
+
+        private void Fill(List<GrassClump> clumps, Dictionary<Column, int> zones, RevealBorders borders)
         {
             var byChunk = new Dictionary<(int, int), List<Instance>>();
             var bounds = new Dictionary<(int, int), Bounds>();
@@ -94,12 +104,13 @@ namespace ColorsAction.Unity.Voxel
                 var zone = zones != null && zones.TryGetValue(Column.Of(c.Cell), out var z) ? z : 0;
                 list.Add(new Instance
                 {
-                    Position = new Vector3(c.X, c.Y, c.Z),
+                    Position = new Vector3(c.X, c.Y + TerrainRelief.HeightAt(c.X, c.Y, c.Z), c.Z), // на неровный верх
                     Yaw = c.Yaw * Mathf.Deg2Rad,
                     Height = c.Height,
                     Width = c.Width,
                     Zone = zone,
-                    Seed = c.Seed
+                    Seed = c.Seed,
+                    Border = PackBorder(borders.At(c.Cell, c.X, c.Z))
                 });
                 var top = new Vector3(c.X, c.Y + c.Height + 0.3f, c.Z);
                 if (bounds.TryGetValue(key, out var b))

@@ -12,5 +12,18 @@
     "Surfaces/sand_side",
     "Surfaces/Grass1",
     "Surfaces/Stone2"
+  ],
+  "colors": [
+    "#506D28",
+    "#7A593D",
+    "#507226",
+    "#896747",
+    "#B1A096",
+    "#7D8289",
+    "#B9A095",
+    "#D8C38E",
+    "#C8B07A",
+    "#A19471",
+    "#A39376"
   ]
 }

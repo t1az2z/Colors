@@ -81,19 +81,26 @@ float3 FoliageWind(float3 positionWS, float3 pivot)
 }
 
 // Масштаб штуки (режим 0) и сколько она раскрыта (режим 1) по кольцу её зоны; свечение кромки.
-float FoliageReveal(float4 pivot, out float amount, out float glow)
+// border (UV2) — граница с другой зоной (RevealBorders): у ещё закрытой зоны россыпь реже и меньше; у реквизита — нули.
+float FoliageReveal(float4 pivot, float2 border, out float amount, out float glow)
 {
     float4 zone = RevealZone(pivot.w);
     float inside = RevealInside(zone, pivot.xz);
     glow = RevealGlow(zone, inside);
     amount = RevealAmount(inside);
-    return _RevealMode > 0.5 ? 1.0 : RevealPunch(inside / max(zone.w, 0.01));
+    float rnd = frac(FoliageHash(pivot.xyz) * 7.31 + 0.13);
+    float thin = RevealBorderScale(RevealBorderFade(border, pivot.xz), rnd);
+    // пятно у костра — раскрыто всегда (россыпь к кромке реже и меньше, реквизит — раскрашен)
+    float spot = RevealSpotFade(pivot.xz, pivot.y);
+    amount = max(amount, RevealAmount(RevealSpotInside(pivot.xz, pivot.y)));
+    glow *= 1.0 - spot;
+    return _RevealMode > 0.5 ? 1.0 : max(RevealPunch(inside / max(zone.w, 0.01)) * thin, RevealBorderScale(spot, rnd));
 }
 
 // Точка вершины в мире после раскрытия и ветра (без изгиба мира).
-float3 FoliagePosition(float3 positionOS, float4 pivot, out float amount, out float glow)
+float3 FoliagePosition(float3 positionOS, float4 pivot, float2 border, out float amount, out float glow)
 {
-    float s = FoliageReveal(pivot, amount, glow);
+    float s = FoliageReveal(pivot, border, amount, glow);
     float3 p = pivot.xyz + (positionOS - pivot.xyz) * s;
     return p + FoliageWind(p, pivot.xyz);
 }

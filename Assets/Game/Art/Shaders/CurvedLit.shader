@@ -119,7 +119,8 @@ Shader "ColorsAction/Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex CurvedLitPassVertex
-            #pragma fragment FoggedLitPassFragment
+            #pragma shader_feature_local_fragment _REVEAL_LIGHT
+            #pragma fragment FoggedRevealedLitPassFragment
 
             // -------------------------------------
             // Material Keywords
@@ -198,9 +199,9 @@ Shader "ColorsAction/Lit"
                 input.positionOS.xyz = CurvedWorldBendOS(input.positionOS.xyz);
                 return LitPassVertex(input);
             }
-            // ColorsAction: атмосферный туман (см. AtmosphereFog.hlsl) поверх итогового цвета
-            #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
-            void FoggedLitPassFragment(
+            // ColorsAction: свет закрытых зон (Reveal.hlsl) — только у материалов с _REVEAL_LIGHT (реквизит уровня)
+            #include "Assets/Game/Art/Shaders/Reveal.hlsl"
+            void RevealedLitPassFragment(
                 Varyings input
                 , out half4 outColor : SV_Target0
             #ifdef _WRITE_RENDERING_LAYERS
@@ -209,6 +210,31 @@ Shader "ColorsAction/Lit"
             )
             {
                 LitPassFragment(input, outColor
+            #ifdef _WRITE_RENDERING_LAYERS
+                    , outRenderingLayers
+            #endif
+                );
+            #ifdef _REVEAL_LIGHT
+                float depth = input.positionCS.z;
+                #if !UNITY_REVERSED_Z
+                    depth = lerp(UNITY_NEAR_CLIP_VALUE, 1.0, depth);
+                #endif
+                float3 p = CurvedWorldUnbendWS(ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(input.positionCS), depth, UNITY_MATRIX_I_VP));
+                half3 albedo = SampleAlbedoAlpha(input.uv, TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap)).rgb * _BaseColor.rgb;
+                outColor.rgb = RevealLightGrade(outColor.rgb, albedo, RevealAtPoint(p));
+            #endif
+            }
+            // ColorsAction: атмосферный туман (см. AtmosphereFog.hlsl) поверх итогового цвета
+            #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
+            void FoggedRevealedLitPassFragment(
+                Varyings input
+                , out half4 outColor : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {
+                RevealedLitPassFragment(input, outColor
             #ifdef _WRITE_RENDERING_LAYERS
                     , outRenderingLayers
             #endif

@@ -77,8 +77,46 @@ namespace ColorsAction.Configs
         /// <summary>Множитель яркости текстуры (1 — как есть).</summary>
         public float Brightness { get; set; } = 1f;
 
+        /// <summary>
+        /// Оттенок верха (hex sRGB, множитель цвета текстуры; null — без оттенка). Раскрытая поверхность должна
+        /// заметно отличаться от грейбокса по яркости или насыщенности — правило <see cref="Level.SurfaceContrast"/>.
+        /// </summary>
+        public string Tint { get; set; }
+
+        /// <summary>Насыщенность верха (1 — как есть, 0 — серый, больше 1 — сочнее); до оттенка.</summary>
+        public float Saturation { get; set; } = 1f;
+
+        /// <summary>Оттенок клеток/пятен варианта (hex; null — как <see cref="Tint"/>): например, мох на камне.</summary>
+        public string VariantTint { get; set; }
+
+        /// <summary>
+        /// Оттенок боков (текстуры <c>side</c>, hex; null — бока без оттенка). Слой боков общий у поверхностей с тем же
+        /// ключом <c>side</c> — оттенок берётся у первой, где он задан.
+        /// </summary>
+        public string SideTint { get; set; }
+
+        /// <summary>Насыщенность боков (1 — как есть).</summary>
+        public float SideSaturation { get; set; } = 1f;
+
+        /// <summary>Множитель яркости боков (1 — как есть).</summary>
+        public float SideBrightness { get; set; } = 1f;
+
+        /// <summary>Мох в швах верха (низкие места по высоте текстуры), пятнами; null — без мха.</summary>
+        public SurfaceMoss Moss { get; set; }
+
         internal void Validate(string surface)
         {
+            Moss?.Validate(surface);
+            foreach (var (name, hex) in new[] { ("tint", Tint), ("variantTint", VariantTint), ("sideTint", SideTint) })
+            {
+                if (hex != null && !Level.SurfaceColor.TryParse(hex, out _))
+                    throw new InvalidOperationException($"surface '{surface}': look.{name} '{hex}' is not #RRGGBB");
+            }
+
+            if (Saturation < 0f || SideSaturation < 0f)
+                throw new InvalidOperationException($"surface '{surface}': look.saturation < 0");
+            if (SideBrightness <= 0f)
+                throw new InvalidOperationException($"surface '{surface}': look.sideBrightness <= 0");
             if (Size < 0f)
                 throw new InvalidOperationException($"surface '{surface}': look.size < 0");
             if (Rotate && Size < 1f)
@@ -87,6 +125,43 @@ namespace ColorsAction.Configs
                 throw new InvalidOperationException($"surface '{surface}': look.brightness <= 0");
             if (VariantScale <= 0f)
                 throw new InvalidOperationException($"surface '{surface}': look.variantScale <= 0");
+        }
+    }
+
+    /// <summary>
+    /// Процедурный мох в швах верха (Surfaces.json look.moss): шейдер ColorsAction/Terrain красит в <see cref="Color"/>
+    /// места, где высота текстуры (альфа массива) ниже <see cref="Height"/>, пятнами крупного мирового шума.
+    /// Только в раскрытой зоне — как вся раскраска.
+    /// </summary>
+    [Preserve]
+    public sealed class SurfaceMoss
+    {
+        /// <summary>Цвет мха (hex sRGB).</summary>
+        public string Color { get; set; } = "#5E7A3A";
+
+        /// <summary>Сколько швов заросло (0..1): доля площади пятен шума, где мох есть.</summary>
+        public float Amount { get; set; } = 0.4f;
+
+        /// <summary>Порог высоты (0..1, альфа текстуры): ниже — шов, где может быть мох.</summary>
+        public float Height { get; set; } = 0.58f;
+
+        /// <summary>Мягкость края мха по высоте.</summary>
+        public float Softness { get; set; } = 0.05f;
+
+        /// <summary>Размер пятен мха в метрах мира.</summary>
+        public float NoiseScale { get; set; } = 2.5f;
+
+        /// <summary>Непрозрачность мха в самом шве (0..1).</summary>
+        public float Strength { get; set; } = 0.85f;
+
+        internal void Validate(string surface)
+        {
+            if (!Level.SurfaceColor.TryParse(Color, out _))
+                throw new InvalidOperationException($"surface '{surface}': look.moss.color '{Color}' is not #RRGGBB");
+            if (Amount < 0f || Amount > 1f || Strength < 0f || Strength > 1f || Height < 0f || Height > 1f)
+                throw new InvalidOperationException($"surface '{surface}': look.moss amount/strength/height must be 0..1");
+            if (Softness <= 0f || NoiseScale <= 0f)
+                throw new InvalidOperationException($"surface '{surface}': look.moss softness/noiseScale must be > 0");
         }
     }
 

@@ -7,7 +7,8 @@ namespace ColorsAction.Unity.Voxel
 {
     /// <summary>
     /// Запекание штук арт-слоя (россыпь, реквизит) в общие меши для шейдера ColorsAction/Foliage: группа — кусок 16×16
-    /// клеток, этаж, материал и тень; у каждой вершины в UV1 — точка штуки (xyz, её низ) и номер её зоны раскрытия (w).
+    /// клеток, этаж, материал и тень; у каждой вершины в UV1 — точка штуки (xyz, её низ) и номер её зоны раскрытия (w),
+    /// в UV2 — граница с другой зоной (россыпь у неё реже и меньше, пока та закрыта; у реквизита — нули).
     /// Каждый подмеш исходного меша идёт со своим материалом (у куста с цветами — листья и цветы).
     /// </summary>
     public sealed class RevealMeshBatch
@@ -18,6 +19,7 @@ namespace ColorsAction.Unity.Voxel
             public int SubMesh;
             public Matrix4x4 Matrix;
             public Vector4 Pivot;
+            public Vector2 Border;
         }
 
         public sealed class Stats
@@ -39,7 +41,9 @@ namespace ColorsAction.Unity.Voxel
         }
 
         /// <summary>Добавить штуку: меш с материалами по подмешам, матрица в мир, клетка (кусок и этаж), точка и зона.</summary>
-        public void Add(Mesh mesh, IReadOnlyList<Material> materials, Matrix4x4 matrix, Int3 cell, Vector3 pivot, int zone, bool shadows)
+        /// <param name="border">Граница с другой зоной (<see cref="GrassField.PackBorder"/>, UV2): у неё штука реже и меньше, пока та закрыта; реквизит — без границы.</param>
+        public void Add(Mesh mesh, IReadOnlyList<Material> materials, Matrix4x4 matrix, Int3 cell, Vector3 pivot, int zone, bool shadows,
+            Vector2 border = default)
         {
             if (mesh == null || materials == null || materials.Count == 0)
                 return;
@@ -52,7 +56,7 @@ namespace ColorsAction.Unity.Voxel
                 var key = (FloorDiv(cell.X), FloorDiv(cell.Z), floor, material, shadows);
                 if (!groups.TryGetValue(key, out var list))
                     groups[key] = list = new List<Piece>();
-                list.Add(new Piece { Mesh = mesh, SubMesh = s, Matrix = matrix, Pivot = new Vector4(pivot.x, pivot.y, pivot.z, zone) });
+                list.Add(new Piece { Mesh = mesh, SubMesh = s, Matrix = matrix, Pivot = new Vector4(pivot.x, pivot.y, pivot.z, zone), Border = border });
             }
         }
 
@@ -95,6 +99,7 @@ namespace ColorsAction.Unity.Voxel
         private static Mesh Combine(List<Piece> pieces, string name)
         {
             var pivots = new List<Vector4>();
+            var borders = new List<Vector2>();
             var verts = new List<Vector3>();
             var normals = new List<Vector3>();
             var uvs = new List<Vector2>();
@@ -119,6 +124,7 @@ namespace ColorsAction.Unity.Voxel
                         normals.Add(t < SrcNormals.Count ? normalMatrix.MultiplyVector(SrcNormals[t]).normalized : Vector3.up);
                         uvs.Add(t < SrcUvs.Count ? SrcUvs[t] : Vector2.zero);
                         pivots.Add(piece.Pivot);
+                        borders.Add(piece.Border);
                     }
 
                     tris.Add(index);
@@ -135,6 +141,7 @@ namespace ColorsAction.Unity.Voxel
             combined.SetNormals(normals);
             combined.SetUVs(0, uvs);
             combined.SetUVs(1, pivots);
+            combined.SetUVs(2, borders);
             combined.SetTriangles(tris, 0);
             combined.RecalculateBounds();
             combined.UploadMeshData(true);

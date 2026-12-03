@@ -181,6 +181,8 @@ namespace ColorsAction.Unity.Voxel
 
         private void OnBlocksChanged(IReadOnlyCollection<Int3> cells)
         {
+            if (TerrainRelief.Current != null && TerrainRelief.Current.Level == level)
+                TerrainRelief.Current.Invalidate();
             if (cells.Count > 4096)
             {
                 fullRebuild = true;
@@ -213,6 +215,8 @@ namespace ColorsAction.Unity.Voxel
             var zonesSig = ZonesSignature(level);
             if (sig != floorsSignature || zonesSig != zonesSignature)
             {
+                if (TerrainRelief.Current != null && TerrainRelief.Current.Level == level)
+                    TerrainRelief.Current.Invalidate();
                 floorsSignature = sig;
                 zonesSignature = zonesSig;
                 fullRebuild = true;
@@ -263,13 +267,7 @@ namespace ColorsAction.Unity.Voxel
             if (painted)
             {
                 layersOf = art.Layers.Of;
-                if (zoneIndex == null || zoneVersion != level.Version)
-                {
-                    zoneIndex = RevealTriggers.IndexByColumn(level);
-                    zoneVersion = level.Version;
-                }
-
-                var zones = zoneIndex;
+                var zones = Zones();
                 zoneOf = c => zones.TryGetValue(Column.Of(c), out var z) ? z : 0;
             }
 
@@ -355,11 +353,23 @@ namespace ColorsAction.Unity.Voxel
             return m;
         }
 
+        /// <summary>Номер зоны раскрытия по столбцу (в вершинах кусков и в канале A карты этажа).</summary>
+        private Dictionary<Column, int> Zones()
+        {
+            if (zoneIndex == null || zoneVersion != level.Version)
+            {
+                zoneIndex = RevealTriggers.IndexByColumn(level);
+                zoneVersion = level.Version;
+            }
+
+            return zoneIndex;
+        }
+
         private (SurfaceMap map, Texture2D texture) MapOf(int floor)
         {
             if (floorMaps.TryGetValue(floor, out var entry))
                 return entry;
-            var map = SurfaceMap.Build(level, floor, art.Layers);
+            var map = SurfaceMap.Build(level, floor, art.Layers, Zones());
             entry = (map, SurfaceArt.CreateMapTexture(map));
             floorMaps[floor] = entry;
             return entry;
@@ -372,7 +382,7 @@ namespace ColorsAction.Unity.Voxel
             var floors = Math.Max(1, level.Floors.Count);
             for (int f = 0; f < floors; f++)
             {
-                var map = SurfaceMap.Build(level, f, art.Layers);
+                var map = SurfaceMap.Build(level, f, art.Layers, Zones());
                 floorMaps.TryGetValue(f, out var old);
                 var tex = SurfaceArt.CreateMapTexture(map, old.texture);
                 floorMaps[f] = (map, tex);

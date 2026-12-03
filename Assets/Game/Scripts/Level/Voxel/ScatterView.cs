@@ -28,11 +28,14 @@ namespace ColorsAction.Unity.Voxel
 
         /// <summary>Строит россыпь под <paramref name="parent"/>; null — рассыпать нечего.</summary>
         /// <param name="zones">Номер зоны раскрытия по столбцу (<see cref="RevealTriggers.IndexByColumn"/>); null — все 0.</param>
+        /// <param name="rubble">Осыпь у краёв раскрытых блоков (<see cref="EdgeRubble"/>, Reveal.json edges.rubble); null — нет.</param>
         public static GameObject Build(VoxelLevel level, IReadOnlyDictionary<string, SurfaceConfig> surfaces,
             IReadOnlyList<PropBox> props, ScatterConfig config, Transform parent, Dictionary<Column, int> zones = null,
-            RevealMeshBatch.Stats stats = null)
+            RevealMeshBatch.Stats stats = null, RevealBorderConfig border = null, RevealRubbleConfig rubble = null)
         {
+            var borders = new RevealBorders(level, zones, (border ?? new RevealBorderConfig()).PlantWidth + 0.5f);
             var instances = ScatterLayout.Build(level, surfaces, props, config);
+            instances.AddRange(EdgeRubble.Build(level, props, config, rubble));
             if (instances.Count == 0)
                 return null;
 
@@ -45,9 +48,11 @@ namespace ColorsAction.Unity.Voxel
                 if (src.Mesh == null)
                     continue;
                 var zone = zones != null && zones.TryGetValue(Column.Of(item.Cell), out var z) ? z : 0;
-                var pos = new Vector3(item.X, item.Y, item.Z);
+                // на неровном верхе — на рельеф (TerrainRelief; у краёв и в закрытой зоне он сходит к 0)
+                var pos = new Vector3(item.X, item.Y + TerrainRelief.HeightAt(item.X, item.Y, item.Z), item.Z);
                 var matrix = Matrix4x4.TRS(pos, Quaternion.Euler(0f, item.Yaw, 0f), Vector3.one * item.Scale);
-                batch.Add(src.Mesh, src.Materials, matrix, item.Cell, pos, zone, false);
+                batch.Add(src.Mesh, src.Materials, matrix, item.Cell, pos, zone, false,
+                    GrassField.PackBorder(borders.At(item.Cell, item.X, item.Z)));
             }
 
             if (batch.Empty)
