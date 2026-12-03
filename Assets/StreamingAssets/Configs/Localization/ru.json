@@ -47,7 +47,7 @@
     "hud.interact": "{action:interact} {0}",
     "hud.experience": "{0}",
 
-    "toast.weaponPicked": "{0} на колесе  ·  {action:wheel} сменить оружие",
+    "toast.weaponPicked": "Сменить оружие {action:wheel}",
     "toast.itemPicked": "{0} в инвентаре  ·  {action:inventory} открыть",
     "toast.inventoryFull": "Инвентарь полон",
     "toast.resources": "{0} +{1}",
