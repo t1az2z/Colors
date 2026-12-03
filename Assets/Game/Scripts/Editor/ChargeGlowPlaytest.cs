@@ -13,7 +13,7 @@ namespace ColorsAction.Unity.Editor
     /// Автопрогон свечения заряда (<see cref="WeaponGlow"/>, след <see cref="WeaponTrail"/>): меч и дробовик с апгрейдом
     /// заряда, кнопка удерживается — кадры крупным планом на наборе заряда, во вспышку, на спаде кривой урона
     /// (оружие «остывает») и после отпускания (след заряженного удара меча). Проверки: лезвие меча и дуло дробовика
-    /// светятся оболочкой, на спаде накал ниже пика, след заряженного удара светлее цвета меча.
+    /// светятся оболочкой, на спаде накал ниже пика, след заряженного удара белый.
     /// Меню: ColorsAction → Debug → Run Charge Glow Playtest (fresh), или <see cref="RunFresh(string)"/> с меткой кадров.
     /// Звук выключен на время прогона. Итог — <c>Logs/charge_glow_playtest_result.txt</c>, кадры — Temp/ChargeGlow/&lt;метка&gt;.
     /// </summary>
@@ -212,7 +212,7 @@ namespace ColorsAction.Unity.Editor
             input.ScriptHold(GameAction.Primary, false);
             yield return 40;
 
-            // Отпускание во вспышку: след заряженного удара меча (светло-голубой).
+            // Отпускание во вспышку: след заряженного удара меча (белый).
             session.Stamina.Restore();
             input.ScriptHold(GameAction.Primary, true);
             for (int f = 0; f < 120 && !(charge.Active && charge.Full && charge.SincePeak > 0.03f); f++)
@@ -242,10 +242,8 @@ namespace ColorsAction.Unity.Editor
             Check(trailColor.HasValue, $"[{id}] charged swing left a trail");
             if (trailColor.HasValue)
             {
-                Color.RGBToHSV(trailColor.Value, out _, out var s, out var v);
-                Color.RGBToHSV(weaponColor, out _, out var s0, out _);
-                Check(s < s0 - 0.3f && v > 0.9f && trailColor.Value.b >= trailColor.Value.r,
-                    $"[{id}] charged trail is light blue: {trailColor.Value} (sword {weaponColor}, saturation {s:F2} vs {s0:F2})", "paler than the sword colour, bluish");
+                var c = trailColor.Value;
+                Check(c.r > 0.98f && c.g > 0.98f && c.b > 0.98f, $"[{id}] charged trail is white: {c} (sword {weaponColor})", "white");
             }
 
             yield return 40;

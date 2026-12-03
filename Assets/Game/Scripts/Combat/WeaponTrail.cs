@@ -61,16 +61,15 @@ namespace ColorsAction.Unity
 
         /// <summary>
         /// Усиление заряженного удара 0..1 (концепт «Charged Attack — Release»): кромка шире, вторая кромка внутри
-        /// дуги, моты срываются чаще, а сама лента светлеет почти до белого оттенка цвета оружия
-        /// (<see cref="WeaponGlow.Charged"/>: у синего меча — светло-голубая), чтобы усиленный удар читался сразу.
+        /// дуги, моты срываются чаще, а сама лента целиком белая, чтобы усиленный удар читался сразу.
         /// </summary>
         public float Boost { get; set; }
 
         /// <summary>Цвет последней точки следа (для автотестов).</summary>
         public Color LastColor => samples.Count > 0 ? samples[samples.Count - 1].Color : color;
 
-        /// <summary>Цвет новых точек: обычный — цвет оружия, заряженный удар — светлый оттенок.</summary>
-        private Color SampleColor => Boost > 0f ? WeaponGlow.Charged(color, 0.4f + 0.15f * Mathf.Clamp01(Boost)) : color;
+        /// <summary>Цвет новых точек: обычный — цвет оружия, заряженный удар — белый.</summary>
+        private Color SampleColor => Boost > 0f ? Color.white : color;
 
         /// <summary>Точек в ленте сейчас (для автотестов).</summary>
         public int SampleCount => samples.Count;
