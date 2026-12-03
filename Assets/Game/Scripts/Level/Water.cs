@@ -54,6 +54,9 @@ namespace ColorsAction.Unity
         private bool wasAbove = true;
         private Color splashColor;
 
+        /// <summary>Вода текущего уровня (null — воды нет): по ней враги видят, где тонут (<see cref="EnemyController"/>).</summary>
+        public static Water Active { get; private set; }
+
         public WaterLayout Layout => layout;
         public Material Material => material;
 
@@ -63,6 +66,7 @@ namespace ColorsAction.Unity
             this.config = config;
             this.layout = layout;
             this.player = player;
+            Active = this;
             transform.position = new Vector3(0f, layout.Surface, 0f);
 
             mesh = BuildMesh(config, layout);
@@ -222,10 +226,8 @@ namespace ColorsAction.Unity
             var above = p.y > layout.Surface;
             if (wasAbove && !above && Inside(p))
             {
-                if (config.Splash)
-                    ParticleFx.Play(ParticleFx.WaterSplash, new Vector3(p.x, layout.Surface + 0.02f, p.z), splashColor, config.SplashSize);
                 // Упал в воду — тонет (плавания нет): всплеск, звук утопления, мир глохнет до возрождения.
-                GameAudio.Play("world.water_splash");
+                Splash(p);
                 GameAudio.Play("player.drown");
                 GameAudio.Drowning = true;
             }
@@ -237,10 +239,24 @@ namespace ColorsAction.Unity
         private const float WaterSoundNear = 1.5f;
         private const float WaterSoundFade = 8f;
 
-        private bool Inside(Vector3 p) => p.x > layout.MinX && p.x < layout.MaxX && p.z > layout.MinZ && p.z < layout.MaxZ;
+        /// <summary>Что-то ушло под воду в точке <paramref name="p"/>: брызги на поверхности (если включены) и звук всплеска.</summary>
+        /// <param name="size">Множитель размера брызг (крупный враг — крупнее).</param>
+        public void Splash(Vector3 p, float size = 1f)
+        {
+            if (config == null)
+                return;
+            if (config.Splash)
+                ParticleFx.Play(ParticleFx.WaterSplash, new Vector3(p.x, layout.Surface + 0.02f, p.z), splashColor, config.SplashSize * size);
+            GameAudio.Play("world.water_splash", p);
+        }
+
+        /// <summary>Точка над плоскостью воды по X/Z (не за её дальним краем).</summary>
+        public bool Inside(Vector3 p) => p.x > layout.MinX && p.x < layout.MaxX && p.z > layout.MinZ && p.z < layout.MaxZ;
 
         private void OnDestroy()
         {
+            if (Active == this)
+                Active = null;
             if (mesh != null)
                 Destroy(mesh);
             if (material != null)

@@ -105,6 +105,15 @@ namespace ColorsAction.Unity
         /// <summary>Id двери на ключ, ключ от которой враг роняет при смерти (задаёт <see cref="LevelBuilder"/>); null — без ключа.</summary>
         public string KeyDoor { get; set; }
 
+        /// <summary>
+        /// Враг упал ниже высоты смерти игрока (<see cref="PlayerController.KillHeight"/>): утонул в воде вокруг уровня или
+        /// провалился ниже дна. Опыт за него игрок получает, ключ не выпадает (возрождённый у костра враг понесёт его снова).
+        /// </summary>
+        public bool FellOut { get; private set; }
+
+        /// <summary>Враг был над водой в прошлом кадре (всплеск — когда уходит под поверхность).</summary>
+        private bool wasAboveWater = true;
+
         /// <summary>Враг погиб (до разлёта на осколки): позиция ещё на месте смерти.</summary>
         public event System.Action<EnemyController> Died;
 
@@ -361,6 +370,8 @@ namespace ColorsAction.Unity
             var vBefore = motor.VerticalVelocity;
             motor.VerticalVelocity = Mathf.Max(motor.VerticalVelocity - 30f * (motor.VerticalVelocity < 0 ? 1.4f : 1f) * dt, -25f);
             motor.Move((velocity + push) * dt + lunge, dt, (vBefore + motor.VerticalVelocity) * 0.5f * dt);
+            if (UpdateFallOut())
+                return;
 
             if (hopTimer >= 0f)
             {
@@ -1134,14 +1145,56 @@ namespace ColorsAction.Unity
             cracks.Refresh(brain.Health.Fraction);
         }
 
+        /// <summary>
+        /// Вода и падение за край мира: ушёл под поверхность воды — всплеск; ниже высоты смерти игрока (утонул, как игрок,
+        /// или провалился ниже дна) — враг погибает сразу. true — враг погиб в этом кадре (объект уже уничтожается).
+        /// </summary>
+        private bool UpdateFallOut()
+        {
+            var p = transform.position;
+            var water = Water.Active;
+            if (water != null)
+            {
+                var above = p.y > water.Layout.Surface;
+                if (wasAboveWater && !above && water.Inside(p))
+                    water.Splash(p, Mathf.Max(1f, config.Size));
+                wasAboveWater = above;
+            }
+
+            if (player == null || Dead || p.y >= player.KillHeight)
+                return false;
+            FellOut = true;
+            brain.Health.TakeDamage(brain.Health.Current.Value);
+            // Отброшенный щитом после бэкстаба умирает только по приземлению (EndRiposte) — в воде не приземлиться.
+            if (brain.Riposted)
+            {
+                throwTimer = -1f;
+                brain.EndRiposte();
+            }
+
+            return Dead;
+        }
+
         private void Die()
         {
             marker.Hide();
-            GameAudio.Play("enemy.death", transform.position);
             Died?.Invoke(this);
             var size = config.Size;
             var center = transform.position + Vector3.up * size * 0.5f;
-            var pieces = Debris.Burst(center, color, config.DeathPieces, 0.24f * size, 4.5f, 2.4f);
+            List<DebrisChip> pieces;
+            if (FellOut)
+            {
+                // Утонул: раскола не видно (звук — всплеск), из воды выскакивают только осколки опыта.
+                var water = Water.Active;
+                if (water != null)
+                    center.y = Mathf.Max(center.y, water.Layout.Surface + 0.3f);
+                pieces = Debris.Burst(center, color, config.ExperiencePieces, 0.24f * size, 4.5f, 2.4f);
+            }
+            else
+            {
+                GameAudio.Play("enemy.death", transform.position);
+                pieces = Debris.Burst(center, color, config.DeathPieces, 0.24f * size, 4.5f, 2.4f);
+            }
             // Часть осколков после разлёта летит к игроку как опыт (осколки — из пула).
             var shards = Mathf.Min(config.ExperiencePieces, pieces.Count);
             var per = shards > 0 ? Mathf.Max(1, config.Experience / shards) : 0;

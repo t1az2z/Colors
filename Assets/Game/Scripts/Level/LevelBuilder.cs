@@ -810,7 +810,8 @@ namespace ColorsAction.Unity
         private void DropKey(EnemyController enemy)
         {
             var door = enemy.KeyDoor;
-            if (string.IsNullOrEmpty(door) || root == null || !session.DroppedKeys.Add(door))
+            // Утонул или упал ниже дна: ключ лёг бы туда, где его не достать. Возрождённый у костра враг понесёт его снова.
+            if (string.IsNullOrEmpty(door) || root == null || enemy.FellOut || !session.DroppedKeys.Add(door))
                 return;
             var position = enemy.transform.position;
             // Враг мог погибнуть в воздухе (отброшен ударом): ключ опускается на пол под ним.
