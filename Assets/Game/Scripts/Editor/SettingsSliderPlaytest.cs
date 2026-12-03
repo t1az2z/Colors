@@ -298,6 +298,16 @@ namespace ColorsAction.Unity.Editor
                     var usingPad = Object.FindAnyObjectByType<GameInput>() is GameInput gi && gi.UsingGamepad;
                     Check(padShown == usingPad, $"preview shows the current device: {(padShown ? "gamepad" : "keyboard")}", usingPad ? "gamepad" : "keyboard");
 
+                    Shot(usingPad ? "00a_preview_gamepad" : "00a_preview_keyboard");
+
+                    // Геймпад: превью — его схема, тип меняется сразу при выборе.
+                    var gameInput = Object.FindAnyObjectByType<GameInput>();
+                    var setPad = typeof(GameInput).GetMethod("SetGamepad", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    setPad?.Invoke(gameInput, new object[] { true });
+                    yield return 5;
+                    usingPad = gameInput != null && gameInput.UsingGamepad;
+                    padShown = (gamepadArt != null && gamepadArt.gameObject.activeInHierarchy) || (psArt != null && psArt.gameObject.activeInHierarchy);
+                    Check(padShown, "on gamepad the preview shows the gamepad", "gamepad");
                     var scheme0 = vm.Settings.PadScheme;
                     vm.Change(SettingsRow.PadScheme, 1);
                     yield return 10;
@@ -308,6 +318,9 @@ namespace ColorsAction.Unity.Editor
                     vm.Change(SettingsRow.PadScheme, -1);
                     yield return 10;
                     Check(vm.Settings.PadScheme == scheme0, "scheme back to the saved one", scheme0.ToString());
+                    Shot(scheme0 == ColorsAction.Settings.PadScheme.Alternative ? "00b_scheme_type2" : "00b_scheme_type1");
+                    setPad?.Invoke(gameInput, new object[] { false });
+                    yield return 5;
                     vm.SelectTab(SettingsTab.Video);
                     yield return 5;
                     Check(!scheme.gameObject.activeInHierarchy, "preview hidden on the Video tab", "hidden");

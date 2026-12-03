@@ -640,7 +640,7 @@ namespace ColorsAction.Unity
         // Строка настроек: «подпись — полоса — ‹ плашка значения ›». Полоса кончается до зоны левой стрелки,
         // стрелки — с зазором от плашки и внутри строки (раньше левая стрелка лежала на конце полосы).
         private const float BarX = 316f;
-        private const float BarWidth = 190f;
+        private const float BarWidth = 150f;
         private const float BarFillInset = 26f;
         private const float PlateRight = -64f;
         private const float PlateWidth = 260f;
