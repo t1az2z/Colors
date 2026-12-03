@@ -50,6 +50,10 @@ namespace ColorsAction.Unity
         /// <summary>Идёт отлёт (пауза, инвентарь и колесо оружия в это время не открываются, Esc/Start — пропуск).</summary>
         public static bool Playing => Instance != null && Instance.phase != Phase.Idle;
 
+        /// <summary>Esc / Start этого кадра принадлежит отлёту: он идёт или кончился в этом же кадре (директор работает
+        /// раньше бутстрапа, и Esc последнего кадра иначе открыл бы паузу).</summary>
+        public static bool OwnsPause => Playing || (Instance != null && Instance.endFrame == Time.frameCount);
+
         /// <summary>Ждут ли кольца отлёта: сцена подбора тогда не возвращает камеру, а отдаёт её (<see cref="TakeHandOff"/>).</summary>
         public static bool WantsHandOff => Instance != null && Instance.phase == Phase.Idle && Instance.Ready && Instance.view.HeldCount > 0;
 
@@ -61,8 +65,7 @@ namespace ColorsAction.Unity
         {
             if (!WantsHandOff)
                 return false;
-            Instance.Begin(true);
-            return true;
+            return Instance.Begin(true);
         }
 
         private RevealCinematicConfig config;
@@ -82,6 +85,7 @@ namespace ColorsAction.Unity
         private bool wasBonfire;
 
         private Phase phase;
+        private int endFrame = -1;
         private float phaseTime;
         private float phaseLength;
         private float sinceRelease;
@@ -127,12 +131,27 @@ namespace ColorsAction.Unity
             input = resolver.Resolve<GameInput>();
         }
 
-        private void OnEnable() => Instance = this;
+        private void OnEnable()
+        {
+            Instance = this;
+            // Снова включён: очередь колец — снова наша (OnDisable её отпускал).
+            if (view != null && config != null)
+                view.Deferred = config.Enabled;
+        }
 
         private void OnDisable()
         {
             if (phase != Phase.Idle)
                 End();
+            // Без директора очереди нет: ждущие кольца — сразу, флаг снят (иначе меню костра ждало бы вечно).
+            if (view != null)
+            {
+                view.Deferred = false;
+                view.Release();
+            }
+
+            if (gate != null)
+                gate.Busy = false;
             if (Instance == this)
                 Instance = null;
         }
@@ -154,10 +173,20 @@ namespace ColorsAction.Unity
                 return;
             FindView();
             if (view == null)
+            {
+                // Вида раскрытия нет (уровень без зон или он выгружен): ждать нечего — иначе флаг застрянет и меню
+                // костра не откроется.
+                if (phase != Phase.Idle)
+                    End();
+                gate.Busy = false;
                 return;
+            }
+
             if (!config.Enabled)
             {
-                // Выключено на ходу: всё ждущее — сразу кольцом, дальше без очереди.
+                // Выключено на ходу: идущий отлёт кончается, всё ждущее — сразу кольцом, дальше без очереди.
+                if (phase != Phase.Idle)
+                    End();
                 view.Deferred = false;
                 view.Release();
                 gate.Busy = false;
@@ -253,14 +282,15 @@ namespace ColorsAction.Unity
 
         // ------------------------------------------------------------------ сцена
 
-        private void Begin(bool handOff)
+        /// <returns>false — отлёта не будет (нет камеры): кольца пущены сразу, сцена подбора доделывает конец сама.</returns>
+        private bool Begin(bool handOff)
         {
             if (rig == null)
                 rig = FindAnyObjectByType<CameraRig>();
             if (rig == null)
             {
                 view.Release();
-                return;
+                return false;
             }
 
             if (player == null)
@@ -294,7 +324,8 @@ namespace ColorsAction.Unity
             // Угол поворота — обычный (кратчайшим путём): игрок не теряет, где что.
             shotYaw = from.Yaw + Mathf.DeltaAngle(from.Yaw, rig.Yaw);
 
-            frozeWorld = fsm.Current is PlayState;
+            // Сцена подбора отдаёт уже застывший мир (её SetCinematic(true) не снят) — снимать его теперь нам.
+            frozeWorld = handOff || fsm.Current is PlayState;
             if (frozeWorld)
             {
                 GameTimeScale.SetCinematic(true);
@@ -320,6 +351,7 @@ namespace ColorsAction.Unity
             holdFor = config.HoldMin;
             pendingSince = -1f;
             Tick(0f);
+            return true;
         }
 
         private void Tick() => Tick(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
@@ -396,6 +428,7 @@ namespace ColorsAction.Unity
         private void End()
         {
             phase = Phase.Idle;
+            endFrame = Time.frameCount;
             if (rig != null)
                 rig.ClearShot();
             if (frozeWorld)
@@ -476,6 +509,8 @@ namespace ColorsAction.Unity
                 var go = new GameObject("RevealCinematic DoF") { hideFlags = HideFlags.HideAndDontSave };
                 go.transform.SetParent(transform, false);
                 dofVolume = go.AddComponent<Volume>();
+                // Новый Volume — с весом 1: погасить сразу, иначе ниже не запомнятся числа атмосферы.
+                dofVolume.weight = 0f;
                 dofVolume.isGlobal = true;
                 dofVolume.priority = 1000f;
                 var profile = ScriptableObject.CreateInstance<VolumeProfile>();

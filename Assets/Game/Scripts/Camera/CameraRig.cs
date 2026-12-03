@@ -195,6 +195,9 @@ namespace ColorsAction.Unity
 
             // Колесо оружия открыто: мышь и правый стик выбирают сектор, курсор свободен.
             var control = session.PlayerControl.Value && !WeaponWheel.IsOpen;
+            // Без управления (колесо, сцена) разгон свободного поворота сбрасывается: после — без остаточного доворота.
+            if (!control)
+                freeTurnSpeed = 0f;
             // Свободная камера — настройка поверх схемы FixedAngles: вместо четырёх углов камера крутится плавно (кнопки,
             // стик, мышь — курсор захвачен, взгляд персонажа идёт по движению), а при фиксации следит за целью.
             var free = input.FreeCamera && Scheme == CameraScheme.FixedAngles;

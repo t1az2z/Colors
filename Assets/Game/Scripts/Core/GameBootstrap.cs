@@ -182,7 +182,7 @@ namespace ColorsAction.Unity
             // Esc / Start — пауза, только из игры (в меню, инвентаре и у костра Esc закрывает их), не в сцене подбора и не с колесом.
             // В отлёте на раскрытие зоны Esc / Start — пропуск отлёта (RevealDirector), не пауза.
             if (Host != null && input != null && input.Pressed(GameAction.Pause) && Host.States.Current is PlayState
-                && !PickupSequence.Playing && !RevealDirector.Playing && !WeaponWheel.IsOpen)
+                && !PickupSequence.Playing && !RevealDirector.OwnsPause && !WeaponWheel.IsOpen)
                 Host.Events.Publish(new PauseRequested());
         }
 
