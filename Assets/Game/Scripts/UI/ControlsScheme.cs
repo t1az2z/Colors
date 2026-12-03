@@ -168,27 +168,6 @@ namespace ColorsAction.Unity
         private bool built;
         private readonly List<GameObject> mainGroups = new List<GameObject>();
         private readonly List<GameObject> altGroups = new List<GameObject>();
-        private readonly List<PromptLine> prompts = new List<PromptLine>();
-        private bool preferGamepad;
-
-        /// <summary>
-        /// Показывать геймпад и его кнопки, даже когда играют на клавиатуре: превью схемы геймпада рядом с настройками
-        /// (схема в настройках — только для геймпада).
-        /// </summary>
-        public bool PreferGamepad
-        {
-            get => preferGamepad;
-            set
-            {
-                if (preferGamepad == value)
-                    return;
-                preferGamepad = value;
-                foreach (var l in prompts)
-                    if (l != null)
-                        l.ForceGamepad = value;
-                Refresh();
-            }
-        }
 
         /// <summary>Создать выноски (кнопки под устройство рисует <see cref="PromptLine"/>).</summary>
         public void Init(InputGlyphs inputGlyphs, Strings strings)
@@ -212,9 +191,9 @@ namespace ColorsAction.Unity
 
         private void Refresh()
         {
-            var pad = preferGamepad || (glyphs != null && glyphs.UsingGamepad);
+            var pad = glyphs != null && glyphs.UsingGamepad;
             // Схема PS — для DualShock / DualSense; нет её в префабе (меню не пересобрано) — схема Xbox.
-            var ps = pad && gamepadPs != null && glyphs != null && glyphs.Input.GamepadFamily == "ps";
+            var ps = pad && gamepadPs != null && glyphs.Input.GamepadFamily == "ps";
             var xbox = pad && !ps;
             if (gamepad != null && gamepad.gameObject.activeSelf != xbox)
                 gamepad.gameObject.SetActive(xbox);
@@ -321,8 +300,6 @@ namespace ColorsAction.Unity
                 PadTextColor = new Color(0.95f, 0.95f, 0.95f, 1f)
             };
             var line = PromptLine.Create(plate.transform, "Text", new Vector2(100f, 30f), style, glyphs);
-            line.ForceGamepad = preferGamepad;
-            prompts.Add(line);
             var text = strings != null ? strings.Get("controls." + c.Text) : c.Text;
             var key = "{action:" + c.Action + "}";
             // Кнопка — снаружи, как на референсе: слева от текста у левых подписей, справа — у правых.

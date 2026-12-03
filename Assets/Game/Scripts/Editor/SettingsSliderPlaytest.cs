@@ -294,15 +294,16 @@ namespace ColorsAction.Unity.Editor
                         "preview inside the screen", "on screen");
                     var gamepadArt = scheme.transform.Find("Gamepad");
                     var psArt = scheme.transform.Find("GamepadPS");
-                    Check((gamepadArt != null && gamepadArt.gameObject.activeInHierarchy) || (psArt != null && psArt.gameObject.activeInHierarchy),
-                        "preview shows the gamepad even on keyboard", "gamepad");
+                    var padShown = (gamepadArt != null && gamepadArt.gameObject.activeInHierarchy) || (psArt != null && psArt.gameObject.activeInHierarchy);
+                    var usingPad = Object.FindAnyObjectByType<GameInput>() is GameInput gi && gi.UsingGamepad;
+                    Check(padShown == usingPad, $"preview shows the current device: {(padShown ? "gamepad" : "keyboard")}", usingPad ? "gamepad" : "keyboard");
 
                     var scheme0 = vm.Settings.PadScheme;
                     vm.Change(SettingsRow.PadScheme, 1);
                     yield return 10;
                     var alt = vm.Settings.PadScheme == ColorsAction.Settings.PadScheme.Alternative;
                     var altGroup = scheme.GetComponentsInChildren<Transform>(false).Any(t => t.name == "Callouts_Alt");
-                    Check(altGroup == alt, $"preview follows the choice: {vm.Settings.PadScheme}, alt callouts {(altGroup ? "shown" : "hidden")}", alt ? "Alt" : "Main");
+                    Check(!usingPad || altGroup == alt, $"preview follows the choice: {vm.Settings.PadScheme}, alt callouts {(altGroup ? "shown" : "hidden")}", alt ? "Alt" : "Main");
                     Shot(alt ? "00b_scheme_type2" : "00b_scheme_type1");
                     vm.Change(SettingsRow.PadScheme, -1);
                     yield return 10;

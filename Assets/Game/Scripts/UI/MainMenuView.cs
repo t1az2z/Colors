@@ -259,8 +259,8 @@ namespace ColorsAction.Unity
 
         /// <summary>
         /// Окно схемы управления: в паузе на главной странице — во весь рост; на вкладке «Игра» настроек (и в паузе, и в
-        /// главном меню) — уменьшенное превью справа от окна, всегда схема геймпада: строка «Схема управления» сразу
-        /// показывает выбранный тип (настройки на просмотре применяются к вводу до «Применить»).
+        /// главном меню) — уменьшенное превью справа от окна, под текущее устройство (клавиатура или геймпад); у геймпада
+        /// строка «Схема управления» сразу показывает выбранный тип (настройки на просмотре применяются к вводу до «Применить»).
         /// </summary>
         private void RefreshControls(bool settings)
         {
@@ -270,7 +270,6 @@ namespace ColorsAction.Unity
             var show = preview || (vm.IsPause && !settings);
             if (controls.gameObject.activeSelf != show)
                 controls.gameObject.SetActive(show);
-            controls.PreferGamepad = preview;
             controls.transform.localScale = Vector3.one * (preview ? ControlsPreviewScale : 1f);
         }
 
