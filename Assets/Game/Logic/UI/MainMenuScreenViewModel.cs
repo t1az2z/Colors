@@ -54,6 +54,9 @@ namespace ColorsAction.UI
 
         /// <summary>Галочка инверсии поворота камеры.</summary>
         InvertCamera,
+
+        /// <summary>Галочка экспериментальной свободной камеры (плавное вращение вместо четырёх углов).</summary>
+        FreeCamera,
         Resolution,
         DisplayMode,
         FrameRate,
@@ -92,7 +95,7 @@ namespace ColorsAction.UI
         /// <summary>Строки вкладок; под каждой вкладкой — кнопки <see cref="Buttons"/>.</summary>
         private static readonly SettingsRow[][] TabRows =
         {
-            new[] { SettingsRow.Vibration, SettingsRow.PadScheme, SettingsRow.InvertCamera },
+            new[] { SettingsRow.Vibration, SettingsRow.PadScheme, SettingsRow.InvertCamera, SettingsRow.FreeCamera },
             new[] { SettingsRow.Resolution, SettingsRow.DisplayMode, SettingsRow.FrameRate },
             new[] { SettingsRow.MasterVolume, SettingsRow.MusicVolume, SettingsRow.EffectsVolume },
         };
@@ -307,6 +310,7 @@ namespace ColorsAction.UI
                 case SettingsRow.Vibration: return Text("menu.vibration");
                 case SettingsRow.PadScheme: return Text("menu.padScheme");
                 case SettingsRow.InvertCamera: return Text("menu.invertCamera");
+                case SettingsRow.FreeCamera: return Text("menu.freeCamera");
                 case SettingsRow.Resolution: return Text("menu.resolution");
                 case SettingsRow.DisplayMode: return Text("menu.displayMode");
                 case SettingsRow.FrameRate: return Text("menu.frameRate");
@@ -329,6 +333,7 @@ namespace ColorsAction.UI
                 case SettingsRow.PadScheme:
                     return Text(settings.PadScheme == PadScheme.Alternative ? "menu.padScheme.alternative" : "menu.padScheme.main");
                 case SettingsRow.InvertCamera: return Text(settings.InvertCamera ? "menu.on" : "menu.off");
+                case SettingsRow.FreeCamera: return Text(settings.FreeCamera ? "menu.on" : "menu.off");
                 case SettingsRow.DisplayMode: return Text(DisplayModeKey(settings.DisplayMode));
                 case SettingsRow.Resolution: return CurrentResolution().ToString();
                 case SettingsRow.FrameRate:
@@ -505,6 +510,7 @@ namespace ColorsAction.UI
                     break;
                 case SettingsRow.PadScheme: settings.PadScheme = GameSettings.StepPadScheme(settings.PadScheme, dir); break;
                 case SettingsRow.InvertCamera: settings.InvertCamera = !settings.InvertCamera; break;
+                case SettingsRow.FreeCamera: settings.FreeCamera = !settings.FreeCamera; break;
                 case SettingsRow.DisplayMode: settings.DisplayMode = GameSettings.StepDisplayMode(settings.DisplayMode, dir); break;
                 case SettingsRow.Resolution: StepResolution(dir); break;
                 case SettingsRow.FrameRate: settings.FrameRateLimit = GameSettings.StepFrameRate(settings.FrameRateLimit, dir); break;

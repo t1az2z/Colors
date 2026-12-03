@@ -2,6 +2,8 @@
   "scheme": "FixedAngles",
   "fixedAngleStep": 90,
   "fixedRotateTime": 0.25,
+  "freeRotateSpeed": 120,
+  "freeRotateAcceleration": 10,
   "stickAimMarkerDistance": 2.5,
   "aimDeadzone": 0.3,
   "pitch": 35,

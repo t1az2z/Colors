@@ -101,6 +101,9 @@ namespace ColorsAction.Unity
         /// <summary>Инверсия поворота камеры (настройки).</summary>
         public bool InvertCamera { get; private set; }
 
+        /// <summary>Свободная камера (экспериментальная настройка): плавное вращение вместо четырёх углов.</summary>
+        public bool FreeCamera { get; private set; }
+
         /// <summary>
         /// Меняется при смене схемы геймпада: подсказки и экран управления перерисовывают кнопки
         /// (как при смене устройства).
@@ -378,6 +381,7 @@ namespace ColorsAction.Unity
             ui.Enable();
             ApplyPadScheme(GamePlatform.Current.PadScheme, true);
             InvertCamera = GamePlatform.Current.InvertCamera;
+            FreeCamera = GamePlatform.Current.FreeCamera;
         }
 
         /// <summary>
@@ -429,6 +433,7 @@ namespace ColorsAction.Unity
             if (current.PadScheme != PadScheme)
                 ApplyPadScheme(current.PadScheme);
             InvertCamera = current.InvertCamera;
+            FreeCamera = current.FreeCamera;
 
             // Скриптовые нажатия видны ровно один кадр — как WasPressedThisFrame.
             scriptedPressed.Clear();

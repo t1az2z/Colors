@@ -30,6 +30,10 @@ namespace ColorsAction.Unity
         private float tweenFrom;
         private float tweenTime = 1f;
         private CameraScheme lastScheme;
+
+        // Свободная камера (настройка): текущая скорость поворота, °/с — разгон и торможение плавные.
+        private bool lastFree;
+        private float freeTurnSpeed;
         private CurvedWorld curvedWorld;
 
         // Смерть игрока: камера остаётся смотреть на место гибели (иначе при падении за мир летит вниз за телом).
@@ -175,16 +179,23 @@ namespace ColorsAction.Unity
 
             // Колесо оружия открыто: мышь и правый стик выбирают сектор, курсор свободен.
             var control = session.PlayerControl.Value && !WeaponWheel.IsOpen;
-            var fixedAngles = Scheme == CameraScheme.FixedAngles;
-            if (Scheme != lastScheme)
+            // Свободная камера — настройка поверх схемы FixedAngles: курсор и мышь как в ней (мышь — взгляд), но вместо
+            // четырёх углов камера крутится плавно, а при фиксации следит за целью.
+            var free = input.FreeCamera && Scheme == CameraScheme.FixedAngles;
+            var fixedAngles = Scheme == CameraScheme.FixedAngles && !free;
+            if (Scheme != lastScheme || free != lastFree)
             {
                 lastScheme = Scheme;
+                lastFree = free;
+                freeTurnSpeed = 0f;
                 if (fixedAngles)
                     StartTurn(NearestFixedAngle(yaw));
+                else
+                    targetYaw = yaw;
             }
             if (config.LockCursor)
             {
-                var wanted = control && !fixedAngles && Application.isFocused ? CursorLockMode.Locked : CursorLockMode.None;
+                var wanted = control && !fixedAngles && !free && Application.isFocused ? CursorLockMode.Locked : CursorLockMode.None;
                 if (Cursor.lockState != wanted)
                 {
                     Cursor.lockState = wanted;
@@ -209,10 +220,17 @@ namespace ColorsAction.Unity
             }
             else if (control && LockedYaw(out var lockedYaw))
             {
+                freeTurnSpeed = 0f;
                 // Фиксация на цели: камера плавно уходит за спину персонажу, цель — в кадре.
                 // Мышь, колесо и правый стик в это время переключают цель, камеру не крутят.
                 var speed = lockOn.Config.LockOnCameraSpeed;
-                yaw = Mathf.LerpAngle(yaw, lockedYaw, 1f - Mathf.Exp(-speed * Time.unscaledDeltaTime));
+                // Игровое время: на паузе и в стоп-кадре камера не догоняет цель.
+                yaw = Mathf.LerpAngle(yaw, lockedYaw, 1f - Mathf.Exp(-speed * Time.deltaTime));
+                targetYaw = yaw;
+            }
+            else if (control && free)
+            {
+                yaw += FreeTurn() * Time.deltaTime;
                 targetYaw = yaw;
             }
             else if (control)
@@ -268,6 +286,32 @@ namespace ColorsAction.Unity
                 virtualCamera.Follow = followTarget;
                 virtualCamera.PreviousStateIsValid = false;
             }
+        }
+
+        /// <summary>
+        /// Свободная камера: скорость поворота этого кадра, °/с. «Тип 1» и клавиатура — пока держат бампер / Q-E;
+        /// «Тип 2» с геймпада — правый стик влево-вправо пропорционально отклонению. Направление — как у шага на 90°
+        /// (CameraLeft уменьшает угол), инверсия из настроек его меняет. Разгон и торможение — экспонента.
+        /// </summary>
+        private float FreeTurn()
+        {
+            var axis = (input.Held(GameAction.CameraRight) ? 1f : 0f) - (input.Held(GameAction.CameraLeft) ? 1f : 0f);
+            if (input.AltPadScheme && input.UsingGamepad)
+            {
+                // Стик как кнопка срабатывает только за порогом — аналоговое значение плавнее.
+                var x = input.CameraStick.ReadValue<Vector2>().x;
+                if (Mathf.Abs(x) > config.AimDeadzone)
+                    axis = Mathf.Sign(x) * Mathf.InverseLerp(config.AimDeadzone, 1f, Mathf.Abs(x));
+            }
+
+            if (input.InvertCamera)
+                axis = -axis;
+            var wanted = Mathf.Clamp(axis, -1f, 1f) * config.FreeRotateSpeed;
+            var k = config.FreeRotateAcceleration > 0f ? 1f - Mathf.Exp(-config.FreeRotateAcceleration * Time.deltaTime) : 1f;
+            freeTurnSpeed = Mathf.Lerp(freeTurnSpeed, wanted, k);
+            if (Mathf.Abs(freeTurnSpeed) < 0.5f && wanted == 0f)
+                freeTurnSpeed = 0f;
+            return freeTurnSpeed;
         }
 
         private bool LockedYaw(out float value)

@@ -411,7 +411,9 @@ namespace ColorsAction.Unity.Editor
             yield return 10;
             Check(vm.Tab.Value == SettingsTab.Game, $"RB from Sound wraps to Game: {vm.Tab.Value}", "Game");
             var listed = vm.SettingsRows.Count(r => !MainMenuScreenViewModel.IsButton(r));
-            Check(rows.Count(r => r.gameObject.activeSelf) == listed, "row count follows the tab (buttons are not rows)", listed.ToString());
+            // Строки, спрятанные на короткой вкладке «Звук», здесь снова видны — ищем и неактивные (кроме шаблона).
+            var allRows = view.GetComponentsInChildren<MenuButton>(true).Where(m => m.name.StartsWith("Row") && !m.name.Contains("Template")).ToList();
+            Check(allRows.Count(r => r.gameObject.activeSelf) == listed, "row count follows the tab (buttons are not rows)", listed.ToString());
             var modeRow = vm.SettingsRows.ToList().IndexOf(SettingsRow.Vibration);
             var modeButton = modeRow >= 0 && modeRow < rows.Count ? rows[modeRow] : null;
             if (modeButton != null)

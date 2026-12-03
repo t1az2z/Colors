@@ -182,7 +182,7 @@ namespace ColorsAction.Tests
         public void Settings_ButtonBarNavigatesSideways()
         {
             var vm = Menu(new FakePlatform());
-            Select(vm, SettingsRow.InvertCamera);
+            Select(vm, SettingsRow.FreeCamera);
             vm.Navigate(0, 1);
             Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Apply), "down from the last row lands on Apply");
             vm.Navigate(-1, 0);
@@ -193,7 +193,7 @@ namespace ColorsAction.Tests
             Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Back), "stops at the left end");
             Assert.That(vm.HasChanges, Is.False, "sideways on the bar changes no setting");
             vm.Navigate(0, -1);
-            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.InvertCamera), "up from the bar — last row");
+            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.FreeCamera), "up from the bar — last row");
             vm.Navigate(0, 1);
             vm.Navigate(0, 1);
             Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Vibration), "down from the bar — first row");
@@ -210,7 +210,7 @@ namespace ColorsAction.Tests
             Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Game), "opens on Game");
             Assert.That(vm.SettingsRows, Is.EqualTo(new[]
             {
-                SettingsRow.Vibration, SettingsRow.PadScheme, SettingsRow.InvertCamera, SettingsRow.Apply, SettingsRow.Defaults, SettingsRow.Back
+                SettingsRow.Vibration, SettingsRow.PadScheme, SettingsRow.InvertCamera, SettingsRow.FreeCamera, SettingsRow.Apply, SettingsRow.Defaults, SettingsRow.Back
             }));
             vm.Navigate(0, 1);
             vm.SwitchTab(1);
@@ -224,7 +224,7 @@ namespace ColorsAction.Tests
             Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Game), "wraps around");
             vm.SwitchTab(-1);
             Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Sound));
-            Assert.That(MainMenuScreenViewModel.MaxRows, Is.EqualTo(6));
+            Assert.That(MainMenuScreenViewModel.MaxRows, Is.EqualTo(7));
 
             vm.Cancel();
             vm.Click(1);
@@ -472,20 +472,30 @@ namespace ColorsAction.Tests
             vm.Navigate(-1, 0);
             Assert.That(vm.Settings.InvertCamera, Is.False, "left and right both toggle");
             vm.Navigate(1, 0);
+
+            Select(vm, SettingsRow.FreeCamera);
+            Assert.That(vm.Label(SettingsRow.FreeCamera), Is.EqualTo("menu.freeCamera"));
+            Assert.That(vm.Value(SettingsRow.FreeCamera), Is.EqualTo("menu.off"), "experimental free camera is off by default");
+            vm.Confirm();
+            Assert.That(vm.Settings.FreeCamera, Is.True);
+            Assert.That(vm.Value(SettingsRow.FreeCamera), Is.EqualTo("menu.on"));
+            Assert.That(vm.HasChanges, Is.True);
             Select(vm, SettingsRow.Apply);
             vm.Confirm();
             Assert.That(platform.Stored.PadScheme, Is.EqualTo(PadScheme.Alternative), "saved by Apply");
             Assert.That(platform.Stored.InvertCamera, Is.True);
+            Assert.That(platform.Stored.FreeCamera, Is.True);
         }
 
         [Test]
         public void Settings_SerializeRoundTrip()
         {
             var serializer = new NewtonsoftConfigSerializer();
-            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, VibrationLevel = VibrationLevel.Weak, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900, PadScheme = PadScheme.Alternative, InvertCamera = true });
+            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, VibrationLevel = VibrationLevel.Weak, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900, PadScheme = PadScheme.Alternative, InvertCamera = true, FreeCamera = true });
             var back = (GameSettings)serializer.Deserialize(text, typeof(GameSettings));
             Assert.That(back.PadScheme, Is.EqualTo(PadScheme.Alternative));
             Assert.That(back.InvertCamera, Is.True);
+            Assert.That(back.FreeCamera, Is.True);
             Assert.That(back.MasterVolume, Is.EqualTo(0.5f));
             Assert.That(back.VibrationLevel, Is.EqualTo(VibrationLevel.Weak));
             Assert.That(back.FrameRateLimit, Is.EqualTo(144));

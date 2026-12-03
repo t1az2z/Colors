@@ -38,6 +38,12 @@ namespace ColorsAction.Settings
         /// <summary>Инверсия поворота камеры (кнопки, клавиши и правый стик крутят камеру в другую сторону).</summary>
         public bool InvertCamera { get; set; }
 
+        /// <summary>
+        /// Экспериментальная свободная камера: вместо четырёх углов камера вращается плавно, пока держат поворот
+        /// (бамперы и Q/E в «Тип 1», правый стик в «Тип 2»), а при фиксации на цели сама следит за целью.
+        /// </summary>
+        public bool FreeCamera { get; set; }
+
         /// <summary>Разрешение экрана; 0 — родное разрешение монитора.</summary>
         public int ResolutionWidth { get; set; }
 
@@ -55,7 +61,7 @@ namespace ColorsAction.Settings
         public bool SameAs(GameSettings other) =>
             other != null && Math.Abs(MasterVolume - other.MasterVolume) < 0.0001f && Math.Abs(MusicVolume - other.MusicVolume) < 0.0001f
             && Math.Abs(EffectsVolume - other.EffectsVolume) < 0.0001f && VibrationLevel == other.VibrationLevel
-            && PadScheme == other.PadScheme && InvertCamera == other.InvertCamera
+            && PadScheme == other.PadScheme && InvertCamera == other.InvertCamera && FreeCamera == other.FreeCamera
             && ResolutionWidth == other.ResolutionWidth && ResolutionHeight == other.ResolutionHeight
             && DisplayMode == other.DisplayMode && FrameRateLimit == other.FrameRateLimit;
 

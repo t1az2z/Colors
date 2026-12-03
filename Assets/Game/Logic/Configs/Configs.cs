@@ -350,6 +350,13 @@ namespace ColorsAction.Configs
         public float FixedAngleStep { get; set; } = 90f;
         public float FixedRotateTime { get; set; } = 0.25f;
 
+        /// <summary>
+        /// Свободная камера (настройка «Свободное вращение камеры»): скорость поворота, градусы в секунду, пока держат
+        /// поворот (стик — пропорционально отклонению), и резкость разгона/торможения, 1/с.
+        /// </summary>
+        public float FreeRotateSpeed { get; set; } = 120f;
+        public float FreeRotateAcceleration { get; set; } = 10f;
+
         /// <summary>FixedAngles: расстояние маркера прицела от игрока при прицеливании стиком.</summary>
         public float StickAimMarkerDistance { get; set; } = 2.5f;
 
