@@ -462,6 +462,13 @@ namespace ColorsAction.Unity
             var settings = vm.Page.Value == MainMenuPage.Settings;
             mainPage.SetActive(!settings);
             settingsPage.SetActive(settings);
+            // Тёмная подложка — на всех страницах, кроме главной страницы главного меню (там виден мир с персонажем).
+            if (dim != null)
+            {
+                var dimmed = vm.IsPause || vm.Page.Value != MainMenuPage.Main;
+                if (dim.activeSelf != dimmed)
+                    dim.SetActive(dimmed);
+            }
             RefreshControls(settings);
             // Подтверждение новой игры — та же страница с другими пунктами и вопросом вместо названия.
             if (buttons.Count != vm.Items.Count)

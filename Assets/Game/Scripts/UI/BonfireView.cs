@@ -62,6 +62,8 @@ namespace ColorsAction.Unity
             }
 
             view.name = "BonfireMenu";
+            // Подложка — общая для окон поверх игры (цвет и проявление как у инвентаря и паузы).
+            ScreenDim.Apply(view.transform);
             view.Bind(vm, resolver);
             return view.gameObject;
         }
