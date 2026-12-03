@@ -56,6 +56,11 @@ namespace ColorsAction.Unity
     {
         private InputGlyphs glyphs;
         private PromptStyle style;
+
+        /// <summary>Кнопки геймпада, даже когда играют на клавиатуре (превью схемы геймпада в настройках).</summary>
+        public bool ForceGamepad { get; set; }
+
+        private bool Gamepad => ForceGamepad || (glyphs != null && glyphs.UsingGamepad);
         private CanvasGroup group;
         private VerticalLayoutGroup layout;
         private string text = string.Empty;
@@ -165,7 +170,7 @@ namespace ColorsAction.Unity
         {
             if (glyphs == null)
                 return;
-            var gamepad = glyphs.UsingGamepad;
+            var gamepad = Gamepad;
             var family = gamepad ? glyphs.Input.GamepadFamily : null;
             // Схема геймпада сменилась в настройках — кнопки другие.
             if (gamepad != builtForGamepad || family != builtFamily || (glyphs.Input != null && glyphs.Input.SchemeRevision != builtScheme))
@@ -182,7 +187,7 @@ namespace ColorsAction.Unity
                 }
             rows.Clear();
             parts.Clear();
-            builtForGamepad = glyphs != null && glyphs.UsingGamepad;
+            builtForGamepad = glyphs != null && Gamepad;
             builtFamily = builtForGamepad ? glyphs.Input.GamepadFamily : null;
             builtScheme = glyphs != null && glyphs.Input != null ? glyphs.Input.SchemeRevision : -1;
             built = true;
@@ -211,7 +216,7 @@ namespace ColorsAction.Unity
                     continue;
                 }
 
-                var keys = glyphs != null ? glyphs.Resolve(segment.Value) : new List<InputGlyph> { new InputGlyph(segment.Value, null, GlyphShape.Key, null) };
+                var keys = glyphs != null ? glyphs.Resolve(segment.Value, builtForGamepad) : new List<InputGlyph> { new InputGlyph(segment.Value, null, GlyphShape.Key, null) };
                 // Несколько кнопок одного действия ("Q / E") — через косую черту, клавиши WASD — подряд.
                 var separated = keys.Count > 1 && keys.Count <= 2;
                 for (int i = 0; i < keys.Count; i++)

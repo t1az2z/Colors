@@ -277,6 +277,43 @@ namespace ColorsAction.Unity.Editor
             Check(vm.Page.Value == MainMenuPage.Settings, "settings page opens", "Settings");
             Check(vm.Tab.Value == SettingsTab.Game, $"opens on the Game tab: {vm.Tab.Value}", "Game");
             Shot("00_tab_game");
+
+            // Превью схемы геймпада справа от окна на вкладке «Игра»: не налезает на окно, тип меняется сразу.
+            {
+                var menuView = Object.FindAnyObjectByType<MainMenuView>();
+                var scheme = menuView != null ? menuView.GetComponentInChildren<ControlsScheme>(false) : null;
+                var page = menuView != null ? menuView.transform.Find("SettingsPage") as RectTransform : null;
+                Check(scheme != null, "controls preview shown on the Game tab", "ControlsScheme");
+                if (scheme != null && page != null)
+                {
+                    var preview = (RectTransform)scheme.transform;
+                    var pageRight = ScreenPoint(page, 1f, 0.5f).x;
+                    var panelLeft = ScreenPoint(preview, 0f, 0.5f).x;
+                    Check(panelLeft > pageRight, $"preview right of the settings window: window right {pageRight:0}, preview left {panelLeft:0}", "no overlap");
+                    Check(ScreenPoint(preview, 1f, 0.5f).x <= Screen.width && ScreenPoint(preview, 0.5f, 1f).y <= Screen.height && ScreenPoint(preview, 0.5f, 0f).y >= 0f,
+                        "preview inside the screen", "on screen");
+                    var gamepadArt = scheme.transform.Find("Gamepad");
+                    var psArt = scheme.transform.Find("GamepadPS");
+                    Check((gamepadArt != null && gamepadArt.gameObject.activeInHierarchy) || (psArt != null && psArt.gameObject.activeInHierarchy),
+                        "preview shows the gamepad even on keyboard", "gamepad");
+
+                    var scheme0 = vm.Settings.PadScheme;
+                    vm.Change(SettingsRow.PadScheme, 1);
+                    yield return 10;
+                    var alt = vm.Settings.PadScheme == ColorsAction.Settings.PadScheme.Alternative;
+                    var altGroup = scheme.GetComponentsInChildren<Transform>(false).Any(t => t.name == "Callouts_Alt");
+                    Check(altGroup == alt, $"preview follows the choice: {vm.Settings.PadScheme}, alt callouts {(altGroup ? "shown" : "hidden")}", alt ? "Alt" : "Main");
+                    Shot(alt ? "00b_scheme_type2" : "00b_scheme_type1");
+                    vm.Change(SettingsRow.PadScheme, -1);
+                    yield return 10;
+                    Check(vm.Settings.PadScheme == scheme0, "scheme back to the saved one", scheme0.ToString());
+                    vm.SelectTab(SettingsTab.Video);
+                    yield return 5;
+                    Check(!scheme.gameObject.activeInHierarchy, "preview hidden on the Video tab", "hidden");
+                    vm.SelectTab(SettingsTab.Game);
+                    yield return 5;
+                }
+            }
             vm.SelectTab(SettingsTab.Sound);
             yield return 10;
             var row = vm.SettingsRows.ToList().IndexOf(SettingsRow.MusicVolume);

@@ -99,8 +99,6 @@ namespace ColorsAction.Unity
                 // Пауза: кнопки у левого края, вся правая часть — схема управления (клавиатура/геймпад).
                 ToLeftEdge((RectTransform)mainPage.transform);
                 ToLeftEdge((RectTransform)settingsPage.transform);
-                if (controls != null)
-                    controls.Init(glyphs, resolver.Resolve<ColorsAction.Localization.Strings>());
                 if (helpPlate != null)
                 {
                     helpPlate.anchorMin = helpPlate.anchorMax = helpPlate.pivot = new Vector2(0.5f, 0f);
@@ -108,6 +106,10 @@ namespace ColorsAction.Unity
                 }
             }
 
+            // Схема управления: в паузе — справа от кнопок; в настройках (и в главном меню) — превью схемы геймпада
+            // справа от окна на вкладке «Игра».
+            if (controls != null)
+                controls.Init(glyphs, resolver.Resolve<ColorsAction.Localization.Strings>());
             settingsTitle.text = vm.Text("menu.settings");
 
             buttonTemplate.gameObject.SetActive(false);
@@ -243,14 +245,34 @@ namespace ColorsAction.Unity
 
         private const float BarGap = 28f;
         private const float BarHeight = 72f;
-        private const float BarButtonWidth = 280f;
-        private const float BarButtonSpacing = 40f;
+        private const float BarButtonWidth = 220f;
+        private const float BarButtonSpacing = 24f;
         private const float KeyWidth = 60f;
         private const float KeyGap = 12f;
 
         /// <summary>Ширина окна настроек и строк в нём (шире префаба: кнопки и подписи не налезают на края).</summary>
-        private const float SettingsWidth = 1240f;
-        private const float SettingsRowWidth = 1100f;
+        private const float SettingsWidth = 960f;
+        private const float SettingsRowWidth = 860f;
+
+        /// <summary>Масштаб окна схемы управления рядом с настройками (уменьшено, чтобы встать справа от окна).</summary>
+        private const float ControlsPreviewScale = 0.72f;
+
+        /// <summary>
+        /// Окно схемы управления: в паузе на главной странице — во весь рост; на вкладке «Игра» настроек (и в паузе, и в
+        /// главном меню) — уменьшенное превью справа от окна, всегда схема геймпада: строка «Схема управления» сразу
+        /// показывает выбранный тип (настройки на просмотре применяются к вводу до «Применить»).
+        /// </summary>
+        private void RefreshControls(bool settings)
+        {
+            if (controls == null)
+                return;
+            var preview = settings && vm.Tab.Value == SettingsTab.Game;
+            var show = preview || (vm.IsPause && !settings);
+            if (controls.gameObject.activeSelf != show)
+                controls.gameObject.SetActive(show);
+            controls.PreferGamepad = preview;
+            controls.transform.localScale = Vector3.one * (preview ? ControlsPreviewScale : 1f);
+        }
 
         /// <summary>
         /// Окно настроек шире префаба: окно, строки, заголовки вкладок. Ромбы выбора на краях строк (налезали на рамку;
@@ -441,9 +463,7 @@ namespace ColorsAction.Unity
             var settings = vm.Page.Value == MainMenuPage.Settings;
             mainPage.SetActive(!settings);
             settingsPage.SetActive(settings);
-            // Окно настроек широкое — схема управления на это время прячется.
-            if (controls != null)
-                controls.gameObject.SetActive(vm.IsPause && !settings);
+            RefreshControls(settings);
             // Подтверждение новой игры — та же страница с другими пунктами и вопросом вместо названия.
             if (buttons.Count != vm.Items.Count)
             {
