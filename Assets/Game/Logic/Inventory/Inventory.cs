@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using ColorsAction.Configs;
 
@@ -121,6 +121,34 @@ namespace ColorsAction.Inventory
         /// <summary>Оружие в руках (null — без оружия).</summary>
         public Item Active { get; private set; }
 
+        /// <summary>Оружие, которое было в руках до <see cref="Active"/> (короткое нажатие кнопки колеса возвращает его); null — нет.</summary>
+        public Item Previous { get; private set; }
+
+        /// <summary>Сменить оружие в руках, запомнив прежнее как <see cref="Previous"/>.</summary>
+        private void Switch(Item weapon)
+        {
+            if (Active != null && Active != weapon)
+                Previous = Active;
+            if (Previous == weapon)
+                Previous = null;
+            Active = weapon;
+        }
+
+        /// <summary>Взять в руки предыдущее оружие (текущее становится предыдущим). Нет предыдущего — false.</summary>
+        public bool SwapToPrevious() => Previous != null && weapons.Contains(Previous) && SetActive(Previous);
+
+        /// <summary>Восстановить предыдущее оружие из сохранения (оружие в руках не меняется).</summary>
+        public void RestorePrevious(string itemId)
+        {
+            foreach (var w in weapons)
+                if (w.Id == itemId && w != Active)
+                {
+                    Previous = w;
+                    Changed?.Invoke();
+                    return;
+                }
+        }
+
         public bool HasWeapon(string itemId)
         {
             foreach (var w in weapons)
@@ -152,7 +180,7 @@ namespace ColorsAction.Inventory
                 return false;
             weapons.Add(item);
             if (makeActive)
-                Active = item;
+                Switch(item);
             Changed?.Invoke();
             return true;
         }
@@ -164,7 +192,7 @@ namespace ColorsAction.Inventory
                 return false;
             if (Active == weapon)
                 return true;
-            Active = weapon;
+            Switch(weapon);
             Changed?.Invoke();
             return true;
         }
@@ -438,8 +466,13 @@ namespace ColorsAction.Inventory
         {
             if (!Contains(item))
                 return false;
-            if (weapons.Remove(item) && Active == item)
-                Active = null;
+            if (weapons.Remove(item))
+            {
+                if (Active == item)
+                    Active = null;
+                if (Previous == item)
+                    Previous = null;
+            }
             for (int i = 0; i < grid.Length; i++)
                 if (grid[i] == item)
                     grid[i] = null;
@@ -455,6 +488,7 @@ namespace ColorsAction.Inventory
         {
             weapons.Clear();
             Active = null;
+            Previous = null;
             Array.Clear(grid, 0, grid.Length);
             Array.Clear(quick, 0, quick.Length);
             Changed?.Invoke();

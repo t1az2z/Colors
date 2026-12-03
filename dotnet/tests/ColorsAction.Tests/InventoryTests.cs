@@ -77,6 +77,35 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Previous_TracksLastWeapon_SwapGoesBackAndForth()
+        {
+            var inv = new PlayerInventory();
+            var sword = Sword();
+            var shotgun = Shotgun();
+            inv.AddWeapon(sword, true);
+            Assert.That(inv.Previous, Is.Null, "first weapon — nothing before it");
+            Assert.That(inv.SwapToPrevious(), Is.False);
+
+            inv.AddWeapon(shotgun, true);
+            Assert.That(inv.Previous, Is.SameAs(sword), "picking up into hands remembers the old weapon");
+            Assert.That(inv.SwapToPrevious(), Is.True);
+            Assert.That(inv.Active, Is.SameAs(sword));
+            Assert.That(inv.Previous, Is.SameAs(shotgun));
+            Assert.That(inv.SwapToPrevious(), Is.True);
+            Assert.That(inv.Active, Is.SameAs(shotgun));
+            Assert.That(inv.Previous, Is.SameAs(sword));
+
+            inv.SetActive((Item)null);
+            Assert.That(inv.Previous, Is.SameAs(shotgun), "empty hands — the weapon put away is the previous one");
+            inv.SetActive(shotgun);
+            Assert.That(inv.Previous, Is.Null, "taking the previous weapon back by hand clears it");
+
+            inv.SetActive(sword);
+            Assert.That(inv.Remove(shotgun), Is.True);
+            Assert.That(inv.Previous, Is.Null, "a removed weapon is not the previous one");
+        }
+
+        [Test]
         public void WeaponOfColor_FindsSectorWeapon()
         {
             var inv = new PlayerInventory();

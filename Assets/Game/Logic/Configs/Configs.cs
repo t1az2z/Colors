@@ -1263,6 +1263,9 @@ namespace ColorsAction.Configs
 
         /// <summary>Как быстро колесо раскрывается и закрывается, секунды реального времени.</summary>
         public float OpenTime { get; set; } = 0.08f;
+
+        /// <summary>Сколько держать кнопку колеса до открытия, секунды реального времени; отпущена раньше — в руки предыдущее оружие.</summary>
+        public float HoldTime { get; set; } = 0.2f;
     }
 
     /// <summary>Configs/Dummy.json — тренировочный манекен.</summary>

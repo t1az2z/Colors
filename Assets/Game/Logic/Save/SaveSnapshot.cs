@@ -117,6 +117,7 @@ namespace ColorsAction.Save
             foreach (var w in inventory.Weapons)
                 saved.Weapons.Add(new SavedItem { Id = w.Id });
             saved.Active = inventory.Active?.Id;
+            saved.Previous = inventory.Previous?.Id;
             for (int i = 0; i < inventory.GridSize; i++)
             {
                 var item = inventory.Get(SlotRef.Grid(i));
@@ -154,6 +155,8 @@ namespace ColorsAction.Save
                         inventory.AddWeapon(items.Create(w.Id), false);
             if (!string.IsNullOrEmpty(saved.Active))
                 inventory.SetActive(saved.Active);
+            if (!string.IsNullOrEmpty(saved.Previous))
+                inventory.RestorePrevious(saved.Previous);
             var lost = new List<Item>();
             Place(saved.Grid, SlotKind.Grid, inventory, items, lost);
             Place(saved.Quick, SlotKind.Quick, inventory, items, lost);

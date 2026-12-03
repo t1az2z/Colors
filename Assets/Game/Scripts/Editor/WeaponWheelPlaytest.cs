@@ -231,8 +231,10 @@ namespace ColorsAction.Unity.Editor
             }
 
             input.ScriptHold(GameAction.Wheel, true);
-            yield return 20;
-            Check(WeaponWheel.IsOpen, "wheel opens on hold", "open");
+            for (int f = 0; f < 240 && !WeaponWheel.IsOpen; f++)
+                yield return 1;
+            // Кадры в редакторе без фокуса длинные — проверяется время удержания до открытия, а не число кадров.
+            Check(WeaponWheel.IsOpen && wheel.LastHoldBeforeOpen >= 0.19f, $"wheel opens on hold after {wheel.LastHoldBeforeOpen:0.00} s", "open after >= 0.2 s");
             var n = colors.Count;
             for (int i = 0; i < n; i++)
             {
@@ -281,6 +283,57 @@ namespace ColorsAction.Unity.Editor
             input.ScriptHold(GameAction.Wheel, false);
             yield return 20;
             Check(!WeaponWheel.IsOpen, "wheel closes on release", "closed");
+
+            // Короткое нажатие — предыдущее оружие; в HUD маленький кружок предыдущего справа снизу от текущего.
+            var session = bootstrap.Resolver.Resolve<GameSession>();
+            var hud = Object.FindAnyObjectByType<Hud>();
+            var inv = session.Inventory;
+            Check(inv.Active?.Id == "sword" && inv.Previous == null, $"start: sword in hands, no previous: {inv.Active?.Id}/{inv.Previous?.Id ?? "none"}", "sword/none");
+            Check(hud.PreviousWeaponShown == null, $"no previous-weapon circle yet: {hud.PreviousWeaponShown ?? "hidden"}", "hidden");
+            var swaps = wheel.Swaps;
+            input.ScriptTap(GameAction.Wheel);
+            yield return 10;
+            Check(inv.Active?.Id == "sword" && wheel.Swaps == swaps, $"tap without a previous weapon changes nothing: {inv.Active?.Id}", "sword");
+
+            input.ScriptHold(GameAction.Wheel, true);
+            for (int f = 0; f < 240 && !WeaponWheel.IsOpen; f++)
+                yield return 1;
+            wheel.ScriptedSector = colors.IndexOf("red");
+            yield return 6;
+            input.ScriptHold(GameAction.Wheel, false);
+            yield return 10;
+            wheel.ScriptedSector = null;
+            Check(inv.Active?.Id == "shotgun" && inv.Previous?.Id == "sword", $"wheel → shotgun, previous sword: {inv.Active?.Id}/{inv.Previous?.Id}", "shotgun/sword");
+            Check(hud.PreviousWeaponShown == "sword", $"HUD circle shows the previous weapon: {hud.PreviousWeaponShown ?? "hidden"}", "sword");
+            var primary = GameObject.Find("Primary")?.GetComponent<RectTransform>();
+            var small = hud.PreviousWeaponRect;
+            if (primary != null && small != null)
+            {
+                var a = primary.position;
+                var b = small.position;
+                var smaller = small.lossyScale.x < primary.lossyScale.x * 0.7f;
+                var centerA = (Vector2)primary.TransformPoint(primary.rect.center);
+                Check(smaller && b.x > centerA.x && b.y < centerA.y, $"circle is smaller and right-below the current one: scale {small.lossyScale.x / primary.lossyScale.x:0.00}, offset {(Vector2)b - centerA}", "smaller, x+, y-");
+            }
+
+            Shot("hud_previous_sword");
+
+            var until = Time.unscaledTime + 0.8f;
+            while (Time.unscaledTime < until)
+                yield return 1;
+            input.ScriptTap(GameAction.Wheel);
+            var opened = false;
+            for (int f = 0; f < 15; f++)
+            {
+                opened |= WeaponWheel.IsOpen;
+                yield return 1;
+            }
+
+            Check(!opened, "a tap never opens the wheel", "closed");
+            Check(inv.Active?.Id == "sword" && inv.Previous?.Id == "shotgun" && wheel.Swaps == swaps + 1,
+                $"tap → previous weapon: {inv.Active?.Id}/{inv.Previous?.Id}, swaps {wheel.Swaps - swaps}", "sword/shotgun, 1");
+            Check(hud.PreviousWeaponShown == "shotgun", $"HUD circle follows the swap: {hud.PreviousWeaponShown ?? "hidden"}", "shotgun");
+            Shot("hud_previous_shotgun");
             fsm.SetState<PlayState>();
             yield return 5;
         }

@@ -15,7 +15,9 @@ using UnityEngine.UI;
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Колесо выбора оружия (GDD, раздел 7): пока кнопка колеса (TAB / Y) зажата, время сильно замедлено, на экране —
+    /// Колесо выбора оружия (GDD, раздел 7). Короткое нажатие кнопки колеса (TAB / Y, отпущена раньше
+    /// <see cref="WeaponWheelConfig.HoldTime"/>) берёт в руки предыдущее оружие (<see cref="PlayerInventory.Previous"/>, в HUD —
+    /// маленький кружок справа снизу от текущего). Пока кнопка зажата дольше, время сильно замедлено, на экране —
     /// круг из 6 цветов (<see cref="CombatConfig.ColorWheel"/>, жёлтый сверху, по часовой). Найденное оружие стоит
     /// в секторе своего цвета; сектор без оружия виден сразу, но тусклый, со знаком «?». Сектор выбирается движением
     /// курсором мыши (лепесток под курсором, курсор при открытии — в центре) или левым стиком геймпада; отпускание кнопки делает оружие
@@ -66,6 +68,12 @@ namespace ColorsAction.Unity
 
         /// <summary>Сколько раз оружие сменено через колесо (для автотестов).</summary>
         public int Switches { get; private set; }
+
+        /// <summary>Сколько раз оружие сменено коротким нажатием на предыдущее (для автотестов).</summary>
+        public int Swaps { get; private set; }
+
+        /// <summary>Когда зажата кнопка колеса (реальное время); -1 — не зажата.</summary>
+        private float pressStart = -1f;
 
         private GameSession session;
         private GameInput input;
@@ -162,7 +170,11 @@ namespace ColorsAction.Unity
             Bind();
         }
 
-        private void OnDisable() => Close();
+        private void OnDisable()
+        {
+            pressStart = -1f;
+            Close();
+        }
 
         /// <summary>Цвета круга → секторы префаба (по порядку, по часовой от верха).</summary>
         private void Bind()
@@ -205,7 +217,19 @@ namespace ColorsAction.Unity
                 icons = hud != null ? hud.Icons : null;
             }
 
-            var wantOpen = WheelHeld && session.PlayerControl.Value && !PickupSequence.Playing && !RevealDirector.Playing;
+            // Короткое нажатие (отпущена раньше HoldTime) — предыдущее оружие; удержание — колесо.
+            var allowed = session.PlayerControl.Value && !PickupSequence.Playing && !RevealDirector.Playing;
+            var held = WheelHeld && allowed;
+            if (held && pressStart < 0f)
+                pressStart = Time.unscaledTime;
+            else if (!held && pressStart >= 0f)
+            {
+                if (!wasOpen && allowed)
+                    SwapToPrevious();
+                pressStart = -1f;
+            }
+
+            var wantOpen = held && (wasOpen || Time.unscaledTime - pressStart >= config.HoldTime);
             if (wantOpen && !wasOpen)
                 Open();
             else if (!wantOpen && wasOpen)
@@ -230,9 +254,13 @@ namespace ColorsAction.Unity
             Refresh();
         }
 
+        /// <summary>Сколько кнопка была зажата перед последним открытием колеса, секунды (для автотестов).</summary>
+        public float LastHoldBeforeOpen { get; private set; }
+
         private void Open()
         {
             IsOpen = true;
+            LastHoldBeforeOpen = pressStart >= 0f ? Time.unscaledTime - pressStart : 0f;
             hovered = -1;
             mouseMoved = false;
             var m = Mouse.current;
@@ -259,6 +287,16 @@ namespace ColorsAction.Unity
             GameAudio.Play("ui.wheel_close");
             // Фриз-кадры удара, если идут, держат время сами (GameTimeScale).
             GameTimeScale.SetSlowMotion(1f);
+        }
+
+        /// <summary>Короткое нажатие кнопки колеса: взять в руки предыдущее оружие (тот же кулдаун, что у колеса).</summary>
+        private void SwapToPrevious()
+        {
+            if (Time.unscaledTime < cooldownUntil || !session.Inventory.SwapToPrevious())
+                return;
+            Swaps++;
+            cooldownUntil = Time.unscaledTime + config.SwitchCooldown;
+            GameAudio.Play("ui.wheel." + ActiveWeapon?.Config.Color);
         }
 
         private void Choose()

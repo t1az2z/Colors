@@ -116,6 +116,7 @@ namespace ColorsAction.Unity
             BuildHintBanner();
             if (schemeLabel != null)
                 schemeLabel.gameObject.SetActive(false);
+            BuildPreviousWeapon();
             started = true;
 
             subscriptions.Add(events.Subscribe<ItemPickedUp>(e =>
@@ -146,6 +147,39 @@ namespace ColorsAction.Unity
                 session.Inventory.Changed -= RefreshHands;
         }
 
+        [Tooltip("Размер кружка предыдущего оружия относительно медальона текущего.")]
+        [SerializeField] private float previousWeaponScale = 0.42f;
+        [Tooltip("Центр кружка предыдущего оружия в долях медальона текущего от его правого верхнего угла (x вправо, y вниз).")]
+        [SerializeField] private Vector2 previousWeaponOffset = new Vector2(0.1f, 0.9f);
+
+        private HudItemSlot previousWeapon;
+
+        /// <summary>Кружок предыдущего оружия — уменьшенная копия медальона текущего, без подписи кнопки, поверх его правого нижнего края.</summary>
+        private void BuildPreviousWeapon()
+        {
+            if (primaryWeapon == null || previousWeapon != null)
+                return;
+            var source = (RectTransform)primaryWeapon.transform;
+            previousWeapon = Instantiate(primaryWeapon, source.parent, false);
+            previousWeapon.name = "PreviousWeapon";
+            previousWeapon.transform.SetSiblingIndex(source.GetSiblingIndex() + 1);
+            previousWeapon.SetKeyVisible(false);
+            var rect = (RectTransform)previousWeapon.transform;
+            var size = source.rect.size;
+            // Угол медальона (пивот (1,1)) → центр кружка.
+            var corner = source.anchoredPosition + new Vector2((1f - source.pivot.x) * size.x, (1f - source.pivot.y) * size.y);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = corner + new Vector2(-previousWeaponOffset.x * size.x, -previousWeaponOffset.y * size.y);
+            rect.localScale = Vector3.one * previousWeaponScale;
+        }
+
+        /// <summary>Кружок предыдущего оружия (для автотестов): id оружия в нём, null — скрыт.</summary>
+        public string PreviousWeaponShown =>
+            previousWeapon != null && previousWeapon.gameObject.activeInHierarchy ? session.Inventory.Previous?.Id : null;
+
+        /// <summary>Кружок предыдущего оружия (для скриншотов автотестов).</summary>
+        public RectTransform PreviousWeaponRect => previousWeapon != null ? (RectTransform)previousWeapon.transform : null;
+
         private void ShowToast(string text)
         {
             toastLine.SetText(text);
@@ -160,6 +194,10 @@ namespace ColorsAction.Unity
             var item = session.Inventory.Active;
             if (primaryWeapon != null)
                 primaryWeapon.Set(item, item != null ? palette.Get(item.Config.Color) : palette.Get("none"), icons);
+            // Предыдущее оружие (короткое нажатие кнопки колеса) — маленький кружок справа снизу от текущего.
+            var previous = item != null ? session.Inventory.Previous : null;
+            if (previousWeapon != null)
+                previousWeapon.Set(previous, previous != null ? palette.Get(previous.Config.Color) : palette.Get("none"), icons);
             if (secondaryWeapon != null)
                 secondaryWeapon.gameObject.SetActive(false);
         }

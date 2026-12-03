@@ -59,6 +59,9 @@ namespace ColorsAction.Save
         /// <summary>Id оружия в руках, пусто — без оружия.</summary>
         public string Active { get; set; }
 
+        /// <summary>Id предыдущего оружия (короткое нажатие кнопки колеса), пусто — нет.</summary>
+        public string Previous { get; set; }
+
         /// <summary>Предметы сетки (<see cref="SavedItem.Slot"/> — клетка).</summary>
         public List<SavedItem> Grid { get; set; } = new List<SavedItem>();
 
