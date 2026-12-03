@@ -57,6 +57,15 @@ namespace ColorsAction.Level.Navigation
         /// </summary>
         public string Prop;
 
+        /// <summary>Высота верха опоры в центре клетки без реквизита (под реквизитом — пол, на котором он стоит).</summary>
+        public float Ground;
+
+        /// <summary>
+        /// Нижняя из ступеней, на шве которых стоит центр клетки (<see cref="Surface"/> — верхняя); иначе равна
+        /// <see cref="Surface"/>. От неё широкое тело меряет препятствия: бортик лестницы выше нижней ступени — стена.
+        /// </summary>
+        public float Low;
+
         public readonly List<NavLink> Links = new List<NavLink>();
 
         public float Ceiling => Surface + Clearance;
@@ -90,6 +99,36 @@ namespace ColorsAction.Level.Navigation
         public bool Hurdle;
         public float HurdleTop;
         public float HurdleClearance;
+
+        /// <summary>
+        /// Связь у реквизита: высоты пола вдоль перехода сняты по точкам (<see cref="StepUp"/>, <see cref="StepDown"/> —
+        /// наибольшие ступеньки вверх и вниз, <see cref="Peak"/> — самая высокая точка). Лестница-реквизит
+        /// (ступени по 0.25 через 0.5 м) поднимает клетку на 0.5, но каждая ступень ниже шага — по ней идут пешком.
+        /// </summary>
+        public bool Profiled;
+        public float StepUp;
+        public float StepDown;
+        public float Peak;
+
+        /// <summary>Высоты профиля: центр From, точки (i + 0.5) / n, центр To.</summary>
+        public float[] Heights;
+
+        /// <summary>Высота пола профиля в доле <paramref name="t"/> пути от центра From к центру To (0..1).</summary>
+        public float HeightAt(float t)
+        {
+            if (Heights == null)
+                return 0f;
+            var n = Heights.Length - 2;
+            if (t <= 0f)
+                return Heights[0];
+            if (t >= 1f)
+                return Heights[n + 1];
+            var i = (int)Math.Floor(t * n);
+            return Heights[1 + Math.Min(Math.Max(i, 0), n - 1)];
+        }
+
+        /// <summary>Переход у реквизита проходится шагом по ступеням ниже <paramref name="step"/>.</summary>
+        public bool GentleFor(float step) => Profiled && StepUp <= step + 1e-4f && StepDown <= step + 1e-4f;
 
         // Особые связи
         public InteractionAction Action;
@@ -219,14 +258,17 @@ namespace ColorsAction.Level.Navigation
                     var smoothed = SurfaceSmoothing.TryGetCorners(level, cell, out var corners);
                     var surface = smoothed ? corners.Center : cell.Y + BlockShapes.CenterTop(block.Shape);
                     var ceiling = i + 1 < ys.Count ? ys[i + 1] : surface + MaxClearance;
-                    var prop = PropOnCell(cell.X, cell.Z, surface, ref ceiling);
+                    var prop = PropOnCell(cell.X, cell.Z, surface, ref ceiling, out var seamLow);
                     var standY = (int)Math.Floor(surface + 1e-3);
+                    var ground = surface;
                     if (prop.HasValue)
                     {
                         // Стоять можно только на верху реквизита.
                         surface = prop.Value.Top;
                         smoothed = false;
                     }
+
+                    var low = Math.Min(surface, seamLow);
 
                     var clearance = Math.Min(MaxClearance, ceiling - surface);
                     if (clearance < s.MinClearance)
@@ -241,7 +283,9 @@ namespace ColorsAction.Level.Navigation
                         Steep = block.Shape == BlockShape.SteepSlope,
                         Smoothed = smoothed,
                         Corners = corners,
-                        Prop = prop?.Id
+                        Prop = prop?.Id,
+                        Ground = ground,
+                        Low = low
                     };
                     node.Barrier = level.BarrierAt(node.Stand)?.Id ?? BreakableOnCell(cell.X, cell.Z, surface);
                     nodes.Add(node);
@@ -280,6 +324,7 @@ namespace ColorsAction.Level.Navigation
                             Clearance = clearance
                         };
                         SetHurdle(link, node, other, top);
+                        SetProfile(link, node, a, other, b, dx, dz);
                         AddLink(node, link);
                     }
                 }
@@ -343,10 +388,14 @@ namespace ColorsAction.Level.Navigation
         }
 
         /// <summary>Высота верха на краю клетки в сторону (dx, dz): середина края.</summary>
-        private static float EdgeHeight(NavNode node, Block block, int dx, int dz)
+        private static float EdgeHeight(NavNode node, Block block, int dx, int dz) =>
+            node.Prop != null ? node.Surface : GroundEdge(node, block, dx, dz);
+
+        /// <summary>Высота верха опоры (без реквизита) на краю клетки в сторону (dx, dz).</summary>
+        private static float GroundEdge(NavNode node, Block block, int dx, int dz)
         {
             if (node.Prop != null)
-                return node.Surface;
+                return node.Block.Y + BlockShapes.EdgeTop(block.Shape, block.Rotation, dx, dz);
             if (!node.Smoothed)
                 return node.Block.Y + BlockShapes.EdgeTop(block.Shape, block.Rotation, dx, dz);
             var c = node.Corners;
@@ -447,8 +496,9 @@ namespace ColorsAction.Level.Navigation
         /// под потолком); из нескольких — самый высокий. Реквизит, висящий выше (стоит на соседнем уступе и нависает),
         /// опускает потолок <paramref name="ceiling"/> до своего низа, как блок.
         /// </summary>
-        private PropBox? PropOnCell(int x, int z, float surface, ref float ceiling)
+        private PropBox? PropOnCell(int x, int z, float surface, ref float ceiling, out float seamLow)
         {
+            seamLow = float.PositiveInfinity;
             if (!propsByColumn.TryGetValue((x, z), out var list))
                 return null;
             PropBox? best = null;
@@ -468,8 +518,121 @@ namespace ColorsAction.Level.Navigation
             }
 
             ceiling = low;
+            return best ?? PropSeamOnCell(list, x, z, surface, ceiling, out seamLow);
+        }
+
+        /// <summary>Сдвиг проб от центра клетки при поиске шва реквизита и поперёк перехода в профиле, м.</summary>
+        private const float Probe = 0.05f;
+
+        /// <summary>
+        /// Центр клетки лежит на шве между частями одного реквизита (ступени лестницы через 0.5 м — шов как раз в
+        /// центре): все четыре пробы вокруг центра накрыты частями этого реквизита — узел встаёт на самую высокую из них.
+        /// Край отдельного реквизита, проходящий через центр, накрывает только часть проб и клетку не поднимает.
+        /// </summary>
+        private static PropBox? PropSeamOnCell(List<PropBox> list, int x, int z, float surface, float ceiling, out float seamLow)
+        {
+            seamLow = float.PositiveInfinity;
+            PropBox? best = null;
+            var lowest = float.PositiveInfinity;
+            string id = null;
+            for (int i = 0; i < 4; i++)
+            {
+                var px = x + 0.5f + ((i & 1) == 0 ? -Probe : Probe);
+                var pz = z + 0.5f + ((i & 2) == 0 ? -Probe : Probe);
+                var covered = false;
+                foreach (var box in list)
+                {
+                    if (!box.Covers(px, pz) || box.Top <= surface + PropBox.Eps || box.Base >= ceiling || box.Base >= surface + 0.5f)
+                        continue;
+                    if (id != null && box.Id != id)
+                        return null;
+                    id = box.Id;
+                    covered = true;
+                    if (best == null || box.Top > best.Value.Top)
+                        best = box;
+                    lowest = Math.Min(lowest, box.Top);
+                }
+
+                if (!covered)
+                    return null;
+            }
+
+            seamLow = lowest;
             return best;
         }
+
+        /// <summary>
+        /// Профиль пола вдоль перехода от центра <paramref name="a"/> к центру <paramref name="b"/>, если в их столбцах
+        /// есть блокирующий реквизит: пол — верх опоры (от центра к краю клетки), над ним — верх реквизита, стоящего на
+        /// этом полу; поперёк перехода берётся выше из двух проб (переход по шву ступеней видит обе).
+        /// </summary>
+        private void SetProfile(NavLink link, NavNode a, Block blockA, NavNode b, Block blockB, int dx, int dz)
+        {
+            propsByColumn.TryGetValue((a.Block.X, a.Block.Z), out var listA);
+            propsByColumn.TryGetValue((b.Block.X, b.Block.Z), out var listB);
+            if (listA == null && listB == null)
+                return;
+            const int samples = 20;
+            var edgeA = GroundEdge(a, blockA, dx, dz);
+            var edgeB = GroundEdge(b, blockB, -dx, -dz);
+            var ceiling = Math.Min(a.Ceiling, b.Ceiling);
+            var ax = a.Block.X + 0.5f;
+            var az = a.Block.Z + 0.5f;
+            var prev = a.Surface;
+            var heights = new float[samples + 2];
+            heights[0] = a.Surface;
+            float up = 0f, down = 0f, peak = Math.Max(a.Surface, b.Surface);
+            for (int i = 0; i <= samples; i++)
+            {
+                float h;
+                if (i == samples)
+                    h = b.Surface;
+                else
+                {
+                    var t = (i + 0.5f) / samples;
+                    var ground = t < 0.5f ? Lerp(a.Ground, edgeA, t * 2f) : Lerp(edgeB, b.Ground, t * 2f - 1f);
+                    var px = ax + dx * t;
+                    var pz = az + dz * t;
+                    h = ground;
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        var qx = px + (dx == 0 ? side * Probe : 0f);
+                        var qz = pz + (dz == 0 ? side * Probe : 0f);
+                        h = Math.Max(h, PropTopAt(listA, qx, qz, ground, ceiling));
+                        h = Math.Max(h, PropTopAt(listB, qx, qz, ground, ceiling));
+                    }
+                }
+
+                up = Math.Max(up, h - prev);
+                down = Math.Max(down, prev - h);
+                peak = Math.Max(peak, h);
+                prev = h;
+                heights[i + 1] = h;
+            }
+
+            link.Profiled = true;
+            link.Heights = heights;
+            link.StepUp = up;
+            link.StepDown = down;
+            link.Peak = peak;
+        }
+
+        /// <summary>Верх реквизита из <paramref name="list"/>, стоящего на полу <paramref name="ground"/> в точке; иначе −∞.</summary>
+        private static float PropTopAt(List<PropBox> list, float x, float z, float ground, float ceiling)
+        {
+            var top = float.NegativeInfinity;
+            if (list == null)
+                return top;
+            foreach (var box in list)
+            {
+                if (box.Covers(x, z) && box.Top > ground + PropBox.Eps && box.Base < ground + 0.5f && box.Base < ceiling)
+                    top = Math.Max(top, box.Top);
+            }
+
+            return top;
+        }
+
+        private static float Lerp(float a, float b, float t) => a + (b - a) * t;
 
         /// <summary>
         /// Реквизит между центрами клеток <paramref name="a"/> и <paramref name="b"/>, не накрывший ни один из центров
@@ -551,10 +714,15 @@ namespace ColorsAction.Level.Navigation
         /// блоки, чей верх выше шага над полом узла (уклон пандуса в полблока — ещё пол), и блокирующий реквизит выше
         /// шага — в полосе от пола до роста <paramref name="height"/>. Разрушаемый реквизит — барьер клетки, не стена.
         /// </summary>
-        internal void CollectObstacles(NavNode node, float height, float step, int range, List<NavRect> into)
+        internal void CollectObstacles(NavNode node, float height, float step, int range, List<NavRect> into) =>
+            CollectObstacles(node, node.Low, node.Surface + Math.Min(height, node.Clearance), step, range, into);
+
+        /// <summary>
+        /// То же от пола <paramref name="floor"/> до <paramref name="ceiling"/>: для перехода по ступеням реквизита берутся
+        /// все препятствия выше нижней точки профиля, а какие из них стены — решает высота пола в каждой точке пути.
+        /// </summary>
+        internal void CollectObstacles(NavNode node, float floor, float ceiling, float step, int range, List<NavRect> into)
         {
-            var floor = node.Surface;
-            var ceiling = floor + Math.Min(height, node.Clearance);
             var voxelStep = floor + Math.Max(step, 0.3f) + 0.25f;
             var propStep = floor + step + 0.02f;
             for (int dz = -range; dz <= range; dz++)
@@ -564,14 +732,19 @@ namespace ColorsAction.Level.Navigation
                 var z = node.Block.Z + dz;
                 if ((dx != 0 || dz != 0) && blockSpans.TryGetValue((x, z), out var spans))
                 {
+                    // Верх стены — самый высокий блок столбца ниже потолка (стопка блоков — одна стена).
+                    var wall = false;
+                    var wallTop = float.NegativeInfinity;
                     foreach (var (y, top) in spans)
                     {
-                        if (y < ceiling - 0.01f && y + top > voxelStep)
-                        {
-                            into.Add(new NavRect(x, x + 1, z, z + 1));
+                        if (y >= ceiling - 0.01f)
                             break;
-                        }
+                        wallTop = Math.Max(wallTop, y + top);
+                        wall |= y + top > voxelStep;
                     }
+
+                    if (wall)
+                        into.Add(new NavRect(x, x + 1, z, z + 1, wallTop));
                 }
 
                 if (!propsByColumn.TryGetValue((x, z), out var props))
@@ -585,7 +758,7 @@ namespace ColorsAction.Level.Navigation
                     var oz = Math.Max((int)Math.Floor(box.MinZ + PropBox.Eps), node.Block.Z - range);
                     if (ox != x || oz != z)
                         continue;
-                    into.Add(new NavRect(box.MinX, box.MaxX, box.MinZ, box.MaxZ));
+                    into.Add(new NavRect(box.MinX, box.MaxX, box.MinZ, box.MaxZ, box.Top));
                 }
             }
         }
@@ -635,6 +808,9 @@ namespace ColorsAction.Level.Navigation
                 return NavMove.None;
             if (link.Diagonal && !profile.Diagonal)
                 return NavMove.None;
+            // Ступени реквизита ниже шага (лестница) — пешком, сколько бы ни набралось на клетку.
+            if (link.GentleFor(profile.StepHeight))
+                return NavMove.Walk;
             if (link.Hurdle)
             {
                 // Через реквизит на границе — только прыжком, и над ним должно хватать места.

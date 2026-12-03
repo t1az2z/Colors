@@ -269,6 +269,66 @@ namespace ColorsAction.Unity.Editor
                 $">= {body - 0.06f:0.000}");
             Shot("end");
             Object.Destroy(enemy.gameObject);
+            yield return 2;
+
+            // Лестницы-реквизит (ступени 0.25): враг без прыжка поднимается по ним к игроку на уступе.
+            // Tick понимает только int/float — вложенную последовательность прокручиваем здесь.
+            foreach (var (enemyId, stairs) in new[] { ("club_cube", "castle_stairs"), ("club_cube", "castle_stairs_rail"), ("elite_sword", "castle_stairs"), ("elite_sword", "castle_stairs_rail") })
+            {
+                var climb = StairsClimb(player, bootstrap, builder, session, reach, mesh, deformer, enemyId, stairs);
+                while (climb.MoveNext())
+                    yield return climb.Current;
+            }
+        }
+
+        /// <summary>
+        /// Враг у нижней ступени лестницы <paramref name="stairsType"/> (CastleTest: x 4..6 и 9..11, z 6..8, низ 1 → верх 2,
+        /// лицом к +Z), игрок — на уступе в 2.5 м за верхней ступенью. Враг должен подняться к нему пешком за 15 с.
+        /// </summary>
+        private static IEnumerator StairsClimb(PlayerController player, GameBootstrap bootstrap, LevelBuilder builder,
+            GameSession session, EnemyReach reach, Mesh mesh, CubeDeformer deformer, string enemyId, string stairsType)
+        {
+            var x = stairsType == "castle_stairs" ? 5f : 10f;
+            var playerPos = new Vector3(x, 2f, 3.5f);
+            var enemyStart = new Vector3(x, 1f, 9.5f);
+            player.Teleport(playerPos, 0f);
+            // Удалённые враги прошлых проверок не освобождают право атаки — иначе новый ждёт в очереди.
+            bootstrap.Resolver.Resolve<CombatDirector>().Clear();
+            var enemy = EnemyController.Spawn(enemyId, enemyStart, 180f, builder.transform, bootstrap, mesh,
+                deformer.GetComponent<Renderer>().sharedMaterials, null, 8f, reach);
+            yield return 2;
+            Check(enemy != null, $"{enemyId} spawned below {stairsType}");
+            if (enemy == null)
+                yield break;
+            var start = Time.time;
+            var arrived = false;
+            var maxY = 0f;
+            var trace = new StringBuilder();
+            while (Time.time - start < 15f)
+            {
+                session.Vitals.Health.Restore();
+                player.Teleport(playerPos, 0f);
+                var p = enemy.transform.position;
+                maxY = Mathf.Max(maxY, p.y);
+                // Игрок в 2.5 м за верхней ступенью: дотянуться можно только с верха лестницы (высота уступа).
+                if (p.y > 1.9f && new Vector3(p.x - playerPos.x, 0f, p.z - playerPos.z).magnitude < 2.6f)
+                {
+                    arrived = true;
+                    break;
+                }
+
+                if (Time.frameCount % 20 == 0)
+                    trace.Append($"{Time.time - start:0.0}s {enemy.Brain.State} ({p.x:0.00},{p.y:0.00},{p.z:0.00}); ");
+                yield return 1;
+            }
+
+            Check(arrived, $"{enemyId} climbed {stairsType} to the player: at {enemy.transform.position} after {Time.time - start:0.0}s, max y {maxY:0.00}",
+                "on top (y ≥ 1.9) within 2.6 m of the player in 15 s");
+            if (!arrived)
+                report.AppendLine("  trace: " + trace);
+            Shot("stairs_" + enemyId + "_" + stairsType);
+            Object.Destroy(enemy.gameObject);
+            yield return 2;
         }
     }
 }

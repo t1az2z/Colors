@@ -158,9 +158,17 @@ namespace ColorsAction.Level.Navigation
 
                 // Широкое тело ещё не вышло на прямую к следующей точке (поворот у колонны): сначала к точке своей клетки,
                 // чтобы не срезать угол. Уже у неё — дальше по связи, которую карта проверила.
-                if (clearance != null && target == next && !RunClear(clearance, x, z, start, next))
+                // По ступеням лестницы прямая проверяется по высотам ступеней (обычная проверка считает их стенами).
+                var stairs = clearance != null && target == next && step.Link != null && step.Link.From == start.Index &&
+                             step.Link.GentleFor(profile.StepHeight) && clearance.StairsClearFrom(step.Link, x, z);
+                if (clearance != null && target == next && !stairs && !RunClear(clearance, x, z, start, next))
                 {
-                    clearance.Point(start, out var sx, out var sz);
+                    // Точка своей клетки; перед узким пролётом лестницы — место напротив точки цели.
+                    float sx, sz;
+                    if (step.Link != null && step.Link.From == start.Index)
+                        clearance.Entry(step.Link, out sx, out sz);
+                    else
+                        clearance.Point(start, out sx, out sz);
                     if (Horizontal(x, z, sx, sz) > CornerReach)
                     {
                         var left = Horizontal(x, z, sx, sz);

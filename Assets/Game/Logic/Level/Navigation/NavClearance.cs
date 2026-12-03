@@ -8,12 +8,16 @@ namespace ColorsAction.Level.Navigation
     {
         public readonly float MinX, MaxX, MinZ, MaxZ;
 
-        public NavRect(float minX, float maxX, float minZ, float maxZ)
+        /// <summary>Верх препятствия (у реквизита — верх части; у стены вокселей — бесконечность).</summary>
+        public readonly float Top;
+
+        public NavRect(float minX, float maxX, float minZ, float maxZ, float top = float.PositiveInfinity)
         {
             MinX = minX;
             MaxX = maxX;
             MinZ = minZ;
             MaxZ = maxZ;
+            Top = top;
         }
 
         /// <summary>
@@ -58,6 +62,10 @@ namespace ColorsAction.Level.Navigation
         private List<NavRect>[] obstacles = Array.Empty<List<NavRect>>();
         private byte[] linkState = Array.Empty<byte>();
         private readonly List<NavRect> scratch = new List<NavRect>();
+        private readonly List<NavRect> stairs = new List<NavRect>();
+        private bool[] hasEntry = Array.Empty<bool>();
+        private float[] entryX = Array.Empty<float>();
+        private float[] entryZ = Array.Empty<float>();
 
         public float Radius { get; }
         public float Height { get; }
@@ -112,7 +120,29 @@ namespace ColorsAction.Level.Navigation
                 Point(from, out var ax, out var az);
                 Point(to, out var bx, out var bz);
                 bool clear;
-                if (move == NavMove.Walk)
+                if (move == NavMove.Walk && link.GentleFor(Step))
+                {
+                    clear = StairsClear(link, from, to, ax, az, bx, bz);
+                    if (!clear)
+                    {
+                        // Узкий пролёт лестницы: сперва встать в своей клетке напротив точки цели, затем идти прямо.
+                        var ex = to.Block.X == from.Block.X ? bx : ax;
+                        var ez = to.Block.Z == from.Block.Z ? bz : az;
+                        if (Math.Abs(ex - ax) + Math.Abs(ez - az) > 1e-3f &&
+                            Math.Abs(ex - (from.Block.X + 0.5f)) <= 0.5f && Math.Abs(ez - (from.Block.Z + 0.5f)) <= 0.5f &&
+                            MinDistance(ex, ez, Obstacles(from), null) >= Radius - Tolerance &&
+                            SegmentClear(ax, az, ex, ez, Obstacles(from), null, Tolerance) &&
+                            StairsClear(link, from, to, ex, ez, bx, bz))
+                        {
+                            EnsureEntries();
+                            hasEntry[link.Index] = true;
+                            entryX[link.Index] = ex;
+                            entryZ[link.Index] = ez;
+                            clear = true;
+                        }
+                    }
+                }
+                else if (move == NavMove.Walk)
                     clear = SegmentClear(ax, az, bx, bz, Obstacles(from), Obstacles(to), Tolerance);
                 else
                 {
@@ -125,6 +155,87 @@ namespace ColorsAction.Level.Navigation
             }
 
             return state == 1;
+        }
+
+        /// <summary>
+        /// Куда в клетке <see cref="NavLink.From"/> встать перед переходом <paramref name="link"/>: обычно точка узла, а перед
+        /// узким пролётом лестницы — место напротив точки цели (переход проверен <see cref="LinkClear"/>).
+        /// </summary>
+        public void Entry(NavLink link, out float x, out float z)
+        {
+            if (link != null && link.Index < hasEntry.Length && hasEntry[link.Index])
+            {
+                x = entryX[link.Index];
+                z = entryZ[link.Index];
+                return;
+            }
+
+            Point(graph.Nodes[link != null ? link.From : 0], out x, out z);
+        }
+
+        /// <summary>Проходит ли тело по ступеням перехода <paramref name="link"/> из (x, z) до точки его цели.</summary>
+        public bool StairsClearFrom(NavLink link, float x, float z)
+        {
+            var from = graph.Nodes[link.From];
+            var to = graph.Nodes[link.To];
+            Point(to, out var bx, out var bz);
+            return StairsClear(link, from, to, x, z, bx, bz);
+        }
+
+        /// <summary>
+        /// Проходит ли тело по ступеням реквизита от (ax, az) до (bx, bz). Тело — бокс, как у контроллера: стоит на самом
+        /// высоком, что под ним (ступени, бортики, пол профиля по линии перехода), и на каждом шаге пути может подняться
+        /// не больше чем на шаг профиля. Бортик лестницы, на который тело наезжает вместе со ступенью, — подъём на две
+        /// ступени: стена; ступень впереди — шаг.
+        /// </summary>
+        private bool StairsClear(NavLink link, NavNode from, NavNode to, float ax, float az, float bx, float bz)
+        {
+            var low = float.PositiveInfinity;
+            foreach (var h in link.Heights)
+                low = Math.Min(low, h);
+            var top = Math.Min(Math.Min(from.Ceiling, to.Ceiling), link.Peak + Height);
+            stairs.Clear();
+            // Всё, что выше нижней точки профиля: и низкая ступень поднимает пол под телом.
+            var floor = low - Step - 0.02f;
+            graph.CollectObstacles(from, floor, top, Step, range, stairs);
+            graph.CollectObstacles(to, floor, top, Step, range, stairs);
+            var cx = from.Block.X + 0.5f;
+            var cz = from.Block.Z + 0.5f;
+            var lx = to.Block.X - from.Block.X;
+            var lz = to.Block.Z - from.Block.Z;
+            var dx = bx - ax;
+            var dz = bz - az;
+            var len = (float)Math.Sqrt(dx * dx + dz * dz);
+            var n = Math.Max(1, (int)Math.Ceiling(len / SampleStep));
+            var need = Radius - Tolerance;
+            var previous = float.NaN;
+            for (int i = 0; i <= n; i++)
+            {
+                var t = (float)i / n;
+                var x = ax + dx * t;
+                var z = az + dz * t;
+                var support = link.HeightAt((x - cx) * lx + (z - cz) * lz);
+                foreach (var r in stairs)
+                {
+                    if (r.Distance(x, z) < need)
+                        support = Math.Max(support, r.Top);
+                }
+
+                if (!float.IsNaN(previous) && support > previous + Step + 0.02f)
+                    return false;
+                previous = support;
+            }
+
+            return true;
+        }
+
+        private void EnsureEntries()
+        {
+            if (hasEntry.Length >= graph.LinkCount)
+                return;
+            Array.Resize(ref hasEntry, graph.LinkCount);
+            Array.Resize(ref entryX, graph.LinkCount);
+            Array.Resize(ref entryZ, graph.LinkCount);
         }
 
         /// <summary>Свободен ли для тела отрезок (ax, az) — (bx, bz) среди препятствий узлов <paramref name="nodes"/>.</summary>
