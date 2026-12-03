@@ -552,6 +552,7 @@ namespace ColorsAction.Unity.Editor
             atlas.EnemyHealthFill = AtlasSprite("EnemyHealthFill");
             atlas.EnemyPoiseFrame = AtlasSprite("EnemyPoiseFrame");
             atlas.EnemyPoiseFill = AtlasSprite("EnemyPoiseFill");
+            atlas.Slot = AtlasSprite("Slot");
             EditorUtility.SetDirty(atlas);
             AssetDatabase.SaveAssets();
             return atlas;

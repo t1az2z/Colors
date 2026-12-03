@@ -16,3 +16,4 @@ MonoBehaviour:
   EnemyHealthFill: {fileID: 21300000, guid: 4e1b8cd26690c20409722cd34c1eaac8, type: 3}
   EnemyPoiseFrame: {fileID: 21300000, guid: 06b6a8da65e94854a956cf80b2c66c9a, type: 3}
   EnemyPoiseFill: {fileID: 21300000, guid: 050eee08ef83c2b4e963ac608183a2c2, type: 3}
+  Slot: {fileID: 21300000, guid: 186557262a9fc9c49b185542661ba1ea, type: 3}

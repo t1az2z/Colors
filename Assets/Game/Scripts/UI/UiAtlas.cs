@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Спрайты нового интерфейса для того, что строится кодом во время игры (полосы над врагами).
+    /// Спрайты нового интерфейса для того, что строится кодом во время игры (полосы над врагами, кнопки панели настроек).
     /// Ассет — Resources/UI/UiAtlas (собирает UiPrefabBuilder из Art/UI/Atlas; сами PNG режет Tools/UI/make_ui_sprites.py).
     /// HUD и колесо оружия ссылаются на спрайты из своих префабов напрямую.
     /// </summary>
@@ -17,6 +17,9 @@ namespace ColorsAction.Unity
         public Sprite EnemyHealthFill;
         public Sprite EnemyPoiseFrame;
         public Sprite EnemyPoiseFill;
+
+        [Header("Кнопки нижней панели настроек")]
+        public Sprite Slot;
 
         private static UiAtlas cached;
         private static bool loaded;

@@ -274,47 +274,59 @@ namespace ColorsAction.Unity
                 bottom.gameObject.SetActive(false);
         }
 
+        /// <summary>Золотой отсвет рамки у выбранной кнопки панели.</summary>
+        private static readonly Color BarGlow = new Color(1f, 0.78f, 0.36f, 1f);
+
         /// <summary>
         /// Кнопки «Назад» (слева), «По умолчанию» и «Применить» (справа) — отдельной панелью под окном настроек, не в
-        /// списке строк: прямоугольные карточки строк настроек, без ромбов; кнопка геймпада / клавиша — рядом с кнопкой
-        /// справа («Назад» — B / Esc, «Применить» — X / F). Края панели — по краям строк. Индексы — строки модели
-        /// (<see cref="MainMenuScreenViewModel.SettingsRows"/>).
+        /// списке строк. Плашка — рамка слота инвентаря (атлас Slot, 9-slice, срезанные углы), без ромбов; у выбранной
+        /// под плашкой проступает золотая рамка (та же плашка чуть больше, окрашенная), подпись золотая. Кнопка
+        /// геймпада / клавиша — рядом справа («Назад» — B / Esc, «Применить» — X / F). Края панели — по краям строк.
+        /// Индексы — строки модели (<see cref="MainMenuScreenViewModel.SettingsRows"/>).
         /// </summary>
         private void BuildButtonBar()
         {
-            if (settingsPage == null || rowTemplate == null || barButtons.Count > 0)
+            if (settingsPage == null || barButtons.Count > 0)
                 return;
+            var slot = UiAtlas.Instance != null ? UiAtlas.Instance.Slot : null;
             var bar = UiFactory.Rect(settingsPage.transform, "ButtonBar", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -BarGap), new Vector2(SettingsRowWidth, BarHeight));
             var edge = SettingsRowWidth * 0.5f;
             var applyX = edge - KeyWidth - KeyGap - BarButtonWidth * 0.5f;
             foreach (var row in MainMenuScreenViewModel.ButtonBar)
             {
-                var b = Instantiate(rowTemplate, bar, false);
-                b.name = "BarButton_" + row;
-                // Строке настроек нужны полоса, значение и ромбы — кнопке нет.
-                b.StripToButton();
-
-                b.gameObject.SetActive(true);
-                var rect = (RectTransform)b.transform;
-                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.sizeDelta = new Vector2(BarButtonWidth, BarHeight - 8f);
                 var x = row == SettingsRow.Back ? -edge + BarButtonWidth * 0.5f
                     : row == SettingsRow.Apply ? applyX
                     : applyX - BarButtonWidth - BarButtonSpacing;
-                rect.anchoredPosition = new Vector2(x, 0f);
-                var label = b.transform.Find("Label") is RectTransform l ? l.GetComponent<TMP_Text>() : null;
-                if (label != null)
-                {
-                    label.rectTransform.anchorMin = Vector2.zero;
-                    label.rectTransform.anchorMax = Vector2.one;
-                    label.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                    label.rectTransform.offsetMin = new Vector2(16f, 2f);
-                    label.rectTransform.offsetMax = new Vector2(-16f, 0f);
-                    label.horizontalAlignment = HorizontalAlignmentOptions.Center;
-                    label.enableAutoSizing = true;
-                    label.fontSizeMin = 20;
-                    label.fontSizeMax = label.fontSize;
-                }
+                // Корень — золотой отсвет (виден только у выбранной), поверх — сама плашка с отступом 4 px.
+                var glow = UiFactory.Image(bar, "BarButton_" + row, Color.clear, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(x, 0f), new Vector2(BarButtonWidth, BarHeight - 4f));
+                glow.sprite = slot;
+                glow.type = Image.Type.Sliced;
+                glow.pixelsPerUnitMultiplier = 1.6f;
+                glow.raycastTarget = true;
+                var face = UiFactory.Image(glow.transform, "Face", slot != null ? Color.white : UiFactory.PanelColor, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+                UiFactory.Stretch(face.rectTransform);
+                face.rectTransform.offsetMin = new Vector2(4f, 4f);
+                face.rectTransform.offsetMax = new Vector2(-4f, -4f);
+                face.sprite = slot;
+                face.type = Image.Type.Sliced;
+                face.pixelsPerUnitMultiplier = 1.8f;
+                face.raycastTarget = false;
+
+                var label = UiFactory.Text(glow.transform, "Label", string.Empty, 30, TextAnchor.MiddleCenter, SoftText);
+                UiFactory.Stretch(label.rectTransform);
+                label.rectTransform.offsetMin = new Vector2(20f, 2f);
+                label.rectTransform.offsetMax = new Vector2(-20f, 0f);
+                label.fontStyle = FontStyles.Bold;
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 20;
+                label.fontSizeMax = 30;
+                label.raycastTarget = false;
+                UiFactory.Outline(label);
+
+                var b = glow.gameObject.AddComponent<MenuButton>();
+                b.Setup(glow, label, null, null, null, null, null, null, null, null, null, 1.04f);
+                b.SetColors(Color.clear, BarGlow, SoftText, TitleColor);
 
                 var key = row == SettingsRow.Back ? "{action:cancel}" : row == SettingsRow.Apply ? "{action:menuApply}" : null;
                 if (key != null && glyphs != null)
@@ -325,7 +337,7 @@ namespace ColorsAction.Unity
                     PromptLine.Replace(keyText, glyphs).SetText(key);
                 }
 
-                b.gameObject.AddComponent<CanvasGroup>();
+                glow.gameObject.AddComponent<CanvasGroup>();
                 barButtons.Add(b);
             }
         }
