@@ -146,8 +146,9 @@ namespace ColorsAction.Unity
                 }
             }
 
-            // Рывок мышью — только в свободной камере (в схеме Б мышь задаёт взгляд курсором).
-            if (direction == 0 && mouse != null && !input.UsingGamepad && !player.FixedAnglesScheme
+            // Рывок мышью — только в свободной камере (FreeOrbit или настройка «Свободное вращение»): в схеме Б мышь
+            // задаёт взгляд курсором.
+            if (direction == 0 && mouse != null && !input.UsingGamepad && (!player.FixedAnglesScheme || input.FreeCamera)
                 && Cursor.lockState == CursorLockMode.Locked)
             {
                 mouseSwipe += mouse.delta.ReadValue().x;

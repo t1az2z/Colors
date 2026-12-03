@@ -158,6 +158,14 @@ namespace ColorsAction.Unity
             new Callout("switchTarget", "switchTarget", 0.844f, 0.64f, 330f, -400f, Side.Below),
         };
 
+        /// <summary>
+        /// Свободная камера (настройка «Свободное вращение камеры»): мышь крутит камеру — выноска к корпусу мыши поверх
+        /// обычных выносок клавиатуры.
+        /// </summary>
+        public static readonly Callout[] KeyboardFreeCameraCallouts =
+        {
+            new Callout("camera", "cameraTurn", 0.844f, 0.40f, 60f, 235f, Side.Above, false),
+        };
 
         [SerializeField] private TMP_Text title;
         [SerializeField] private RectTransform gamepad;
@@ -168,6 +176,7 @@ namespace ColorsAction.Unity
         private bool built;
         private readonly List<GameObject> mainGroups = new List<GameObject>();
         private readonly List<GameObject> altGroups = new List<GameObject>();
+        private GameObject freeCameraGroup;
 
         /// <summary>Создать выноски (кнопки под устройство рисует <see cref="PromptLine"/>).</summary>
         public void Init(InputGlyphs inputGlyphs, Strings strings)
@@ -184,6 +193,7 @@ namespace ColorsAction.Unity
             mainGroups.Add(BuildCallouts(gamepadPs, PsGamepadCallouts, strings, "Main"));
             altGroups.Add(BuildCallouts(gamepadPs, PsGamepadAltCallouts, strings, "Alt"));
             BuildCallouts(keyboard, KeyboardCallouts, strings, "Main");
+            freeCameraGroup = BuildCallouts(keyboard, KeyboardFreeCameraCallouts, strings, "FreeCamera");
             Refresh();
         }
 
@@ -208,6 +218,9 @@ namespace ColorsAction.Unity
             foreach (var g in altGroups)
                 if (g != null && g.activeSelf != alt)
                     g.SetActive(alt);
+            var free = glyphs != null && glyphs.Input != null && glyphs.Input.FreeCamera;
+            if (freeCameraGroup != null && freeCameraGroup.activeSelf != free)
+                freeCameraGroup.SetActive(free);
         }
 
         /// <summary>Выноски одной схемы — в группе <c>Callouts_&lt;name&gt;</c> поверх картинки; null — нет картинки.</summary>

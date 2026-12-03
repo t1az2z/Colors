@@ -44,6 +44,21 @@ namespace ColorsAction.Settings
         /// </summary>
         public bool FreeCamera { get; set; }
 
+        /// <summary>Шаг скорости поворота камеры в меню.</summary>
+        public const float CameraSpeedStep = 0.1f;
+
+        /// <summary>Скорость поворота камеры по умолчанию — 40% от наибольшей (скорости из Camera.json).</summary>
+        public const float DefaultCameraSpeed = 0.4f;
+
+        /// <summary>
+        /// Скорость поворота камеры 0.1..1 (в меню 10–100%): и у шага на 90° (быстрее доворачивает), и у свободной камеры.
+        /// Числа Camera.json соответствуют <see cref="DefaultCameraSpeed"/>.
+        /// </summary>
+        public float CameraSpeed { get; set; } = DefaultCameraSpeed;
+
+        /// <summary>Множитель к скоростям камеры из Camera.json: 1 — как по умолчанию (40%), 2.5 — наибольшая.</summary>
+        public float CameraSpeedScale => CameraSpeedValue(CameraSpeed) / DefaultCameraSpeed;
+
         /// <summary>Разрешение экрана; 0 — родное разрешение монитора.</summary>
         public int ResolutionWidth { get; set; }
 
@@ -62,6 +77,7 @@ namespace ColorsAction.Settings
             other != null && Math.Abs(MasterVolume - other.MasterVolume) < 0.0001f && Math.Abs(MusicVolume - other.MusicVolume) < 0.0001f
             && Math.Abs(EffectsVolume - other.EffectsVolume) < 0.0001f && VibrationLevel == other.VibrationLevel
             && PadScheme == other.PadScheme && InvertCamera == other.InvertCamera && FreeCamera == other.FreeCamera
+            && Math.Abs(CameraSpeed - other.CameraSpeed) < 0.0001f
             && ResolutionWidth == other.ResolutionWidth && ResolutionHeight == other.ResolutionHeight
             && DisplayMode == other.DisplayMode && FrameRateLimit == other.FrameRateLimit;
 
@@ -71,6 +87,7 @@ namespace ColorsAction.Settings
             MasterVolume = Volume(MasterVolume);
             MusicVolume = Volume(MusicVolume);
             EffectsVolume = Volume(EffectsVolume);
+            CameraSpeed = CameraSpeedValue(CameraSpeed);
             if (ResolutionWidth <= 0 || ResolutionHeight <= 0)
                 ResolutionWidth = ResolutionHeight = 0;
             if (!Enum.IsDefined(typeof(VibrationLevel), VibrationLevel))
@@ -90,6 +107,16 @@ namespace ColorsAction.Settings
             var steps = (int)Math.Round(Volume(value) / VolumeStep) + Math.Sign(direction);
             return Volume(steps * VolumeStep);
         }
+
+        /// <summary>Скорость камеры на шаг <see cref="CameraSpeedStep"/> вверх или вниз, в пределах 10–100%, без круга.</summary>
+        public static float StepCameraSpeed(float value, int direction)
+        {
+            var steps = (int)Math.Round(CameraSpeedValue(value) / CameraSpeedStep) + Math.Sign(direction);
+            return CameraSpeedValue(steps * CameraSpeedStep);
+        }
+
+        private static float CameraSpeedValue(float v) =>
+            float.IsNaN(v) ? DefaultCameraSpeed : (float)Math.Round(Math.Max(CameraSpeedStep, Math.Min(1f, v)), 3);
 
         /// <summary>Следующий режим экрана по кругу: в окне → без рамки → полный экран.</summary>
         public static DisplayMode StepDisplayMode(DisplayMode current, int direction)

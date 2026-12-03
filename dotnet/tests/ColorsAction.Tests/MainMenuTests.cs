@@ -182,7 +182,7 @@ namespace ColorsAction.Tests
         public void Settings_ButtonBarNavigatesSideways()
         {
             var vm = Menu(new FakePlatform());
-            Select(vm, SettingsRow.FreeCamera);
+            Select(vm, SettingsRow.CameraSpeed);
             vm.Navigate(0, 1);
             Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Apply), "down from the last row lands on Apply");
             vm.Navigate(-1, 0);
@@ -193,7 +193,7 @@ namespace ColorsAction.Tests
             Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Back), "stops at the left end");
             Assert.That(vm.HasChanges, Is.False, "sideways on the bar changes no setting");
             vm.Navigate(0, -1);
-            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.FreeCamera), "up from the bar — last row");
+            Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.CameraSpeed), "up from the bar — last row");
             vm.Navigate(0, 1);
             vm.Navigate(0, 1);
             Assert.That(vm.SelectedRow, Is.EqualTo(SettingsRow.Vibration), "down from the bar — first row");
@@ -210,7 +210,7 @@ namespace ColorsAction.Tests
             Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Game), "opens on Game");
             Assert.That(vm.SettingsRows, Is.EqualTo(new[]
             {
-                SettingsRow.Vibration, SettingsRow.PadScheme, SettingsRow.InvertCamera, SettingsRow.FreeCamera, SettingsRow.Apply, SettingsRow.Defaults, SettingsRow.Back
+                SettingsRow.Vibration, SettingsRow.PadScheme, SettingsRow.InvertCamera, SettingsRow.FreeCamera, SettingsRow.CameraSpeed, SettingsRow.Apply, SettingsRow.Defaults, SettingsRow.Back
             }));
             vm.Navigate(0, 1);
             vm.SwitchTab(1);
@@ -224,7 +224,7 @@ namespace ColorsAction.Tests
             Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Game), "wraps around");
             vm.SwitchTab(-1);
             Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Sound));
-            Assert.That(MainMenuScreenViewModel.MaxRows, Is.EqualTo(7));
+            Assert.That(MainMenuScreenViewModel.MaxRows, Is.EqualTo(8));
 
             vm.Cancel();
             vm.Click(1);
@@ -488,14 +488,37 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Settings_CameraSpeed()
+        {
+            var platform = new FakePlatform();
+            var vm = Menu(platform);
+            Select(vm, SettingsRow.CameraSpeed);
+            Assert.That(vm.Value(SettingsRow.CameraSpeed), Is.EqualTo("40%"), "today's speed is 40% of the maximum");
+            Assert.That(vm.Settings.CameraSpeedScale, Is.EqualTo(1f).Within(0.0001f), "40% — the speeds of Camera.json");
+            for (int i = 0; i < 10; i++)
+                vm.Navigate(1, 0);
+            Assert.That(vm.Value(SettingsRow.CameraSpeed), Is.EqualTo("100%"), "stops at 100%, no wrap");
+            Assert.That(vm.Settings.CameraSpeedScale, Is.EqualTo(2.5f).Within(0.0001f));
+            for (int i = 0; i < 12; i++)
+                vm.Navigate(-1, 0);
+            Assert.That(vm.Value(SettingsRow.CameraSpeed), Is.EqualTo("10%"), "stops at 10%");
+            vm.Navigate(1, 0);
+            Select(vm, SettingsRow.Apply);
+            vm.Confirm();
+            Assert.That(platform.Stored.CameraSpeed, Is.EqualTo(0.2f).Within(0.0001f), "saved by Apply");
+            Assert.That(new GameSettings { CameraSpeed = 5f }.Normalize().CameraSpeed, Is.EqualTo(1f), "hand-edited file is clamped");
+        }
+
+        [Test]
         public void Settings_SerializeRoundTrip()
         {
             var serializer = new NewtonsoftConfigSerializer();
-            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, VibrationLevel = VibrationLevel.Weak, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900, PadScheme = PadScheme.Alternative, InvertCamera = true, FreeCamera = true });
+            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, VibrationLevel = VibrationLevel.Weak, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900, PadScheme = PadScheme.Alternative, InvertCamera = true, FreeCamera = true, CameraSpeed = 0.7f });
             var back = (GameSettings)serializer.Deserialize(text, typeof(GameSettings));
             Assert.That(back.PadScheme, Is.EqualTo(PadScheme.Alternative));
             Assert.That(back.InvertCamera, Is.True);
             Assert.That(back.FreeCamera, Is.True);
+            Assert.That(back.CameraSpeed, Is.EqualTo(0.7f));
             Assert.That(back.MasterVolume, Is.EqualTo(0.5f));
             Assert.That(back.VibrationLevel, Is.EqualTo(VibrationLevel.Weak));
             Assert.That(back.FrameRateLimit, Is.EqualTo(144));

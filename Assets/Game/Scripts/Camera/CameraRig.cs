@@ -179,8 +179,8 @@ namespace ColorsAction.Unity
 
             // Колесо оружия открыто: мышь и правый стик выбирают сектор, курсор свободен.
             var control = session.PlayerControl.Value && !WeaponWheel.IsOpen;
-            // Свободная камера — настройка поверх схемы FixedAngles: курсор и мышь как в ней (мышь — взгляд), но вместо
-            // четырёх углов камера крутится плавно, а при фиксации следит за целью.
+            // Свободная камера — настройка поверх схемы FixedAngles: вместо четырёх углов камера крутится плавно (кнопки,
+            // стик, мышь — курсор захвачен, взгляд персонажа идёт по движению), а при фиксации следит за целью.
             var free = input.FreeCamera && Scheme == CameraScheme.FixedAngles;
             var fixedAngles = Scheme == CameraScheme.FixedAngles && !free;
             if (Scheme != lastScheme || free != lastFree)
@@ -195,7 +195,7 @@ namespace ColorsAction.Unity
             }
             if (config.LockCursor)
             {
-                var wanted = control && !fixedAngles && !free && Application.isFocused ? CursorLockMode.Locked : CursorLockMode.None;
+                var wanted = control && !fixedAngles && Application.isFocused ? CursorLockMode.Locked : CursorLockMode.None;
                 if (Cursor.lockState != wanted)
                 {
                     Cursor.lockState = wanted;
@@ -231,6 +231,9 @@ namespace ColorsAction.Unity
             else if (control && free)
             {
                 yaw += FreeTurn() * Time.deltaTime;
+                var mouse = Mouse.current;
+                if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
+                    yaw += mouse.delta.ReadValue().x * config.MouseRotateSpeed * SpeedScale * (input.InvertCamera ? -1f : 1f);
                 targetYaw = yaw;
             }
             else if (control)
@@ -246,8 +249,8 @@ namespace ColorsAction.Unity
 
             if (fixedAngles)
             {
-                // Поворот ровно за FixedRotateTime с плавным разгоном и торможением (GDD: ~0.25 с).
-                tweenTime = Mathf.Min(1f, tweenTime + Time.unscaledDeltaTime / Mathf.Max(0.01f, config.FixedRotateTime));
+                // Поворот ровно за FixedRotateTime (делённое на множитель скорости из настроек) с плавным разгоном и торможением (GDD: ~0.25 с).
+                tweenTime = Mathf.Min(1f, tweenTime + Time.unscaledDeltaTime / Mathf.Max(0.01f, config.FixedRotateTime / SpeedScale));
                 var k = tweenTime * tweenTime * (3f - 2f * tweenTime);
                 yaw = tweenFrom + Mathf.DeltaAngle(tweenFrom, targetYaw) * k;
             }
@@ -306,13 +309,16 @@ namespace ColorsAction.Unity
 
             if (input.InvertCamera)
                 axis = -axis;
-            var wanted = Mathf.Clamp(axis, -1f, 1f) * config.FreeRotateSpeed;
+            var wanted = Mathf.Clamp(axis, -1f, 1f) * config.FreeRotateSpeed * SpeedScale;
             var k = config.FreeRotateAcceleration > 0f ? 1f - Mathf.Exp(-config.FreeRotateAcceleration * Time.deltaTime) : 1f;
             freeTurnSpeed = Mathf.Lerp(freeTurnSpeed, wanted, k);
             if (Mathf.Abs(freeTurnSpeed) < 0.5f && wanted == 0f)
                 freeTurnSpeed = 0f;
             return freeTurnSpeed;
         }
+
+        /// <summary>Множитель скорости поворота из настроек (1 — как в Camera.json, это 40% в меню).</summary>
+        private float SpeedScale => Mathf.Max(0.05f, input.CameraSpeedScale);
 
         private bool LockedYaw(out float value)
         {

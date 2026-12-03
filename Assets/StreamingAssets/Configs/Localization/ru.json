@@ -99,6 +99,7 @@
     "menu.padScheme.alternative": "Тип 2",
     "menu.invertCamera": "Инверсия поворота камеры",
     "menu.freeCamera": "Свободное вращение камеры",
+    "menu.cameraSpeed": "Скорость поворота камеры",
     "menu.frameRate": "Ограничение FPS",
     "menu.frameRate.unlimited": "без ограничения",
     "menu.on": "вкл",

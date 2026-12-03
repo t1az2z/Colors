@@ -357,8 +357,9 @@ namespace ColorsAction.Unity
                 return dir;
             }
 
+            // Свободная камера (настройка): мышь крутит камеру, курсор захвачен — взгляд по движению, как у геймпада без стика.
             var mouse = UnityEngine.InputSystem.Mouse.current;
-            if (input.UsingGamepad || mouse == null || cameraTransform == null)
+            if (input.UsingGamepad || input.FreeCamera || mouse == null || cameraTransform == null)
                 return null;
             var cam = cameraTransform.GetComponent<Camera>();
             if (cam == null)
