@@ -50,22 +50,39 @@ namespace ColorsAction.Combat
             frontAngle > 0f && IsBehind(-forwardX, -forwardZ, toPlayerX, toPlayerZ, frontAngle);
 
         /// <summary>
-        /// Откуда можно взять ошеломлённого врага: из-за спины — бэкстаб (<see cref="RiposteConfig.BehindAngle"/>, он важнее),
-        /// спереди — рипост (<see cref="RiposteConfig.FrontAngle"/>); иначе <c>null</c>.
+        /// Откуда можно взять врага. Ошеломлённого (<paramref name="stunned"/>): из-за спины — бэкстаб
+        /// (<see cref="RiposteConfig.BehindAngle"/>, он важнее), спереди — рипост (<see cref="RiposteConfig.FrontAngle"/>).
+        /// Неошеломлённого (спокойного или в бою) — только из-за спины и только если
+        /// <see cref="RiposteConfig.AllowsUnstunned"/>. Иначе <c>null</c>.
         /// </summary>
-        public static RiposteSide? SideOf(RiposteConfig config, float forwardX, float forwardZ, float toPlayerX, float toPlayerZ)
+        public static RiposteSide? SideOf(RiposteConfig config, float forwardX, float forwardZ, float toPlayerX, float toPlayerZ,
+            bool stunned = true)
         {
-            if (config == null)
+            if (config == null || (!stunned && !config.AllowsUnstunned))
                 return null;
             if (IsBehind(forwardX, forwardZ, toPlayerX, toPlayerZ, config.BehindAngle))
                 return RiposteSide.Back;
-            if (IsInFront(forwardX, forwardZ, toPlayerX, toPlayerZ, config.FrontAngle))
+            if (stunned && IsInFront(forwardX, forwardZ, toPlayerX, toPlayerZ, config.FrontAngle))
                 return RiposteSide.Front;
             return null;
         }
+
+        /// <summary>
+        /// Множитель урона приёма к удару серии <see cref="RiposteConfig.BaseStep"/>: по ошеломлённому со спины —
+        /// <see cref="RiposteConfig.DamageMultiplier"/>, спереди — <see cref="RiposteConfig.FrontDamageMultiplier"/>,
+        /// по неошеломлённому — <see cref="RiposteConfig.UnstunnedDamageMultiplier"/>.
+        /// </summary>
+        public static float DamageMultiplier(RiposteConfig config, RiposteSide side, bool stunned)
+        {
+            if (config == null)
+                return 0f;
+            if (!stunned)
+                return Math.Max(0f, config.UnstunnedDamageMultiplier);
+            return side == RiposteSide.Front ? config.FrontDamageMultiplier : config.DamageMultiplier;
+        }
     }
 
-    /// <summary>С какой стороны взят ошеломлённый враг.</summary>
+    /// <summary>С какой стороны взят враг.</summary>
     public enum RiposteSide
     {
         /// <summary>Бэкстаб: удар в спину.</summary>
@@ -180,18 +197,19 @@ namespace ColorsAction.Combat
         }
 
         /// <summary>
-        /// Урон бэкстаба: урон удара серии <see cref="RiposteConfig.BaseStep"/> × <see cref="RiposteConfig.DamageMultiplier"/>;
-        /// рипоста спереди — × <see cref="RiposteConfig.FrontDamageMultiplier"/>.
+        /// Урон бэкстаба: урон удара серии <see cref="RiposteConfig.BaseStep"/> × множитель
+        /// (<see cref="RiposteRules.DamageMultiplier"/>): по ошеломлённому — <see cref="RiposteConfig.DamageMultiplier"/>,
+        /// рипост спереди — <see cref="RiposteConfig.FrontDamageMultiplier"/>, по неошеломлённому (<paramref name="stunned"/> = false) —
+        /// <see cref="RiposteConfig.UnstunnedDamageMultiplier"/>.
         /// </summary>
         public static HitResult Damage(DamageRules rules, ItemConfig weapon, RiposteConfig config, string targetColor,
-            RiposteSide side = RiposteSide.Back)
+            RiposteSide side = RiposteSide.Back, bool stunned = true)
         {
             if (rules == null || weapon == null || config == null || weapon.Combo.Count == 0)
                 return new HitResult(0f, 1f, ColorEffect.Neutral);
             var step = weapon.Combo[Math.Min(config.BaseStep, weapon.Combo.Count - 1)];
             var hit = rules.Calculate(weapon, step, targetColor);
-            var multiplier = side == RiposteSide.Front ? config.FrontDamageMultiplier : config.DamageMultiplier;
-            return hit.WithDamage(hit.Damage * multiplier);
+            return hit.WithDamage(hit.Damage * RiposteRules.DamageMultiplier(config, side, stunned));
         }
     }
 }

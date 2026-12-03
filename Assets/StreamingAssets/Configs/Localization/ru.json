@@ -22,6 +22,7 @@
     "controls.title": "Управление",
     "controls.move": "ходьба",
     "controls.run": "бег",
+    "controls.slowWalk": "тихий шаг",
     "controls.jump": "прыжок",
     "controls.roll": "перекат",
     "controls.rollRun": "перекат,\nудерживать — бег",

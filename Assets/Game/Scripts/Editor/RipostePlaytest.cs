@@ -14,6 +14,9 @@ namespace ColorsAction.Unity.Editor
     /// подтяжка, укол, враг на мече, толчок щитом, отброс. Проверки: урон × множитель, враг на мече не раскалывается,
     /// пока его не отбросят, остальные враги не атакуют, игрок неуязвим, камера подъезжает и возвращается. Удар сбоку —
     /// обычный удар. Вариант Front — рипост спереди: та же сцена лицом к лицу, урон × frontDamageMultiplier.
+    /// Перед парированием (кроме Front): слух — медленный шаг (Ctrl) сзади не слышен, обычный — слышен; вплотную враг
+    /// замечает и стоящего; тихий бэкстаб — подкрасться к спокойному врагу со спины и ударить (урон × unstunnedDamageMultiplier,
+    /// убитый молча соседей не будит, выживший встаёт и дерётся).
     /// Меню: ColorsAction → Debug → Run Riposte Playtest (fresh) / Elite / Front. Итог — <c>Logs/riposte_playtest_result.txt</c>,
     /// кадры — Temp/Riposte_&lt;время&gt;.
     /// </summary>
@@ -75,7 +78,7 @@ namespace ColorsAction.Unity.Editor
         {
             if (change == PlayModeStateChange.EnteredPlayMode)
             {
-                EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                // Подписка остаётся до выхода из Play Mode: там звук возвращается как был.
                 Run();
                 waitUntil = Time.frameCount + 10;
             }
@@ -156,12 +159,35 @@ namespace ColorsAction.Unity.Editor
                 Debug.Log(LastReport);
             else
                 Debug.LogError(LastReport);
+            EditorApplication.ExitPlaymode();
         }
 
         private static void Check(bool ok, string what, string expected = null)
         {
             result.Add(ok, what, expected);
             report.AppendLine((ok ? "  ok   " : "  FAIL ") + what);
+        }
+
+        private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+        /// <summary>Поставить игрока на ось спины врага на <paramref name="distance"/> м лицом к нему.</summary>
+        private static void StandBehind(PlayerController player, EnemyController enemy, float distance)
+        {
+            var spot = enemy.transform.position - enemy.Facing * distance;
+            spot.y = enemy.transform.position.y;
+            var to = enemy.transform.position - spot;
+            player.Teleport(spot, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+        }
+
+        /// <summary>Ввод движения (стик/WASD, относительно камеры), ведущий игрока из <paramref name="from"/> к <paramref name="to"/>.</summary>
+        private static Vector2 MoveToward(Vector3 from, Vector3 to)
+        {
+            var d = Flat(to - from);
+            if (d.sqrMagnitude < 0.0001f)
+                return Vector2.zero;
+            var camYaw = Camera.main != null ? Camera.main.transform.eulerAngles.y : 0f;
+            var local = Quaternion.Euler(0f, -camYaw, 0f) * d.normalized;
+            return new Vector2(local.x, local.z);
         }
 
         /// <summary>Точка, на которую смотрит боковая камера (между игроком и врагом), и направление удара.</summary>
@@ -265,6 +291,153 @@ namespace ColorsAction.Unity.Editor
             if (foe == null)
                 yield break;
 
+            if (!fromFront)
+            {
+                // Слух и «вплотную» — на спокойных обычных врагах дальнего ряда, пока никто не в бою.
+                EnemyController walkTarget = null, touchTarget = null;
+                foreach (var e in EnemyController.All)
+                {
+                    if (e == null || e.Dead || e.Brain.Config.Elite || e.Brain.State != EnemyState.Idle || e.transform.position.z < 60f)
+                        continue;
+                    if (walkTarget == null || e.transform.position.x < walkTarget.transform.position.x)
+                        walkTarget = e;
+                    if (touchTarget == null || e.transform.position.x > touchTarget.transform.position.x)
+                        touchTarget = e;
+                }
+
+                Check(walkTarget != null && touchTarget != null && walkTarget != touchTarget, "two calm enemies for the hearing checks", "far row of the Test level");
+                if (walkTarget != null && touchTarget != null && walkTarget != touchTarget)
+                {
+                    // Сзади медленным шагом (Ctrl) — не слышит; обычным шагом — слышит.
+                    var heardWhileSneaking = false;
+                    var sneakSpeed = 0f;
+                    StandBehind(player, walkTarget, 6f);
+                    yield return 3;
+                    input.ScriptHold(GameAction.SlowWalk, true);
+                    for (int f = 0; f < 240 && Flat(walkTarget.transform.position - player.transform.position).magnitude > 3f; f++)
+                    {
+                        input.ScriptedMove = MoveToward(player.transform.position, walkTarget.transform.position);
+                        yield return 1;
+                        if (f > 10)
+                            sneakSpeed = Mathf.Max(sneakSpeed, player.SpeedFraction);
+                        heardWhileSneaking |= walkTarget.Brain.State != EnemyState.Idle;
+                    }
+
+                    input.ScriptedMove = null;
+                    input.ScriptHold(GameAction.SlowWalk, false);
+                    Check(!heardWhileSneaking && walkTarget.Brain.State == EnemyState.Idle,
+                        $"sneaking (Ctrl) behind a calm enemy from 6 to 3 m: not heard, enemy {walkTarget.Brain.State}, speed {sneakSpeed:F2} of walk", "Idle");
+                    Check(sneakSpeed > 0.4f && sneakSpeed <= 0.51f, $"Ctrl slows the walk to half: {sneakSpeed:F2} of walk speed", "0.4..0.51");
+                    var walkNoticed = false;
+                    var walkSpeed = 0f;
+                    for (int f = 0; f < 60 && !walkNoticed; f++)
+                    {
+                        input.ScriptedMove = MoveToward(player.transform.position, walkTarget.transform.position);
+                        yield return 1;
+                        walkSpeed = Mathf.Max(walkSpeed, player.SpeedFraction);
+                        walkNoticed = walkTarget.Brain.State != EnemyState.Idle;
+                    }
+
+                    input.ScriptedMove = null;
+                    Check(walkNoticed, $"walking normally behind it: heard ({walkTarget.Brain.State}), speed {walkSpeed:F2} of walk", "not Idle");
+
+                    // Вплотную — замечает даже стоящего сзади; чуть дальше — нет.
+                    StandBehind(player, touchTarget, 2f);
+                    yield return 20;
+                    Check(touchTarget.Brain.State == EnemyState.Idle, $"standing 2 m behind a calm enemy: unnoticed ({touchTarget.Brain.State})", "Idle");
+                    StandBehind(player, touchTarget, touchTarget.Brain.TouchRadius - 0.15f);
+                    var touched = false;
+                    for (int f = 0; f < 30 && !touched; f++)
+                    {
+                        yield return 1;
+                        touched = touchTarget.Brain.State != EnemyState.Idle;
+                    }
+
+                    Check(touched, $"standing right behind it ({touchTarget.Brain.TouchRadius - 0.15f:F2} m): noticed ({touchTarget.Brain.State})", "not Idle");
+                }
+
+                // Тихий бэкстаб: подкрасться к спокойному врагу со спины медленным шагом и ударить.
+                Check(foe.Brain.State == EnemyState.Idle, $"backstab target is calm: {foe.Brain.State}", "Idle");
+                StandBehind(player, foe, 5f);
+                yield return 3;
+                var stealthHeard = false;
+                input.ScriptHold(GameAction.SlowWalk, true);
+                for (int f = 0; f < 300 && Flat(foe.transform.position - player.transform.position).magnitude > 1.9f; f++)
+                {
+                    input.ScriptedMove = MoveToward(player.transform.position, foe.transform.position);
+                    yield return 1;
+                    stealthHeard |= foe.Brain.State != EnemyState.Idle;
+                }
+
+                input.ScriptedMove = null;
+                input.ScriptHold(GameAction.SlowWalk, false);
+                yield return 2;
+                Check(!stealthHeard && foe.Brain.State == EnemyState.Idle, $"sneaked up behind the target unnoticed: {foe.Brain.State}", "Idle");
+                var stealthDistance = Flat(foe.transform.position - player.transform.position).magnitude;
+                // Взгляд ведёт мышь (FixedAngles): к врагу прямо перед нажатием; встаём на ось спины на той же дистанции.
+                StandBehind(player, foe, stealthDistance);
+                yield return 1;
+                var stealthHp = foe.Brain.Health.Current.Value;
+                var stealthExpected = RiposteTimeline.Damage(bootstrap.Resolver.Resolve<DamageRules>(), sword, config, foe.ColorId,
+                    RiposteSide.Back, false).Damage;
+                var calmOthers = new List<EnemyController>();
+                foreach (var e in EnemyController.All)
+                    if (e != null && e != foe && !e.Dead && e.Brain.State == EnemyState.Idle &&
+                        Vector3.Distance(e.transform.position, foe.transform.position) < foe.Brain.AlertRadius)
+                        calmOthers.Add(e);
+                input.ScriptPress(GameAction.Primary);
+                yield return 2;
+                Check(combat.Riposting && combat.RiposteTarget == foe && foe.Brain.Riposted && !combat.LastRiposteStunned
+                      && combat.LastRiposteSide == RiposteSide.Back,
+                    $"attack behind a calm enemy ({stealthDistance:F2} m) starts a backstab: riposting={combat.Riposting}, stunned {combat.LastRiposteStunned}, enemy {foe.Brain.State}",
+                    "Riposting, unstunned, Back");
+                var stealthAttacks = 0;
+                for (int f = 0; f < 60 * 4 && combat.Riposting; f++)
+                {
+                    foreach (var e in EnemyController.All)
+                        if (e != null && e != foe && (e.Brain.State == EnemyState.Windup || e.Brain.State == EnemyState.Strike))
+                            stealthAttacks++;
+                    yield return 1;
+                }
+
+                Check(!combat.Riposting, "stealth backstab finished", "not riposting");
+                Check(combat.LastRiposteDamage >= stealthExpected * 0.99f && combat.LastRiposteDamage < stealthExpected * 1.5f,
+                    $"stealth backstab damage {combat.LastRiposteDamage:F0} = base step × {config.UnstunnedDamageMultiplier} (expected {stealthExpected:F0}), hp was {stealthHp:F0}",
+                    $"~{stealthExpected:F0}");
+                Check(stealthAttacks == 0, $"no enemy attacks during the stealth backstab: {stealthAttacks} frames", "0");
+                for (int f = 0; f < 120 && foe != null && foe.Brain.Riposted; f++)
+                    yield return 1;
+                if (foe == null || foe.Dead)
+                {
+                    var woken = 0;
+                    foreach (var e in calmOthers)
+                        if (e != null && e.Brain.State != EnemyState.Idle)
+                            woken++;
+                    Check(woken == 0, $"a silent kill does not alarm the {calmOthers.Count} calm neighbours: {woken} woke up", "0");
+                    // Цель мертва — парировать будем ближайшего живого врага того же вида.
+                    foe = null;
+                    best = float.MaxValue;
+                    foreach (var e in EnemyController.All)
+                    {
+                        if (e == null || e.Dead || e.Brain.Config.Elite != elite)
+                            continue;
+                        var d = Vector3.Distance(e.transform.position, player.transform.position);
+                        if (d < best)
+                        {
+                            best = d;
+                            foe = e;
+                        }
+                    }
+
+                    if (foe == null)
+                        yield break;
+                }
+                else
+                    Check(foe.Brain.IsAggro, $"the surviving enemy gets up and fights: {foe.Brain.State}", "aggro");
+
+                yield return 0.3f;
+            }
+
             // Парируем удар, когда он в окне.
             var parried = false;
             var parries = 0;
@@ -310,7 +483,11 @@ namespace ColorsAction.Unity.Editor
             sideFocus = null;
             var cam = Camera.main.transform;
             var camDistance = Vector3.Distance(cam.position, player.transform.position);
-            // Сбоку (вне секторов спины и лица) атака — обычный удар, не бэкстаб и не рипост.
+            // Сбоку (вне секторов спины и лица) атака — обычный удар, не бэкстаб и не рипост. Соседи в бою обходят игрока
+            // и могут стоять к нему спиной — их бэкстаб (по неошеломлённому) здесь не нужен: выключаем его до начала
+            // рипоста по ошеломлённой цели (конфиг живёт только в этом Play Mode).
+            var unstunnedMultiplier = config.UnstunnedDamageMultiplier;
+            config.UnstunnedDamageMultiplier = 0f;
             var aside = Vector3.Cross(Vector3.up, foe.Facing).normalized;
             player.Teleport(foe.transform.position + aside * 1.5f, Mathf.Atan2(-aside.x, -aside.z) * Mathf.Rad2Deg);
             yield return 2;
@@ -352,7 +529,8 @@ namespace ColorsAction.Unity.Editor
             sideFocus = player.transform.position + toTarget * 0.5f + Vector3.up * 0.5f;
             input.ScriptPress(GameAction.Primary);
             yield return 2;
-            Check(combat.Riposting && combat.RiposteTarget == foe && foe.Brain.Riposted && combat.LastRiposteSide == side,
+            config.UnstunnedDamageMultiplier = unstunnedMultiplier;
+            Check(combat.Riposting && combat.RiposteTarget == foe && foe.Brain.Riposted && combat.LastRiposteSide == side && combat.LastRiposteStunned,
                 $"attack from {(fromFront ? "the front of" : "behind")} a parried enemy starts the {side} riposte: riposting={combat.Riposting}, side {combat.LastRiposteSide}, enemy {foe.Brain.State}, busy after {combat.IsBusy} ({before})", $"Riposting, enemy Riposted, side {side}");
             Check(combat.FrontRiposteCount == frontBefore + (fromFront ? 1 : 0), $"front riposte counter: {frontBefore} → {combat.FrontRiposteCount}", fromFront ? "+1" : "unchanged");
             Check(director.Suspended, "enemy attacks are suspended during the riposte", "CombatDirector.Suspended");

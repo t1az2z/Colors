@@ -36,12 +36,17 @@ namespace ColorsAction.Unity
         TabRight,
 
         /// <summary>«Применить» в настройках: X / F.</summary>
-        MenuApply
+        MenuApply,
+
+        /// <summary>
+        /// Медленный шаг: Ctrl на удержании (только клавиатура, в обеих схемах). На геймпаде медленный шаг — неполный наклон стика.
+        /// </summary>
+        SlowWalk
     }
 
     /// <summary>
     /// Весь ввод игры по GDD: клавиатура+мышь и геймпад. Привязки описаны здесь, в одном месте.
-    /// <para>Геймплей (GDD v0.3, раздел 4): WASD/левый стик — ходьба, LShift/L3 — бег, Пробел/A — прыжок, Alt/B — перекат,
+    /// <para>Геймплей (GDD v0.3, раздел 4): WASD/левый стик — ходьба, LShift/L3 — бег, Ctrl (удержание) — медленный шаг, Пробел/A — прыжок, Alt/B — перекат,
     /// ЛКМ/RT — атака активным оружием, ПКМ/LT — блок и парирование этим оружием, TAB/Y — колесо оружия,
     /// F/X — взаимодействие, I/Select — инвентарь, 1–4/D-pad ↑ → ↓ ← — предметы крестовины, СКМ/R3 — фиксация на цели,
     /// мышь/правый стик — вращение камеры (схема А), Q/E и LB/RB — поворот камеры на 90° (схема Б), колесо мыши — зум,
@@ -57,6 +62,9 @@ namespace ColorsAction.Unity
 
         public InputAction Move { get; private set; }
         public InputAction Run { get; private set; }
+
+        /// <summary>Медленный шаг: Ctrl (удержание). Кнопки геймпада нет — медленно идёт неполный наклон стика.</summary>
+        public InputAction SlowWalk { get; private set; }
         public InputAction Jump { get; private set; }
         public InputAction Roll { get; private set; }
         public InputAction Primary { get; private set; }
@@ -203,6 +211,7 @@ namespace ColorsAction.Unity
                 case GameAction.TabLeft: return TabLeft;
                 case GameAction.TabRight: return TabRight;
                 case GameAction.MenuApply: return MenuApply;
+                case GameAction.SlowWalk: return SlowWalk;
                 default: return Cancel;
             }
         }
@@ -286,6 +295,10 @@ namespace ColorsAction.Unity
             Run = player.AddAction("Run", InputActionType.Button);
             Run.AddBinding("<Keyboard>/leftShift");
             Run.AddBinding("<Gamepad>/leftStickPress");
+
+            SlowWalk = player.AddAction("SlowWalk", InputActionType.Button);
+            SlowWalk.AddBinding("<Keyboard>/leftCtrl");
+            SlowWalk.AddBinding("<Keyboard>/rightCtrl");
 
             Jump = player.AddAction("Jump", InputActionType.Button);
             Jump.AddBinding("<Keyboard>/space");

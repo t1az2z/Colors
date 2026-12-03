@@ -198,7 +198,104 @@ namespace ColorsAction.Tests
             Assert.That(brain.Perceives(5f, 0f, 0f, true, false), Is.True, "straight ahead");
             Assert.That(brain.Perceives(5f, 0f, 59f, true, false), Is.True, "edge of 120° cone");
             Assert.That(brain.Perceives(5f, 0f, 61f, true, false), Is.False, "just outside the cone");
-            Assert.That(brain.Perceives(1f, 0f, 180f, true, false), Is.False, "walked up from behind");
+            Assert.That(brain.Perceives(2f, 0f, 180f, true, false), Is.False, "walked up quietly from behind");
+        }
+
+        [Test]
+        public void Hearing_StepsHeardAboveHalfWalkSpeed_RunAlways()
+        {
+            var hearing = new HearingConfig { WalkFraction = 0.51f };
+            Assert.That(hearing.Audible(false, 1f), Is.True, "normal walk");
+            Assert.That(hearing.Audible(false, 0.6f), Is.True, "60% of walk speed");
+            Assert.That(hearing.Audible(false, 0.5f), Is.False, "slow walk (Ctrl, 50%)");
+            Assert.That(hearing.Audible(false, 0.3f), Is.False, "light stick tilt");
+            Assert.That(hearing.Audible(false, 0f), Is.False, "standing");
+            Assert.That(hearing.Audible(true, 0f), Is.True, "running is always heard");
+
+            var brain = new EnemyBrain(1, Club(), Director(), 1, aggroRadius: 7f, hearing: hearing);
+            Assert.That(brain.Perceives(5f, 0f, 180f, true, false, 1f), Is.True, "walking behind — heard");
+            Assert.That(brain.Perceives(5f, 0f, 180f, true, false, 0.5f), Is.False, "sneaking behind — not heard");
+            Assert.That(brain.Perceives(5f, 0f, 180f, true, true, 0.5f), Is.True, "running behind — heard");
+            Assert.That(brain.Perceives(5f, 0f, 180f, false, false, 1f), Is.False, "walking behind a wall");
+            Assert.That(brain.Perceives(8f, 0f, 180f, true, false, 1f), Is.False, "walking outside aggro radius");
+            Assert.That(brain.Perceives(5f, 3f, 180f, true, false, 1f), Is.False, "walking 3 cubes above");
+        }
+
+        [Test]
+        public void Touch_NoticesPlayerUpClose_ButNotThroughWalls()
+        {
+            var brain = new EnemyBrain(1, Club(), Director(), 1, aggroRadius: 7f, hearing: new HearingConfig { TouchRadius = 1.2f });
+            Assert.That(brain.TouchRadius, Is.EqualTo(1.2f).Within(1e-4), "size 0.9 — no growth");
+            Assert.That(brain.Perceives(1.1f, 0f, 180f, true, false, 0f), Is.True, "standing right behind");
+            Assert.That(brain.Perceives(1.1f, 0f, 180f, true, false, 0.4f), Is.True, "sneaking right behind");
+            Assert.That(brain.Perceives(1.3f, 0f, 180f, true, false, 0.4f), Is.False, "sneaking a bit further");
+            Assert.That(brain.Perceives(1.1f, 0f, 180f, false, false, 0f), Is.False, "wall between");
+            Assert.That(brain.Perceives(1.1f, 2.5f, 180f, true, false, 0f), Is.False, "far above");
+
+            // Крупный враг — дальше на половину разницы размеров.
+            var big = Club();
+            big.Size = 1.4f;
+            var elite = new EnemyBrain(2, big, Director(), 2, aggroRadius: 7f, hearing: new HearingConfig { TouchRadius = 1.2f });
+            Assert.That(elite.TouchRadius, Is.EqualTo(1.4f).Within(1e-4));
+            Assert.That(elite.Perceives(1.35f, 0f, 180f, true, false, 0f), Is.True);
+
+            var off = new EnemyBrain(3, Club(), Director(), 3, aggroRadius: 7f, hearing: new HearingConfig { TouchRadius = 0f });
+            Assert.That(off.Perceives(0.9f, 0f, 180f, true, false, 0f), Is.False, "touchRadius 0 — off");
+        }
+
+        [Test]
+        public void Hearing_SneakingBehindCalmEnemy_LetsBackstab_WalkingWakesIt()
+        {
+            // Спокойный враг: игрок подкрадывается сзади медленным шагом до дистанции бэкстаба — враг спокоен.
+            var brain = new EnemyBrain(1, Club(), Director(), 1, aggroRadius: 7f);
+            foreach (var d in new[] { 6f, 4f, 2.4f, 1.6f })
+            {
+                var noticed = brain.Perceives(d, 0f, 180f, true, false, 0.5f);
+                Assert.That(noticed, Is.False, $"sneaking at {d} m");
+                brain.Tick(0.1f, d, true, noticed);
+            }
+
+            Assert.That(brain.State, Is.EqualTo(EnemyState.Idle));
+            Assert.That(brain.BeginRiposte(unstunned: true), Is.True, "stealth backstab");
+
+            // Обычным шагом — услышал и поднялся.
+            var other = new EnemyBrain(2, Club(), Director(), 2, aggroRadius: 7f);
+            other.Tick(0.1f, 5f, true, other.Perceives(5f, 0f, 180f, true, false, 1f));
+            Assert.That(other.State, Is.EqualTo(EnemyState.Alerted));
+        }
+
+        [Test]
+        public void CombatJson_HasHearing()
+        {
+            var configs = new GameCore.Config.ConfigService(new GameCore.Config.FileConfigSource(TestPaths.ConfigsRoot()),
+                new GameCore.Newtonsoft.NewtonsoftConfigSerializer());
+            var hearing = configs.Load<CombatConfig>(ConfigKeys.Combat).Hearing;
+            Assert.That(hearing.WalkFraction, Is.EqualTo(0.51f).Within(1e-4));
+            Assert.That(hearing.TouchRadius, Is.InRange(0.9f, 1.6f), "about one cube");
+            var player = configs.Load<PlayerConfig>(ConfigKeys.Player);
+            Assert.That(player.SlowWalkMultiplier, Is.EqualTo(0.5f).Within(1e-4));
+            Assert.That(hearing.Audible(false, player.SlowWalkMultiplier), Is.False, "slow walk (Ctrl) is silent");
+            Assert.That(hearing.Audible(false, 1f), Is.True, "normal walk is heard");
+        }
+
+        [Test]
+        public void StepVolume_QuieterWhenSlower()
+        {
+            var player = new PlayerConfig { SlowWalkMultiplier = 0.5f, SlowStepVolume = 0.35f };
+            Assert.That(player.StepVolume(1f), Is.EqualTo(1f).Within(1e-4));
+            Assert.That(player.StepVolume(1.3f), Is.EqualTo(1f).Within(1e-4));
+            Assert.That(player.StepVolume(0.5f), Is.EqualTo(0.35f).Within(1e-4));
+            Assert.That(player.StepVolume(0.2f), Is.EqualTo(0.35f).Within(1e-4));
+            Assert.That(player.StepVolume(0.75f), Is.EqualTo(0.675f).Within(1e-4));
+        }
+
+        [Test]
+        public void StepRate_SlowerWalk_RarerSteps()
+        {
+            var cycle = new ColorsAction.Animation.StepCycle(new StepCycleConfig { WalkStepRate = 3.2f, RunStepRate = 4.2f, SlowStepRate = 0.4f });
+            Assert.That(cycle.StepRate(6.2f, 6.2f, 8f), Is.EqualTo(3.2f).Within(1e-4));
+            Assert.That(cycle.StepRate(3.1f, 6.2f, 8f), Is.EqualTo(3.2f * 0.7f).Within(1e-4), "half speed — 70%");
+            Assert.That(cycle.StepRate(3.1f, 6.2f, 8f), Is.LessThan(new ColorsAction.Animation.StepCycle(new StepCycleConfig()).StepRate(3.1f, 6.2f, 8f)));
         }
 
         [Test]

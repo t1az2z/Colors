@@ -3,6 +3,7 @@
     "move": {
       "walkStepRate": 3.2,
       "runStepRate": 4.2,
+      "slowStepRate": 0.4,
       "bend": 0,
       "runBend": 0,
       "squash": 0.07,

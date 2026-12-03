@@ -76,6 +76,31 @@ namespace ColorsAction.Configs
 
         /// <summary>Кнопка бега переключает бег (сбрасывается при остановке); false — бег, пока кнопка зажата.</summary>
         public bool RunToggle { get; set; } = true;
+
+        /// <summary>
+        /// Медленный шаг (Ctrl на удержании): доля скорости ходьбы. Тише и реже шаги, враги его не слышат
+        /// (Combat.json <c>hearing.walkFraction</c>). Важнее бега: с зажатым Ctrl персонаж идёт медленно.
+        /// </summary>
+        public float SlowWalkMultiplier { get; set; } = 0.5f;
+
+        /// <summary>
+        /// Громкость шага (доля громкости <c>player.step</c>) на скорости медленного шага (<see cref="SlowWalkMultiplier"/>) и
+        /// ниже; к скорости ходьбы растёт линейно до полной. 1 — шаги всегда одинаково громкие.
+        /// </summary>
+        public float SlowStepVolume { get; set; } = 0.35f;
+
+        /// <summary>
+        /// Громкость шага при скорости <paramref name="speedFraction"/> (доля скорости ходьбы): до медленного шага —
+        /// <see cref="SlowStepVolume"/>, на ходьбе и быстрее — 1, между ними — линейно.
+        /// </summary>
+        public float StepVolume(float speedFraction)
+        {
+            var slow = Math.Max(0f, Math.Min(0.99f, SlowWalkMultiplier));
+            var quiet = Math.Max(0f, Math.Min(1f, SlowStepVolume));
+            var t = (speedFraction - slow) / (1f - slow);
+            t = Math.Max(0f, Math.Min(1f, t));
+            return quiet + (1f - quiet) * t;
+        }
         public float Acceleration { get; set; } = 30f;
         public float Deceleration { get; set; } = 40f;
         public float AirControl { get; set; } = 0.6f;
@@ -1164,6 +1189,40 @@ namespace ColorsAction.Configs
 
         /// <summary>Шкала выносливости врагов (poise): сколько её заполняют удары и парирование, как она спадает.</summary>
         public PoiseConfig Poise { get; set; } = new PoiseConfig();
+
+        /// <summary>Слух врагов: с какой скорости слышны шаги игрока и с какого расстояния враг замечает его вплотную.</summary>
+        public HearingConfig Hearing { get; set; } = new HearingConfig();
+    }
+
+    /// <summary>
+    /// Слух спокойных врагов (Combat.json <c>hearing</c>) — общие правила для всех врагов. Враг слышит игрока в своём
+    /// радиусе агро вне поля зрения, если тот бежит или идёт быстрее доли <see cref="WalkFraction"/> скорости ходьбы;
+    /// вплотную (<see cref="TouchRadius"/>) замечает в любом случае. Стены, высота и путь проверяются как у зрения.
+    /// </summary>
+    [Preserve]
+    public sealed class HearingConfig
+    {
+        /// <summary>
+        /// Шаги слышны, если фактическая скорость игрока по земле больше этой доли скорости ходьбы (Player.json
+        /// <c>walkSpeed</c>): 0.51 — медленный шаг (Ctrl, неполный наклон стика) не слышен, обычный — слышен. Бег слышен всегда.
+        /// </summary>
+        public float WalkFraction { get; set; } = 0.51f;
+
+        /// <summary>
+        /// Вплотную: ближе этого (по горизонтали между центрами, у врага крупнее 1 — дальше на половину разницы) враг
+        /// замечает игрока в любом случае — сзади, на медленном шаге, стоящего. Не сквозь стены. 0 — выключено.
+        /// </summary>
+        public float TouchRadius { get; set; } = 1.2f;
+
+        /// <summary>
+        /// Слышны ли шаги: игрок бежит (<paramref name="running"/>) или его скорость — доля <paramref name="speedFraction"/>
+        /// скорости ходьбы — больше <see cref="WalkFraction"/>.
+        /// </summary>
+        public bool Audible(bool running, float speedFraction) => running || speedFraction > WalkFraction;
+
+        /// <summary>Радиус «вплотную» для врага размера <paramref name="enemySize"/>, м.</summary>
+        public float TouchRadiusFor(float enemySize) =>
+            TouchRadius <= 0f ? 0f : TouchRadius + Math.Max(0f, enemySize - 1f) * 0.5f;
     }
 
     /// <summary>

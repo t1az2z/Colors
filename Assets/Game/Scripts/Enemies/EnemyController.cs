@@ -173,7 +173,7 @@ namespace ColorsAction.Unity
             var combat = configs.Load<CombatConfig>(ConfigKeys.Combat);
             hitShake = combat?.HitShake ?? 0f;
             brain = new EnemyBrain(id, config, resolver.Resolve<CombatDirector>(), id * 7919, session.StatusConfig, aggroRadius,
-                combat?.Poise, alertRadius, viewAngle);
+                combat?.Poise, alertRadius, viewAngle, combat?.Hearing);
             if (reach != null)
             {
                 var profiles = configs.LoadTable<MovementProfile>(MovementProfileKey);
@@ -413,22 +413,25 @@ namespace ColorsAction.Unity
                     brain.Status.Get(StatusEffectsConfig.StunId)?.RemainingFraction ?? 0f);
         }
 
-        /// <summary>Игрок бежит (для слуха врагов): <see cref="PlayerController.RunningNow"/>.</summary>
-        private bool PlayerRunning => player != null && player.RunningNow;
+        /// <summary>
+        /// Шаги игрока слышны (<see cref="HearingConfig.Audible"/>): бежит или идёт быстрее доли скорости ходьбы — по
+        /// фактической скорости, так что медленный шаг (Ctrl) и неполный наклон стика тихие.
+        /// </summary>
+        private bool PlayerHeard => player != null && brain.Hearing.Audible(player.RunningNow, player.SpeedFraction);
 
         /// <summary>
-        /// Спокойный враг сам видит или слышит игрока (<see cref="EnemyBrain.Perceives"/>): стены — луч от глаз врага
-        /// к игроку по геометрии мира. Дорогие проверки (лучи) — только когда игрок уже в радиусе агро и по высоте.
+        /// Спокойный враг сам видит, слышит или чувствует вплотную игрока (<see cref="EnemyBrain.Perceives"/>): стены — луч
+        /// от глаз врага к игроку по геометрии мира. Дорогие проверки (лучи) — только когда игрок уже в радиусе агро и по высоте.
         /// </summary>
         private bool NoticesPlayer(bool available, float distance, float vertical, Vector3 toPlayerFlat)
         {
             if (!available || distance > brain.AggroRadius || vertical > config.NoticeHeight + 0.01f)
                 return false;
-            var running = PlayerRunning;
+            var heard = PlayerHeard;
             var angle = distance > 0.01f ? Vector3.Angle(Forward, toPlayerFlat) : 0f;
-            if (!running && !brain.InView(angle))
+            if (!heard && !brain.IsTouching(distance) && !brain.InView(angle))
                 return false;
-            return brain.Perceives(distance, vertical, angle, SeesPlayer(), running);
+            return brain.Perceives(distance, vertical, angle, SeesPlayer(), heard);
         }
 
         /// <summary>Взгляд врага (по горизонтали).</summary>
@@ -854,13 +857,32 @@ namespace ColorsAction.Unity
         /// <summary>Прошлое состояние мозга: спокойный враг, которого разбудили сразу в погоню, тоже «замечает» игрока звуком.</summary>
         private EnemyState lastState = EnemyState.Idle;
 
+        /// <summary>Идёт бэкстаб по врагу, который был спокоен: тревога — только если он встанет.</summary>
+        private bool stealthStabbed;
+
+        /// <summary>Враг на мече тихого бэкстаба (был спокоен): для боевой музыки он ещё не в бою.</summary>
+        public bool StealthStabbed => stealthStabbed && brain != null && brain.Riposted;
+
         private void OnStateChanged(EnemyState state)
         {
             var from = lastState;
             lastState = state;
             // Враг заметил игрока сам или от удара — тревога соседям (поднятый тревогой её не передаёт).
-            if (from == EnemyState.Idle && state != EnemyState.Idle && state != EnemyState.Dead && !brain.Alarmed)
+            // Тихий бэкстаб по спокойному врагу соседей не будит: убитый молча раскалывается, выживший поднимает
+            // тревогу, когда встаёт (ниже, Riposted → Staggered).
+            if (from == EnemyState.Idle && state == EnemyState.Riposted)
+                stealthStabbed = true;
+            else if (from == EnemyState.Idle && state != EnemyState.Idle && state != EnemyState.Dead && !brain.Alarmed)
                 RaiseAlarm();
+            if (from == EnemyState.Riposted && stealthStabbed)
+            {
+                stealthStabbed = false;
+                if (state != EnemyState.Dead && !brain.Alarmed)
+                {
+                    RaiseAlarm();
+                    GameAudio.Play("enemy.aggro", transform.position);
+                }
+            }
             // Стойкого спокойного врага ударили — он идёт на игрока без «Заметил!»: реакция всё равно слышна.
             if (from == EnemyState.Idle && state == EnemyState.Chase)
                 GameAudio.Play("enemy.aggro", transform.position);
@@ -941,19 +963,25 @@ namespace ColorsAction.Unity
         /// <summary>Подъём врага на мече (метры, только вид — тело поднимается над точкой опоры). Ведёт игрок.</summary>
         public float RiposteLift { get; set; }
 
-        /// <summary>Враг ошеломлён и его можно взять бэкстабом (<see cref="EnemyBrain.CanBeRiposted"/>).</summary>
+        /// <summary>Враг ошеломлён и его можно взять бэкстабом и рипостом спереди (<see cref="EnemyBrain.CanBeRiposted"/>).</summary>
         public bool CanBeRiposted(bool afterPoiseBreak) => brain != null && !Dead && brain.CanBeRiposted(afterPoiseBreak);
+
+        /// <summary>Врага можно взять бэкстабом и без ошеломления — со спины (<see cref="EnemyBrain.CanBeBackstabbed"/>).</summary>
+        public bool CanBeBackstabbed => brain != null && !Dead && brain.CanBeBackstabbed;
+
+        /// <summary>Текущий бэкстаб — по неошеломлённому врагу (<see cref="EnemyBrain.RipostedUnstunned"/>).</summary>
+        public bool RipostedUnstunned => brain != null && brain.RipostedUnstunned;
 
         /// <summary>Враг на мече бэкстаба (в том числе пока летит от толчка щитом).</summary>
         public bool Riposted => brain != null && brain.Riposted;
 
         /// <summary>
         /// Начать бэкстаб по этому врагу: он перестаёт думать и ждёт клинка — спиной к игроку, а при рипосте
-        /// (<paramref name="fromFront"/>) лицом к нему.
+        /// (<paramref name="fromFront"/>) лицом к нему. <paramref name="unstunned"/> — и по неошеломлённому (только со спины).
         /// </summary>
-        public bool BeginRiposte(bool afterPoiseBreak, bool fromFront = false)
+        public bool BeginRiposte(bool afterPoiseBreak, bool fromFront = false, bool unstunned = false)
         {
-            if (brain == null || Dead || !brain.BeginRiposte(afterPoiseBreak))
+            if (brain == null || Dead || !brain.BeginRiposte(afterPoiseBreak, unstunned && !fromFront))
                 return false;
             ripostedFromFront = fromFront;
             RiposteLift = 0f;

@@ -6,9 +6,11 @@ using UnityEngine;
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Бэкстаб после парирования (<see cref="RiposteConfig"/>, у меча — Items.json <c>sword.riposte</c>): враг ошеломлён
-    /// парированием (или ударами), удар оружием рядом с ним из-за спины — бэкстаб, спереди — рипост (та же сцена лицом к лицу,
-    /// урон × <see cref="RiposteConfig.FrontDamageMultiplier"/>). Игрок подтягивается к врагу, замахивается, как на уколе (3-й удар меча),
+    /// Бэкстаб (<see cref="RiposteConfig"/>, у меча — Items.json <c>sword.riposte</c>): удар оружием из-за спины врага (сектор
+    /// <see cref="RiposteConfig.BehindAngle"/>) — по любому врагу, спокойному или в бою (урон × <see cref="RiposteConfig.UnstunnedDamageMultiplier"/>),
+    /// а по ошеломлённому парированием (или ударами) — × <see cref="RiposteConfig.DamageMultiplier"/>; ошеломлённого можно взять
+    /// и спереди — рипост (та же сцена лицом к лицу, урон × <see cref="RiposteConfig.FrontDamageMultiplier"/>). Боссы
+    /// (<see cref="BossController"/>) — не <see cref="EnemyController"/>, их не взять. Игрок подтягивается к врагу, замахивается, как на уколе (3-й удар меча),
     /// клинок проваливается во врага (урон × <see cref="RiposteConfig.DamageMultiplier"/>), враг висит на мече, щит
     /// сталкивает его с клинка и отбрасывает. Пока идёт бэкстаб, атаки врагов на паузе (<see cref="CombatDirector.Suspended"/>),
     /// игрок неуязвим и не управляется; убитый враг раскалывается только после приземления (<see cref="EnemyBrain.EndRiposte"/>).
@@ -29,6 +31,7 @@ namespace ColorsAction.Unity
         private Pose riposteSwordFrom;
         private Pose riposteShieldFrom;
         private RiposteSide riposteSide;
+        private bool riposteStunned;
 
         /// <summary>Идёт бэкстаб.</summary>
         public bool Riposting => riposte.Active;
@@ -45,9 +48,12 @@ namespace ColorsAction.Unity
         public float LastRiposteDamage { get; private set; }
         public RiposteSide LastRiposteSide { get; private set; }
 
+        /// <summary>Последний бэкстаб был по ошеломлённому врагу (false — по спокойному или в бою).</summary>
+        public bool LastRiposteStunned { get; private set; }
+
         /// <summary>
-        /// Нажата атака: рядом перед игроком враг, ошеломлённый парированием, — начать бэкстаб (за спиной врага) или рипост (перед ним). Только на земле и оружием
-        /// с <see cref="ItemConfig.Riposte"/> (с открытым апгрейдом, если он нужен).
+        /// Нажата атака: рядом перед игроком враг — начать бэкстаб (игрок за спиной врага; любого, кроме боссов) или рипост
+        /// (перед ошеломлённым врагом). Только на земле и оружием с <see cref="ItemConfig.Riposte"/> (с открытым апгрейдом, если он нужен).
         /// </summary>
         private bool TryStartRiposte(HandState hand)
         {
@@ -55,8 +61,8 @@ namespace ColorsAction.Unity
             var config = weapon?.Riposte;
             if (config == null || Riposting || attacking != null || !controller.Grounded || !HasUpgrade(weapon, config.Upgrade))
                 return false;
-            var target = FindRiposteTarget(config, out var side);
-            if (target == null || !target.BeginRiposte(config.AfterPoiseBreak, side == RiposteSide.Front))
+            var target = FindRiposteTarget(config, out var side, out var stunned);
+            if (target == null || !target.BeginRiposte(config.AfterPoiseBreak, side == RiposteSide.Front, !stunned))
                 return false;
 
             if (director != null)
@@ -81,12 +87,14 @@ namespace ColorsAction.Unity
             var shield = ShieldHand;
             riposteShieldFrom = shield != null ? shield.Current : default;
             riposteSide = side;
+            riposteStunned = stunned;
             riposte.Start(config);
             GameAudio.Play("riposte.start", target.HitPoint);
             RiposteCount++;
             if (side == RiposteSide.Front)
                 FrontRiposteCount++;
             LastRiposteSide = side;
+            LastRiposteStunned = stunned;
             Blocking = false;
             session.Stamina.Blocking = false;
             controller.Deformer.Impulse(-0.6f, new Vector2(0f, 0.8f));
@@ -95,17 +103,22 @@ namespace ColorsAction.Unity
 
         /// <summary>
         /// Ближайший враг, которого можно взять бэкстабом или рипостом: в радиусе, в секторе перед игроком (вплотную — любой),
-        /// игрок в секторе <see cref="RiposteConfig.BehindAngle"/> за спиной врага (<paramref name="side"/> — Back) или в секторе
-        /// <see cref="RiposteConfig.FrontAngle"/> перед его лицом (Front).
+        /// игрок в секторе <see cref="RiposteConfig.BehindAngle"/> за спиной врага (<paramref name="side"/> — Back) или — у
+        /// ошеломлённого (<paramref name="stunned"/>) — в секторе <see cref="RiposteConfig.FrontAngle"/> перед его лицом (Front).
+        /// Неошеломлённого — только со спины (<see cref="RiposteRules.SideOf"/>).
         /// </summary>
-        private EnemyController FindRiposteTarget(RiposteConfig config, out RiposteSide side)
+        private EnemyController FindRiposteTarget(RiposteConfig config, out RiposteSide side, out bool stunned)
         {
             EnemyController best = null;
             side = RiposteSide.Back;
+            stunned = false;
             var bestDistance = float.MaxValue;
             foreach (var enemy in EnemyController.All)
             {
-                if (enemy == null || !enemy.CanBeRiposted(config.AfterPoiseBreak))
+                if (enemy == null)
+                    continue;
+                var isStunned = enemy.CanBeRiposted(config.AfterPoiseBreak);
+                if (!isStunned && !(config.AllowsUnstunned && enemy.CanBeBackstabbed))
                     continue;
                 var offset = enemy.transform.position - transform.position;
                 if (Mathf.Abs(offset.y) > 1f)
@@ -118,7 +131,7 @@ namespace ColorsAction.Unity
                     continue;
                 // Удар в спину или в лицо: игрок в узком секторе за спиной врага или перед ним.
                 var facing = enemy.Facing;
-                var at = RiposteRules.SideOf(config, facing.x, facing.z, -to.x, -to.z);
+                var at = RiposteRules.SideOf(config, facing.x, facing.z, -to.x, -to.z, isStunned);
                 if (at == null)
                     continue;
                 if (distance < bestDistance)
@@ -126,6 +139,7 @@ namespace ColorsAction.Unity
                     best = enemy;
                     bestDistance = distance;
                     side = at.Value;
+                    stunned = isStunned;
                 }
             }
 
@@ -175,7 +189,7 @@ namespace ColorsAction.Unity
             var target = riposteTarget;
             var weapon = riposteWeapon;
             var color = palette.Get(weapon.Color);
-            var result = StatusDamage.Scale(session.PlayerStatus, target, Upgraded(RiposteTimeline.Damage(rules, weapon, config, target.ColorId, riposteSide), UpgradeId(weapon)));
+            var result = StatusDamage.Scale(session.PlayerStatus, target, Upgraded(RiposteTimeline.Damage(rules, weapon, config, target.ColorId, riposteSide, riposteStunned), UpgradeId(weapon)));
             LastRiposteDamage = result.Damage;
             target.ReceiveHit(new HitInfo
             {

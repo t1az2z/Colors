@@ -164,6 +164,10 @@ namespace ColorsAction.Unity
 
             var move = control ? ReadMoveInput() : Vector3.zero;
             var running = control && UpdateRunState(move);
+            // Медленный шаг (Ctrl на удержании) важнее бега: тихие редкие шаги, враги их не слышат.
+            SlowWalking = control && input.Held(GameAction.SlowWalk);
+            if (SlowWalking)
+                running = false;
             RunningNow = running && !rolling && move.sqrMagnitude > 0.01f;
 
             if (control && input.Pressed(GameAction.Jump))
@@ -265,9 +269,18 @@ namespace ColorsAction.Unity
         /// </summary>
         public bool RunningNow { get; private set; }
 
+        /// <summary>Зажат медленный шаг (Ctrl): скорость × <see cref="PlayerConfig.SlowWalkMultiplier"/>, бег не включается.</summary>
+        public bool SlowWalking { get; private set; }
+
+        /// <summary>
+        /// Фактическая скорость по земле в долях скорости ходьбы (1 — обычный шаг, меньше — Ctrl, неполный наклон стика,
+        /// блок): по ней враги слышат шаги (<see cref="HearingConfig.Audible"/>), от неё громкость шагов.
+        /// </summary>
+        public float SpeedFraction => config == null ? 0f : horizontalVelocity.magnitude / Mathf.Max(0.01f, config.WalkSpeed);
+
         private void UpdateWalk(Vector3 move, bool running, float dt)
         {
-            var speed = config.WalkSpeed * (running ? config.RunMultiplier : 1f);
+            var speed = config.WalkSpeed * (running ? config.RunMultiplier : SlowWalking ? config.SlowWalkMultiplier : 1f);
             if (combat != null)
                 speed *= combat.MoveMultiplier;
 
@@ -693,7 +706,11 @@ namespace ColorsAction.Unity
             if (steps.Stepped)
             {
                 var run = steps.RunBlend > 0.5f;
-                GameAudio.Play(run ? "player.run_step" : "player.step");
+                // Медленнее ходьбы шаги тише (и реже — StepCycle): Player.json slowStepVolume.
+                if (run)
+                    GameAudio.Play("player.run_step");
+                else
+                    GameAudio.PlayQuiet("player.step", config.StepVolume(speed / Mathf.Max(0.01f, config.WalkSpeed)));
                 // Бег: пара пылинок из-под задней кромки куба на каждый шаг.
                 if (run)
                 {

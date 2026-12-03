@@ -114,6 +114,7 @@
       "behindAngle": 30,
       "frontAngle": 30,
       "frontDamageMultiplier": 5,
+      "unstunnedDamageMultiplier": 3,
       "standOff": 1.2,
       "align": 0.12,
       "windup": 0.35,

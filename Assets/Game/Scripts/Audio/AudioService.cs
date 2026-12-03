@@ -62,6 +62,7 @@ namespace ColorsAction.Unity
             public bool HasPoint;
             public Vector3 Point;
             public int Index;
+            public float Volume = 1f;
         }
 
         private sealed class Ambience
@@ -222,7 +223,8 @@ namespace ColorsAction.Unity
         /// Сыграть событие банка. <paramref name="at"/> — точка в мире (затухание и панорама), null — без затухания.
         /// <paramref name="index"/> — вариант для <see cref="SoundPick.Index"/>. Возвращает ручку голоса (остановить — <see cref="Stop"/>).
         /// </summary>
-        public SoundHandle Play(string eventId, Vector3? at = null, int index = 0)
+        /// <param name="volume">Доля громкости события (тихие шаги медленной ходьбы); 1 — как в Audio.json.</param>
+        public SoundHandle Play(string eventId, Vector3? at = null, int index = 0, float volume = 1f)
         {
             // Вибрация геймпада по тем же id (Configs/Rumble.json), до проверок звука: кулдаун и голоса у неё свои.
             Rumble.Sound(eventId, at.HasValue ? DistanceTo(at.Value) : 0f);
@@ -239,14 +241,14 @@ namespace ColorsAction.Unity
             lastPlayed[eventId] = now;
             if (e.Delay > 0f)
             {
-                pending.Add(new Pending { At = now + e.Delay, Event = eventId, HasPoint = at.HasValue, Point = at ?? default, Index = index });
+                pending.Add(new Pending { At = now + e.Delay, Event = eventId, HasPoint = at.HasValue, Point = at ?? default, Index = index, Volume = volume });
                 return default;
             }
 
-            return StartVoice(eventId, e, at, index, now);
+            return StartVoice(eventId, e, at, index, now, volume);
         }
 
-        private SoundHandle StartVoice(string eventId, SoundEventConfig e, Vector3? at, int index, double now)
+        private SoundHandle StartVoice(string eventId, SoundEventConfig e, Vector3? at, int index, double now, float volume = 1f)
         {
             if (e.Clips == null || e.Clips.Length == 0)
                 return default;
@@ -302,7 +304,7 @@ namespace ColorsAction.Unity
             voice.Priority = e.Priority;
             voice.Started = now;
             voice.Serial = ++serial;
-            voice.Volume = e.Volume;
+            voice.Volume = e.Volume * Mathf.Clamp01(volume);
             voice.Pitch = AudioMix.Pitch(e.Pitch, UnityEngine.Random.value);
             voice.Category = e.Category;
             voice.IgnoreMuffle = e.IgnoreMuffle || e.Category == SoundCategory.Ui;
@@ -410,7 +412,7 @@ namespace ColorsAction.Unity
                     continue;
                 pending.RemoveAt(i);
                 if (config.Events.TryGetValue(p.Event, out var e) && e != null)
-                    StartVoice(p.Event, e, p.HasPoint ? p.Point : (Vector3?)null, p.Index, now);
+                    StartVoice(p.Event, e, p.HasPoint ? p.Point : (Vector3?)null, p.Index, now, p.Volume);
             }
 
             foreach (var v in voices)
@@ -583,7 +585,8 @@ namespace ColorsAction.Unity
             foreach (var enemy in EnemyController.All)
             {
                 var brain = enemy != null ? enemy.Brain : null;
-                if (brain != null && brain.State != EnemyState.Idle && brain.State != EnemyState.Dead)
+                // Тихий бэкстаб по спокойному врагу — ещё не бой.
+                if (brain != null && brain.State != EnemyState.Idle && brain.State != EnemyState.Dead && !enemy.StealthStabbed)
                     return true;
             }
 
@@ -717,6 +720,10 @@ namespace ColorsAction.Unity
         public static SoundHandle Play(string eventId) => AudioService.Instance != null ? AudioService.Instance.Play(eventId) : default;
 
         public static SoundHandle Play(string eventId, Vector3 at) => AudioService.Instance != null ? AudioService.Instance.Play(eventId, at) : default;
+
+        /// <summary>Тише обычного: <paramref name="volume"/> — доля громкости события (шаги медленной ходьбы).</summary>
+        public static SoundHandle PlayQuiet(string eventId, float volume) =>
+            AudioService.Instance != null ? AudioService.Instance.Play(eventId, null, 0, volume) : default;
 
         /// <summary>Вариант по номеру (<see cref="SoundPick.Index"/>): удар серии, сила трещины.</summary>
         public static SoundHandle PlayIndex(string eventId, int index, Vector3? at = null) =>

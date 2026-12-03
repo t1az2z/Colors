@@ -263,6 +263,102 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void UnstunnedBackstab_AnyLivingEnemy_CalmOrAttacking()
+        {
+            // Спокойный враг: без флага — нельзя, с флагом — можно; висит на мече, не думает.
+            var calm = Brain(Enemy());
+            Assert.That(calm.State, Is.EqualTo(EnemyState.Idle));
+            Assert.That(calm.CanBeRiposted(), Is.False);
+            Assert.That(calm.CanBeBackstabbed, Is.True);
+            Assert.That(calm.BeginRiposte(), Is.False, "without unstunned flag only stunned enemies");
+            Assert.That(calm.BeginRiposte(unstunned: true), Is.True);
+            Assert.That(calm.Riposted, Is.True);
+            Assert.That(calm.RipostedUnstunned, Is.True);
+            Assert.That(calm.CanBeBackstabbed, Is.False, "already on the sword");
+
+            // Ошеломлённый — обычный бэкстаб, флаг неошеломлённого снят.
+            var stunned = InParryWindow(Brain(Enemy(), id: 2));
+            Assert.That(stunned.TryParry(), Is.True);
+            Assert.That(stunned.BeginRiposte(unstunned: true), Is.True);
+            Assert.That(stunned.RipostedUnstunned, Is.False);
+        }
+
+        [Test]
+        public void UnstunnedBackstab_InterruptsWindup_AndReleasesAttackRight()
+        {
+            var director = Director();
+            var attacker = Brain(Enemy(), director, 1);
+            for (int i = 0; i < 400 && attacker.State != EnemyState.Windup; i++)
+                attacker.Tick(0.02f, 1f);
+            Assert.That(attacker.State, Is.EqualTo(EnemyState.Windup));
+            Assert.That(director.Attackers, Does.Contain(1));
+
+            Assert.That(attacker.BeginRiposte(unstunned: true), Is.True);
+            Assert.That(attacker.State, Is.EqualTo(EnemyState.Riposted));
+            Assert.That(attacker.Attack, Is.Null, "the swing is dropped");
+            Assert.That(attacker.IsAttacking, Is.False);
+            Assert.That(attacker.CanBeParried, Is.False);
+            Assert.That(director.Attackers, Does.Not.Contain(1), "attack right released");
+            Run(attacker, 2f);
+            Assert.That(attacker.State, Is.EqualTo(EnemyState.Riposted), "holds still on the sword");
+
+            // Выжил — встаёт и идёт в бой.
+            attacker.EndRiposte();
+            Assert.That(attacker.State, Is.EqualTo(EnemyState.Staggered));
+            Run(attacker, 1f);
+            Assert.That(attacker.IsAggro, Is.True);
+        }
+
+        [Test]
+        public void UnstunnedBackstab_OnlyFromBehind_StunnedAlsoFromFront()
+        {
+            var config = new RiposteConfig { BehindAngle = 30f, FrontAngle = 30f, UnstunnedDamageMultiplier = 3f };
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 0f, -1f, stunned: false), Is.EqualTo(RiposteSide.Back), "behind");
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 0f, 1f, stunned: false), Is.Null, "no front riposte on an unstunned enemy");
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 1f, 0f, stunned: false), Is.Null, "side");
+            var out16 = (float)System.Math.Tan(16.0 * System.Math.PI / 180.0);
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, out16, -1f, stunned: false), Is.Null, "16° off the back axis");
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 0f, 1f, stunned: true), Is.EqualTo(RiposteSide.Front));
+
+            config.UnstunnedDamageMultiplier = 0f;
+            Assert.That(config.AllowsUnstunned, Is.False);
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 0f, -1f, stunned: false), Is.Null, "multiplier 0 — no unstunned backstab");
+            Assert.That(RiposteRules.SideOf(config, 0f, 1f, 0f, -1f, stunned: true), Is.EqualTo(RiposteSide.Back));
+        }
+
+        [Test]
+        public void UnstunnedBackstab_Damage_UsesOwnMultiplier()
+        {
+            var rules = new DamageRules(new CombatConfig());
+            var sword = new ItemConfig
+            {
+                Id = "sword", Color = "blue", Damage = 5f, Kind = ItemKind.Weapon,
+                Combo = new List<AttackStepConfig>
+                {
+                    new AttackStepConfig { DamageMultiplier = 1f }, new AttackStepConfig { DamageMultiplier = 1f },
+                    new AttackStepConfig { DamageMultiplier = 1.4f }
+                }
+            };
+            var normal = rules.Calculate(sword, sword.Combo[2], "nope").Damage;
+            var config = new RiposteConfig { DamageMultiplier = 8f, FrontDamageMultiplier = 5f, UnstunnedDamageMultiplier = 3f };
+            Assert.That(RiposteTimeline.Damage(rules, sword, config, "nope", RiposteSide.Back, stunned: false).Damage,
+                Is.EqualTo(normal * 3f).Within(1e-4));
+            Assert.That(RiposteTimeline.Damage(rules, sword, config, "nope", RiposteSide.Back, stunned: true).Damage,
+                Is.EqualTo(normal * 8f).Within(1e-4));
+            Assert.That(RiposteRules.DamageMultiplier(config, RiposteSide.Front, true), Is.EqualTo(5f));
+            Assert.That(RiposteRules.DamageMultiplier(config, RiposteSide.Back, false), Is.EqualTo(3f));
+        }
+
+        [Test]
+        public void SwordConfig_UnstunnedBackstabMultiplier()
+        {
+            var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
+            var riposte = configs.LoadTable<ItemConfig>(ConfigKeys.Items).Get("sword").Riposte;
+            Assert.That(riposte.UnstunnedDamageMultiplier, Is.EqualTo(3f), "Items.json sword.riposte.unstunnedDamageMultiplier");
+            Assert.That(riposte.UnstunnedDamageMultiplier, Is.LessThan(riposte.DamageMultiplier), "stunned backstab hits harder");
+        }
+
+        [Test]
         public void SwordConfig_HasRiposte()
         {
             var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());

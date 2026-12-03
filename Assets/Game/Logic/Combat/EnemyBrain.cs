@@ -165,6 +165,16 @@ namespace ColorsAction.Combat
             (State == EnemyState.Parried && ParryStunned) || (afterPoiseBreak && State == EnemyState.Stunned && Poise.Broken);
 
         /// <summary>
+        /// Можно ли взять врага бэкстабом без ошеломления (<see cref="RiposteConfig.UnstunnedDamageMultiplier"/>): любой живой
+        /// враг — спокойный, в погоне, в замахе или ударе, — кроме уже висящего на мече. Сторону (только со спины)
+        /// проверяет <see cref="RiposteRules.SideOf"/>.
+        /// </summary>
+        public bool CanBeBackstabbed => State != EnemyState.Dead && State != EnemyState.Riposted && !Health.IsDead;
+
+        /// <summary>Текущий бэкстаб начат по неошеломлённому врагу (спокойному или в бою).</summary>
+        public bool RipostedUnstunned { get; private set; }
+
+        /// <summary>
         /// Сейчас окно парирования текущей атаки (время относительно начала удара в
         /// [<see cref="EnemyAttackConfig.ParryFrom"/>, <see cref="EnemyAttackConfig.ParryTo"/>]).
         /// </summary>
@@ -206,9 +216,12 @@ namespace ColorsAction.Combat
         /// <param name="poiseConfig">Правила шкалы выносливости (Combat.json <c>poise</c>); null — встроенные значения.</param>
         /// <param name="alertRadius">Радиус тревоги врага на карте; null — равен радиусу агро.</param>
         /// <param name="viewAngle">Поле зрения врага на карте, градусы; null — <see cref="LevelEnemy.DefaultViewAngle"/>.</param>
+        /// <param name="hearing">Слух (Combat.json <c>hearing</c>); null — встроенные значения.</param>
         public EnemyBrain(int id, EnemyConfig config, CombatDirector director, int seed, StatusEffectsConfig statusConfig = null,
-            float? aggroRadius = null, PoiseConfig poiseConfig = null, float? alertRadius = null, float? viewAngle = null)
+            float? aggroRadius = null, PoiseConfig poiseConfig = null, float? alertRadius = null, float? viewAngle = null,
+            HearingConfig hearing = null)
         {
+            Hearing = hearing ?? new HearingConfig();
             Id = id;
             Config = config ?? throw new ArgumentNullException(nameof(config));
             AggroRadius = Math.Max(0f, aggroRadius ?? LevelEnemy.DefaultAggroRadius);
@@ -387,22 +400,40 @@ namespace ColorsAction.Combat
             return new EnemyIntent(0f, false);
         }
 
+        /// <summary>Слух врага: с какой скорости слышны шаги, радиус «вплотную».</summary>
+        public HearingConfig Hearing { get; }
+
+        /// <summary>Вплотную: ближе этого враг замечает игрока в любом случае (<see cref="HearingConfig.TouchRadiusFor"/>), м.</summary>
+        public float TouchRadius => Hearing.TouchRadiusFor(Config.Size);
+
         /// <summary>
         /// Замечает ли спокойный враг игрока сам (без пути — его проверяют отдельно). Игрок в радиусе агро, по высоте не
         /// дальше <see cref="EnemyConfig.NoticeHeight"/>, между ними нет стен, и игрок либо в поле зрения
-        /// (<see cref="ViewAngle"/> перед врагом), либо бежит — тогда враг слышит его во всём радиусе агро.
+        /// (<see cref="ViewAngle"/> перед врагом), либо слышен — бежит или идёт быстрее <see cref="HearingConfig.WalkFraction"/>
+        /// скорости ходьбы (<see cref="HearingConfig.Audible"/>; тогда враг слышит его во всём радиусе агро), либо
+        /// подошёл вплотную (<see cref="TouchRadius"/>) — тогда замечает в любом случае.
         /// </summary>
         /// <param name="distance">Расстояние до игрока по горизонтали, м.</param>
         /// <param name="height">Разница высот ступней игрока и врага, м (знак не важен).</param>
         /// <param name="angle">Угол между взглядом врага и направлением на игрока, градусы (знак не важен).</param>
         /// <param name="lineOfSight">Между врагом и игроком нет стен.</param>
-        /// <param name="playerRunning">Игрок бежит: шум слышен вне поля зрения.</param>
-        public bool Perceives(float distance, float height, float angle, bool lineOfSight, bool playerRunning)
+        /// <param name="playerHeard">Шаги игрока слышны (<see cref="HearingConfig.Audible"/>): шум слышен вне поля зрения.</param>
+        public bool Perceives(float distance, float height, float angle, bool lineOfSight, bool playerHeard)
         {
             if (distance > AggroRadius || Math.Abs(height) > Config.NoticeHeight + 0.01f || !lineOfSight)
                 return false;
-            return playerRunning || InView(angle);
+            return playerHeard || IsTouching(distance) || InView(angle);
         }
+
+        /// <summary>
+        /// То же с правилами слуха: <paramref name="playerRunning"/> — игрок бежит, <paramref name="speedFraction"/> — его
+        /// фактическая скорость по земле в долях скорости ходьбы.
+        /// </summary>
+        public bool Perceives(float distance, float height, float angle, bool lineOfSight, bool playerRunning, float speedFraction) =>
+            Perceives(distance, height, angle, lineOfSight, Hearing.Audible(playerRunning, speedFraction));
+
+        /// <summary>Игрок вплотную (<see cref="TouchRadius"/>): заметит его в любом случае, если не мешают стены и высота.</summary>
+        public bool IsTouching(float distance) => TouchRadius > 0f && distance <= TouchRadius;
 
         /// <summary>Игрок под углом <paramref name="angle"/> от взгляда врага — в поле зрения.</summary>
         public bool InView(float angle) => ViewAngle >= 360f || Math.Abs(angle) <= ViewAngle * 0.5f + 0.01f;
@@ -541,13 +572,17 @@ namespace ColorsAction.Combat
         }
 
         /// <summary>
-        /// Начать бэкстаб: враг ошеломлён (<see cref="CanBeRiposted"/>) и теперь висит на мече — не думает, не атакует,
-        /// шкала не спадает. false — сейчас бэкстаб невозможен.
+        /// Начать бэкстаб: враг ошеломлён (<see cref="CanBeRiposted"/>) или — с <paramref name="unstunned"/> — просто жив
+        /// (<see cref="CanBeBackstabbed"/>: спокойный или в бою), и теперь висит на мече — не думает, не атакует, шкала не
+        /// спадает; начатая атака (замах, удар) срывается, право атаки и место в очереди отдаются. false — сейчас
+        /// бэкстаб невозможен.
         /// </summary>
-        public bool BeginRiposte(bool afterPoiseBreak = false)
+        public bool BeginRiposte(bool afterPoiseBreak = false, bool unstunned = false)
         {
-            if (!CanBeRiposted(afterPoiseBreak))
+            var stunned = CanBeRiposted(afterPoiseBreak);
+            if (!stunned && !(unstunned && CanBeBackstabbed))
                 return false;
+            RipostedUnstunned = !stunned;
             director.Release(Id);
             director.Leave(Id);
             Attack = null;

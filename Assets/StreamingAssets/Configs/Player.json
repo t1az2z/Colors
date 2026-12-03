@@ -1,6 +1,8 @@
 {
   "walkSpeed": 6.2,
   "runMultiplier": 1.3,
+  "slowWalkMultiplier": 0.5,
+  "slowStepVolume": 0.35,
   "acceleration": 90,
   "deceleration": 140,
   "airControl": 0.4,

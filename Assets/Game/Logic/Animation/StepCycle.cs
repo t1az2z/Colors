@@ -45,7 +45,7 @@ namespace ColorsAction.Animation
         {
             var walk = Math.Max(0.01f, walkSpeed);
             if (speed <= walk)
-                return config.WalkStepRate * Lerp(0.55f, 1f, Clamp01(speed / walk));
+                return config.WalkStepRate * Lerp(config.SlowStepRate, 1f, Clamp01(speed / walk));
             var run = Clamp01((speed - walk) / Math.Max(0.01f, runSpeed - walk));
             return Lerp(config.WalkStepRate, config.RunStepRate, run);
         }

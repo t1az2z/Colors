@@ -18,5 +18,6 @@
   "lockOnSwitchMouse": 120,
   "parryHitStop": 0.12,
   "parryShake": 0.35,
-  "poise": { "hit": 25, "parry": 100, "decayDelay": 3, "decayRate": 10 }
+  "poise": { "hit": 25, "parry": 100, "decayDelay": 3, "decayRate": 10 },
+  "hearing": { "walkFraction": 0.51, "touchRadius": 1.2 }
 }

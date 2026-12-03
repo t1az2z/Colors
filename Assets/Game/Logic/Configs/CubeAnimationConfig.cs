@@ -106,6 +106,12 @@ namespace ColorsAction.Configs
         /// <summary>Шагов в секунду на скорости бега.</summary>
         public float RunStepRate { get; set; } = 4.2f;
 
+        /// <summary>
+        /// Медленнее ходьбы шаги реже: на скорости около нуля — эта доля <see cref="WalkStepRate"/>, к скорости ходьбы —
+        /// линейно до полной (0.5 — на половине скорости ходьбы 75 % частоты).
+        /// </summary>
+        public float SlowStepRate { get; set; } = 0.55f;
+
         /// <summary>Покачивание из стороны в сторону при ходьбе: смещение верха, доля куба.</summary>
         public float Bend { get; set; } = 0.07f;
 
@@ -134,6 +140,7 @@ namespace ColorsAction.Configs
         {
             WalkStepRate = CubeAnimationConfig.NonNegative(WalkStepRate);
             RunStepRate = CubeAnimationConfig.NonNegative(RunStepRate);
+            SlowStepRate = Math.Min(1f, CubeAnimationConfig.NonNegative(SlowStepRate));
             Bend = CubeAnimationConfig.NonNegative(Bend);
             RunBend = CubeAnimationConfig.NonNegative(RunBend);
             Squash = Math.Min(0.5f, CubeAnimationConfig.NonNegative(Squash));
