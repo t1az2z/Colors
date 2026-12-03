@@ -15,6 +15,9 @@ namespace ColorsAction.Unity
         [SerializeField] private int[] coloredMaterialIndices = { 0 };
 
         private MaterialPropertyBlock block;
+
+        /// <summary>Индексы «цветных» материалов (у меча — клинок): их подмеши светятся при заряде (<see cref="WeaponGlow.ForBlade"/>).</summary>
+        public int[] ColoredMaterialIndices => coloredMaterialIndices;
         private Color color = Color.white;
         private float emission;
         private float blink;

@@ -55,7 +55,23 @@ namespace ColorsAction.Combat
         /// </summary>
         public float Bonus { get; private set; }
 
-        public float DamageMultiplier => Full ? Lerp(1f, Config.DamageMultiplier, Bonus) : 1f;
+        /// <summary>
+        /// Накал полного заряда 0..1 для «остывания» оружия: 1 — во вспышку, на спаде кривой урона (передержка)
+        /// линейно падает до 0 к концу <see cref="ChargeConfig.Falloff"/>. До пика — 0.
+        /// </summary>
+        public float Heat => Full ? HeatAt(Config, SincePeak) : 0f;
+
+        /// <summary>Накал через <paramref name="sincePeak"/> секунд после пика (см. <see cref="Heat"/>).</summary>
+        public static float HeatAt(ChargeConfig config, float sincePeak)
+        {
+            if (sincePeak <= config.PerfectWindow)
+                return 1f;
+            if (config.Falloff <= 0f)
+                return 0f;
+            return 1f - Math.Min(1f, (sincePeak - config.PerfectWindow) / config.Falloff);
+        }
+
+        public float DamageMultiplier =>Full ? Lerp(1f, Config.DamageMultiplier, Bonus) : 1f;
         public float KnockbackMultiplier => Full ? Lerp(1f, Config.KnockbackMultiplier, Bonus) : 1f;
 
         private static float Lerp(float a, float b, float t) => a + (b - a) * t;

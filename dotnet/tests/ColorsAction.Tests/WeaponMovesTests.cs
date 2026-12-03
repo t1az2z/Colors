@@ -62,6 +62,24 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Charge_Heat_FullInFlash_CoolsAlongFalloff()
+        {
+            var config = new ChargeConfig { Time = 0.3f, MaxHold = 1f, PerfectWindow = 0.1f, Falloff = 0.2f, DamageMultiplier = 2f, HeldMultiplier = 1.4f };
+            var charge = new AttackCharge();
+            charge.Begin(config);
+            charge.Tick(0.2f, true, _ => true);
+            Assert.That(charge.Heat, Is.Zero, "no heat before the peak");
+            charge.Tick(0.1f, true, _ => true);
+            Assert.That(charge.Heat, Is.EqualTo(1f), "white-hot at the peak");
+            charge.Tick(0.1f, true, _ => true);
+            Assert.That(charge.Heat, Is.EqualTo(1f), "still hot through the flash window");
+            charge.Tick(0.1f, true, _ => true);
+            Assert.That(charge.Heat, Is.EqualTo(0.5f).Within(1e-4f), "half way down the damage falloff");
+            charge.Tick(0.2f, true, _ => true);
+            Assert.That(charge.Heat, Is.Zero, "cold once the bonus has decayed");
+        }
+
+        [Test]
         public void Charge_NoStamina_ReleasesWithoutBonus()
         {
             var charge = new AttackCharge();

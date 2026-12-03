@@ -28,6 +28,7 @@ namespace ColorsAction.Unity
             public Vector3 Base;
             public Vector3 Tip;
             public float Time;
+            public Color Color;
         }
 
         private readonly List<Sample> samples = new List<Sample>();
@@ -60,9 +61,16 @@ namespace ColorsAction.Unity
 
         /// <summary>
         /// Усиление заряженного удара 0..1 (концепт «Charged Attack — Release»): кромка шире, вторая кромка внутри
-        /// дуги, моты срываются чаще.
+        /// дуги, моты срываются чаще, а сама лента светлеет почти до белого оттенка цвета оружия
+        /// (<see cref="WeaponGlow.Charged"/>: у синего меча — светло-голубая), чтобы усиленный удар читался сразу.
         /// </summary>
         public float Boost { get; set; }
+
+        /// <summary>Цвет последней точки следа (для автотестов).</summary>
+        public Color LastColor => samples.Count > 0 ? samples[samples.Count - 1].Color : color;
+
+        /// <summary>Цвет новых точек: обычный — цвет оружия, заряженный удар — светлый оттенок.</summary>
+        private Color SampleColor => Boost > 0f ? WeaponGlow.Charged(color, 0.4f + 0.15f * Mathf.Clamp01(Boost)) : color;
 
         /// <summary>Точек в ленте сейчас (для автотестов).</summary>
         public int SampleCount => samples.Count;
@@ -187,7 +195,7 @@ namespace ColorsAction.Unity
                     {
                         position = Vector3.Lerp(b, t, Random.Range(0.8f, 1f)),
                         velocity = (t - center).normalized * Random.Range(0.6f, 1.6f) + Random.insideUnitSphere * 0.6f,
-                        startColor = Color.Lerp(color, Color.white, 0.35f),
+                        startColor = Color.Lerp(SampleColor, Color.white, 0.35f),
                         applyShapeToPosition = false
                     };
                     sparks.Emit(spark, 1);
@@ -203,7 +211,7 @@ namespace ColorsAction.Unity
             return center + dir * Mathf.Lerp(da.magnitude, db.magnitude, k);
         }
 
-        private void Add(Vector3 b, Vector3 t, float time) => samples.Add(new Sample { Base = b, Tip = t, Time = time });
+        private void Add(Vector3 b, Vector3 t, float time) => samples.Add(new Sample { Base = b, Tip = t, Time = time, Color = SampleColor });
 
         private void Rebuild(float now)
         {
@@ -228,7 +236,7 @@ namespace ColorsAction.Unity
             {
                 var s = samples[i];
                 // Альфа вершины — «жизнь» точки: шейдер по ней сужает хвост клином (заливка остаётся непрозрачной).
-                var c = color;
+                var c = s.Color;
                 c.a = 1f - Mathf.Clamp01((now - s.Time) / Lifetime);
                 verts.Add(s.Base);
                 verts.Add(s.Tip);

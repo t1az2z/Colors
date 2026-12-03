@@ -193,7 +193,7 @@ namespace ColorsAction.Unity
         {
             var result = charge.Tick(dt, AttackHeld, session.Stamina.TrySpend);
             var flash = charge.Config != null ? charge.Config.Flash : 0f;
-            var glow = flash > 0f ? WeaponGlow.For(attacking.Visual, palette.Get(attacking.Item.Color), combatConfig.HeldWeaponGlow) : null;
+            var glow = flash > 0f ? WeaponGlow.ForBlade(attacking.Visual, palette.Get(attacking.Item.Color), combatConfig.HeldWeaponGlow) : null;
             switch (result)
             {
                 case ChargeEvent.Charged:
@@ -226,17 +226,28 @@ namespace ColorsAction.Unity
                     return false;
             }
 
-            // Заряд копится: оружие разгорается, куб мелко дрожит; передержанный заряд гаснет вместе с бонусом.
+            // Заряд копится: лезвие накаляется, куб мелко дрожит; передержанный заряд остывает вместе с бонусом.
             // Моты стягиваются к клинку (эффект идёт за ним).
             if (chargeMotes != null)
                 chargeMotes.transform.position = ChargeMotesPoint(attacking);
             var level = charge.Level;
             // Вибрация удержания: чуть раньше пика и до конца окна идеального отпускания (Rumble.json holds.charge).
             Rumble.HoldCharge(charge.Time, charge.Config.Time, charge.Config.PerfectWindow);
-            glow?.Hold(charge.Full ? 0.5f + 0.5f * charge.Bonus : level * 0.6f);
+            glow?.Hold(ChargeGlowLevel(charge));
             controller.Deformer.Impulse(Random.Range(-1f, 1f) * 0.35f * level);
             return true;
         }
+
+        /// <summary>Накал оружия при заряде: набор — до <see cref="ChargeRiseGlow"/>, пик и вспышка — добела,
+        /// на спаде кривой урона (передержка) остывает до <see cref="ChargeCooledGlow"/>.</summary>
+        private static float ChargeGlowLevel(AttackCharge c) =>
+            c.Full ? Mathf.Lerp(ChargeCooledGlow, 1f, c.Heat) : c.Level * ChargeRiseGlow;
+
+        /// <summary>Накал к концу набора заряда (на пике вспышка доводит до 1 — добела).</summary>
+        private const float ChargeRiseGlow = 0.75f;
+
+        /// <summary>Накал полностью передержанного заряда: у дробовика — тёмно-красный, у меча — цвет клинка с отсветом.</summary>
+        private const float ChargeCooledGlow = 0.3f;
 
         /// <summary>Сбор энергии на заряде (<see cref="ParticleFx.ChargeMotes"/>): гаснет отпусканием, новым ударом, отменой.</summary>
         private ParticleFx chargeMotes;
