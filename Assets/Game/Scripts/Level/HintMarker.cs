@@ -43,6 +43,12 @@ namespace ColorsAction.Unity
         /// <summary>Окончание ключа текста для альтернативной схемы геймпада ("hint.items.gamepadAlt"); нет такой строки — <see cref="GamepadSuffix"/>.</summary>
         public const string GamepadAltSuffix = ".gamepadAlt";
 
+        /// <summary>Окончание ключа для клавиатуры во второй схеме ("hint.run.keyboardAlt": перекат на Shift).</summary>
+        public const string KeyboardAltSuffix = ".keyboardAlt";
+
+        /// <summary>Окончание ключа для клавиатуры со свободной камерой ("hint.cameraTurn.keyboardFree": Q/E не крутят).</summary>
+        public const string KeyboardFreeSuffix = ".keyboardFree";
+
         /// <summary>Ключ текста подсказки действия в файле языка: "hint.jump", "hint.interact"…</summary>
         public static string KeyFor(string action) => "hint." + action;
 
@@ -113,7 +119,11 @@ namespace ColorsAction.Unity
             builtForGamepad = glyphs != null && glyphs.UsingGamepad;
             builtScheme = glyphs != null && glyphs.Input != null ? glyphs.Input.SchemeRevision : -1;
             var alt = builtForGamepad && glyphs.Input != null && glyphs.Input.AltPadScheme;
+            var keyboardAlt = !builtForGamepad && glyphs != null && glyphs.Input != null && glyphs.Input.AltPadScheme;
+            var keyboardFree = !builtForGamepad && glyphs != null && glyphs.Input != null && glyphs.Input.FreeCamera;
             var key = alt && strings != null && strings.Has(textKey + GamepadAltSuffix) ? textKey + GamepadAltSuffix
+                : keyboardFree && strings != null && strings.Has(textKey + KeyboardFreeSuffix) ? textKey + KeyboardFreeSuffix
+                : keyboardAlt && strings != null && strings.Has(textKey + KeyboardAltSuffix) ? textKey + KeyboardAltSuffix
                 : builtForGamepad && strings != null && strings.Has(textKey + GamepadSuffix) ? textKey + GamepadSuffix : textKey;
             // Нет строки для действия — хотя бы кнопка.
             Text = strings != null && strings.Has(key) ? strings.Get(key) : "{action:" + action + "}";

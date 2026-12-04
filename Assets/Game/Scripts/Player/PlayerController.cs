@@ -185,8 +185,8 @@ namespace ColorsAction.Unity
             if (control && input.Pressed(GameAction.Roll))
             {
                 dodge.Press();
-                // Геймпад (обе схемы): B держат после переката — персонаж бежит, пока кнопка зажата.
-                rollHoldRun = input.HeldOnGamepad(GameAction.Roll);
+                // Геймпад (обе схемы) и Shift во второй схеме: кнопку держат после переката — персонаж бежит, пока она зажата.
+                rollHoldRun = input.RollHeldForRun();
             }
             if (control && dodge.CanBegin)
                 TryStartRoll(move);
@@ -238,7 +238,7 @@ namespace ColorsAction.Unity
         {
             // Бег на удержании B после переката (геймпад, обе схемы): отпустили — снова шаг.
             // Кнопка бега (L3 / LT во второй схеме, Shift) — включает и выключает бег, как настроено в RunToggle.
-            if (rollHoldRun && !input.HeldOnGamepad(GameAction.Roll))
+            if (rollHoldRun && !input.RollHeldForRun())
                 rollHoldRun = false;
 
             // Кнопку бега обрабатываем и во время бега на B: её нажатие не теряется.

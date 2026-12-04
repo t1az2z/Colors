@@ -100,7 +100,7 @@ namespace ColorsAction.Unity
         /// <summary>Альтернативная схема геймпада: D-pad выбирает активный слот, X использует предмет из него. 0..3.</summary>
         public int ActiveQuickSlot { get; set; }
 
-        /// <summary>Схема управления геймпада (настройки): переназначает кнопки геймпада, клавиатура не меняется.</summary>
+        /// <summary>Схема управления геймпада (настройки): переназначает кнопки геймпада, на клавиатуре — перекат и бег (Shift).</summary>
         public ColorsAction.Settings.PadScheme PadScheme { get; private set; }
 
         /// <summary>Альтернативная схема геймпада включена.</summary>
@@ -235,10 +235,17 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>
-        /// Удерживается кнопкой геймпада (или скриптом): бег на удержании B после переката и L2 в альтернативной схеме
-        /// работают только с геймпада, клавиатура остаётся как была.
+        /// Удерживается кнопкой геймпада (или скриптом): бег на удержании B после переката, плавный поворот свободной
+        /// камеры бамперами (Q/E с клавиатуры в ней не крутят).
         /// </summary>
-        public bool HeldOnGamepad(GameAction action)
+        public bool HeldOnGamepad(GameAction action) => HeldOn(action, false);
+
+        /// <summary>
+        /// Перекат держат для бега: B на геймпаде (обе схемы) или Shift на клавиатуре во второй схеме (или скрипт).
+        /// </summary>
+        public bool RollHeldForRun() => HeldOn(GameAction.Roll, AltPadScheme);
+
+        private bool HeldOn(GameAction action, bool keyboard)
         {
             if (scriptedHeld.Contains(action))
                 return true;
@@ -246,7 +253,8 @@ namespace ColorsAction.Unity
             if (a == null)
                 return false;
             foreach (var control in a.controls)
-                if (control.device is Gamepad && control is UnityEngine.InputSystem.Controls.ButtonControl b && b.isPressed)
+                if ((control.device is Gamepad || (keyboard && control.device is Keyboard))
+                    && control is UnityEngine.InputSystem.Controls.ButtonControl b && b.isPressed)
                     return true;
             return false;
         }
@@ -415,13 +423,41 @@ namespace ColorsAction.Unity
             (UseItem, "", "<Gamepad>/buttonWest"),
         };
 
-        /// <summary>Переназначить кнопки геймпада под схему (переопределения привязок — подсказки берут <c>effectivePath</c>).</summary>
+        /// <summary>
+        /// Клавиши второй схемы: (действие, исходная клавиша, клавиша во второй схеме); пустая строка — клавиши нет.
+        /// Основная схема — исходные привязки.
+        /// </summary>
+        private (InputAction action, string original, string alt)[] KeyLayout() => new[]
+        {
+            (Roll, "<Keyboard>/leftAlt", "<Keyboard>/leftShift"),
+            (Roll, "<Keyboard>/rightAlt", ""),
+            (Run, "<Keyboard>/leftShift", ""),
+        };
+
+        /// <summary>Переназначить кнопки геймпада (и клавиши второй схемы) под схему (переопределения привязок — подсказки берут <c>effectivePath</c>).</summary>
         public void ApplyPadScheme(ColorsAction.Settings.PadScheme scheme, bool force = false)
         {
             if (!force && scheme == PadScheme)
                 return;
             PadScheme = scheme;
             var alt = scheme == ColorsAction.Settings.PadScheme.Alternative;
+            // Клавиатура во второй схеме: перекат на Shift (удержание после переката — бег, как B на геймпаде), Alt и
+            // отдельная кнопка бега убраны.
+            foreach (var (action, original, altPath) in KeyLayout())
+            {
+                var bindings = action.bindings;
+                for (int i = 0; i < bindings.Count; i++)
+                {
+                    if (bindings[i].isComposite || bindings[i].isPartOfComposite || bindings[i].path != original)
+                        continue;
+                    if (alt)
+                        action.ApplyBindingOverride(i, altPath);
+                    else
+                        action.RemoveBindingOverride(i);
+                    break;
+                }
+            }
+
             foreach (var (action, main, altPath) in PadLayout())
             {
                 var bindings = action.bindings;
@@ -450,7 +486,12 @@ namespace ColorsAction.Unity
             if (current.PadScheme != PadScheme)
                 ApplyPadScheme(current.PadScheme);
             InvertCamera = current.InvertCamera;
-            FreeCamera = current.FreeCamera;
+            if (FreeCamera != current.FreeCamera)
+            {
+                // Подсказки поворота камеры на клавиатуре зависят от свободной камеры (Q/E в ней не крутят).
+                FreeCamera = current.FreeCamera;
+                SchemeRevision++;
+            }
             CameraSpeedScale = current.CameraSpeedScale;
 
             // Скриптовые нажатия видны ровно один кадр — как WasPressedThisFrame.

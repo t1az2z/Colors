@@ -143,7 +143,6 @@ namespace ColorsAction.Unity
         public static readonly Callout[] KeyboardCallouts =
         {
             new Callout("pause", "pause", 0.12f, 0.700f, -420f, 300f, Side.Above, false),
-            new Callout("cameraTurn", "cameraTurn", 0.206f, 0.607f, -250f, 300f, Side.Above, false),
             new Callout("items", "items", 0.262f, 0.700f, -170f, 235f, Side.Above, false),
             new Callout("inventory", "inventory", 0.559f, 0.624f, 150f, 300f, Side.Above, false),
             new Callout("attack", "attack", 0.795f, 0.69f, 330f, 300f, Side.Above),
@@ -151,12 +150,30 @@ namespace ColorsAction.Unity
             new Callout("move", "move", 0.268f, 0.514f, -60f, 300f, Side.Above, false),
             new Callout("block", "block", 0.895f, 0.69f, 355f, 235f, Side.Above),
             new Callout("slowWalk", "slowWalk", 0.102f, 0.265f, -440f, -340f, Side.Below, false),
-            new Callout("run", "run", 0.141f, 0.361f, -325f, -340f, Side.Below, false),
-            new Callout("roll", "roll", 0.236f, 0.265f, -215f, -340f, Side.Below, false),
             new Callout("jump", "jump", 0.397f, 0.265f, -105f, -340f, Side.Below, false),
             new Callout("interact", "interact", 0.372f, 0.454f, 60f, -340f, Side.Below, false),
             new Callout("lockOn", "lockOn", 0.844f, 0.67f, 330f, -340f, Side.Below),
             new Callout("switchTarget", "switchTarget", 0.844f, 0.64f, 330f, -400f, Side.Below),
+        };
+
+        /// <summary>Клавиатура в основной схеме: бег на Shift, перекат на Alt.</summary>
+        public static readonly Callout[] KeyboardMainCallouts =
+        {
+            new Callout("run", "run", 0.141f, 0.361f, -325f, -340f, Side.Below, false),
+            new Callout("roll", "roll", 0.236f, 0.265f, -215f, -340f, Side.Below, false),
+        };
+
+        /// <summary>Клавиатура во второй схеме: перекат на Shift, удержание — бег; Alt не используется.</summary>
+        public static readonly Callout[] KeyboardAltCallouts =
+        {
+            // В одну строку и рядом ниже: две строки «перекат, / удерживать — бег» заходят на «тихий шаг».
+            new Callout("roll", "rollRunLine", 0.141f, 0.361f, -300f, -400f, Side.Below, false),
+        };
+
+        /// <summary>Четыре угла камеры: Q/E. В свободной камере не работают — выноска скрыта.</summary>
+        public static readonly Callout[] KeyboardFixedCameraCallouts =
+        {
+            new Callout("cameraTurn", "cameraTurn", 0.206f, 0.607f, -250f, 300f, Side.Above, false),
         };
 
         /// <summary>
@@ -178,6 +195,7 @@ namespace ColorsAction.Unity
         private readonly List<GameObject> mainGroups = new List<GameObject>();
         private readonly List<GameObject> altGroups = new List<GameObject>();
         private GameObject freeCameraGroup;
+        private GameObject fixedCameraGroup;
 
         /// <summary>Создать выноски (кнопки под устройство рисует <see cref="PromptLine"/>).</summary>
         public void Init(InputGlyphs inputGlyphs, Strings strings)
@@ -193,7 +211,10 @@ namespace ColorsAction.Unity
             altGroups.Add(BuildCallouts(gamepad, GamepadAltCallouts, strings, "Alt"));
             mainGroups.Add(BuildCallouts(gamepadPs, PsGamepadCallouts, strings, "Main"));
             altGroups.Add(BuildCallouts(gamepadPs, PsGamepadAltCallouts, strings, "Alt"));
-            BuildCallouts(keyboard, KeyboardCallouts, strings, "Main");
+            BuildCallouts(keyboard, KeyboardCallouts, strings, "Common");
+            mainGroups.Add(BuildCallouts(keyboard, KeyboardMainCallouts, strings, "Main"));
+            altGroups.Add(BuildCallouts(keyboard, KeyboardAltCallouts, strings, "Alt"));
+            fixedCameraGroup = BuildCallouts(keyboard, KeyboardFixedCameraCallouts, strings, "FixedCamera");
             freeCameraGroup = BuildCallouts(keyboard, KeyboardFreeCameraCallouts, strings, "FreeCamera");
             Refresh();
         }
@@ -222,6 +243,8 @@ namespace ColorsAction.Unity
             var free = glyphs != null && glyphs.Input != null && glyphs.Input.FreeCamera;
             if (freeCameraGroup != null && freeCameraGroup.activeSelf != free)
                 freeCameraGroup.SetActive(free);
+            if (fixedCameraGroup != null && fixedCameraGroup.activeSelf == free)
+                fixedCameraGroup.SetActive(!free);
         }
 
         /// <summary>Выноски одной схемы — в группе <c>Callouts_&lt;name&gt;</c> поверх картинки; null — нет картинки.</summary>

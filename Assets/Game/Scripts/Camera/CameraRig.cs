@@ -311,13 +311,14 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>
-        /// Свободная камера: скорость поворота этого кадра, °/с. «Тип 1» и клавиатура — пока держат бампер / Q-E;
+        /// Свободная камера: скорость поворота этого кадра, °/с. «Тип 1» — пока держат бампер (Q/E на клавиатуре в свободной камере не работают);
         /// «Тип 2» с геймпада — правый стик влево-вправо пропорционально отклонению. Направление — как у шага на 90°
         /// (CameraLeft уменьшает угол), инверсия из настроек его меняет. Разгон и торможение — экспонента.
         /// </summary>
         private float FreeTurn()
         {
-            var axis = (input.Held(GameAction.CameraRight) ? 1f : 0f) - (input.Held(GameAction.CameraLeft) ? 1f : 0f);
+            // Q/E в свободной камере не крутят (её крутит мышь) — только бамперы «Тип 1».
+            var axis = (input.HeldOnGamepad(GameAction.CameraRight) ? 1f : 0f) - (input.HeldOnGamepad(GameAction.CameraLeft) ? 1f : 0f);
             if (input.AltPadScheme && input.UsingGamepad)
             {
                 // Стик как кнопка срабатывает только за порогом — аналоговое значение плавнее.

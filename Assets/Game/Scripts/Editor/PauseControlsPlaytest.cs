@@ -280,8 +280,13 @@ namespace ColorsAction.Unity.Editor
 
             // Альтернативная схема геймпада (настройки): другие выноски и кнопки в подсказках, файл настроек не пишется.
             var platform = new GamePlatform();
+            // Настройки игрока могут быть любыми (вторая схема, свободная камера): проверки идут от явной основной схемы,
+            // в конце настройки возвращаются как были.
             var before = GamePlatform.Current.Clone();
-            var altSettings = before.Clone();
+            var mainSettings = before.Clone();
+            mainSettings.PadScheme = ColorsAction.Settings.PadScheme.Main;
+            mainSettings.FreeCamera = false;
+            var altSettings = mainSettings.Clone();
             altSettings.PadScheme = ColorsAction.Settings.PadScheme.Alternative;
             platform.ApplySettings(altSettings, false);
             yield return 10;
@@ -305,12 +310,47 @@ namespace ColorsAction.Unity.Editor
                 CheckInside(scheme, gamepadPs, "gamepad PS alt");
             UnityEngine.InputSystem.InputSystem.RemoveDevice(ps2);
             xboxPad.MakeCurrent();
-            platform.ApplySettings(before, false);
+            platform.ApplySettings(mainSettings, false);
             yield return 10;
             Check(Pad(input.Run) == "<Gamepad>/leftStickPress" && Pad(input.UseItem) == "" && Pad(input.Interact) == "<Gamepad>/buttonWest",
                 $"main bindings back: run={Pad(input.Run)} use='{Pad(input.UseItem)}' interact={Pad(input.Interact)}", "L3, none, X");
             UnityEngine.InputSystem.InputSystem.RemoveDevice(xboxPad);
             set?.Invoke(input, new object[] { false });
+            yield return 5;
+
+            // Клавиатура во второй схеме: перекат на Shift (удержание — бег), Alt и отдельного бега нет; выноски Alt.
+            string Keys(UnityEngine.InputSystem.InputAction a) => string.Join(",", input.ControlPaths(a, false));
+            platform.ApplySettings(mainSettings, false);
+            yield return 10;
+            Check(Keys(input.Roll) == "<Keyboard>/leftAlt" && Keys(input.Run) == "<Keyboard>/leftShift",
+                $"keyboard main: roll={Keys(input.Roll)} run={Keys(input.Run)}", "LeftAlt, LeftShift");
+            platform.ApplySettings(altSettings, false);
+            yield return 10;
+            Check(Keys(input.Roll) == "<Keyboard>/leftShift" && Keys(input.Run) == "",
+                $"keyboard alt: roll={Keys(input.Roll)} run='{Keys(input.Run)}'", "LeftShift, none");
+            var kbAlt = keyboard.Find("Callouts_Alt");
+            var kbMain = keyboard.Find("Callouts_Main");
+            Check(kbAlt != null && kbAlt.gameObject.activeSelf && kbMain != null && !kbMain.gameObject.activeSelf,
+                "keyboard alt callouts shown", "Callouts_Alt");
+            Shot("06_keyboard_alt");
+            CheckInside(scheme, keyboard, "keyboard alt");
+
+            // Свободная камера: выноска Q/E скрыта, выноска мыши видна.
+            var freeSettings = mainSettings.Clone();
+            freeSettings.FreeCamera = true;
+            platform.ApplySettings(freeSettings, false);
+            yield return 10;
+            var kbFixed = keyboard.Find("Callouts_FixedCamera");
+            var kbFree = keyboard.Find("Callouts_FreeCamera");
+            Check(Keys(input.Roll) == "<Keyboard>/leftAlt" && Keys(input.Run) == "<Keyboard>/leftShift",
+                $"keyboard main back: roll={Keys(input.Roll)} run={Keys(input.Run)}", "LeftAlt, LeftShift");
+            Check(kbFixed != null && !kbFixed.gameObject.activeSelf && kbFree != null && kbFree.gameObject.activeSelf,
+                "free camera: Q/E callout hidden, mouse shown", "FreeCamera only");
+            Shot("07_keyboard_free");
+            platform.ApplySettings(mainSettings, false);
+            yield return 10;
+            Check(kbFixed != null && kbFixed.gameObject.activeSelf, "Q/E callout back without free camera", "FixedCamera");
+            platform.ApplySettings(before, false);
             yield return 5;
             fsm.SetState<PlayState>();
             yield return 10;
