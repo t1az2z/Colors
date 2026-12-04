@@ -265,6 +265,18 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void VerticalSlice3_BridgeRevealsItsSurroundings()
+        {
+            var level = Configs().Load<VoxelLevelData>("VoxelLevels/VerticalSlice3").ToLevel();
+            var zone = level.FindZone("BridgeZone");
+            Assert.That(zone, Is.Not.Null);
+            Assert.That(zone.Trigger, Is.EqualTo("drawbridge_1"));
+            var middle = WorldReveal.BridgeMiddle(level.FindObject("drawbridge_1").Cell, level.FindObject("drawbridge_1").Yaw);
+            Assert.That(zone.Cells.Contains(new Column(middle.X, middle.Z)), Is.True, "середина моста в его зоне");
+            Assert.That(RevealTriggers.Problems(level).Where(p => p.Contains("BridgeZone")), Is.Empty);
+        }
+
+        [Test]
         public void RevealConfig_LoadsAndClampsDuration()
         {
             var config = Configs().Load<RevealConfig>(RevealConfig.Key);
