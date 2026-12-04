@@ -23369,7 +23369,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 10.5
+      "aggroRadius": 10.5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_3",
@@ -23379,7 +23380,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 10.5
+      "aggroRadius": 10.5,
+      "viewAngle": 120
     },
     {
       "id": "YardZoneEnemy",
@@ -23389,7 +23391,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 4.5
+      "aggroRadius": 4.5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_5",
@@ -23399,7 +23402,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 3.5
+      "aggroRadius": 3.5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_6",
@@ -23409,7 +23413,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 3
+      "aggroRadius": 3,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_7",
@@ -23419,7 +23424,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 8
+      "aggroRadius": 8,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_8",
@@ -23428,7 +23434,8 @@
       "yaw": -90,
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5.5
+      "aggroRadius": 5.5,
+      "viewAngle": 120
     },
     {
       "id": "weaponpedestal_2",
@@ -23446,6 +23453,7 @@
       "height": 2,
       "item": "elite_sword",
       "aggroRadius": 11,
+      "viewAngle": 120,
       "key": "keydoor_1"
     },
     {
@@ -23462,7 +23470,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 10.5
+      "aggroRadius": 10.5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_15",
@@ -23471,7 +23480,8 @@
       "yaw": -180,
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 10.5
+      "aggroRadius": 10.5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_1",
@@ -23480,7 +23490,8 @@
       "yaw": -90,
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 3.75
+      "aggroRadius": 3.75,
+      "viewAngle": 120
     },
     {
       "id": "cratestack_1b",
@@ -23531,7 +23542,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 6
+      "aggroRadius": 6,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_13",
@@ -23541,7 +23553,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_16",
@@ -23551,7 +23564,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 6
+      "aggroRadius": 6,
+      "viewAngle": 120
     },
     {
       "id": "bonfire_2",
@@ -23583,7 +23597,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_11",
@@ -23593,7 +23608,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_17",
@@ -23602,7 +23618,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_18",
@@ -23612,7 +23629,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_19",
@@ -23622,7 +23640,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_20",
@@ -23632,7 +23651,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "hint_9",
@@ -23657,7 +23677,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 1.5
+      "aggroRadius": 1.5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_22",
@@ -23667,7 +23688,8 @@
       "color": "green",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_23",
@@ -23677,7 +23699,8 @@
       "color": "green",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_24",
@@ -23687,7 +23710,8 @@
       "color": "green",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_25",
@@ -23697,7 +23721,8 @@
       "color": "orange",
       "height": 2,
       "item": "elite_sword",
-      "aggroRadius": 6.5
+      "aggroRadius": 6.5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_26",
@@ -23707,7 +23732,8 @@
       "color": "green",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 4.5
+      "aggroRadius": 4.5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_27",
@@ -23717,7 +23743,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 4.5
+      "aggroRadius": 4.5,
+      "viewAngle": 120
     },
     {
       "id": "hint_11",
@@ -23741,7 +23768,8 @@
       "color": "green",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 3.5
+      "aggroRadius": 3.5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_29",
@@ -23750,7 +23778,8 @@
       "color": "green",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_30",
@@ -23760,7 +23789,8 @@
       "color": "green",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 6
+      "aggroRadius": 6,
+      "viewAngle": 120
     },
     {
       "id": "enemyspawn_31",
@@ -23770,7 +23800,8 @@
       "color": "green",
       "height": 2,
       "item": "elite_sword",
-      "aggroRadius": 5.5
+      "aggroRadius": 5.5,
+      "viewAngle": 120
     },
     {
       "id": "hint_5",
@@ -23787,7 +23818,8 @@
       "yaw": -90,
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 4
+      "aggroRadius": 4,
+      "viewAngle": 120
     },
     {
       "id": "keydoor_2",
@@ -23802,7 +23834,8 @@
       "color": "orange",
       "height": 2,
       "item": "club_cube",
-      "aggroRadius": 5
+      "aggroRadius": 5,
+      "viewAngle": 120
     },
     {
       "id": "boss_1",
@@ -25258,7 +25291,7 @@
       "id": "fence_1",
       "type": "fence",
       "cell": "7,4,44",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25266,7 +25299,7 @@
       "id": "fence_2",
       "type": "fence",
       "cell": "7,4,43",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25274,42 +25307,42 @@
       "id": "fence_3",
       "type": "fence",
       "cell": "7,4,42",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_4",
       "type": "fence",
       "cell": "7,4,41",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_5",
       "type": "fence",
       "cell": "9,4,33",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_6",
       "type": "fence",
       "cell": "9,4,34",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_7",
       "type": "fence",
       "cell": "9,4,35",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_8",
       "type": "fence",
       "cell": "9,4,36",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25317,7 +25350,7 @@
       "id": "fence_9",
       "type": "fence",
       "cell": "9,4,37",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25325,7 +25358,7 @@
       "id": "fence_10",
       "type": "fence",
       "cell": "9,4,38",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25333,14 +25366,14 @@
       "id": "fence_11",
       "type": "fence",
       "cell": "9,4,39",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_12",
       "type": "fence",
       "cell": "9,4,40",
-      "offset": "-0.5,0",
+      "offset": "-0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25348,7 +25381,7 @@
       "id": "fence_13",
       "type": "fence",
       "cell": "14,4,33",
-      "offset": "0.5,0",
+      "offset": "0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25356,14 +25389,14 @@
       "id": "fence_14",
       "type": "fence",
       "cell": "14,4,34",
-      "offset": "0.5,0",
+      "offset": "0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_15",
       "type": "fence",
       "cell": "14,4,35",
-      "offset": "0.5,0",
+      "offset": "0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25371,28 +25404,28 @@
       "id": "fence_16",
       "type": "fence",
       "cell": "14,4,36",
-      "offset": "0.5,0",
+      "offset": "0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_17",
       "type": "fence",
       "cell": "14,4,37",
-      "offset": "0.5,0",
+      "offset": "0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_18",
       "type": "fence",
       "cell": "14,4,38",
-      "offset": "0.5,0",
+      "offset": "0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_19",
       "type": "fence",
       "cell": "14,4,39",
-      "offset": "0.5,0",
+      "offset": "0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25400,14 +25433,14 @@
       "id": "fence_20",
       "type": "fence",
       "cell": "14,4,40",
-      "offset": "0.5,0",
+      "offset": "0.375,0",
       "yaw": 90
     },
     {
       "id": "fence_21",
       "type": "fence",
       "cell": "14,4,41",
-      "offset": "0.5,0",
+      "offset": "0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25415,7 +25448,7 @@
       "id": "fence_22",
       "type": "fence",
       "cell": "14,4,42",
-      "offset": "0.5,0",
+      "offset": "0.375,0",
       "yaw": 90,
       "variant": 1
     },
@@ -25938,39 +25971,39 @@
       "id": "fence_23",
       "type": "fence",
       "cell": "58,5,64",
-      "offset": "0,0.5"
+      "offset": "0,0.375"
     },
     {
       "id": "fence_24",
       "type": "fence",
       "cell": "57,5,64",
-      "offset": "0,0.5",
+      "offset": "0,0.375",
       "variant": 1
     },
     {
       "id": "fence_25",
       "type": "fence",
       "cell": "56,5,64",
-      "offset": "0,0.5"
+      "offset": "0,0.375"
     },
     {
       "id": "fence_26",
       "type": "fence",
       "cell": "58,5,61",
-      "offset": "0,-0.5"
+      "offset": "0,-0.375"
     },
     {
       "id": "fence_27",
       "type": "fence",
       "cell": "57,5,61",
-      "offset": "0,-0.5",
+      "offset": "0,-0.375",
       "variant": 1
     },
     {
       "id": "fence_28",
       "type": "fence",
       "cell": "56,5,61",
-      "offset": "0,-0.5"
+      "offset": "0,-0.375"
     },
     {
       "id": "castle_stairs_1",
@@ -26119,9 +26152,9 @@
         "-2,0,20",
         "1,1,16",
         "2,2,14",
-        "2,3,11",
-        "2,4,10",
-        "2,5,8",
+        "3,3,10",
+        "3,4,9",
+        "3,5,7",
         "2,6,7",
         "1,7,7",
         "-1,8,8",
@@ -26134,24 +26167,9 @@
       "trigger": "weaponpedestal_2",
       "cells": [
         "28,12,3",
-        "15,13,5",
         "28,13,3",
-        "15,14,5",
         "29,14,2",
-        "15,15,4",
-        "29,15,2",
-        "16,16,4",
-        "29,16,2",
-        "17,17,3",
-        "29,17,2",
-        "17,18,3",
-        "29,18,2",
-        "17,19,3",
-        "29,19,2",
-        "17,20,3",
         "29,20,1",
-        "18,21,3",
-        "20,22,1",
         "30,31,9",
         "30,32,14",
         "29,33,16",
@@ -26742,17 +26760,18 @@
     },
     {
       "id": "TrainingGround",
+      "trigger": "drawbridge_2",
       "cells": [
         "-16,1,8",
         "-2,1,3",
         "-17,2,9",
         "-2,2,4",
         "-17,3,14",
-        "-2,3,4",
+        "-2,3,5",
         "-17,4,14",
-        "-2,4,4",
+        "-2,4,5",
         "-17,5,14",
-        "-2,5,4",
+        "-2,5,5",
         "-17,6,9",
         "-2,6,4",
         "-17,7,9",
@@ -26760,6 +26779,24 @@
         "-17,8,9",
         "-17,9,8",
         "-15,10,4"
+      ]
+    },
+    {
+      "id": "BridgeZone",
+      "trigger": "drawbridge_1",
+      "cells": [
+        "15,13,5",
+        "15,14,5",
+        "15,15,7",
+        "27,15,4",
+        "16,16,15",
+        "17,17,14",
+        "17,18,14",
+        "17,19,6",
+        "27,19,4",
+        "17,20,6",
+        "18,21,5",
+        "20,22,3"
       ]
     }
   ]
