@@ -537,8 +537,64 @@ def slice_glyphs():
         save(cell[y0:y1, x0:x1], os.path.join(GLYPH_OUT, family), control)
 
 
+# Кружок предыдущего оружия в HUD — та же рамка, уменьшенная до 0.42: обод становится тонкой линией. Вариант с ободом
+# вдвое толще (полярная перестройка: обод растянут внутрь, середина сжата), ромбы сверху и снизу — как были.
+SMALL_CIRCLE_CENTER = (140.5, 164.0)
+SMALL_CIRCLE_RADIUS = 134.5
+SMALL_CIRCLE_RIM = 23.0
+SMALL_CIRCLE_RIM_SCALE = 2.0
+SMALL_CIRCLE_DIAMONDS = ((140.5, 28.5), (140.5, 299.5))
+SMALL_CIRCLE_DIAMOND_HALF = 24.0
+
+
+def weapon_circle_small():
+    src = np.array(Image.open(os.path.join(ATLAS_OUT, "WeaponCircle.png")).convert("RGBA")).astype(np.float32)
+    h, w = src.shape[:2]
+    cx, cy = SMALL_CIRCLE_CENTER
+    big_r, rim = SMALL_CIRCLE_RADIUS, SMALL_CIRCLE_RIM
+    rim2 = rim * SMALL_CIRCLE_RIM_SCALE
+    ys, xs = np.mgrid[0:h * SS, 0:w * SS].astype(np.float32)
+    x = (xs + 0.5) / SS - cx
+    y = (ys + 0.5) / SS - cy
+    r = np.sqrt(x * x + y * y)
+    rs = np.where(r >= big_r - rim2, big_r - (big_r - r) * rim / rim2, r * (big_r - rim) / (big_r - rim2))
+    rs = np.where(r > big_r, r, rs)
+    k = np.where(r > 1e-4, rs / np.maximum(r, 1e-4), 1.0)
+    sx, sy = x * k + cx - 0.5, y * k + cy - 0.5
+    # Билинейная выборка в премультиплицированной альфе.
+    pre = src.copy()
+    pre[..., :3] *= src[..., 3:4] / 255.0
+    orig = pre.copy()
+    # Под ромбами — обод с соседнего угла (повёрнут на 14°), чтобы растянутый ромб не тянул светлый хвост внутрь.
+    py, px = np.mgrid[0:h, 0:w].astype(np.float32) + 0.5
+    ang = math.radians(14.0)
+    for dx, dy in SMALL_CIRCLE_DIAMONDS:
+        mask = np.abs(px - dx) + np.abs(py - dy) <= SMALL_CIRCLE_DIAMOND_HALF + 1.0
+        ox, oy = px[mask] - cx, py[mask] - cy
+        rx = np.clip((ox * math.cos(ang) - oy * math.sin(ang) + cx).astype(int), 0, w - 1)
+        ry = np.clip((ox * math.sin(ang) + oy * math.cos(ang) + cy).astype(int), 0, h - 1)
+        pre[mask] = orig[ry, rx]
+    x0 = np.clip(np.floor(sx).astype(int), 0, w - 1)
+    y0 = np.clip(np.floor(sy).astype(int), 0, h - 1)
+    x1, y1 = np.clip(x0 + 1, 0, w - 1), np.clip(y0 + 1, 0, h - 1)
+    fx, fy = (sx - np.floor(sx))[..., None], (sy - np.floor(sy))[..., None]
+    out = (pre[y0, x0] * (1 - fx) * (1 - fy) + pre[y0, x1] * fx * (1 - fy)
+           + pre[y1, x0] * (1 - fx) * fy + pre[y1, x1] * fx * fy)
+    out = out.reshape(h, SS, w, SS, 4).mean(axis=(1, 3))
+    # Ромбы — без искажения, поверх.
+    for dx, dy in SMALL_CIRCLE_DIAMONDS:
+        mask = (np.abs(px - dx) + np.abs(py - dy) <= SMALL_CIRCLE_DIAMOND_HALF) & (src[..., 3] > 0)
+        out[mask] = orig[mask]
+    a = out[..., 3]
+    res = np.zeros((h, w, 4), np.uint8)
+    res[..., :3] = np.clip(np.where(a[..., None] > 0.5, out[..., :3] * 255.0 / np.maximum(a[..., None], 1e-4), 0), 0, 255)
+    res[..., 3] = np.clip(a, 0, 255)
+    save(defringe(res), ATLAS_OUT, "WeaponCircleSmall")
+
+
 if __name__ == "__main__":
     slice_atlas()
+    weapon_circle_small()
     make_wheel()
     slice_atlas2()
     slice_atlas3()

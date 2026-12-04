@@ -460,6 +460,7 @@ namespace ColorsAction.Unity.Editor
             Set(hud, "prompt", prompt);
             Set(hud, "toast", toast);
             Set(hud, "primaryWeapon", primary);
+            Set(hud, "previousWeaponFrame", AtlasSprite("WeaponCircleSmall"));
             Set(hud, "quickCross", quickCross.gameObject);
             SetArray(hud, "quick", quick);
             Set(hud, "numbersRoot", numbers);

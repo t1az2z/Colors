@@ -2591,6 +2591,7 @@ MonoBehaviour:
   toast: {fileID: 3374527203417856685}
   schemeLabel: {fileID: 0}
   primaryWeapon: {fileID: 4784148271015125243}
+  previousWeaponFrame: {fileID: 21300000, guid: 798f28310e8647fc852fd4a51aa5e637, type: 3}
   secondaryWeapon: {fileID: 0}
   quickCross: {fileID: 3844831907054589447}
   quick:

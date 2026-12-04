@@ -151,6 +151,10 @@ namespace ColorsAction.Unity
         [SerializeField] private float previousWeaponScale = 0.42f;
         [Tooltip("Центр кружка предыдущего оружия в долях медальона текущего от его правого верхнего угла (x вправо, y вниз).")]
         [SerializeField] private Vector2 previousWeaponOffset = new Vector2(0.1f, 0.9f);
+        [Tooltip("Рамка кружка предыдущего оружия: та же, что у медальона, с ободом вдвое толще (WeaponCircleSmall) — после уменьшения обод на экране почти как у медальона.")]
+        [SerializeField] private Sprite previousWeaponFrame;
+        [Tooltip("Иконка в кружке предыдущего оружия относительно иконки медальона (обод толще — середина меньше).")]
+        [SerializeField] private float previousWeaponIconScale = 0.82f;
 
         private HudItemSlot previousWeapon;
 
@@ -171,6 +175,11 @@ namespace ColorsAction.Unity
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = corner + new Vector2(-previousWeaponOffset.x * size.x, -previousWeaponOffset.y * size.y);
             rect.localScale = Vector3.one * previousWeaponScale;
+            if (previousWeaponFrame != null && previousWeapon.TryGetComponent<Image>(out var frame))
+                frame.sprite = previousWeaponFrame;
+            var icon = previousWeapon.transform.Find("Icon");
+            if (icon != null)
+                icon.localScale = Vector3.one * previousWeaponIconScale;
         }
 
         /// <summary>Кружок предыдущего оружия (для автотестов): id оружия в нём, null — скрыт.</summary>

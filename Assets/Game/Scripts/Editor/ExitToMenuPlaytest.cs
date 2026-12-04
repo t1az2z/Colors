@@ -13,7 +13,7 @@ namespace ColorsAction.Unity.Editor
 {
     /// <summary>
     /// Пауза → «Выход в главное меню» на VerticalSlice3 (сохранение — во временной папке Temp/ExitToMenuSave, файл игрока не
-    /// трогается): новая игра, костёр 1 — последний; инвентарь и пауза прячут боевой интерфейс; в паузе вместо «Выход» —
+    /// трогается): новая игра с двумя оружиями (кадр HUD с кружком предыдущего оружия — рамка с толстым ободом), костёр 1 — последний; инвентарь и пауза прячут боевой интерфейс; в паузе вместо «Выход» —
     /// «Выход в главное меню»; после него мир перезапущен, главное меню с «Продолжить» первым, персонаж у костра 1.
     /// Меню: ColorsAction → Debug → Run Exit To Menu Playtest (вне Play Mode). Итог — <c>Logs/exit_to_menu_playtest_result.txt</c>,
     /// кадры — Temp/ExitToMenu_&lt;время&gt;. Звук на время прогона выключен; в конце Play Mode закрывается.
@@ -47,7 +47,16 @@ namespace ColorsAction.Unity.Editor
             if (Directory.Exists(SaveFolder))
                 Directory.Delete(SaveFolder, true);
             shotDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "ExitToMenu_" + System.DateTime.Now.ToString("HHmmss")));
-            LaunchOptionsStore.NextRunOverride = new LaunchOptions { Enabled = true, Level = Level, SaveFolder = SaveFolder };
+            LaunchOptionsStore.NextRunOverride = new LaunchOptions
+            {
+                Enabled = true, Level = Level, SaveFolder = SaveFolder,
+                // Два оружия: в HUD виден и кружок предыдущего (кадр 0_hud).
+                Weapons = new System.Collections.Generic.List<StartWeapon>
+                {
+                    new StartWeapon { Item = "sword" },
+                    new StartWeapon { Item = "shotgun" }
+                }
+            };
             LastReport = "starting";
             SessionState.SetBool(MutedKey, EditorUtility.audioMasterMute);
             EditorUtility.audioMasterMute = true;
@@ -164,6 +173,17 @@ namespace ColorsAction.Unity.Editor
             Check(fsm.Current is PlayState, "new game: in game", fsm.Current?.GetType().Name);
             session.LastBonfire = BonfireId;
             Check(HudAlpha() > 0.99f, $"in game the combat HUD is shown (alpha {HudAlpha():0.00})", "1");
+            var inv = session.Inventory;
+            var other = inv.Weapons.FirstOrDefault(w => w != inv.Active);
+            if (other != null)
+                inv.SetActive(other);
+            yield return 20;
+            var hud = Object.FindAnyObjectByType<Hud>();
+            Check(hud != null && hud.PreviousWeaponShown != null, $"HUD shows the previous-weapon circle: {hud?.PreviousWeaponShown ?? "hidden"}", "shown");
+            var frame = hud != null && hud.PreviousWeaponRect != null ? hud.PreviousWeaponRect.GetComponent<UnityEngine.UI.Image>() : null;
+            Check(frame != null && frame.sprite != null && frame.sprite.name.StartsWith("WeaponCircleSmall"),
+                $"previous-weapon circle uses the thick-rim frame: {frame?.sprite?.name ?? "none"}", "WeaponCircleSmall");
+            Shot("0_hud");
 
             // Инвентарь прячет HUD, после закрытия он возвращается.
             Check(fsm.SetState<InventoryState>(), "inventory opens");
