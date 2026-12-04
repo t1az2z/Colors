@@ -129,6 +129,10 @@ namespace ColorsAction.Unity
                     continue;
                 if (distance > 0.9f && Vector3.Angle(controller.Forward, to) > config.Angle * 0.5f)
                     continue;
+                // Не сквозь стену.
+                if (!MeleeLine.Reaches(transform.position, playerConfig.ColliderHeight, enemy.BodyBounds,
+                        MeleeLine.WorldMask(gameObject.layer)))
+                    continue;
                 // Удар в спину или в лицо: игрок в узком секторе за спиной врага или перед ним.
                 var facing = enemy.Facing;
                 var at = RiposteRules.SideOf(config, facing.x, facing.z, -to.x, -to.z, isStunned);

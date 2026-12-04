@@ -499,6 +499,9 @@ namespace ColorsAction.Unity
                 // Только те, кто стоит рядом по высоте: удар идёт по земле.
                 if (Mathf.Abs(to.y) > 1.2f)
                     continue;
+                // Не сквозь стены: волна от точки удара до цели.
+                if (!MeleeLine.Reaches(origin, playerConfig.ColliderHeight, overlap[i].bounds, MeleeLine.WorldMask(gameObject.layer)))
+                    continue;
                 to.y = 0f;
                 if (to.magnitude > radius)
                     continue;

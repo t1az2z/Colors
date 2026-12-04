@@ -658,6 +658,7 @@ namespace ColorsAction.Unity
             var forward = controller.Forward;
             var count = Physics.OverlapSphereNonAlloc(center, step.Range + 0.5f, overlap, ~(1 << gameObject.layer),
                 QueryTriggerInteraction.Collide);
+            var worldMask = MeleeLine.WorldMask(gameObject.layer);
             for (int i = 0; i < count; i++)
             {
                 var target = overlap[i].GetComponentInParent<IHittable>();
@@ -673,6 +674,9 @@ namespace ColorsAction.Unity
                 toCenter.y = 0;
                 var veryClose = to.magnitude < 0.6f;
                 if (!veryClose && toCenter.sqrMagnitude > 0.0001f && Vector3.Angle(forward, toCenter) > step.Arc * 0.5f)
+                    continue;
+                // Не сквозь стены и не по цели на 2+ блока выше или ниже.
+                if (!MeleeLine.Reaches(transform.position, playerConfig.ColliderHeight, overlap[i].bounds, worldMask))
                     continue;
 
                 hitThisSwing.Add(target);

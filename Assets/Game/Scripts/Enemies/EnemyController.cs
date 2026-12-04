@@ -339,6 +339,9 @@ namespace ColorsAction.Unity
             var brainDistance = chaseSteer.Mode == NavSteerMode.Path
                 ? Mathf.Max(distance, Mathf.Min(chaseSteer.Remaining, brain.LoseRadius - 0.05f))
                 : distance;
+            // Игрок на 2+ блока выше или ниже: удар не достанет — не замахиваться, а подходить (MeleeReach).
+            if (player != null && !PlayerInHeightReach())
+                brainDistance = Mathf.Max(brainDistance, config.MaxAttackRange + 0.5f);
             // Спокойный враг замечает игрока сам: в радиусе агро, не выше/ниже NoticeHeight, не через стены,
             // в поле зрения или на бегу (слышит). Уже агрессивного это не касается.
             var noticed = brain.State != EnemyState.Idle || NoticesPlayer(available, distance, vertical, toPlayer);
@@ -822,16 +825,52 @@ namespace ColorsAction.Unity
             if (attack.IsArea)
             {
                 // Удар по области: всех в круге вокруг точки удара.
-                var toPlayer = player.transform.position - AreaCenter(attack);
+                var center = AreaCenter(attack);
+                var toPlayer = player.transform.position - center;
                 toPlayer.y = 0f;
-                return toPlayer.magnitude - PlayerHalfWidth <= attack.AreaRadius;
+                if (toPlayer.magnitude - PlayerHalfWidth > attack.AreaRadius)
+                    return false;
+                // Не сквозь стены и не по игроку на 2+ блока выше/ниже: проверка от тела врага (точка удара может быть в стене).
+                return StrikeReachesPlayer(transform.position);
             }
 
             // Дальность до тела игрока, а не до его центра.
             if (distance - PlayerHalfWidth > attack.Range)
                 return false;
             var forward = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
-            return distance <= 0.5f || Vector3.Angle(forward, dirToPlayer) <= attack.Arc * 0.5f;
+            if (distance > 0.5f && Vector3.Angle(forward, dirToPlayer) > attack.Arc * 0.5f)
+                return false;
+            return StrikeReachesPlayer(transform.position);
+        }
+
+        /// <summary>Тело игрока (ноги — позиция, высота и ширина из конфига игрока).</summary>
+        private Bounds PlayerBounds
+        {
+            get
+            {
+                var height = playerConfig != null ? playerConfig.ColliderHeight : 1f;
+                var width = PlayerHalfWidth * 2f;
+                return new Bounds(player.transform.position + Vector3.up * (height * 0.5f), new Vector3(width, height, width));
+            }
+        }
+
+        /// <summary>Тело врага: куб размера <see cref="Size"/> на позиции (ноги).</summary>
+        public Bounds BodyBounds => new Bounds(transform.position + Vector3.up * (config.Size * 0.5f), Vector3.one * config.Size);
+
+        /// <summary>Игрок по высоте в досягаемости удара (соседняя ступень — да, 2+ блока — нет).</summary>
+        private bool PlayerInHeightReach()
+        {
+            var bounds = PlayerBounds;
+            var bottom = transform.position.y;
+            return MeleeReach.VerticalOverlap(bottom, bottom + config.Size, bounds.min.y, bounds.max.y);
+        }
+
+        /// <summary>
+        /// Удар от <paramref name="from"/> (ноги врага) достаёт игрока: по высоте и не сквозь стены.
+        /// </summary>
+        private bool StrikeReachesPlayer(Vector3 from)
+        {
+            return MeleeLine.Reaches(from, config.Size, PlayerBounds, MeleeLine.WorldMask(player.gameObject.layer));
         }
 
         private float PlayerHalfWidth => player != null && player.Config != null ? player.Config.ColliderWidth * 0.5f : 0.4f;

@@ -25,6 +25,8 @@ namespace ColorsAction.Unity.Editor
         public static string LastReport { get; private set; } = "not run";
         public static bool Running => routine != null;
 
+        private const string MutedKey = "ColorsAction.PrototypePlaytest.WasMuted";
+
         /// <summary>
         /// Прогон с нуля на своей арене: запускает Play Mode с картой из Game.json (Levels/Test) без главного меню —
         /// разовой подменой параметров запуска (<see cref="LaunchOptionsStore.NextRunOverride"/>), файл «Параметров
@@ -41,6 +43,9 @@ namespace ColorsAction.Unity.Editor
 
             LaunchOptionsStore.NextRunOverride = new LaunchOptions { SkipMainMenu = true };
             LastReport = "starting";
+            // Звук выключен на время прогона и возвращается как был (переживает перезагрузку домена).
+            SessionState.SetBool(MutedKey, EditorUtility.audioMasterMute);
+            EditorUtility.audioMasterMute = true;
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             EditorApplication.EnterPlaymode();
@@ -50,7 +55,7 @@ namespace ColorsAction.Unity.Editor
         {
             if (change == PlayModeStateChange.EnteredPlayMode)
             {
-                EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                // Подписка остаётся до выхода из Play Mode: там звук возвращается как был.
                 Run();
                 // Сцена только загрузилась: даём объектам пройти Start.
                 waitUntil = Time.frameCount + 10;
@@ -59,6 +64,7 @@ namespace ColorsAction.Unity.Editor
             {
                 EditorApplication.playModeStateChanged -= OnPlayModeChanged;
                 LaunchOptionsStore.NextRunOverride = null;
+                EditorUtility.audioMasterMute = SessionState.GetBool(MutedKey, false);
             }
         }
 
