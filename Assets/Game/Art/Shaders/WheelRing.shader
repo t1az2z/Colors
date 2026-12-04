@@ -1,6 +1,6 @@
 // Внешнее кольцо колеса оружия (WeaponWheel.Ring, концепт Tools/UI/ref_wheel_ring_concept.png): сияние по траектории
 // окружности без спрайта. Подкова: самая толстая и непрозрачная часть сверху (код поворачивает её к противоположному
-// цвету), к концам тоньше и прозрачнее, разрыв снизу. Белая сердцевина, тело и ореол — цвета вершин (Image.color,
+// цвету), к концам тоньше и прозрачнее (фейд альфы _FadeAngle/_FadeAlpha), разрыв снизу. Белая сердцевина, тело и ореол — цвета вершин (Image.color,
 // в нём и альфа CanvasGroup). Все размеры — в пикселях квадрата _Size.
 Shader "ColorsAction/UI/WheelRing"
 {
@@ -12,8 +12,9 @@ Shader "ColorsAction/UI/WheelRing"
         _Width ("Half width at the top, px", Float) = 7
         _WidthEnd ("Half width at the ends, px", Float) = 1.5
         _Gap ("Gap, degrees", Range(0, 300)) = 80
-        _EndAlpha ("Alpha at the ends", Range(0, 1)) = 0.04
-        _Falloff ("Alpha falloff (power)", Range(0.3, 6)) = 1.6
+        _FadeAngle ("Fade: angle from the top where alpha reaches Fade Alpha, degrees", Range(1, 180)) = 120
+        _FadeAlpha ("Fade: alpha at Fade Angle", Range(0, 1)) = 0.05
+        _Falloff ("Fade curve (1 — linear)", Range(0.3, 6)) = 1
         _Glow ("Glow width, px", Float) = 18
         _GlowStrength ("Glow strength", Range(0, 2)) = 0.7
         _Core ("White core", Range(0, 1)) = 0.35
@@ -66,7 +67,7 @@ Shader "ColorsAction/UI/WheelRing"
                 float2 uv : TEXCOORD0;
             };
 
-            float _Size, _Radius, _Width, _WidthEnd, _Gap, _EndAlpha, _Falloff, _Glow, _GlowStrength, _Core;
+            float _Size, _Radius, _Width, _WidthEnd, _Gap, _FadeAngle, _FadeAlpha, _Falloff, _Glow, _GlowStrength, _Core;
 
             v2f vert(appdata v)
             {
@@ -84,9 +85,11 @@ Shader "ColorsAction/UI/WheelRing"
                 float ath = abs(degrees(atan2(p.x, p.y))); // 0 — верх, 180 — низ
                 float endAng = 180.0 - _Gap * 0.5;
                 float u = saturate(ath / endAng);
-                // Концы гаснут плавно, без обрубка.
-                float tip = saturate((endAng - ath) / 12.0);
-                float strength = lerp(1.0, _EndAlpha, pow(u, _Falloff)) * tip;
+                // Фейд альфы: 1 сверху (у противоположного цвета) → _FadeAlpha на _FadeAngle (соседи выбранного сектора),
+                // дальше хвосты гаснут до нуля к концам подковы.
+                float f = saturate(ath / _FadeAngle);
+                float strength = lerp(1.0, _FadeAlpha, pow(f, _Falloff));
+                strength *= lerp(1.0, 0.0, saturate((ath - _FadeAngle) / max(endAng - _FadeAngle, 1.0)));
 
                 float halfW = lerp(_Width, _WidthEnd, u);
                 float off = abs(r - _Radius);

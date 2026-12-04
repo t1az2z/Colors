@@ -31,8 +31,9 @@ Material:
     m_Floats:
     - _ColorMask: 15
     - _Core: 0.35
-    - _EndAlpha: 0.04
-    - _Falloff: 1.6
+    - _FadeAlpha: 0.05
+    - _FadeAngle: 120
+    - _Falloff: 1
     - _Gap: 80
     - _Glow: 18
     - _GlowStrength: 0.7
