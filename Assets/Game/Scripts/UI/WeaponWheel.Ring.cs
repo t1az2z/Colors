@@ -24,8 +24,8 @@ namespace ColorsAction.Unity
 
         private const int SparkPool = 48;
 
-        /// <summary>Общая непрозрачность кольца (пользователь: на 30% прозрачнее спрайта).</summary>
-        private const float RingOpacity = 0.7f;
+        /// <summary>Общая непрозрачность кольца: пик у противоположного цвета — полный, фейд к концам — в материале.</summary>
+        private const float RingOpacity = 1f;
 
         private RectTransform ringPivot;
         private RectTransform ringFront;

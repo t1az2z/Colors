@@ -18,6 +18,8 @@ Shader "ColorsAction/UI/WheelRing"
         _Glow ("Glow width, px", Float) = 18
         _GlowStrength ("Glow strength", Range(0, 2)) = 0.7
         _Core ("White core", Range(0, 1)) = 0.35
+        _Peak ("Extra brightness at the top (opposite colour)", Range(0, 3)) = 1.2
+        _PeakSpread ("Peak spread, degrees", Range(5, 180)) = 45
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -67,7 +69,7 @@ Shader "ColorsAction/UI/WheelRing"
                 float2 uv : TEXCOORD0;
             };
 
-            float _Size, _Radius, _Width, _WidthEnd, _Gap, _FadeAngle, _FadeAlpha, _Falloff, _Glow, _GlowStrength, _Core;
+            float _Size, _Radius, _Width, _WidthEnd, _Gap, _FadeAngle, _FadeAlpha, _Falloff, _Glow, _GlowStrength, _Core, _Peak, _PeakSpread;
 
             v2f vert(appdata v)
             {
@@ -98,8 +100,12 @@ Shader "ColorsAction/UI/WheelRing"
                 float body = saturate(0.5 - d / aa);
                 float glow = exp(-pow(max(d, 0.0) / _Glow, 2.0)) * _GlowStrength;
 
+                // Пик у противоположного цвета: ореол шире и сильнее, сердцевина белее.
+                float peak = exp(-pow(ath / _PeakSpread, 2.0)) * _Peak;
+                glow = exp(-pow(max(d, 0.0) / (_Glow * (1.0 + 0.6 * peak)), 2.0)) * _GlowStrength * (1.0 + peak);
+
                 float t = saturate(off / max(halfW, 1e-3));
-                float core = body * (1.0 - t * t) * _Core;
+                float core = saturate(body * (1.0 - t * t) * _Core * (1.0 + peak));
                 float3 rgb = lerp(i.color.rgb, float3(1, 1, 1), core);
                 float a = saturate(max(body, glow)) * strength;
                 return fixed4(rgb, a * i.color.a);
