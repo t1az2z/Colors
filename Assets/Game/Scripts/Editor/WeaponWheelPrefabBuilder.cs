@@ -106,7 +106,6 @@ namespace ColorsAction.Unity.Editor
             Set(component, "title", title);
             Set(component, "subtitle", subtitle);
             Set(component, "marker", marker.rectTransform);
-            Set(component, "ringSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{Folder}/WheelRing.png"));
             var so = new SerializedObject(component);
             var list = so.FindProperty("sectorViews");
             list.arraySize = SectorCount;

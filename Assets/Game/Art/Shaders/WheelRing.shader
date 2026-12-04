@@ -1,0 +1,107 @@
+// Внешнее кольцо колеса оружия (WeaponWheel.Ring, концепт Tools/UI/ref_wheel_ring_concept.png): сияние по траектории
+// окружности без спрайта. Подкова: самая толстая и непрозрачная часть сверху (код поворачивает её к противоположному
+// цвету), к концам тоньше и прозрачнее, разрыв снизу. Белая сердцевина, тело и ореол — цвета вершин (Image.color,
+// в нём и альфа CanvasGroup). Все размеры — в пикселях квадрата _Size.
+Shader "ColorsAction/UI/WheelRing"
+{
+    Properties
+    {
+        [PerRendererData] _MainTex ("Texture", 2D) = "white" {}
+        _Size ("Quad size, px", Float) = 960
+        _Radius ("Ring radius, px", Float) = 414
+        _Width ("Half width at the top, px", Float) = 7
+        _WidthEnd ("Half width at the ends, px", Float) = 1.5
+        _Gap ("Gap, degrees", Range(0, 300)) = 80
+        _EndAlpha ("Alpha at the ends", Range(0, 1)) = 0.04
+        _Falloff ("Alpha falloff (power)", Range(0.3, 6)) = 1.6
+        _Glow ("Glow width, px", Float) = 18
+        _GlowStrength ("Glow strength", Range(0, 2)) = 0.7
+        _Core ("White core", Range(0, 1)) = 0.35
+
+        _StencilComp ("Stencil Comparison", Float) = 8
+        _Stencil ("Stencil ID", Float) = 0
+        _StencilOp ("Stencil Operation", Float) = 0
+        _StencilWriteMask ("Stencil Write Mask", Float) = 255
+        _StencilReadMask ("Stencil Read Mask", Float) = 255
+        _ColorMask ("Color Mask", Float) = 15
+    }
+
+    SubShader
+    {
+        Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" "PreviewType" = "Plane" "CanUseSpriteAtlas" = "True" }
+        Stencil
+        {
+            Ref [_Stencil]
+            Comp [_StencilComp]
+            Pass [_StencilOp]
+            ReadMask [_StencilReadMask]
+            WriteMask [_StencilWriteMask]
+        }
+        Cull Off
+        Lighting Off
+        ZWrite Off
+        ZTest [unity_GUIZTestMode]
+        Blend SrcAlpha OneMinusSrcAlpha
+        ColorMask [_ColorMask]
+
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            #include "UnityCG.cginc"
+
+            struct appdata
+            {
+                float4 vertex : POSITION;
+                float4 color : COLOR;
+                float2 uv : TEXCOORD0;
+            };
+
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                float4 color : COLOR;
+                float2 uv : TEXCOORD0;
+            };
+
+            float _Size, _Radius, _Width, _WidthEnd, _Gap, _EndAlpha, _Falloff, _Glow, _GlowStrength, _Core;
+
+            v2f vert(appdata v)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.color = v.color;
+                o.uv = v.uv;
+                return o;
+            }
+
+            fixed4 frag(v2f i) : SV_Target
+            {
+                float2 p = (i.uv - 0.5) * _Size;
+                float r = length(p);
+                float ath = abs(degrees(atan2(p.x, p.y))); // 0 — верх, 180 — низ
+                float endAng = 180.0 - _Gap * 0.5;
+                float u = saturate(ath / endAng);
+                // Концы гаснут плавно, без обрубка.
+                float tip = saturate((endAng - ath) / 12.0);
+                float strength = lerp(1.0, _EndAlpha, pow(u, _Falloff)) * tip;
+
+                float halfW = lerp(_Width, _WidthEnd, u);
+                float off = abs(r - _Radius);
+                float d = off - halfW;
+                float aa = max(fwidth(r), 1e-3);
+                float body = saturate(0.5 - d / aa);
+                float glow = exp(-pow(max(d, 0.0) / _Glow, 2.0)) * _GlowStrength;
+
+                float t = saturate(off / max(halfW, 1e-3));
+                float core = body * (1.0 - t * t) * _Core;
+                float3 rgb = lerp(i.color.rgb, float3(1, 1, 1), core);
+                float a = saturate(max(body, glow)) * strength;
+                return fixed4(rgb, a * i.color.a);
+            }
+            ENDCG
+        }
+    }
+}

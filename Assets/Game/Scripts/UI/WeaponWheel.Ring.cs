@@ -9,19 +9,18 @@ namespace ColorsAction.Unity
     /// (выбранного сектора, без выбора — оружия в руках) поворачивается вслед за выбором и встаёт самой толстой
     /// непрозрачной частью напротив выбранного сектора — к цвету, по которому оружие бьёт сильнее всего. Ромбы рамки
     /// (верхний и нижний) сидят на кольце друг напротив друга: один у противоположного цвета, другой у выбранного.
-    /// От противоположного сектора летят искры его цвета. Спрайт кольца — Art/UI/Wheel/WheelRing
-    /// (Tools/UI/make_ui_sprites.py, wheel_ring), остальное строит код.
+    /// По кольцу у противоположного цвета, за колесом, медленно плывут мелкие искры его цвета. Кольцо рисует шейдер
+    /// ColorsAction/UI/WheelRing (материал Resources/UI/WheelRing — толщина, разрыв, спад альфы, ореол), остальное строит код.
     /// </summary>
     public sealed partial class WeaponWheel
     {
-        [Tooltip("Спрайт внешнего кольца (Art/UI/Wheel/WheelRing), белый — красится в цвет оружия.")]
-        [SerializeField] private Sprite ringSprite;
+        public const string RingMaterialPath = "UI/WheelRing";
 
         /// <summary>Скорость поворота кольца к новому выбору (1/с, экспоненциально).</summary>
         private const float RingTurnSpeed = 14f;
 
-        /// <summary>Искр в секунду от противоположного сектора.</summary>
-        private const float SparkRate = 45f;
+        /// <summary>Искр в секунду на кольце у противоположного цвета.</summary>
+        private const float SparkRate = 28f;
 
         private const int SparkPool = 48;
 
@@ -37,6 +36,7 @@ namespace ColorsAction.Unity
         private Color ringColor = Color.white;
         private int ringSelected = -1;
         private float sparkDebt;
+        private float ringRadius = 414f;
 
         private readonly List<Spark> sparks = new List<Spark>();
 
@@ -59,7 +59,10 @@ namespace ColorsAction.Unity
         /// <summary>Видно ли кольцо (есть оружие или выбор).</summary>
         public bool RingVisible => ring != null && ring.enabled && ringAlpha > 0.5f;
 
-        /// <summary>Живых искр и средний угол их положения, градусы по часовой от верха (для автотестов).</summary>
+        /// <summary>
+        /// Живых искр и средний угол положения недавно появившихся (моложе 0.4 с — старые ещё догорают у прежнего
+        /// выбора), градусы по часовой от верха (для автотестов).
+        /// </summary>
         public int SparkCount(out float meanAngle)
         {
             var sum = Vector2.zero;
@@ -68,25 +71,33 @@ namespace ColorsAction.Unity
             {
                 if (!s.Image.enabled)
                     continue;
-                sum += s.Pos.normalized;
                 n++;
+                if (s.Age < 0.4f)
+                    sum += s.Pos.normalized;
             }
 
-            meanAngle = n > 0 ? Mathf.Repeat(Mathf.Atan2(sum.x, sum.y) * Mathf.Rad2Deg, 360f) : -1f;
+            meanAngle = sum != Vector2.zero ? Mathf.Repeat(Mathf.Atan2(sum.x, sum.y) * Mathf.Rad2Deg, 360f) : -1f;
             return n;
         }
 
         private void BuildRing()
         {
-            if (ringPivot != null || wheel == null || ringSprite == null)
+            var material = Resources.Load<Material>(RingMaterialPath);
+            if (ringPivot != null || wheel == null || material == null)
+            {
+                if (material == null)
+                    Debug.LogWarning($"WeaponWheel: нет материала Resources/{RingMaterialPath}");
                 return;
+            }
 
             // Кольцо — под всем колесом (ореол уходит под рамку), ромбы — там же, где были, поверх секторов.
             ringPivot = UiFactory.Rect(wheel, "Ring", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             ringPivot.SetAsFirstSibling();
-            ring = UiFactory.Image(ringPivot, "Glow", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, ringSprite.rect.size);
-            ring.sprite = ringSprite;
+            var size = material.HasProperty("_Size") ? material.GetFloat("_Size") : 960f;
+            ring = UiFactory.Image(ringPivot, "Glow", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * size);
+            ring.material = material;
             ring.raycastTarget = false;
+            ringRadius = material.HasProperty("_Radius") ? material.GetFloat("_Radius") : 414f;
 
             var top = wheel.Find("DiamondTop");
             var bottom = wheel.Find("DiamondBottom");
@@ -100,11 +111,9 @@ namespace ColorsAction.Unity
             if (bottom != null)
                 bottom.SetParent(ringFront, false);
 
-            // Искры — поверх секторов, под серединой колеса.
+            // Искры — на кольце, за самим колесом (сразу над сиянием, под подложкой колеса).
             sparkLayer = UiFactory.Rect(wheel, "Sparks", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            var hubRect = hub != null ? hub.rectTransform : null;
-            if (hubRect != null && hubRect.parent == wheel)
-                sparkLayer.SetSiblingIndex(hubRect.GetSiblingIndex());
+            sparkLayer.SetSiblingIndex(ringPivot.GetSiblingIndex() + 1);
             for (int i = 0; i < SparkPool; i++)
             {
                 var img = UiFactory.Image(sparkLayer, "Spark" + i, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * 8f);
@@ -160,7 +169,10 @@ namespace ColorsAction.Unity
             UpdateSparks(sel >= 0 ? (sel + sectors.Count / 2) % sectors.Count : -1, dt, snap);
         }
 
-        /// <summary>Искры от сектора <paramref name="from"/> (противоположного выбранному) наружу; -1 — новые не появляются.</summary>
+        /// <summary>
+        /// Искры цвета сектора <paramref name="from"/> (противоположного выбранному) на кольце напротив него — гуще у
+        /// середины, медленно уплывают наружу и вдоль кольца; -1 — новые не появляются.
+        /// </summary>
         private void UpdateSparks(int from, float dt, bool reset)
         {
             if (reset)
@@ -181,14 +193,16 @@ namespace ColorsAction.Unity
                     var s = FreeSpark();
                     if (s == null)
                         break;
-                    var a = (from * step + Random.Range(-step * 0.38f, step * 0.38f)) * Mathf.Deg2Rad;
+                    // Сумма двух случайных — гуще у середины противоположного сектора, реже к краям (±60°).
+                    var spread = (Random.Range(-1f, 1f) + Random.Range(-1f, 1f)) * 0.5f * step;
+                    var a = (from * step + spread) * Mathf.Deg2Rad;
                     var dir = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
                     var side = new Vector2(dir.y, -dir.x);
-                    s.Pos = dir * Random.Range(SectorInner + 20f, SectorOuter - 10f);
-                    s.Vel = dir * Random.Range(110f, 260f) + side * Random.Range(-45f, 45f);
+                    s.Pos = dir * (ringRadius + Random.Range(-5f, 5f));
+                    s.Vel = dir * Random.Range(12f, 38f) + side * Random.Range(-18f, 18f);
                     s.Age = 0f;
-                    s.Life = Random.Range(0.45f, 0.9f);
-                    s.Size = Random.Range(6f, 13f);
+                    s.Life = Random.Range(0.9f, 1.7f);
+                    s.Size = Random.Range(3f, 6.5f);
                     s.Image.color = color;
                     s.Image.enabled = true;
                 }
@@ -206,13 +220,13 @@ namespace ColorsAction.Unity
                 }
 
                 s.Pos += s.Vel * dt;
-                s.Vel *= 1f - 1.2f * dt;
+                s.Vel *= 1f - 0.6f * dt;
                 var t = s.Age / s.Life;
                 var rt = s.Image.rectTransform;
                 rt.anchoredPosition = s.Pos;
                 rt.sizeDelta = Vector2.one * (s.Size * (1f - 0.6f * t));
                 var c = s.Image.color;
-                c.a = Mathf.Min(1f, t * 8f) * (1f - t);
+                c.a = Mathf.Min(1f, t * 5f) * (1f - t);
                 s.Image.color = c;
             }
         }

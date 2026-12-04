@@ -227,8 +227,6 @@ WHEEL = {
     "gap": 8,          # зазор между секторами
     "corner": 14,      # скругление углов сектора
     "hub": 156,        # внешний край рамки середины
-    "ring": 414,       # внешнее кольцо цвета оружия: радиус середины
-    "ring_gap": 70,    # разрыв кольца, градусы
     "sectors": 6,
 }
 
@@ -303,48 +301,6 @@ def wheel_sector(outline):
     return finish(rgb, a, w, h), pivot
 
 
-def wheel_ring():
-    """
-    Внешнее кольцо колеса (Tools/UI/ref_wheel_ring.png): светящаяся подкова вокруг рамки, самая толстая и непрозрачная
-    сверху, к концам тоньше и прозрачнее, разрыв снизу; поперечные блики на ±45° и ±90°. Белая — красит код в цвет
-    оружия и поворачивает толстой частью к противоположному цвету.
-    """
-    R = WHEEL["ring"]
-    pad = 64
-    size = 2 * (R + pad)
-    c = size / 2
-    x, y = grid(size, size, c, c)
-    r = np.sqrt(x * x + y * y)
-    th = np.degrees(np.arctan2(x, y))  # 0 — верх, по часовой
-    ath = np.abs(th)
-    end = 180.0 - WHEEL["ring_gap"] / 2
-    u = np.clip(ath / end, 0, 1)
-    fade = np.clip((end - ath) / 5.0, 0, 1)
-    half = 8.0 - 5.0 * u ** 1.3
-    d = np.abs(r - R) - half
-    strength = (1.0 - 0.6 * u ** 1.5) * fade
-
-    rgb = np.zeros(x.shape + (3,), np.float32)
-    a = np.zeros(x.shape, np.float32)
-    # Ореол.
-    glow = np.exp(-(np.maximum(d, 0) / 16.0) ** 2) * 0.5 * strength
-    rgb, a = over(rgb, a, np.ones(3, np.float32), glow)
-    # Тело: светлая середина, к краям темнее (после окраски — объём).
-    t = np.clip(np.abs(r - R) / np.maximum(half, 1e-3), 0, 1)[..., None]
-    body = np.ones(3, np.float32) * (1.0 - 0.35 * t * t)
-    rgb, a = over(rgb, a, body, cover(d) * strength)
-    # Блики поперёк кольца.
-    for ang in (-90, -45, 45, 90):
-        a_r = math.radians(ang)
-        dx, dy = math.sin(a_r), math.cos(a_r)
-        along = x * dx + y * dy - R          # вдоль радиуса от кольца
-        across = np.abs(-x * dy + y * dx)    # поперёк радиуса
-        k = np.exp(-(along / 22.0) ** 2) * cover(across - 0.9 * np.exp(-(along / 30.0) ** 2) - 0.2)
-        k *= (along * along < 60 * 60)
-        rgb, a = over(rgb, a, np.ones(3, np.float32), (k * 0.95).astype(np.float32))
-    return finish(rgb, a, size, size)
-
-
 def hub():
     R = WHEEL["hub"]
     size = 2 * R + 6
@@ -385,7 +341,6 @@ def make_wheel():
     fill, frame = hub()
     save(fill, WHEEL_OUT, "WheelHubFill")
     save(frame, WHEEL_OUT, "WheelHubFrame")
-    save(wheel_ring(), WHEEL_OUT, "WheelRing")
     save(ornament_diamond(56), WHEEL_OUT, "WheelDiamond")
     save(ornament_diamond(34), WHEEL_OUT, "WheelDiamondSmall")
     with open(os.path.join(META_OUT, "wheel.json"), "w", encoding="utf-8") as f:
