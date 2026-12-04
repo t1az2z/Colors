@@ -140,6 +140,9 @@ namespace ColorsAction.Unity.Editor
                 Debug.Log(LastReport);
             else
                 Debug.LogError(LastReport);
+            // Выйти из Play Mode: звук вернёт OnPlayModeChanged (иначе редактор остаётся в игре с выключенным звуком).
+            if (EditorApplication.isPlaying)
+                EditorApplication.ExitPlaymode();
         }
 
         private static void Check(bool ok, string what, string expected = null)
@@ -229,6 +232,43 @@ namespace ColorsAction.Unity.Editor
             foreach (var step in Flick(Vector3.forward))
                 yield return step;
             Check(lockOn.Target == b, $"stick across the line (nobody that way) keeps the target: {Name(lockOn.Target)}", Name(b));
+
+            // 1в. Цель вне кадра: камера смотрит в сторону (кадр сцены, управление у игрока). Миг за краем — фиксация
+            // остаётся, дольше Combat.json lockOnOffScreenTime — снимается.
+            var rig = Object.FindAnyObjectByType<CameraRig>();
+            var away = player.transform.position + new Vector3(0f, 0f, 40f);
+            // Камера уезжает к кадру не мгновенно: отсчёт — с момента, когда цель ушла за край (таймер фиксации пошёл).
+            IEnumerable<object> LookAway(float seconds)
+            {
+                var gone = Time.time + 6f;
+                while (Time.time < gone && lockOn.OffScreenSeconds <= 0f)
+                {
+                    rig.SetShot(0f, 30f, 8f, away);
+                    yield return 1;
+                }
+
+                var until = Time.time + seconds;
+                while (Time.time < until)
+                {
+                    rig.SetShot(0f, 30f, 8f, away);
+                    yield return 1;
+                }
+            }
+
+            var offTime = lockOn.Config.LockOnOffScreenTime;
+            foreach (var step in LookAway(offTime * 0.4f))
+                yield return step;
+            Check(lockOn.Target == b, $"target off frame for a moment keeps the lock: {Name(lockOn.Target)}", Name(b));
+            rig.ClearShot();
+            yield return 3f;
+            Check(lockOn.Target == b && lockOn.OffScreenSeconds == 0f, $"target back in frame (timer {lockOn.OffScreenSeconds:F2}): {Name(lockOn.Target)}", Name(b));
+            foreach (var step in LookAway(offTime + 0.4f))
+                yield return step;
+            var vp = Camera.main != null ? Camera.main.WorldToViewportPoint(b.transform.position) : Vector3.zero;
+            report.AppendLine($"  info B viewport while looking away: {vp}, camera {Camera.main?.name} at {Camera.main?.transform.position}, control {player.HasControl}, off-screen timer {lockOn.OffScreenSeconds:F2}, timeScale {Time.timeScale}, dt {Time.deltaTime:F3}");
+            Check(!lockOn.Active, $"target off frame longer than {offTime}s releases the lock: {Name(lockOn.Target)}", "none");
+            rig.ClearShot();
+            yield return 3f;
             lockOn.Release();
             input.ScriptPress(GameAction.LockOn);
             yield return 0.2f;

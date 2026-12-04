@@ -17,6 +17,7 @@
   "lockOnSwitchStick": 0.7,
   "lockOnSwitchMouse": 120,
   "lockOnSwitchCone": 60,
+  "lockOnOffScreenTime": 3,
   "parryHitStop": 0.12,
   "parryShake": 0.35,
   "poise": { "hit": 25, "parry": 100, "decayDelay": 3, "decayRate": 10 },

@@ -11,7 +11,8 @@ namespace ColorsAction.Unity
     /// <summary>
     /// Фиксация на цели (СКМ / R3): персонаж всегда смотрит на цель, перекаты идут относительно неё (вбок — через бок
     /// персонажа), свободная камера доворачивается за спину. Повторное нажатие снимает фиксацию; она снимается и сама,
-    /// если цель ушла дальше <see cref="CombatConfig.LockOnBreakRange"/>. Нажатие берёт врага, ближайшего к игроку (направление
+    /// если цель ушла дальше <see cref="CombatConfig.LockOnBreakRange"/> или вне кадра дольше
+    /// <see cref="CombatConfig.LockOnOffScreenTime"/>. Нажатие берёт врага, ближайшего к игроку (направление
     /// взгляда не важно). Если цель-враг умерла, фиксация переходит на живого врага, ближайшего к игроку (в радиусе
     /// <see cref="CombatConfig.LockOnRetargetRange"/>), а если такого нет — снимается; на мост она сама не переходит.
     /// Цель обведена белым контуром силуэта (<see cref="LockOnOutline"/>).
@@ -95,9 +96,31 @@ namespace ColorsAction.Unity
                 RetargetNear();
             else if (target != null && !IsValid(target, config.LockOnBreakRange))
                 Release();
+            else if (target != null && control && OffScreenTooLong())
+                Release();
 
             if (target != null && control)
                 UpdateSwitch();
+        }
+
+        private float offScreenTime;
+
+        /// <summary>Сколько секунд цель уже вне кадра (для автотестов).</summary>
+        public float OffScreenSeconds => offScreenTime;
+
+        /// <summary>
+        /// Цель вне кадра дольше Combat.json <c>lockOnOffScreenTime</c> — фиксацию снять. Короткая пауза — чтобы не
+        /// сбрасывать на повороте камеры, когда цель на миг уходит за край. Точка — с изгибом мира, как её видно на экране.
+        /// </summary>
+        private bool OffScreenTooLong()
+        {
+            var cam = Camera.main;
+            if (cam == null)
+                return false;
+            var v = cam.WorldToViewportPoint(CurvedWorld.Bend(TargetPoint));
+            var visible = v.z > 0f && v.x >= 0f && v.x <= 1f && v.y >= 0f && v.y <= 1f;
+            offScreenTime = visible ? 0f : offScreenTime + Time.deltaTime;
+            return offScreenTime > config.LockOnOffScreenTime;
         }
 
         // ------------------------------------------------------------------ выбор цели
@@ -202,6 +225,7 @@ namespace ColorsAction.Unity
 
         private void SetTarget(Component value)
         {
+            offScreenTime = 0f;
             target = value;
             targetIsEnemy = value is EnemyController;
         }

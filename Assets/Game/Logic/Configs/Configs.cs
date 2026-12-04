@@ -1187,6 +1187,9 @@ namespace ColorsAction.Configs
         /// </summary>
         public float LockOnSwitchCone { get; set; } = 60f;
 
+        /// <summary>Цель вне кадра дольше стольких секунд — фиксация снимается (короткий выход за край на повороте камеры не считается).</summary>
+        public float LockOnOffScreenTime { get; set; } = 3f;
+
         /// <summary>Успешное парирование: фриз-кадры, секунды.</summary>
         public float ParryHitStop { get; set; } = 0.12f;
 
