@@ -306,9 +306,10 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>
-        /// Зона раскрытия разводного моста целиком — зона столбца его середины (<see cref="WorldReveal.BridgeMiddle"/>):
-        /// мост серый или раскрашен весь, а не по клеткам. 0 — зон нет, мир раскрыт целиком (мост раскрашен);
-        /// −1 — карта без раскраски (грейбокс): мост остаётся серым.
+        /// Зона раскрытия разводного моста целиком: мост серый или раскрашен весь, а не по клеткам. Первая зона, которую
+        /// раскрывает сам мост (опустил — кольцо от его середины сразу красит его), иначе зона столбца его середины
+        /// (<see cref="WorldReveal.BridgeMiddle"/>). 0 — ни того ни другого (по столбцам деталей) или зон нет вовсе
+        /// (мир раскрыт целиком); −1 — карта без раскраски (грейбокс): мост остаётся серым.
         /// </summary>
         private int BridgeZone(LevelBridge bridge)
         {
@@ -316,6 +317,9 @@ namespace ColorsAction.Unity
                 return -1;
             if (voxel.Zones.Count == 0)
                 return 0;
+            for (int i = 0; i < voxel.Zones.Count; i++)
+                if (voxel.Zones[i].Trigger == bridge.Id)
+                    return i + 1;
             var anchor = DrawBridgeShape.AnchorOf(new Int3(bridge.X, 0, bridge.Z), bridge.Yaw);
             var middle = WorldReveal.BridgeMiddle(anchor, bridge.Yaw);
             return RevealTriggers.IndexByColumn(voxel).TryGetValue(new Column(middle.X, middle.Z), out var index) ? index : 0;

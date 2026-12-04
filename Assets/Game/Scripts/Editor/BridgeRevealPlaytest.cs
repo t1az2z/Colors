@@ -298,7 +298,7 @@ namespace ColorsAction.Unity.Editor
             var session = bootstrap.Resolver.Resolve<GameSession>();
             var cam = Camera.main;
             var zone = view.Reveal.IndexOf("zone_bridge");
-            Check(zone > 0 && bridge.Zone == zone, $"the whole bridge belongs to its middle column's zone: bridge zone {bridge.Zone}, zone_bridge {zone}", "equal, > 0");
+            Check(zone > 0 && bridge.Zone == zone, $"the whole bridge belongs to the zone it reveals: bridge zone {bridge.Zone}, zone_bridge {zone}", "equal, > 0");
             var painted = 0;
             foreach (var r in bridge.GetComponentsInChildren<MeshRenderer>())
                 if (r.sharedMaterial != null && r.sharedMaterial.IsKeywordEnabled("_REVEAL_PAINT"))
