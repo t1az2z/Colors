@@ -203,6 +203,13 @@ namespace ColorsAction.Configs
         /// <summary>Насыщенность в раскрытых зонах: множитель (лёгкий подъём больше 1).</summary>
         public float OpenSaturation { get; set; } = 1.1f;
 
+        /// <summary>
+        /// Нейтральный свет в закрытых зонах (0..1): какая доля оттенка света (утро, закат, ночь) снимается — свет даёт
+        /// только яркость, цвет остаётся цветом поверхности. 1 — серый мир и объекты в нём (мост, ящики) не
+        /// перекрашиваются временем суток; 0 — как свет. Атмосферный туман не затрагивает.
+        /// </summary>
+        public float ClosedNeutral { get; set; } = 1f;
+
         internal void Normalize()
         {
             Flatten = Math.Max(0f, Math.Min(1f, Flatten));
@@ -211,6 +218,7 @@ namespace ColorsAction.Configs
             Contrast = Math.Max(0f, Contrast);
             ClosedSaturation = Math.Max(0f, Math.Min(1f, ClosedSaturation));
             OpenSaturation = Math.Max(1f, Math.Min(1.5f, OpenSaturation));
+            ClosedNeutral = Math.Max(0f, Math.Min(1f, ClosedNeutral));
             if (!Level.SurfaceColor.TryParse(Cold, out _))
                 Cold = "#FFFFFF";
             if (!Level.SurfaceColor.TryParse(Warm, out _))

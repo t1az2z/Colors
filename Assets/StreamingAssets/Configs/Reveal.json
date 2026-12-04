@@ -41,7 +41,8 @@
     "mid": 0.85,
     "contrast": 0.08,
     "closedSaturation": 0.6,
-    "openSaturation": 1.1
+    "openSaturation": 1.1,
+    "closedNeutral": 1
   },
   "edges": {
     "bevel": 0.09,

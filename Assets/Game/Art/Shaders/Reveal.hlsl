@@ -24,7 +24,7 @@ float4 _RevealSpotPlant; // x — растения в пятне полные д
 // Свет закрытых зон (Reveal.json "light"): источник один, меняется только «обработка» освещённого цвета по доле раскрытия.
 float4 _RevealLightCold; // rgb — тон закрытых зон (множитель), w — выравнивание света и тени (0..1)
 float4 _RevealLightWarm; // rgb — тон раскрытых зон, w — сила света раскрытых тем, где выше середины (контраст), 0 — как есть
-float4 _RevealLightSat;   // x — насыщенность закрытых зон (множитель), y — раскрытых
+float4 _RevealLightSat;   // x — насыщенность закрытых зон (множитель), y — раскрытых, z — нейтральный свет закрытых (0..1)
 float4 _RevealLightLevel; // x — средний уровень освещения (освещённый/альбедо), к нему тянет выравнивание; y — бледность теней; z — 1 — включено
 // Карта зон по столбцам (для объектов без зоны в вершинах: серый реквизит, двери, сундуки на ColorsAction/Lit):
 TEXTURE2D(_RevealZoneMap); // R — номер зоны / 255
@@ -167,6 +167,9 @@ half3 RevealLightGrade(half3 color, half3 albedo, float revealed)
     float la = max(dot(albedo, half3(0.2126, 0.7152, 0.0722)), 0.02);
     float lc = dot(color, half3(0.2126, 0.7152, 0.0722));
     float k = lc / la;
+    // закрытое: свет задаёт только яркость, оттенок — от поверхности: утро, закат и ночь не перекрашивают серый мир
+    // и объекты в нём (у плоского цвета объекта оттенок света заметнее, чем у текстуры земли)
+    color = lerp(color, albedo * k, _RevealLightSat.z * closed);
     float mid = _RevealLightLevel.x;
     float kf = lerp(k, mid, _RevealLightCold.w * closed);
     kf = kf < mid ? lerp(kf, mid, _RevealLightLevel.y * closed) : kf;

@@ -78,6 +78,19 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void LightConfig_ClosedNeutralClampedAndOnInShippedConfig()
+        {
+            var c = new RevealConfig { Light = new RevealLightConfig { ClosedNeutral = 3f } };
+            c.OnConfigLoaded();
+            Assert.That(c.Light.ClosedNeutral, Is.EqualTo(1f));
+            c = new RevealConfig { Light = new RevealLightConfig { ClosedNeutral = -1f } };
+            c.OnConfigLoaded();
+            Assert.That(c.Light.ClosedNeutral, Is.EqualTo(0f));
+            var light = Configs().Load<RevealConfig>(RevealConfig.Key).Light;
+            Assert.That(light.ClosedNeutral, Is.GreaterThanOrEqualTo(0.8f), "в закрытых зонах время суток не перекрашивает мост и ящики");
+        }
+
+        [Test]
         public void LightConfig_BadValuesNormalized()
         {
             var c = new RevealConfig { Light = new RevealLightConfig { Cold = "blue", Flatten = 3f, Mid = -1f } };

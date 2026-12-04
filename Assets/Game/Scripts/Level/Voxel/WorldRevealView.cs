@@ -296,7 +296,7 @@ namespace ColorsAction.Unity.Voxel
             Shader.SetGlobalVector(LightColdId, new Vector4(cold.R, cold.G, cold.B, light.Flatten));
             Shader.SetGlobalVector(LightWarmId, new Vector4(warm.R, warm.G, warm.B, light.Contrast));
             Shader.SetGlobalVector(LightLevelId, new Vector4(light.Mid, light.ShadowLift, on ? 1f : 0f, 0f));
-            Shader.SetGlobalVector(LightSatId, new Vector4(light.ClosedSaturation, light.OpenSaturation, 0f, 0f));
+            Shader.SetGlobalVector(LightSatId, new Vector4(light.ClosedSaturation, light.OpenSaturation, light.ClosedNeutral, 0f));
         }
 
         /// <summary>
