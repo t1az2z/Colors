@@ -310,10 +310,38 @@ namespace ColorsAction.Unity.Editor
                 CheckInside(scheme, gamepadPs, "gamepad PS alt");
             UnityEngine.InputSystem.InputSystem.RemoveDevice(ps2);
             xboxPad.MakeCurrent();
+            // «Тип 3»: кнопки как у «Тип 2», D-pad влево-вправо — камера, у слотов 2 и 4 кнопки нет, свои выноски.
+            var thirdSettings = mainSettings.Clone();
+            thirdSettings.PadScheme = ColorsAction.Settings.PadScheme.Third;
+            platform.ApplySettings(thirdSettings, false);
+            yield return 10;
+            Check(Pad(input.CameraLeft) == "<Gamepad>/dpad/left" && Pad(input.CameraRight) == "<Gamepad>/dpad/right"
+                  && Pad(input.QuickItems[0]) == "<Gamepad>/dpad/up" && Pad(input.QuickItems[1]) == "" && Pad(input.QuickItems[2]) == "<Gamepad>/dpad/down"
+                  && Pad(input.QuickItems[3]) == "" && Pad(input.Secondary) == "<Gamepad>/rightShoulder" && Pad(input.UseItem) == "<Gamepad>/buttonWest",
+                $"type 3 bindings: cam={Pad(input.CameraLeft)}/{Pad(input.CameraRight)} items={Pad(input.QuickItems[0])},{Pad(input.QuickItems[1])},{Pad(input.QuickItems[2])},{Pad(input.QuickItems[3])} block={Pad(input.Secondary)} use={Pad(input.UseItem)}",
+                "dpad left/right, up+down only, RB, X");
+            Check(!input.StickTurnsCamera && input.AltPadScheme && input.DpadCameraScheme, "type 3 flags: stick aims, type 2 buttons", "flags");
+            var thirdGroup = gamepad.Find("Callouts_Third");
+            Check(thirdGroup != null && thirdGroup.gameObject.activeSelf && !gamepad.Find("Callouts_Alt").gameObject.activeSelf
+                  && !gamepad.Find("Callouts_Main").gameObject.activeSelf, "type 3 callouts shown", "Callouts_Third");
+            Shot("05b_gamepad_type3");
+            CheckInside(scheme, gamepad, "gamepad type 3");
+            var ps3 = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.DualShock.DualShock4GamepadHID>();
+            ps3.MakeCurrent();
+            yield return 30;
+            Shot("05c_gamepad_ps_type3");
+            if (gamepadPs != null)
+                CheckInside(scheme, gamepadPs, "gamepad PS type 3");
+            UnityEngine.InputSystem.InputSystem.RemoveDevice(ps3);
+            xboxPad.MakeCurrent();
+            yield return 10;
+
             platform.ApplySettings(mainSettings, false);
             yield return 10;
             Check(Pad(input.Run) == "<Gamepad>/leftStickPress" && Pad(input.UseItem) == "" && Pad(input.Interact) == "<Gamepad>/buttonWest",
                 $"main bindings back: run={Pad(input.Run)} use='{Pad(input.UseItem)}' interact={Pad(input.Interact)}", "L3, none, X");
+            Check(Pad(input.QuickItems[1]) == "<Gamepad>/dpad/right" && Pad(input.CameraLeft) == "<Gamepad>/rightShoulder",
+                $"main: slot 2 on dpad right again, camera on RB: {Pad(input.QuickItems[1])}, {Pad(input.CameraLeft)}", "dpad right, RB");
             UnityEngine.InputSystem.InputSystem.RemoveDevice(xboxPad);
             set?.Invoke(input, new object[] { false });
             yield return 5;

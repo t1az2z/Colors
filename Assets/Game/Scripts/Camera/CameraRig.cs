@@ -227,7 +227,7 @@ namespace ColorsAction.Unity
                 // Схема 2: четыре угла на LB/RB (Q/E), мышь и правый стик заняты направлением взгляда.
                 // Альтернативная схема геймпада: поворот — правым стиком влево-вправо, а при фиксации на цели
                 // стик меняет цель (PlayerLockOn) и камеру не крутит. Инверсия из настроек меняет направление.
-                var stickTurns = input.AltPadScheme && input.UsingGamepad;
+                var stickTurns = input.StickTurnsCamera && input.UsingGamepad;
                 if (stickTurns && lockOn == null && followTarget != null)
                     lockOn = followTarget.GetComponentInParent<PlayerLockOn>();
                 var blocked = stickTurns && lockOn != null && lockOn.Active;
@@ -319,7 +319,7 @@ namespace ColorsAction.Unity
         {
             // Q/E в свободной камере не крутят (её крутит мышь) — только бамперы «Тип 1».
             var axis = (input.HeldOnGamepad(GameAction.CameraRight) ? 1f : 0f) - (input.HeldOnGamepad(GameAction.CameraLeft) ? 1f : 0f);
-            if (input.AltPadScheme && input.UsingGamepad)
+            if (input.StickTurnsCamera && input.UsingGamepad)
             {
                 // Стик как кнопка срабатывает только за порогом — аналоговое значение плавнее.
                 var x = input.CameraStick.ReadValue<Vector2>().x;

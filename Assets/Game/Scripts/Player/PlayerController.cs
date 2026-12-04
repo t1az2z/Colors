@@ -360,9 +360,9 @@ namespace ColorsAction.Unity
             if (!FixedAnglesScheme || cameraConfig == null)
                 return null;
             var camYaw = cameraTransform != null ? cameraTransform.eulerAngles.y : 0f;
-            // Альтернативная схема геймпада: правый стик крутит камеру, взгляд — по направлению движения.
+            // «Тип 2»: правый стик крутит камеру, взгляд — по направлению движения («Тип 3» — стик как в «Тип 1»).
             // Скриптовое направление взгляда (автотесты) работает в обеих схемах.
-            var stick = input.AltPadScheme ? input.ScriptedAim ?? Vector2.zero : input.AimStick;
+            var stick = input.StickTurnsCamera ? input.ScriptedAim ?? Vector2.zero : input.AimStick;
             if (stick.magnitude > cameraConfig.AimDeadzone)
             {
                 var dir = Quaternion.Euler(0, camYaw, 0) * new Vector3(stick.x, 0, stick.y).normalized;

@@ -135,7 +135,7 @@ namespace ColorsAction.Settings
         /// <summary>Следующая схема управления геймпада по кругу.</summary>
         public static PadScheme StepPadScheme(PadScheme current, int direction)
         {
-            const int n = 2;
+            const int n = 3;
             return (PadScheme)((((int)current + Math.Sign(direction)) % n + n) % n);
         }
 
@@ -183,7 +183,14 @@ namespace ColorsAction.Settings
         /// L2 — бег (нажатие включает и выключает), B — перекат (удержание — бег), L1 — взаимодействие,
         /// D-pad выбирает активный слот, X — использовать предмет из него.
         /// </summary>
-        Alternative = 1
+        Alternative = 1,
+
+        /// <summary>
+        /// «Тип 3»: кнопки как в «Тип 2» (R2/R1 — атака и блок, L2 — бег, L1 — взаимодействие, X — предмет из слота),
+        /// D-pad влево-вправо — поворот камеры на 90°, вверх-вниз — выбор одного из двух слотов предметов, правый стик —
+        /// как в «Тип 1» (взгляд, при фиксации — смена цели).
+        /// </summary>
+        Third = 2
     }
 
     /// <summary>Режим экрана.</summary>

@@ -462,9 +462,12 @@ namespace ColorsAction.Tests
             Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Alternative));
             Assert.That(vm.Value(SettingsRow.PadScheme), Is.EqualTo("menu.padScheme.alternative"));
             vm.Confirm();
+            Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Third));
+            Assert.That(vm.Value(SettingsRow.PadScheme), Is.EqualTo("menu.padScheme.third"));
+            vm.Confirm();
             Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Main), "wraps around");
             vm.Navigate(-1, 0);
-            Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Alternative));
+            Assert.That(vm.Settings.PadScheme, Is.EqualTo(PadScheme.Third));
 
             Select(vm, SettingsRow.InvertCamera);
             Assert.That(vm.Value(SettingsRow.InvertCamera), Is.EqualTo("menu.off"), "not inverted by default");
@@ -484,7 +487,7 @@ namespace ColorsAction.Tests
             Assert.That(vm.HasChanges, Is.True);
             Select(vm, SettingsRow.Apply);
             vm.Confirm();
-            Assert.That(platform.Stored.PadScheme, Is.EqualTo(PadScheme.Alternative), "saved by Apply");
+            Assert.That(platform.Stored.PadScheme, Is.EqualTo(PadScheme.Third), "saved by Apply");
             Assert.That(platform.Stored.InvertCamera, Is.True);
             Assert.That(platform.Stored.FreeCamera, Is.True);
         }

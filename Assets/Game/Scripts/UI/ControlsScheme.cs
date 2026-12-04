@@ -121,6 +121,49 @@ namespace ColorsAction.Unity
             new Callout("lockOn", "lockOn", 0.59f, 0.415f, 205f, -280f, Side.Right),
         };
 
+        /// <summary>
+        /// «Тип 3» (Xbox): кнопки как в «Тип 2», D-pad вверх-вниз — слот предмета, влево-вправо — поворот камеры,
+        /// правый стик — как в «Тип 1» (смена цели, фиксация).
+        /// </summary>
+        public static readonly Callout[] GamepadThirdCallouts =
+        {
+            new Callout("run", "run", 0.27f, 0.83f, -205f, 200f, Side.Left),
+            new Callout("interact", "interact", 0.33f, 0.785f, -205f, 130f, Side.Left),
+            new Callout("move", "move", 0.29f, 0.61f, -205f, 50f, Side.Left),
+            new Callout("items", "itemSlotUpDown", 0.385f, 0.42f, -205f, -140f, Side.Left, false),
+            new Callout("cameraTurn", "cameraDpad", 0.385f, 0.42f, -205f, -200f, Side.Left, false),
+            new Callout("inventory", "inventory", 0.437f, 0.58f, -100f, 290f, Side.Above),
+            new Callout("pause", "pause", 0.545f, 0.58f, 100f, 290f, Side.Above),
+            new Callout("attack", "attack", 0.73f, 0.83f, 205f, 200f, Side.Right),
+            new Callout("block", "blockShort", 0.66f, 0.785f, 205f, 130f, Side.Right),
+            new Callout("wheel", "wheel", 0.727f, 0.67f, 205f, 60f, Side.Right),
+            new Callout("roll", "rollRun", 0.779f, 0.59f, 205f, 0f, Side.Right),
+            new Callout("useItem", "useItem", 0.672f, 0.59f, 205f, -70f, Side.Right),
+            new Callout("jump", "jump", 0.727f, 0.506f, 205f, -120f, Side.Right),
+            new Callout("switchTarget", "switchTarget", 0.59f, 0.42f, 205f, -220f, Side.Right),
+            new Callout("lockOn", "lockOn", 0.59f, 0.415f, 205f, -280f, Side.Right),
+        };
+
+        /// <summary>«Тип 3» на картинке PlayStation.</summary>
+        public static readonly Callout[] PsGamepadThirdCallouts =
+        {
+            new Callout("run", "run", 0.22f, 0.93f, -205f, 200f, Side.Left),
+            new Callout("interact", "interact", 0.29f, 0.885f, -205f, 130f, Side.Left),
+            new Callout("items", "itemSlotUpDown", 0.225f, 0.675f, -205f, 50f, Side.Left, false),
+            new Callout("cameraTurn", "cameraDpad", 0.225f, 0.675f, -205f, -10f, Side.Left, false),
+            new Callout("move", "move", 0.35f, 0.47f, -205f, -100f, Side.Left),
+            new Callout("inventory", "inventory", 0.29f, 0.808f, -100f, 290f, Side.Above),
+            new Callout("pause", "pause", 0.721f, 0.808f, 100f, 290f, Side.Above),
+            new Callout("attack", "attack", 0.78f, 0.93f, 205f, 200f, Side.Right),
+            new Callout("block", "blockShort", 0.71f, 0.885f, 205f, 130f, Side.Right),
+            new Callout("wheel", "wheel", 0.79f, 0.755f, 205f, 60f, Side.Right),
+            new Callout("roll", "rollRun", 0.855f, 0.67f, 205f, 0f, Side.Right),
+            new Callout("useItem", "useItem", 0.735f, 0.67f, 205f, -70f, Side.Right),
+            new Callout("jump", "jump", 0.79f, 0.58f, 205f, -120f, Side.Right),
+            new Callout("switchTarget", "switchTarget", 0.66f, 0.47f, 205f, -220f, Side.Right),
+            new Callout("lockOn", "lockOn", 0.66f, 0.465f, 205f, -280f, Side.Right),
+        };
+
         /// <summary>Альтернативная схема геймпада на картинке PlayStation.</summary>
         public static readonly Callout[] PsGamepadAltCallouts =
         {
@@ -194,6 +237,9 @@ namespace ColorsAction.Unity
         private bool built;
         private readonly List<GameObject> mainGroups = new List<GameObject>();
         private readonly List<GameObject> altGroups = new List<GameObject>();
+        private readonly List<GameObject> thirdGroups = new List<GameObject>();
+        private GameObject keyboardMainGroup;
+        private GameObject keyboardAltGroup;
         private GameObject freeCameraGroup;
         private GameObject fixedCameraGroup;
 
@@ -211,9 +257,12 @@ namespace ColorsAction.Unity
             altGroups.Add(BuildCallouts(gamepad, GamepadAltCallouts, strings, "Alt"));
             mainGroups.Add(BuildCallouts(gamepadPs, PsGamepadCallouts, strings, "Main"));
             altGroups.Add(BuildCallouts(gamepadPs, PsGamepadAltCallouts, strings, "Alt"));
+            thirdGroups.Add(BuildCallouts(gamepad, GamepadThirdCallouts, strings, "Third"));
+            thirdGroups.Add(BuildCallouts(gamepadPs, PsGamepadThirdCallouts, strings, "Third"));
             BuildCallouts(keyboard, KeyboardCallouts, strings, "Common");
-            mainGroups.Add(BuildCallouts(keyboard, KeyboardMainCallouts, strings, "Main"));
-            altGroups.Add(BuildCallouts(keyboard, KeyboardAltCallouts, strings, "Alt"));
+            // Клавиатура: Shift-перекат — в «Тип 2» и «Тип 3».
+            keyboardMainGroup = BuildCallouts(keyboard, KeyboardMainCallouts, strings, "Main");
+            keyboardAltGroup = BuildCallouts(keyboard, KeyboardAltCallouts, strings, "Alt");
             fixedCameraGroup = BuildCallouts(keyboard, KeyboardFixedCameraCallouts, strings, "FixedCamera");
             freeCameraGroup = BuildCallouts(keyboard, KeyboardFreeCameraCallouts, strings, "FreeCamera");
             Refresh();
@@ -233,18 +282,27 @@ namespace ColorsAction.Unity
                 gamepadPs.gameObject.SetActive(ps);
             if (keyboard != null && keyboard.gameObject.activeSelf == pad)
                 keyboard.gameObject.SetActive(!pad);
-            var alt = glyphs != null && glyphs.Input != null && glyphs.Input.AltPadScheme;
-            foreach (var g in mainGroups)
-                if (g != null && g.activeSelf == alt)
-                    g.SetActive(!alt);
-            foreach (var g in altGroups)
-                if (g != null && g.activeSelf != alt)
-                    g.SetActive(alt);
+            var scheme = glyphs != null && glyphs.Input != null ? glyphs.Input.PadScheme : ColorsAction.Settings.PadScheme.Main;
+            Show(mainGroups, scheme == ColorsAction.Settings.PadScheme.Main);
+            Show(altGroups, scheme == ColorsAction.Settings.PadScheme.Alternative);
+            Show(thirdGroups, scheme == ColorsAction.Settings.PadScheme.Third);
+            var altKeys = scheme != ColorsAction.Settings.PadScheme.Main;
+            if (keyboardMainGroup != null && keyboardMainGroup.activeSelf == altKeys)
+                keyboardMainGroup.SetActive(!altKeys);
+            if (keyboardAltGroup != null && keyboardAltGroup.activeSelf != altKeys)
+                keyboardAltGroup.SetActive(altKeys);
             var free = glyphs != null && glyphs.Input != null && glyphs.Input.FreeCamera;
             if (freeCameraGroup != null && freeCameraGroup.activeSelf != free)
                 freeCameraGroup.SetActive(free);
             if (fixedCameraGroup != null && fixedCameraGroup.activeSelf == free)
                 fixedCameraGroup.SetActive(!free);
+        }
+
+        private static void Show(List<GameObject> groups, bool visible)
+        {
+            foreach (var g in groups)
+                if (g != null && g.activeSelf != visible)
+                    g.SetActive(visible);
         }
 
         /// <summary>Выноски одной схемы — в группе <c>Callouts_&lt;name&gt;</c> поверх картинки; null — нет картинки.</summary>

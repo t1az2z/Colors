@@ -345,7 +345,8 @@ namespace ColorsAction.UI
                     return $"{Math.Round(Volume(row) * 100f)}%";
                 case SettingsRow.Vibration: return Text(VibrationKey(settings.VibrationLevel));
                 case SettingsRow.PadScheme:
-                    return Text(settings.PadScheme == PadScheme.Alternative ? "menu.padScheme.alternative" : "menu.padScheme.main");
+                    return Text(settings.PadScheme == PadScheme.Alternative ? "menu.padScheme.alternative"
+                        : settings.PadScheme == PadScheme.Third ? "menu.padScheme.third" : "menu.padScheme.main");
                 case SettingsRow.InvertCamera: return Text(settings.InvertCamera ? "menu.on" : "menu.off");
                 case SettingsRow.FreeCamera: return Text(settings.FreeCamera ? "menu.on" : "menu.off");
                 case SettingsRow.CameraSpeed: return $"{Math.Round(settings.CameraSpeed * 100f)}%";

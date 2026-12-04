@@ -249,7 +249,13 @@ namespace ColorsAction.Unity
             var altSlots = input.UsingGamepad && input.AltPadScheme;
             for (int i = 0; i < quick.Length; i++)
                 if (quick[i] != null)
+                {
                     quick[i].SetActiveFrame(altSlots && i == input.ActiveQuickSlot);
+                    // «Тип 3» на геймпаде: слотов два (D-pad вверх и вниз), боковые скрыты — их стрелки крутят камеру.
+                    var shown = !input.UsingGamepad || input.PadQuickSlot(i);
+                    if (quick[i].gameObject.activeSelf != shown)
+                        quick[i].gameObject.SetActive(shown);
+                }
 
             // Подпись кружка — кнопка колеса: им оружие и меняется.
             if (primaryWeapon != null)

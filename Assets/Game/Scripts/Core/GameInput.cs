@@ -103,8 +103,20 @@ namespace ColorsAction.Unity
         /// <summary>Схема управления геймпада (настройки): переназначает кнопки геймпада, на клавиатуре — перекат и бег (Shift).</summary>
         public ColorsAction.Settings.PadScheme PadScheme { get; private set; }
 
-        /// <summary>Альтернативная схема геймпада включена.</summary>
-        public bool AltPadScheme => PadScheme == ColorsAction.Settings.PadScheme.Alternative;
+        /// <summary>
+        /// Кнопки «Тип 2» («Тип 2» или «Тип 3»): LT — бег, RB — блок, LB — взаимодействие, D-pad выбирает слот, X — предмет
+        /// из него; на клавиатуре — перекат на Shift.
+        /// </summary>
+        public bool AltPadScheme => PadScheme != ColorsAction.Settings.PadScheme.Main;
+
+        /// <summary>«Тип 2»: правый стик влево-вправо крутит камеру (и меняет цель при фиксации), взгляда стиком нет.</summary>
+        public bool StickTurnsCamera => PadScheme == ColorsAction.Settings.PadScheme.Alternative;
+
+        /// <summary>«Тип 3»: камера на D-pad влево-вправо, у предметов два слота — D-pad вверх и вниз (0 и 2).</summary>
+        public bool DpadCameraScheme => PadScheme == ColorsAction.Settings.PadScheme.Third;
+
+        /// <summary>Быстрый слот доступен с геймпада в текущей схеме («Тип 3» — только 0 и 2).</summary>
+        public bool PadQuickSlot(int index) => !DpadCameraScheme || index == 0 || index == 2;
 
         /// <summary>Инверсия поворота камеры (настройки).</summary>
         public bool InvertCamera { get; private set; }
@@ -413,14 +425,17 @@ namespace ColorsAction.Unity
         /// Кнопки геймпада по схемам: (действие, основная, альтернативная); пустая строка — у действия нет кнопки в этой схеме.
         /// Правый стик влево-вправо в альтернативной — поворот камеры: стик как кнопка (рывок за порог — шаг 90°).
         /// </summary>
-        private (InputAction action, string main, string alt)[] PadLayout() => new[]
+        private (InputAction action, string main, string alt, string third)[] PadLayout() => new[]
         {
-            (Run, "<Gamepad>/leftStickPress", "<Gamepad>/leftTrigger"),
-            (Secondary, "<Gamepad>/leftTrigger", "<Gamepad>/rightShoulder"),
-            (Interact, "<Gamepad>/buttonWest", "<Gamepad>/leftShoulder"),
-            (CameraLeft, "<Gamepad>/rightShoulder", "<Gamepad>/rightStick/left"),
-            (CameraRight, "<Gamepad>/leftShoulder", "<Gamepad>/rightStick/right"),
-            (UseItem, "", "<Gamepad>/buttonWest"),
+            (Run, "<Gamepad>/leftStickPress", "<Gamepad>/leftTrigger", "<Gamepad>/leftTrigger"),
+            (Secondary, "<Gamepad>/leftTrigger", "<Gamepad>/rightShoulder", "<Gamepad>/rightShoulder"),
+            (Interact, "<Gamepad>/buttonWest", "<Gamepad>/leftShoulder", "<Gamepad>/leftShoulder"),
+            (CameraLeft, "<Gamepad>/rightShoulder", "<Gamepad>/rightStick/left", "<Gamepad>/dpad/left"),
+            (CameraRight, "<Gamepad>/leftShoulder", "<Gamepad>/rightStick/right", "<Gamepad>/dpad/right"),
+            (UseItem, "", "<Gamepad>/buttonWest", "<Gamepad>/buttonWest"),
+            // «Тип 3»: D-pad влево-вправо — камера, у слотов 2 и 4 кнопки на геймпаде нет.
+            (QuickItems[1], "<Gamepad>/dpad/right", "<Gamepad>/dpad/right", ""),
+            (QuickItems[3], "<Gamepad>/dpad/left", "<Gamepad>/dpad/left", ""),
         };
 
         /// <summary>
@@ -440,7 +455,8 @@ namespace ColorsAction.Unity
             if (!force && scheme == PadScheme)
                 return;
             PadScheme = scheme;
-            var alt = scheme == ColorsAction.Settings.PadScheme.Alternative;
+            // Клавиатура и кнопки «Тип 2» — в «Тип 2» и «Тип 3».
+            var alt = scheme != ColorsAction.Settings.PadScheme.Main;
             // Клавиатура во второй схеме: перекат на Shift (удержание после переката — бег, как B на геймпаде), Alt и
             // отдельная кнопка бега убраны.
             foreach (var (action, original, altPath) in KeyLayout())
@@ -458,7 +474,8 @@ namespace ColorsAction.Unity
                 }
             }
 
-            foreach (var (action, main, altPath) in PadLayout())
+            var third = scheme == ColorsAction.Settings.PadScheme.Third;
+            foreach (var (action, main, altPath, thirdPath) in PadLayout())
             {
                 var bindings = action.bindings;
                 for (int i = 0; i < bindings.Count; i++)
@@ -466,7 +483,7 @@ namespace ColorsAction.Unity
                     // Привязка геймпада — по исходному пути (path), переопределение его не меняет.
                     if (bindings[i].isComposite || bindings[i].isPartOfComposite || !bindings[i].path.StartsWith("<Gamepad>", StringComparison.Ordinal))
                         continue;
-                    var wanted = alt ? altPath : main;
+                    var wanted = third ? thirdPath : alt ? altPath : main;
                     if (wanted == bindings[i].path)
                         action.RemoveBindingOverride(i);
                     else
