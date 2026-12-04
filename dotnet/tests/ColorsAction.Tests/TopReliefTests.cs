@@ -90,6 +90,19 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void UnderDrawBridgeDeck_Flat()
+        {
+            // мост по +Z (yaw 270) с якорем (2, 1, 8): клетки z 0..7, x 0..2 (ширина по −X) — доски на верхе пола
+            var level = Platform();
+            level.PutObject(new LevelObject { Id = "drawbridge_1", Kind = LevelObjectKind.DrawBridge, Cell = new Int3(2, 1, 8), Yaw = 270, Height = 4 });
+            var r = Relief(level);
+            for (int x = 0; x <= 2; x++)
+            for (int z = 0; z < 8; z++)
+                Assert.That(r.Holds(new Int3(x, 0, z)), Is.False, $"под мостом ({x}, {z}) ровно");
+            Assert.That(r.Holds(new Int3(6, 0, 4)), Is.True, "в стороне от моста рельеф есть");
+        }
+
+        [Test]
         public void ZoneBorder_Zero()
         {
             var level = Platform();

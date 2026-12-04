@@ -17,6 +17,10 @@ namespace ColorsAction.Unity
     /// (шестерни крутятся), бьётся о землю с отскоком, пылью и тряской камеры — проход открыт навсегда
     /// (<see cref="GameSession.OpenedBridges"/>).
     /// Корень — в центре первой клетки на высоте опоры; длина — по локальной +X, ширина — по +Z.
+    /// Раскрытие мира: до раскрытия своей зоны доски, балки и камни серые, как мир; кольцо раскрытия перекрашивает их
+    /// в дерево и камень (Bridges.json paint*, шейдер ColorsAction/Lit с _REVEAL_PAINT, зона — одна на весь мост).
+    /// Красный механизм виден всегда. Удар опущенной створки о берег — событие <see cref="Lowered"/>: по нему
+    /// раскрываются зоны, у которых мост — триггер (LevelBuilder → <see cref="WorldReveal.Fire"/>).
     /// </summary>
     public sealed class DrawBridge : GameBehaviour
     {
@@ -39,8 +43,14 @@ namespace ColorsAction.Unity
         private const float PostSize = 0.22f;
         private const float AlertHeight = BridgeAlert.Height;              // высота знака «!», м
 
+        private static readonly int SpecColorId = Shader.PropertyToID("_SpecColor");
+        /// <summary>Материал-образец с ключами раскраски (Resources): держит вариант шейдера в сборке.</summary>
+        private const string PaintMaterialResource = "Materials/RevealPaint";
+        private const string PaintKeyword = "_REVEAL_PAINT";
+
         private string id;
         private Material worldMaterial;
+        private int zone = -1;
 
         private BridgeConfig config;
         private Palette palette;
@@ -109,11 +119,21 @@ namespace ColorsAction.Unity
             return false;
         }
 
-        /// <summary>Вызвать до Inject: id моста и материал мира.</summary>
-        public void Init(string bridgeId, Material material)
+        /// <summary>Дальняя створка впервые легла на берег после разрыва цепей (не при загрузке опущенного моста).</summary>
+        public event System.Action<DrawBridge> Lowered;
+
+        /// <summary>Номер зоны раскрытия всего моста (с 1; 0 — по карте зон столбцов; −1 — карта без раскраски, мост серый).</summary>
+        public int Zone => zone;
+
+        /// <summary>
+        /// Вызвать до Inject: id моста, материал мира и номер зоны раскрытия, в которой мост лежит целиком
+        /// (<paramref name="revealZone"/> 0 — по столбцам каждой детали, −1 — карта без раскраски: мост серый всегда).
+        /// </summary>
+        public void Init(string bridgeId, Material material, int revealZone = -1)
         {
             id = bridgeId;
             worldMaterial = material;
+            zone = revealZone;
         }
 
         protected override void OnConstruct(IResolver resolver)
@@ -143,10 +163,11 @@ namespace ColorsAction.Unity
         {
             var world = WorldColor();
             var deckColor = Shade(world, config.DeckShade);
-            var plankA = CreateMaterial("BridgePlank", deckColor);
-            var plankB = CreateMaterial("BridgePlankDark", Shade(deckColor, 0.93f));
-            var beam = CreateMaterial("BridgeBeam", Shade(world, config.BeamShade));
-            var stone = CreateMaterial("BridgeStone", Shade(world, config.StoneShade));
+            var paintDeck = Paint(config.PaintDeck);
+            var plankA = CreateMaterial("BridgePlank", deckColor, paintDeck);
+            var plankB = CreateMaterial("BridgePlankDark", Shade(deckColor, 0.93f), paintDeck.HasValue ? Shade(paintDeck.Value, 0.88f) : (Color?)null);
+            var beam = CreateMaterial("BridgeBeam", Shade(world, config.BeamShade), Paint(config.PaintBeam));
+            var stone = CreateMaterial("BridgeStone", Shade(world, config.StoneShade), Paint(config.PaintStone));
             var mechanism = palette != null ? palette.Get(config.Color) : new Color(0.9f, 0.15f, 0.12f);
             chainColor = Shade(mechanism, config.GearShade);
             chainMaterial = CreateMaterial("BridgeChain", chainColor);
@@ -331,10 +352,33 @@ namespace ColorsAction.Unity
             return new Color(0.86f, 0.86f, 0.88f);
         }
 
-        private Material CreateMaterial(string name, Color color)
+        private static Color? Paint(string hex) =>
+            !string.IsNullOrEmpty(hex) && ColorUtility.TryParseHtmlString(hex, out var c) ? c : (Color?)null;
+
+        /// <param name="paint">Раскрытый цвет детали (null — серая и после раскрытия).</param>
+        private Material CreateMaterial(string name, Color color, Color? paint = null)
         {
             var source = worldMaterial != null ? worldMaterial : new Material(CurvedWorld.FindLit());
+            if (zone < 0)
+                paint = null;
+            if (paint.HasValue)
+            {
+                var sample = Resources.Load<Material>(PaintMaterialResource);
+                if (sample != null && sample.shader == source.shader)
+                    source = sample;
+            }
+
             var m = new Material(source) { name = name };
+            if (paint.HasValue && m.IsKeywordEnabled(LevelBuilder.RevealLightKeyword))
+            {
+                // Раскрашенный цвет — в _SpecColor (металлический режим его не читает), альфа — номер зоны моста.
+                var p = paint.Value;
+                m.EnableKeyword(PaintKeyword);
+                m.SetColor(SpecColorId, new Color(p.r, p.g, p.b, zone));
+            }
+            else
+                m.DisableKeyword(PaintKeyword);
+
             // Без текстуры мира (рамка на каждом кубе): детали читаются чистым цветом.
             m.mainTexture = null;
             if (m.HasProperty("_BaseMap"))
@@ -467,7 +511,10 @@ namespace ColorsAction.Unity
         {
             var strength = first ? 1f : Mathf.Clamp01(speed / 400f);
             if (first)
+            {
                 LastFallSeconds = new Vector2(Time.time - snapTime, Time.realtimeSinceStartup - snapRealTime);
+                Lowered?.Invoke(this);
+            }
             if (first && !landSoundPlayed)
                 PlayLandSound();
             var dust = Mathf.RoundToInt(config.LandDust * (first ? 1f : 0.35f));

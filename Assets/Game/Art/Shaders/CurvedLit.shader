@@ -120,6 +120,7 @@ Shader "ColorsAction/Lit"
             // Shader Stages
             #pragma vertex CurvedLitPassVertex
             #pragma shader_feature_local_fragment _REVEAL_LIGHT
+            #pragma shader_feature_local_fragment _REVEAL_PAINT
             #pragma fragment FoggedRevealedLitPassFragment
 
             // -------------------------------------
@@ -221,7 +222,17 @@ Shader "ColorsAction/Lit"
                 #endif
                 float3 p = CurvedWorldUnbendWS(ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(input.positionCS), depth, UNITY_MATRIX_I_VP));
                 half3 albedo = SampleAlbedoAlpha(input.uv, TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap)).rgb * _BaseColor.rgb;
+            #ifdef _REVEAL_PAINT
+                // раскраска объекта по раскрытию: серый _BaseColor → _SpecColor.rgb, кромка кольца светится
+                float glow;
+                float revealed = RevealAtPointGlow(p, _SpecColor.a, glow);
+                half3 painted = lerp(albedo, _SpecColor.rgb, revealed);
+                outColor.rgb *= painted / max(albedo, 0.02);
+                outColor.rgb = RevealLightGrade(outColor.rgb, painted, revealed);
+                outColor.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * glow);
+            #else
                 outColor.rgb = RevealLightGrade(outColor.rgb, albedo, RevealAtPoint(p));
+            #endif
             #endif
             }
             // ColorsAction: атмосферный туман (см. AtmosphereFog.hlsl) поверх итогового цвета

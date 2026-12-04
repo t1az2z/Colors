@@ -305,6 +305,22 @@ namespace ColorsAction.Unity
             }
         }
 
+        /// <summary>
+        /// Зона раскрытия разводного моста целиком — зона столбца его середины (<see cref="WorldReveal.BridgeMiddle"/>):
+        /// мост серый или раскрашен весь, а не по клеткам. 0 — зон нет, мир раскрыт целиком (мост раскрашен);
+        /// −1 — карта без раскраски (грейбокс): мост остаётся серым.
+        /// </summary>
+        private int BridgeZone(LevelBridge bridge)
+        {
+            if (reveal == null || voxel == null)
+                return -1;
+            if (voxel.Zones.Count == 0)
+                return 0;
+            var anchor = DrawBridgeShape.AnchorOf(new Int3(bridge.X, 0, bridge.Z), bridge.Yaw);
+            var middle = WorldReveal.BridgeMiddle(anchor, bridge.Yaw);
+            return RevealTriggers.IndexByColumn(voxel).TryGetValue(new Column(middle.X, middle.Z), out var index) ? index : 0;
+        }
+
         private bool IsBreakable(PropBox box) => props != null && props.TryGetValue(box.Type, out var t) && t.Breakable;
 
         /// <summary>
@@ -644,7 +660,10 @@ namespace ColorsAction.Unity
                 var go = new GameObject($"Bridge_{b.Id}");
                 go.transform.SetParent(root, false);
                 go.transform.SetPositionAndRotation(PointPosition(b), Quaternion.Euler(0, DrawBridgeShape.SnapYaw(b.Yaw), 0));
-                go.AddComponent<DrawBridge>().Init(b.Id, worldMaterial);
+                var drawBridge = go.AddComponent<DrawBridge>();
+                drawBridge.Init(b.Id, worldMaterial, BridgeZone(b));
+                // Створка легла на берег — раскрыть зоны, у которых мост триггер (кольцо от середины моста).
+                drawBridge.Lowered += lowered => reveal?.Fire(lowered.Id);
                 bootstrap.Inject(go);
             }
 

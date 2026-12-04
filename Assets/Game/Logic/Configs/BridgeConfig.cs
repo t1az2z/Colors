@@ -34,6 +34,19 @@ namespace ColorsAction.Configs
         /// <summary>Яркость каменных опор и тумб рам относительно цвета мира.</summary>
         public float StoneShade { get; set; } = 0.62f;
 
+        /// <summary>
+        /// Раскрытый вид (зона моста раскрыта, <see cref="ColorsAction.Level.WorldReveal"/>): цвет досок настила в hex.
+        /// До раскрытия мост серый, как мир (оттенки — <see cref="DeckShade"/>/<see cref="BeamShade"/>/<see cref="StoneShade"/>),
+        /// кольцо раскрытия перекрашивает его в эти цвета. Пусто — деталь остаётся серой.
+        /// </summary>
+        public string PaintDeck { get; set; } = "#A9774A";
+
+        /// <summary>Раскрытый вид: балки, бортики, рамы (тёмное дерево), hex.</summary>
+        public string PaintBeam { get; set; } = "#6B4529";
+
+        /// <summary>Раскрытый вид: каменные опоры и тумбы рам, hex.</summary>
+        public string PaintStone { get; set; } = "#8E9299";
+
         /// <summary>Яркость шестерён и цепи относительно цвета <see cref="Color"/>.</summary>
         public float GearShade { get; set; } = 1f;
 

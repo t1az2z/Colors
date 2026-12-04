@@ -217,6 +217,53 @@ namespace ColorsAction.Tests
             Assert.That(WorldReveal.MaxRadius(zone, 10.5f, 0.5f), Is.EqualTo((float)System.Math.Sqrt(3.5 * 3.5 + 0.5 * 0.5)).Within(1e-4f));
         }
 
+        /// <summary>Мост с якорем (12, 0, 2) по +X: середина — первая клетка дальней створки, средний ряд, (8, 0, 3).</summary>
+        private static VoxelLevel BridgeLevel()
+        {
+            var level = new VoxelLevel();
+            level.PutObject(new LevelObject { Id = "drawbridge_1", Kind = LevelObjectKind.DrawBridge, Cell = new Int3(12, 0, 2), Height = 4 });
+            var zone = new RevealZone { Id = "z_far", Trigger = "drawbridge_1" };
+            for (int x = 4; x < 18; x++)
+                zone.Cells.Add(new Column(x, 3));
+            level.PutZone(zone);
+            return level;
+        }
+
+        [Test]
+        public void DrawBridge_IsTrigger_RingFromBridgeMiddle()
+        {
+            var level = BridgeLevel();
+            Assert.That(RevealTriggers.CanTrigger(level.FindObject("drawbridge_1")), Is.True);
+            Assert.That(RevealTriggers.Problems(level), Is.Empty);
+            var reveal = new WorldReveal(level, Session());
+            Assert.That(reveal.Origin(level.FindZone("z_far")), Is.EqualTo(new Int3(8, 0, 3)), "не якорь (12, 0, 2), а место, где ложится створка");
+            Assert.That(WorldReveal.BridgeMiddle(new Int3(2, 0, 12), 270f), Is.EqualTo(new Int3(1, 0, 8)), "мост по +Z: начало (2, 0, 4), ширина по −X");
+        }
+
+        [Test]
+        public void DrawBridge_LoweredInPlay_WaitsForLanding_LoadedOpensQuietly()
+        {
+            var session = Session();
+            var reveal = new WorldReveal(BridgeLevel(), session);
+            var fired = new List<bool>();
+            reveal.Revealed += (i, z, animate) => fired.Add(animate);
+            // Цепи порваны — мост уже в OpenedBridges, но зона ждёт удара створки о берег (Fire из DrawBridge).
+            session.OpenedBridges.Add("drawbridge_1");
+            Assert.That(reveal.Check(), Is.Zero, "в игре опрос наборов мост не раскрывает");
+            Assert.That(reveal.Fire("drawbridge_1"), Is.EqualTo(1));
+            Assert.That(fired, Is.EqualTo(new[] { true }));
+
+            // Загрузка: мост опущен в сохранении — зона открыта сразу, без анимации.
+            var loaded = Session();
+            loaded.OpenedBridges.Add("drawbridge_1");
+            var again = new WorldReveal(BridgeLevel(), loaded);
+            var quiet = new List<bool>();
+            again.Revealed += (i, z, animate) => quiet.Add(animate);
+            Assert.That(again.Check(false), Is.EqualTo(1));
+            Assert.That(quiet, Is.EqualTo(new[] { false }));
+            Assert.That(again.IsRevealed(again.IndexOf("z_far")), Is.True);
+        }
+
         [Test]
         public void RevealConfig_LoadsAndClampsDuration()
         {

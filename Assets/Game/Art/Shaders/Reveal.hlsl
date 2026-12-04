@@ -123,17 +123,38 @@ float RevealSpotInsideObject(float2 p, float y)
     return best;
 }
 
+// Номер зоны столбца точки по карте зон (0 — вне зон или карты нет).
+float RevealZoneAtColumn(float2 xz)
+{
+    float2 q = floor(xz) - _RevealZoneMapInfo.xy;
+    float zone = 0.0;
+    if (_RevealZoneMapInfo.z > 0.0 && all(q >= 0.0) && all(q < _RevealZoneMapInfo.zw))
+        zone = round(LOAD_TEXTURE2D(_RevealZoneMap, int2(q)).r * 255.0);
+    return zone;
+}
+
 // Раскрытие точки объекта по карте зон столбцов и пятнам костров (1 — карты нет).
 float RevealAtPoint(float3 p)
 {
     if (_RevealZoneMapInfo.z <= 0.0)
         return 1.0;
-    float2 q = floor(p.xz) - _RevealZoneMapInfo.xy;
-    float zone = 0.0;
-    if (all(q >= 0.0) && all(q < _RevealZoneMapInfo.zw))
-        zone = round(LOAD_TEXTURE2D(_RevealZoneMap, int2(q)).r * 255.0);
-    float amount = RevealAmount(RevealInside(RevealZone(zone), p.xz));
+    float amount = RevealAmount(RevealInside(RevealZone(RevealZoneAtColumn(p.xz)), p.xz));
     return max(amount, RevealAmount(RevealSpotInsideObject(p.xz, p.y)));
+}
+
+// То же с кромкой кольца (glow 0..1, пока кольцо идёт через точку) для объектов, которые раскрашиваются (_REVEAL_PAINT).
+// objectZone > 0 — весь объект в этой зоне (мост: одна зона на все детали), иначе зона столбца по карте.
+float RevealAtPointGlow(float3 p, float objectZone, out float glow)
+{
+    glow = 0.0;
+    if (_RevealZoneMapInfo.z <= 0.0)
+        return 1.0;
+    float index = objectZone > 0.5 ? round(objectZone) : RevealZoneAtColumn(p.xz);
+    float4 zone = RevealZone(index);
+    float inside = RevealInside(zone, p.xz);
+    float spot = RevealAmount(RevealSpotInsideObject(p.xz, p.y));
+    glow = RevealGlow(zone, inside) * (1.0 - spot);
+    return max(RevealAmount(inside), spot);
 }
 
 // Свет по доле раскрытия: в закрытом — холоднее и ровнее (свет и тень тянутся к среднему уровню, тени бледнее),

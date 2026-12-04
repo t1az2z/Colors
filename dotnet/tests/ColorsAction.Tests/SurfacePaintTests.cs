@@ -201,6 +201,17 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Scatter_NoneUnderDrawBridgeDeck()
+        {
+            // Мост по +X с якорем (12, 1, 2): клетки x 4..11, z 2..4 на высоте верха пола.
+            var level = Flat(16, "grass", ScatterDensity.Dense);
+            level.PutObject(new LevelObject { Id = "drawbridge_1", Kind = LevelObjectKind.DrawBridge, Cell = new Int3(12, 1, 2), Height = 4 });
+            var items = ScatterLayout.Build(level, Surfaces(), null, Scatter());
+            Assert.That(items.Any(i => i.X >= 4f && i.X <= 12f && i.Z >= 2f && i.Z <= 5f), Is.False, "сквозь доски не растёт");
+            Assert.That(items.Any(i => i.X < 2f && i.Z >= 2f && i.Z <= 5f), Is.True, "дальше от моста — как было");
+        }
+
+        [Test]
         public void Scatter_ClearedAroundObjects_AndUnderProps()
         {
             var level = Flat(12, "grass", ScatterDensity.Dense);

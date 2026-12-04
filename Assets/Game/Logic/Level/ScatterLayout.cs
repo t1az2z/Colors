@@ -33,7 +33,7 @@ namespace ColorsAction.Level
     /// детерминирована от координат клетки: одна и та же карта всегда даёт ту же россыпь.
     /// Россыпи нет: у поверхности без правила, при плотности «нет», на декоре, если над блоком что-то стоит,
     /// под реквизитом (пятно + <see cref="ScatterConfig.PropPadding"/>) и в радиусе расчистки объектов карты
-    /// (<see cref="ScatterConfig.ClearanceOf"/>: костры, подсказки, двери, сундуки…).
+    /// (<see cref="ScatterConfig.ClearanceOf"/>: костры, подсказки, двери, сундуки…) и под разводным мостом.
     /// </summary>
     public static class ScatterLayout
     {
@@ -119,6 +119,9 @@ namespace ColorsAction.Level
             }
         }
 
+        /// <summary>Радиус расчистки вокруг центра каждой клетки моста: круги соседних клеток покрывают клетку целиком.</summary>
+        internal const float BridgeCellClearance = 0.75f;
+
         internal static List<Clearing> Clearings(VoxelLevel level, ScatterConfig config)
         {
             var list = new List<Clearing>();
@@ -127,6 +130,14 @@ namespace ColorsAction.Level
                 var r = config.ClearanceOf(o.Kind);
                 if (r > 0f)
                     list.Add(new Clearing(o.Cell.X + 0.5f, o.Cell.Y, o.Cell.Z + 0.5f, r));
+                // Под настилом разводного моста (8×3 клеток от якоря) — ни травы, ни россыпи: иначе прорастают сквозь доски.
+                if (o.Kind == LevelObjectKind.DrawBridge)
+                    for (int i = 0; i < DrawBridgeShape.Length; i++)
+                    for (int j = 0; j < DrawBridgeShape.Width; j++)
+                    {
+                        var c = DrawBridgeShape.Cell(o.Cell, o.Yaw, i, j);
+                        list.Add(new Clearing(c.X + 0.5f, c.Y, c.Z + 0.5f, BridgeCellClearance));
+                    }
             }
 
             return list;

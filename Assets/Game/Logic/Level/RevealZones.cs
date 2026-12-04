@@ -104,7 +104,7 @@ namespace ColorsAction.Level
         /// <summary>
         /// Вид объекта подходит как триггер: костёр (первый отдых), постамент оружия и предмет на земле (подбор),
         /// сундук (открытие), дверь-срезка и дверь на ключ (открытие любой двери её линии, <see cref="DoorLine"/>),
-        /// враг (смерть; манекен — нет).
+        /// разводной мост (опущенная створка легла на берег), враг (смерть; манекен — нет).
         /// </summary>
         public static bool CanTrigger(LevelObject o)
         {
@@ -117,6 +117,7 @@ namespace ColorsAction.Level
                 case LevelObjectKind.ShortcutDoor:
                 case LevelObjectKind.KeyDoor:
                 case LevelObjectKind.Boss:
+                case LevelObjectKind.DrawBridge:
                     return true;
                 case LevelObjectKind.EnemySpawn:
                     return VoxelLevelData.IsEnemy(o);

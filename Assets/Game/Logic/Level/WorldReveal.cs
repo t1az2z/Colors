@@ -6,7 +6,8 @@ namespace ColorsAction.Level
     /// <summary>
     /// Раскрытие мира на карте: какие зоны (<see cref="VoxelLevel.Zones"/>) уже раскрыты и что их раскрывает.
     /// Состояние — <see cref="GameSession.RevealedZones"/> (уходит в сохранение). Зона раскрывается один раз:
-    /// когда срабатывает её триггер — событие объекта карты (<see cref="Fire"/>: первый отдых у костра, смерть врага)
+    /// когда срабатывает её триггер — событие объекта карты (<see cref="Fire"/>: первый отдых у костра, смерть врага,
+    /// дальняя створка разводного моста легла на берег — не разрыв цепей, а удар после падения)
     /// или набор сессии (<see cref="Check"/>: подобранные предметы, открытые сундуки, двери-срезки и двери на ключ,
     /// подобранная награда босса — триггер-босс срабатывает не на победе, а на подборе того, что от него осталось).
     /// Триггер-дверь выполнен, когда открыта любая дверь её линии (<see cref="RevealTriggers.DoorLine"/>): так и в
@@ -103,8 +104,11 @@ namespace ColorsAction.Level
                 {
                     var id = triggers[i][j];
                     var drop = drops[i][j];
+                    // Опущенный мост — только без анимации (загрузка): в игре зону раскрывает удар створки о берег
+                    // (Fire из DrawBridge), а в OpenedBridges мост попадает раньше, в момент разрыва цепей.
                     if (!session.PickedItems.Contains(id) && !session.OpenedChests.Contains(id) &&
                         !session.OpenedShortcuts.Contains(id) && !session.OpenedKeyDoors.Contains(id) &&
+                        (animate || !session.OpenedBridges.Contains(id)) &&
                         (drop == null || !session.PickedItems.Contains(drop)))
                         continue;
                     count += Fire(id, animate);
@@ -115,13 +119,23 @@ namespace ColorsAction.Level
             return count;
         }
 
-        /// <summary>Клетка объекта-триггера зоны (центр кольца); null — "start" или объекта нет.</summary>
+        /// <summary>
+        /// Клетка объекта-триггера зоны (центр кольца); null — "start" или объекта нет. У разводного моста — середина
+        /// моста (<see cref="BridgeMiddle"/>), где опущенная створка ложится на ближнюю, а не якорь на берегу.
+        /// </summary>
         public Int3? Origin(RevealZone zone)
         {
             if (zone == null || zone.OpenAtStart || string.IsNullOrEmpty(zone.Trigger))
                 return null;
-            return level.FindObject(zone.Trigger)?.Cell;
+            var o = level.FindObject(zone.Trigger);
+            if (o == null)
+                return null;
+            return o.Kind == LevelObjectKind.DrawBridge ? BridgeMiddle(o.Cell, o.Yaw) : o.Cell;
         }
+
+        /// <summary>Клетка середины моста по якорю: первая клетка дальней створки, средний ряд.</summary>
+        public static Int3 BridgeMiddle(Int3 anchor, float yaw) =>
+            DrawBridgeShape.Cell(anchor, yaw, DrawBridgeShape.LeafLength, DrawBridgeShape.Width / 2);
 
         /// <summary>Радиус кольца, при котором зона раскрыта целиком: до дальнего угла самого дальнего столбца, м.</summary>
         public static float MaxRadius(RevealZone zone, float originX, float originZ)

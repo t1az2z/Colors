@@ -40,6 +40,11 @@ namespace ColorsAction.Level
                 if (o.Kind == LevelObjectKind.PlayerSpawn || o.Kind == LevelObjectKind.EnemySpawn)
                     continue;
                 blocked.Add(o.Cell.Below);
+                // настил разводного моста лежит прямо на верхе пола: неровный верх пробил бы доски
+                if (o.Kind == LevelObjectKind.DrawBridge)
+                    for (int i = 0; i < DrawBridgeShape.Length; i++)
+                    for (int j = 0; j < DrawBridgeShape.Width; j++)
+                        blocked.Add(DrawBridgeShape.Cell(o.Cell, o.Yaw, i, j).Below);
             }
 
             if (props != null)
