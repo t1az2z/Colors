@@ -11,7 +11,7 @@ namespace ColorsAction.Unity.Editor
 {
     /// <summary>
     /// Колесо оружия: блок «по врагам» внизу экрана для каждого сектора — враг напротив на круге ▲▲, его соседи ▲,
-    /// соседи своего цвета ▼, враг того же цвета ▼▼ (по Combat.json colorWheel/colorDistanceMultipliers); ромбики прокачки в середине по уровню оружия; снимки колеса.
+    /// соседи своего цвета ▼, враг того же цвета ▼▼ (по Combat.json colorWheel/colorDistanceMultipliers); ромбики прокачки в середине по уровню оружия; внешнее кольцо цвета оружия толстой частью к противоположному цвету и искры от него; снимки колеса.
     /// Меню: ColorsAction → Debug → Run Weapon Wheel Playtest. Снимки — <c>Temp/WeaponWheel/&lt;метка&gt;/</c>,
     /// итог — <c>Logs/weapon_wheel_playtest_result.txt</c>. Звук на время прогона выключен.
     /// </summary>
@@ -239,7 +239,7 @@ namespace ColorsAction.Unity.Editor
             for (int i = 0; i < n; i++)
             {
                 wheel.ScriptedSector = i;
-                yield return 12;
+                yield return 30;
                 // Ожидание — прямо по кругу: напротив, его соседи, соседи своего цвета, сам цвет.
                 var own = colors.Colors[i];
                 var opposite = colors.Colors[(i + n / 2) % n];
@@ -260,6 +260,12 @@ namespace ColorsAction.Unity.Editor
 
                 var pipsExpected = own == "blue" ? 2 : own == "red" ? 1 : -1;
                 Check(wheel.PipsFilled == pipsExpected, $"sector {i} ({own}) upgrade pips filled: {wheel.PipsFilled}", pipsExpected.ToString());
+                // Внешнее кольцо: толстой частью к противоположному цвету, цвета выбранного; искры летят от противоположного.
+                var facing = Mathf.Repeat(i * (360f / n) + 180f, 360f);
+                Check(Mathf.Abs(Mathf.DeltaAngle(wheel.RingFacing, facing)) < 10f, $"sector {i} ring faces {wheel.RingFacing:0}°", $"{facing:0}° ±10");
+                Check(wheel.RingVisible, $"sector {i} ring visible", "visible");
+                var sparks = wheel.SparkCount(out var sparkAngle);
+                Check(sparks > 0 && Mathf.Abs(Mathf.DeltaAngle(sparkAngle, facing)) < 30f, $"sector {i} sparks: {sparks} around {sparkAngle:0}°", $"> 0 around {facing:0}°");
                 if (own == "red" || own == "yellow" || own == "blue")
                     Shot($"{i:00}_{own}");
             }

@@ -2524,6 +2524,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 250be9ba4a5d4b95b0ca2a1b678d8013, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ColorsAction.Unity::ColorsAction.Unity.WeaponWheel
+  ringSprite: {fileID: 21300000, guid: 7d659e9a135b93a4ba8b3589c4e73adb, type: 3}
   wheel: {fileID: 8065328647643548105}
   group: {fileID: 9132312898796071243}
   hub: {fileID: 1156439435429362073}

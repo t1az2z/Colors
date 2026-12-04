@@ -26,7 +26,7 @@ namespace ColorsAction.Unity
     /// спрайты Art/UI/Wheel рисует Tools/UI/make_ui_sprites.py). Выбранный сектор ярче остальных, в белой обводке и
     /// с ромбом на рамке; середина залита его цветом, в ней название оружия и подпись.
     /// </summary>
-    public sealed class WeaponWheel : GameBehaviour
+    public sealed partial class WeaponWheel : GameBehaviour
     {
         public const string Resource = "UI/WeaponWheel";
 
@@ -193,6 +193,7 @@ namespace ColorsAction.Unity
                 marker.gameObject.SetActive(false);
             BuildColorHint();
             BuildPips();
+            BuildRing();
         }
 
         // ------------------------------------------------------------------ инвентарь
@@ -252,6 +253,7 @@ namespace ColorsAction.Unity
                 GameAudio.Play("ui.wheel." + sectors[picked].Color);
             hovered = picked;
             Refresh();
+            UpdateRing(false);
         }
 
         /// <summary>Сколько кнопка была зажата перед последним открытием колеса, секунды (для автотестов).</summary>
@@ -277,6 +279,7 @@ namespace ColorsAction.Unity
             GameTimeScale.SetSlowMotion(config.TimeScale);
             GameAudio.Play("ui.wheel_open");
             Refresh();
+            UpdateRing(true);
         }
 
         private void Close()
@@ -424,6 +427,13 @@ namespace ColorsAction.Unity
         {
             if (marker == null)
                 return;
+            // Выбранный сектор отмечает ромб внешнего кольца (WeaponWheel.Ring) — маленький ромб на рамке не нужен.
+            if (ringPivot != null)
+            {
+                marker.gameObject.SetActive(false);
+                return;
+            }
+
             var show = hovered >= 0 && hovered < sectors.Count;
             marker.gameObject.SetActive(show);
             if (!show)
