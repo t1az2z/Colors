@@ -200,6 +200,39 @@ namespace ColorsAction.Unity.Editor
             yield return 0.2f;
             Check(lockOn.Target == a, $"press picks the nearest enemy behind the player: {Name(lockOn.Target)}", Name(a));
 
+            // 1б. Смена цели стиком в любую сторону: ближайшая к ТЕКУЩЕЙ цель в направлении ввода (экран → земля по
+            // повороту камеры). Все враги на одной линии вдоль X: от A вдоль +X — F, вдоль -X — B, поперёк — никого.
+            Vector2 ScreenFor(Vector3 world)
+            {
+                var yaw = Camera.main != null ? Camera.main.transform.eulerAngles.y : 0f;
+                var local = Quaternion.Euler(0f, -yaw, 0f) * world;
+                return new Vector2(local.x, local.z).normalized;
+            }
+
+            IEnumerable<object> Flick(Vector3 world)
+            {
+                input.ScriptedAim = ScreenFor(world);
+                yield return 0.1f;
+                input.ScriptedAim = null;
+                yield return 0.1f;
+            }
+
+            foreach (var step in Flick(Vector3.right))
+                yield return step;
+            Check(lockOn.Target == f, $"stick toward +X from A picks F (nearest that way from A): {Name(lockOn.Target)}", Name(f));
+            foreach (var step in Flick(Vector3.left))
+                yield return step;
+            Check(lockOn.Target == a, $"stick toward -X from F picks A (nearest that way from F, not B): {Name(lockOn.Target)}", Name(a));
+            foreach (var step in Flick(Vector3.left))
+                yield return step;
+            Check(lockOn.Target == b, $"stick toward -X again picks B: {Name(lockOn.Target)}", Name(b));
+            foreach (var step in Flick(Vector3.forward))
+                yield return step;
+            Check(lockOn.Target == b, $"stick across the line (nobody that way) keeps the target: {Name(lockOn.Target)}", Name(b));
+            lockOn.Release();
+            input.ScriptPress(GameAction.LockOn);
+            yield return 0.2f;
+
             // 2. A погиб — фиксация на ближайшего к игроку (F), а не к месту гибели (B).
             Kill(a);
             yield return 0.3f;

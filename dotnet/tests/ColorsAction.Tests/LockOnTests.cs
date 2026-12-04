@@ -22,19 +22,37 @@ namespace ColorsAction.Tests
         }
 
         [Test]
-        public void Switch_GoesToNearestTargetInRequestedDirection()
+        public void SwitchToward_TakesNearestToCurrentTargetInInputDirection()
         {
-            // Текущая — прямо впереди; справа под 30° и под 90°, слева под 45°.
+            // Текущая — (0, 5). Справа от неё (5, 5) и (9, 5), впереди (0, 9), сзади-слева (-3, 2).
             var c = new List<LockOnCandidate>
             {
                 new LockOnCandidate(0, 5),
-                new LockOnCandidate(5, 0),
-                new LockOnCandidate(2.5f, 4.33f),
-                new LockOnCandidate(-3.5f, 3.5f)
+                new LockOnCandidate(5, 5),
+                new LockOnCandidate(9, 5),
+                new LockOnCandidate(0, 9),
+                new LockOnCandidate(-3, 2)
             };
-            Assert.That(LockOnRules.Switch(0, 0, 0, c, +1, 12), Is.EqualTo(2), "right: the 30° one first");
-            Assert.That(LockOnRules.Switch(0, 0, 0, c, -1, 12), Is.EqualTo(3), "left");
-            Assert.That(LockOnRules.Switch(0, 0, 3, c, -1, 12), Is.EqualTo(-1), "nothing further left");
+            Assert.That(LockOnRules.SwitchToward(0, 0, 0, c, 1, 0, 12, 60), Is.EqualTo(1), "right: the nearer of the two");
+            Assert.That(LockOnRules.SwitchToward(0, 0, 0, c, 0, 1, 12, 60), Is.EqualTo(3), "up (away from the camera)");
+            Assert.That(LockOnRules.SwitchToward(0, 0, 0, c, -1, -1, 12, 60), Is.EqualTo(4), "diagonal down-left");
+            Assert.That(LockOnRules.SwitchToward(0, 0, 0, c, 0, 0, 12, 60), Is.EqualTo(-1), "no input");
+        }
+
+        [Test]
+        public void SwitchToward_WidensToHalfPlane_AndIgnoresOutOfRange()
+        {
+            // Текущая — (0, 5). Справа почти вбок, но чуть вперёд под 80° от направления «вправо» нет —
+            // единственная другая цель под 70°: в конусе ±60° её нет, в полуплоскости есть.
+            var c = new List<LockOnCandidate>
+            {
+                new LockOnCandidate(0, 5),
+                new LockOnCandidate(1.03f, 7.82f),
+                new LockOnCandidate(-30, 5)
+            };
+            Assert.That(LockOnRules.SwitchToward(0, 0, 0, c, 1, 0, 12, 60), Is.EqualTo(1), "70° off: taken by the half-plane");
+            Assert.That(LockOnRules.SwitchToward(0, 0, 0, c, -1, 0, 12, 60), Is.EqualTo(-1), "left one is out of range");
+            Assert.That(LockOnRules.SwitchToward(0, 0, 0, c, 0, -1, 12, 60), Is.EqualTo(-1), "nothing behind");
         }
     }
 }

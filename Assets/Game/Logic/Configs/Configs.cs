@@ -1175,11 +1175,17 @@ namespace ColorsAction.Configs
         /// <summary>Свободная камера (схема А) доворачивается за спину персонажу, чтобы цель была в кадре; 0 — не доворачивать.</summary>
         public float LockOnCameraSpeed { get; set; } = 4f;
 
-        /// <summary>Порог отклонения правого стика для переключения цели (0..1).</summary>
+        /// <summary>Порог отклонения правого стика для переключения цели (0..1), в любую сторону.</summary>
         public float LockOnSwitchStick { get; set; } = 0.7f;
 
-        /// <summary>Рывок мышью для переключения цели, пикселей (схема А).</summary>
+        /// <summary>Рывок мышью для переключения цели, пикселей (свободная камера), в любую сторону.</summary>
         public float LockOnSwitchMouse { get; set; } = 120f;
+
+        /// <summary>
+        /// Смена цели по направлению ввода: берётся ближайшая к текущей цель в конусе ±градусов от направления
+        /// (никого — конус ±90°).
+        /// </summary>
+        public float LockOnSwitchCone { get; set; } = 60f;
 
         /// <summary>Успешное парирование: фриз-кадры, секунды.</summary>
         public float ParryHitStop { get; set; } = 0.12f;

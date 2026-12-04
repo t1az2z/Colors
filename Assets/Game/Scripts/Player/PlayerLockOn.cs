@@ -16,8 +16,9 @@ namespace ColorsAction.Unity
     /// <see cref="CombatConfig.LockOnRetargetRange"/>), а если такого нет — снимается; на мост она сама не переходит.
     /// Цель обведена белым контуром силуэта (<see cref="LockOnOutline"/>).
     /// Цели — враги (и части босса), манекены и цепи разводных мостов (<see cref="BridgeChain"/>). Цепь моста берётся нажатием,
-    /// только когда рядом нет врагов, или переключением цели. Переключение на соседнюю цель — рывок правым стиком влево/вправо, колесо мыши
-    /// (вниз — вправо, вверх — влево; зума колесом в игре нет) или рывок мышью влево/вправо в свободной камере. Числа — Configs/Combat.json.
+    /// только когда рядом нет врагов, или переключением цели. Переключение цели — рывок правым стиком в любую сторону (ближайшая
+    /// к текущей цель в этом направлении от неё), колесо мыши (вниз — правее, вверх — левее; зума колесом в игре нет) или рывок
+    /// мышью в любую сторону в свободной камере. Числа — Configs/Combat.json.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     [RequireComponent(typeof(PlayerController))]
@@ -35,7 +36,7 @@ namespace ColorsAction.Unity
         private Component target;
         private bool targetIsEnemy;
         private bool switchArmed = true;
-        private float mouseSwipe;
+        private Vector2 mouseSwipe;
         private float mouseSwipeTimer;
         private float wheelCooldown;
 
@@ -120,12 +121,13 @@ namespace ColorsAction.Unity
 
         private void UpdateSwitch()
         {
-            var direction = 0;
+            // Направление на экране: x — вправо, y — вверх (от камеры). Ноль — не переключать.
+            var direction = Vector2.zero;
             var stick = input.AimStick;
-            if (Mathf.Abs(stick.x) >= config.LockOnSwitchStick)
+            if (stick.magnitude >= config.LockOnSwitchStick)
             {
                 if (switchArmed)
-                    direction = (int)Mathf.Sign(stick.x);
+                    direction = stick;
                 switchArmed = false;
             }
             else if (stick.magnitude < config.LockOnSwitchStick * 0.5f)
@@ -133,54 +135,69 @@ namespace ColorsAction.Unity
                 switchArmed = true;
             }
 
-            // Колесо мыши — в любой схеме камеры: вниз — следующая цель вправо, вверх — влево.
+            // Колесо мыши — в любой схеме камеры: вниз — цель правее, вверх — левее.
             var mouse = Mouse.current;
             wheelCooldown -= Time.unscaledDeltaTime;
-            if (direction == 0 && mouse != null && !input.UsingGamepad)
+            if (direction == Vector2.zero && mouse != null && !input.UsingGamepad)
             {
                 var wheel = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(wheel) > 0.01f && wheelCooldown <= 0f)
                 {
-                    direction = wheel < 0f ? 1 : -1;
+                    direction = new Vector2(wheel < 0f ? 1f : -1f, 0f);
                     wheelCooldown = WheelCooldown;
                 }
             }
 
-            // Рывок мышью — только в свободной камере (FreeOrbit или настройка «Свободное вращение»): в схеме Б мышь
-            // задаёт взгляд курсором.
-            if (direction == 0 && mouse != null && !input.UsingGamepad && (!player.FixedAnglesScheme || input.FreeCamera)
+            // Рывок мышью в любую сторону — только в свободной камере (FreeOrbit или настройка «Свободное вращение»):
+            // в схеме Б мышь задаёт взгляд курсором.
+            if (direction == Vector2.zero && mouse != null && !input.UsingGamepad && (!player.FixedAnglesScheme || input.FreeCamera)
                 && Cursor.lockState == CursorLockMode.Locked)
             {
-                mouseSwipe += mouse.delta.ReadValue().x;
+                mouseSwipe += mouse.delta.ReadValue();
                 mouseSwipeTimer += Time.unscaledDeltaTime;
-                if (Mathf.Abs(mouseSwipe) >= config.LockOnSwitchMouse)
+                if (mouseSwipe.magnitude >= config.LockOnSwitchMouse)
                 {
-                    direction = (int)Mathf.Sign(mouseSwipe);
-                    mouseSwipe = 0f;
+                    direction = mouseSwipe;
+                    mouseSwipe = Vector2.zero;
                     mouseSwipeTimer = 0f;
                 }
                 else if (mouseSwipeTimer > 0.25f)
                 {
-                    mouseSwipe = 0f;
+                    mouseSwipe = Vector2.zero;
                     mouseSwipeTimer = 0f;
                 }
             }
 
-            if (direction != 0)
+            if (direction != Vector2.zero)
                 SwitchTarget(direction);
         }
 
-        /// <summary>Перевести фиксацию на соседнюю цель: +1 — вправо, -1 — влево (по углу вокруг игрока).</summary>
-        public bool SwitchTarget(int direction)
+        /// <summary>Перевести фиксацию на соседнюю цель: +1 — правее на экране, -1 — левее.</summary>
+        public bool SwitchTarget(int direction) => direction != 0 && SwitchTarget(new Vector2(Mathf.Sign(direction), 0f));
+
+        /// <summary>
+        /// Перевести фиксацию по направлению на экране (x — вправо, y — вверх): ближайшая к текущей цель в этом
+        /// направлении от неё (<see cref="LockOnRules.SwitchToward"/>). Экран переводится на землю по повороту камеры.
+        /// </summary>
+        public bool SwitchTarget(Vector2 screenDirection)
         {
             Gather();
             var current = targets.IndexOf(target);
+            var world = ScreenToGround(screenDirection);
             var p = transform.position;
-            var index = LockOnRules.Switch(p.x, p.z, current, candidates, direction, config.LockOnRange);
+            var index = LockOnRules.SwitchToward(p.x, p.z, current, candidates, world.x, world.z, config.LockOnRange, config.LockOnSwitchCone);
             if (index < 0)
                 return false;
             SetTarget(targets[index]);
             return true;
+        }
+
+        /// <summary>Направление на экране → на землю: вверх — куда смотрит камера, вправо — её правая сторона.</summary>
+        private static Vector3 ScreenToGround(Vector2 screen)
+        {
+            var cam = Camera.main;
+            var yaw = cam != null ? cam.transform.eulerAngles.y : 0f;
+            return Quaternion.Euler(0f, yaw, 0f) * new Vector3(screen.x, 0f, screen.y);
         }
 
         private void SetTarget(Component value)
