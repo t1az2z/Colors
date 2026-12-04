@@ -30,8 +30,8 @@ namespace ColorsAction.Tests
         {
             var g = Grass();
             Assert.That(g.Surfaces, Does.Contain("grass"));
-            Assert.That(g.HeightOpen, Is.EqualTo(0.25f).Within(1e-4f));
-            Assert.That(g.HeightWall, Is.EqualTo(0.6f).Within(1e-4f));
+            Assert.That(g.HeightOpen, Is.EqualTo(0.6f).Within(1e-4f));
+            Assert.That(g.HeightWall, Is.EqualTo(1.47f).Within(1e-4f));
             Assert.That(g.HeightAt(0f), Is.EqualTo(g.HeightWall).Within(1e-4f));
             Assert.That(g.HeightAt(g.WallRadius), Is.EqualTo(g.HeightOpen).Within(1e-4f));
             Assert.That(g.HeightAt(100f), Is.EqualTo(g.HeightOpen).Within(1e-4f));
