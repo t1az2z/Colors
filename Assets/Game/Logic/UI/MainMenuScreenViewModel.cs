@@ -18,7 +18,12 @@ namespace ColorsAction.UI
         /// <summary>Меню паузы: вернуться в игру.</summary>
         Resume,
         Settings,
+
+        /// <summary>Главное меню: выйти из игры.</summary>
         Quit,
+
+        /// <summary>Меню паузы: выйти в главное меню (сохранение уже записано, «Продолжить» вернёт к последнему костру).</summary>
+        ExitToMenu,
 
         /// <summary>Страница подтверждения новой игры: «Да, начать заново».</summary>
         ConfirmYes,
@@ -141,6 +146,7 @@ namespace ColorsAction.UI
         private readonly Action startGame;
         private readonly Action newGame;
         private readonly bool confirmNewGame;
+        private readonly Action exitToMenu;
         private readonly List<MainMenuItem> mainItems = new List<MainMenuItem>();
         private readonly List<MainMenuItem> confirmItems = new List<MainMenuItem> { MainMenuItem.ConfirmNo, MainMenuItem.ConfirmYes };
         private readonly List<MainMenuItem> settingsConfirmItems = new List<MainMenuItem> { MainMenuItem.SettingsApply, MainMenuItem.SettingsDiscard };
@@ -212,13 +218,15 @@ namespace ColorsAction.UI
         /// <param name="hasSave">Есть ли сохранение («Продолжить» первым пунктом); null — спросить платформу.</param>
         /// <param name="newGame">«Новая игра»; null — то же, что <paramref name="startGame"/>.</param>
         /// <param name="confirmNewGame">Перед новой игрой спросить «прогресс сотрётся?»; null — когда есть сохранение.</param>
+        /// <param name="exitToMenu">Пауза: «Выход в главное меню»; null — <see cref="IGamePlatform.ReturnToMainMenu"/>.</param>
         public MainMenuScreenViewModel(IGamePlatform platform, Strings strings, Action startGame, bool pause = false,
-            bool? hasSave = null, Action newGame = null, bool? confirmNewGame = null)
+            bool? hasSave = null, Action newGame = null, bool? confirmNewGame = null, Action exitToMenu = null)
         {
             this.platform = platform ?? throw new ArgumentNullException(nameof(platform));
             this.strings = strings;
             this.startGame = startGame ?? (() => { });
             this.newGame = newGame ?? this.startGame;
+            this.exitToMenu = exitToMenu ?? platform.ReturnToMainMenu;
             IsPause = pause;
             HasSave = !pause && (hasSave ?? platform.HasSave);
             this.confirmNewGame = !pause && (confirmNewGame ?? HasSave);
@@ -237,7 +245,8 @@ namespace ColorsAction.UI
             }
 
             mainItems.Add(MainMenuItem.Settings);
-            mainItems.Add(MainMenuItem.Quit);
+            // Из паузы — в главное меню, а не из игры (закрыть игру можно оттуда).
+            mainItems.Add(pause ? MainMenuItem.ExitToMenu : MainMenuItem.Quit);
 
             Page = Own(new ReactiveProperty<MainMenuPage>(MainMenuPage.Main));
             Tab = Own(new ReactiveProperty<SettingsTab>(SettingsTab.Game));
@@ -289,6 +298,7 @@ namespace ColorsAction.UI
                 case MainMenuItem.ConfirmNo: return Text("menu.newGame.no");
                 case MainMenuItem.SettingsApply: return Text("menu.apply");
                 case MainMenuItem.SettingsDiscard: return Text("menu.discard");
+                case MainMenuItem.ExitToMenu: return Text("menu.exitToMenu");
                 default: return Text("menu.quit");
             }
         }
@@ -671,6 +681,11 @@ namespace ColorsAction.UI
                     break;
                 case MainMenuItem.Quit:
                     platform.Quit();
+                    break;
+                case MainMenuItem.ExitToMenu:
+                    // Меню больше не слушает ввод: пока экран темнеет, «Продолжить» не вернёт в игру.
+                    started = true;
+                    exitToMenu();
                     break;
             }
         }

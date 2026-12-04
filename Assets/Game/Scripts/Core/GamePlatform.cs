@@ -50,6 +50,29 @@ namespace ColorsAction.Unity
             });
         }
 
+        /// <summary>Сцена перезапущена выходом в главное меню: шторка проявляется над меню.</summary>
+        private static bool menuReturn;
+
+        public void ReturnToMainMenu()
+        {
+            ScreenFade.ToBlack(RestartFade, () =>
+            {
+                menuReturn = true;
+                if (Launch != null)
+                    LaunchOptionsStore.NextRunOverride = Launch;
+                var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex >= 0 ? scene.buildIndex : 0);
+            });
+        }
+
+        /// <summary>Один раз после <see cref="ReturnToMainMenu"/>: true — проявить экран над главным меню.</summary>
+        public static bool ConsumeMenuReturn()
+        {
+            var value = menuReturn;
+            menuReturn = false;
+            return value;
+        }
+
         /// <summary>Один раз после <see cref="RestartNewGame"/>: true — сразу начать игру и проявить экран.</summary>
         public static bool ConsumeNewGameStart()
         {

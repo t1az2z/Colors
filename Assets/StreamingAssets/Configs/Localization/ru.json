@@ -78,6 +78,7 @@
     "menu.pause": "Пауза",
     "menu.settings": "Настройки",
     "menu.quit": "Выход",
+    "menu.exitToMenu": "Выход в главное меню",
     "menu.back": "Назад",
     "menu.apply": "Применить",
     "menu.defaults": "По умолчанию",

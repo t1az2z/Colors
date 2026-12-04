@@ -118,6 +118,11 @@ namespace ColorsAction.Unity
                     GetComponent<MainMenuStage>().StartOnFirstFrame = true;
                 ScreenFade.FromBlack(GamePlatform.RestartFade);
             }
+            else if (GamePlatform.ConsumeMenuReturn())
+            {
+                // Пауза → «Выход в главное меню»: мир загружен заново, меню ждёт игрока.
+                ScreenFade.FromBlack(GamePlatform.RestartFade);
+            }
         }
 
         private SaveService saves;

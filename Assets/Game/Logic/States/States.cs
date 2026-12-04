@@ -212,13 +212,29 @@ namespace ColorsAction.States
         public override void Enter()
         {
             // Из паузы игру часто закрывают («Выход», вкладка): всё сделанное — на диск сразу.
+            exiting = false;
             saves?.SaveNow();
-            screen = screens.Open(new MainMenuScreenViewModel(platform, strings, Resume, pause: true));
+            screen = screens.Open(new MainMenuScreenViewModel(platform, strings, Resume, pause: true, exitToMenu: ExitToMenu));
         }
+
+        /// <summary>
+        /// «Выход в главное меню»: записать сохранение (один слот) и перезапустить мир — в меню «Продолжить» загрузит его,
+        /// как при новом запуске (у последнего костра). Из паузы в игру после этого не вернуться.
+        /// </summary>
+        public void ExitToMenu()
+        {
+            if (fsm.Current != this || exiting)
+                return;
+            exiting = true;
+            saves?.SaveNow();
+            platform.ReturnToMainMenu();
+        }
+
+        private bool exiting;
 
         public void Resume()
         {
-            if (fsm.Current == this)
+            if (fsm.Current == this && !exiting)
                 fsm.SetState<PlayState>();
         }
 

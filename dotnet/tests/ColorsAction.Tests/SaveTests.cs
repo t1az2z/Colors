@@ -55,6 +55,8 @@ namespace ColorsAction.Tests
             public ScreenResolution NativeResolution => new ScreenResolution(1920, 1080);
             public void Quit() { }
             public void RestartNewGame() => Restarts++;
+            public int MenuReturns;
+            public void ReturnToMainMenu() => MenuReturns++;
         }
 
         private static GameHost Host(MemoryFiles files, LaunchOptions launch = null, IGamePlatform platform = null)
@@ -275,6 +277,30 @@ namespace ColorsAction.Tests
                 host.Tick(0.1f);
             Assert.That(Saves(host).SaveNow(), Is.False);
             Assert.That(files.Files[SaveFile.FileName], Does.Contain("77"), "and never write it");
+        }
+
+        [Test]
+        public void Pause_ExitToMenu_SavesAndContinueLoadsAtTheLastBonfire()
+        {
+            var files = new MemoryFiles();
+            var platform = new Platform();
+            var host = Host(files, platform: platform);
+            ((MainMenuState)host.States.Current).Screen.Confirm();
+            Session(host).LastBonfire = "bonfire_1";
+            Session(host).OpenedChests.Add("chest_exit");
+            host.Events.Publish(new PauseRequested());
+            var pause = (PauseState)host.States.Current;
+            files.Files.Remove(SaveFile.FileName);
+            pause.ExitToMenu();
+            Assert.That(platform.MenuReturns, Is.EqualTo(1));
+            Assert.That(files.Exists(SaveFile.FileName), Is.True, "the save is written before the world reloads");
+
+            // Перезапуск мира: снова главное меню, «Продолжить» — с того же сохранения.
+            var again = Host(files, platform: platform);
+            var menu = (MainMenuState)again.States.Current;
+            Assert.That(menu.Screen.Items[0], Is.EqualTo(MainMenuItem.Continue));
+            Assert.That(Session(again).LastBonfire, Is.EqualTo("bonfire_1"));
+            Assert.That(Session(again).OpenedChests, Does.Contain("chest_exit"));
         }
 
         [Test]

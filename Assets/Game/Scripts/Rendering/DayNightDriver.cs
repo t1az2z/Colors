@@ -12,12 +12,19 @@ namespace ColorsAction.Unity
     /// Мост логики времени суток (<see cref="WorldClock"/>) к картинке: каждый кадр отдаёт час атмосфере
     /// (<see cref="Atmosphere.ClockHour"/> — профиль суток локации смешивает пресеты по часу). У костра, пока время
     /// проматывается (<see cref="BonfireState.Resting"/>) и открыто меню, HUD уходит в фейд (<see cref="HudFade"/>),
-    /// а персонаж садится (поза сидя из MainMenu.json). Создаётся бутстрапом.
+    /// а персонаж садится (поза сидя из MainMenu.json). В паузе и инвентаре боевой интерфейс тоже прячется (свой запрос
+    /// <see cref="MenuFade"/>, быстрее). Создаётся бутстрапом.
     /// </summary>
     public sealed class DayNightDriver : GameBehaviour
     {
         private const float HudFadeSeconds = 0.4f;
         private const float SitSeconds = 0.5f;
+
+        /// <summary>За сколько секунд HUD уходит и возвращается при открытии паузы или инвентаря.</summary>
+        private const float MenuFadeSeconds = 0.15f;
+
+        /// <summary>Ключ запроса <see cref="HudFade"/> от паузы и инвентаря (отдельно от костра).</summary>
+        private static readonly object MenuFade = new object();
 
         private WorldClock clock;
         private StateMachine fsm;
@@ -41,6 +48,8 @@ namespace ColorsAction.Unity
 
             var atBonfire = fsm.Current is BonfireState;
             HudFade.Set(this, atBonfire ? 0f : 1f, HudFadeSeconds);
+            var inMenu = fsm.Current is PauseState || fsm.Current is InventoryState;
+            HudFade.Set(MenuFade, inMenu ? 0f : 1f, MenuFadeSeconds);
 
             if (player == null)
                 player = FindAnyObjectByType<PlayerController>();
@@ -73,6 +82,7 @@ namespace ColorsAction.Unity
         {
             Atmosphere.ClockHour = null;
             HudFade.Set(this, 1f, 0f);
+            HudFade.Set(MenuFade, 1f, 0f);
         }
     }
 }

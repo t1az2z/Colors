@@ -50,6 +50,8 @@ namespace ColorsAction.Tests
             public int Restarts;
 
             public void RestartNewGame() => Restarts++;
+            public int MenuReturns;
+            public void ReturnToMainMenu() => MenuReturns++;
         }
 
         private static MainMenuScreenViewModel Menu(FakePlatform platform, System.Action start = null) =>
@@ -563,7 +565,8 @@ namespace ColorsAction.Tests
         {
             var resumed = 0;
             var vm = new MainMenuScreenViewModel(new FakePlatform { HasSave = true }, null, () => resumed++, pause: true);
-            Assert.That(vm.Items, Is.EqualTo(new[] { MainMenuItem.Resume, MainMenuItem.Settings, MainMenuItem.Quit }));
+            Assert.That(vm.Items, Is.EqualTo(new[] { MainMenuItem.Resume, MainMenuItem.Settings, MainMenuItem.ExitToMenu }),
+                "the pause menu exits to the main menu, not out of the game");
             Assert.That(vm.Title, Is.EqualTo("menu.pause"));
             vm.Click(1);
             vm.Cancel();
@@ -574,6 +577,48 @@ namespace ColorsAction.Tests
             var main = Menu(new FakePlatform());
             main.Cancel();
             Assert.That(main.Started, Is.False, "Esc does nothing on the main menu page");
+        }
+
+        [Test]
+        public void PauseMenu_ExitToMenu_CallsBackOnceAndLocksTheMenu()
+        {
+            var platform = new FakePlatform { HasSave = true };
+            var resumed = 0;
+            var exits = 0;
+            var vm = new MainMenuScreenViewModel(platform, null, () => resumed++, pause: true, exitToMenu: () => exits++);
+            Assert.That(vm.Label(MainMenuItem.ExitToMenu), Is.EqualTo("menu.exitToMenu"));
+            vm.Click(2);
+            Assert.That(exits, Is.EqualTo(1));
+            Assert.That(platform.Quits, Is.Zero, "the game is not closed");
+            Assert.That(vm.Started, Is.True, "the menu stops listening while the screen fades");
+            vm.Cancel();
+            vm.Click(0);
+            vm.Click(2);
+            Assert.That(resumed, Is.Zero, "no way back into the game once exiting");
+            Assert.That(exits, Is.EqualTo(1));
+
+            var fallback = new MainMenuScreenViewModel(platform, null, () => { }, pause: true);
+            fallback.Click(2);
+            Assert.That(platform.MenuReturns, Is.EqualTo(1), "without a callback the platform returns to the menu");
+        }
+
+        [Test]
+        public void Play_Pause_ExitToMenu_ReturnsToTheMainMenu()
+        {
+            var platform = new FakePlatform();
+            using var host = CreateHost(platform, new LaunchOptions { SkipMainMenu = true });
+            host.Start<BootState>();
+            host.Events.Publish(new PauseRequested());
+            var state = (PauseState)host.States.Current;
+            var pause = state.Screen;
+            Assert.That(pause.Label(MainMenuItem.ExitToMenu), Is.EqualTo("Выход в главное меню"));
+            pause.Click(pause.Items.Count - 1);
+            Assert.That(platform.MenuReturns, Is.EqualTo(1));
+            Assert.That(platform.Quits, Is.Zero);
+            state.Resume();
+            Assert.That(host.States.Current, Is.InstanceOf<PauseState>(), "the world reloads; the game does not resume meanwhile");
+            state.ExitToMenu();
+            Assert.That(platform.MenuReturns, Is.EqualTo(1), "only once");
         }
 
         [Test]
