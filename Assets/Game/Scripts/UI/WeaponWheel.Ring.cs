@@ -25,6 +25,9 @@ namespace ColorsAction.Unity
 
         private const int SparkPool = 48;
 
+        /// <summary>Общая непрозрачность кольца (пользователь: на 30% прозрачнее спрайта).</summary>
+        private const float RingOpacity = 0.7f;
+
         private RectTransform ringPivot;
         private RectTransform ringFront;
         private Image ring;
@@ -150,7 +153,7 @@ namespace ColorsAction.Unity
             ringPivot.localRotation = rot;
             ringFront.localRotation = rot;
             var col = ringColor;
-            col.a = ringAlpha;
+            col.a = ringAlpha * RingOpacity;
             ring.color = col;
             ring.enabled = ringAlpha > 0.01f;
 
