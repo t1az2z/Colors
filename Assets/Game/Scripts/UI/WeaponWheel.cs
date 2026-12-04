@@ -123,7 +123,7 @@ namespace ColorsAction.Unity
 
         /// <summary>Высота ряда ромбиков над центром (там, где раньше был ромб рамки середины), px 1080p.</summary>
         private const float PipsY = 82f;
-        private readonly HintCell[] hintCells = new HintCell[3];
+        private readonly List<HintCell> hintCells = new List<HintCell>();
 
         /// <summary>
         /// Ячейка блока «урон по цвету врага»: враги на расстоянии <see cref="Distance"/> по кругу от цвета оружия
@@ -506,7 +506,8 @@ namespace ColorsAction.Unity
 
         /// <summary>
         /// Блок внизу экрана, отдельно от секторов (чтобы не читалось как «оружие против оружия»): против каких врагов
-        /// сильно оружие под курсором. Три ячейки — враг напротив на круге (▲▲), его соседи (▲) и враг того же цвета (▼);
+        /// сильно оружие под курсором. Ячейки — враг напротив на круге (▲▲), его соседи (▲), соседи цвета оружия (▼)
+        /// и враг того же цвета (▼▼);
         /// стрелки — по множителю урона на этом расстоянии. Строится кодом поверх префаба, как плашка подсказок HUD.
         /// </summary>
         private void BuildColorHint()
@@ -528,12 +529,12 @@ namespace ColorsAction.Unity
             var caption = UiFactory.Text(panel.transform, "Caption", "по врагам", 24, TextAnchor.MiddleLeft, UiFactory.MutedText);
             Size(caption.gameObject, -1f, 48f);
 
-            // Расстояния: напротив, соседи напротив, тот же цвет. Ячеек по сколько цветов на круге на таком расстоянии.
+            // Ячейка на каждое расстояние по кругу, от противоположного цвета до своего: на круге из 6 — напротив,
+            // соседи противоположного, соседи своего, свой. Квадратов в ячейке — сколько цветов на таком расстоянии.
             var half = count / 2;
-            var distances = new[] { half, Mathf.Max(1, half - 1), 0 };
-            for (int c = 0; c < hintCells.Length; c++)
+            for (int c = 0; c <= half; c++)
             {
-                var d = distances[c];
+                var d = half - c;
                 var width = d == 0 || d * 2 == count ? 1 : 2;
                 var cell = new GameObject("Cell" + c, typeof(RectTransform));
                 cell.transform.SetParent(panel.transform, false);
@@ -553,7 +554,7 @@ namespace ColorsAction.Unity
                 arrow.characterSpacing = -8f;
                 Size(arrow.gameObject, 44f, 40f);
                 view.Arrow = arrow;
-                hintCells[c] = view;
+                hintCells.Add(view);
             }
 
             colorHint.gameObject.SetActive(false);
@@ -607,16 +608,36 @@ namespace ColorsAction.Unity
                     }
                 }
 
-                var effect = wheelColors.Effect(wheelColors.Multiplier(weaponColor, cell.Colors.Count > 0 ? cell.Colors[0] : weaponColor));
-                cell.Arrow.text = effect == ColorEffect.Antipode ? "▲▲" : effect == ColorEffect.Neutral ? "=" : "▲";
+                // Стрелки по множителю урона на этом расстоянии (Combat.json colorDistanceMultipliers): самый сильный — ▲▲,
+                // выше 1 — ▲, ниже 1 — ▼, самый слабый — ▼▼.
+                var m = cell.Colors.Count > 0 ? wheelColors.Multiplier(weaponColor, cell.Colors[0]) : 1f;
+                MultiplierRange(weaponColor, out var lo, out var hi);
+                const float eps = 1e-4f;
+                var up = m > 1f + eps;
+                var down = m < 1f - eps;
+                var twice = up && m >= hi - eps || down && m <= lo + eps;
+                cell.Arrow.text = up || down ? (twice ? "▲▲" : "▲") : "=";
                 // ▼ в шрифте нет — тот же ▲, повёрнутый вниз; слабый удар — приглушённый.
-                cell.Arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, effect == ColorEffect.Weak ? 180f : 0f);
-                cell.Arrow.color = effect == ColorEffect.Weak ? UiFactory.MutedText : UiFactory.TextColor;
+                cell.Arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, down ? 180f : 0f);
+                cell.Arrow.color = down ? UiFactory.MutedText : UiFactory.TextColor;
+            }
+        }
+
+        /// <summary>Самый слабый и самый сильный множитель урона оружием цвета <paramref name="weaponColor"/> по цветам круга.</summary>
+        private void MultiplierRange(string weaponColor, out float lo, out float hi)
+        {
+            lo = float.MaxValue;
+            hi = float.MinValue;
+            foreach (var c in rules.Wheel.Colors)
+            {
+                var m = rules.Wheel.Multiplier(weaponColor, c);
+                lo = Mathf.Min(lo, m);
+                hi = Mathf.Max(hi, m);
             }
         }
 
         /// <summary>
-        /// Что показывает блок «урон по цвету врага» (для автотестов): «red ▲▲ | lilac,orange ▲ | green ▼»;
+        /// Что показывает блок «урон по цвету врага» (для автотестов): «red ▲▲ | lilac,orange ▲ | yellow,blue ▼ | green ▼▼»;
         /// пустая строка — блок скрыт.
         /// </summary>
         public string ColorHintSummary
@@ -629,7 +650,7 @@ namespace ColorsAction.Unity
                 foreach (var cell in hintCells)
                 {
                     var down = Mathf.Abs(cell.Arrow.rectTransform.localEulerAngles.z - 180f) < 1f;
-                    parts.Add(string.Join(",", cell.Colors) + " " + (down ? "▼" : cell.Arrow.text));
+                    parts.Add(string.Join(",", cell.Colors) + " " + (down ? cell.Arrow.text.Replace('▲', '▼') : cell.Arrow.text));
                 }
 
                 return string.Join(" | ", parts);

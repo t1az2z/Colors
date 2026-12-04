@@ -11,7 +11,7 @@ namespace ColorsAction.Unity.Editor
 {
     /// <summary>
     /// Колесо оружия: блок «по врагам» внизу экрана для каждого сектора — враг напротив на круге ▲▲, его соседи ▲,
-    /// враг того же цвета ▼ (по Combat.json colorWheel/colorDistanceMultipliers); ромбики прокачки в середине по уровню оружия; снимки колеса.
+    /// соседи своего цвета ▼, враг того же цвета ▼▼ (по Combat.json colorWheel/colorDistanceMultipliers); ромбики прокачки в середине по уровню оружия; снимки колеса.
     /// Меню: ColorsAction → Debug → Run Weapon Wheel Playtest. Снимки — <c>Temp/WeaponWheel/&lt;метка&gt;/</c>,
     /// итог — <c>Logs/weapon_wheel_playtest_result.txt</c>. Звук на время прогона выключен.
     /// </summary>
@@ -240,16 +240,19 @@ namespace ColorsAction.Unity.Editor
             {
                 wheel.ScriptedSector = i;
                 yield return 12;
-                // Ожидание — прямо по кругу: напротив, его соседи, сам цвет.
+                // Ожидание — прямо по кругу: напротив, его соседи, соседи своего цвета, сам цвет.
                 var own = colors.Colors[i];
                 var opposite = colors.Colors[(i + n / 2) % n];
                 var a = colors.Colors[(i + n / 2 + n - 1) % n];
                 var b = colors.Colors[(i + n / 2 + 1) % n];
                 var near = string.Join(",", System.Array.FindAll(colors.Colors.ToArray(), c => c == a || c == b));
-                var expected = $"{opposite} ▲▲ | {near} ▲ | {own} ▼";
+                var c1 = colors.Colors[(i + 1) % n];
+                var c2 = colors.Colors[(i + n - 1) % n];
+                var close = string.Join(",", System.Array.FindAll(colors.Colors.ToArray(), c => c == c1 || c == c2));
+                var expected = $"{opposite} ▲▲ | {near} ▲ | {close} ▼ | {own} ▼▼";
                 var got = wheel.ColorHintSummary;
                 Check(got == expected, $"sector {i} ({own}): '{got}'", expected);
-                if (i == 0)
+                if (i == n - 1) // плашка HUD гаснет плавно — проверяем к концу обхода
                 {
                     var banner = GameObject.Find("HintBanner")?.GetComponent<CanvasGroup>();
                     Check(banner == null || banner.alpha < 0.05f, $"HUD hint banner hidden under the wheel: {(banner != null ? banner.alpha : 0f):0.00}", "< 0.05");
