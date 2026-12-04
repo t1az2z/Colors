@@ -148,9 +148,9 @@ namespace ColorsAction.Unity
         }
 
         [Tooltip("Размер кружка предыдущего оружия относительно медальона текущего.")]
-        [SerializeField] private float previousWeaponScale = 0.42f;
+        [SerializeField] private float previousWeaponScale = 0.52f;
         [Tooltip("Центр кружка предыдущего оружия в долях медальона текущего от его правого верхнего угла (x вправо, y вниз).")]
-        [SerializeField] private Vector2 previousWeaponOffset = new Vector2(0.1f, 0.9f);
+        [SerializeField] private Vector2 previousWeaponOffset = new Vector2(0.06f, 0.92f);
         [Tooltip("Рамка кружка предыдущего оружия: та же, что у медальона, с ободом вдвое толще (WeaponCircleSmall) — после уменьшения обод на экране почти как у медальона.")]
         [SerializeField] private Sprite previousWeaponFrame;
         [Tooltip("Иконка в кружке предыдущего оружия относительно иконки медальона (обод толще — середина меньше).")]
@@ -158,7 +158,7 @@ namespace ColorsAction.Unity
 
         private HudItemSlot previousWeapon;
 
-        /// <summary>Кружок предыдущего оружия — уменьшенная копия медальона текущего, без подписи кнопки, поверх его правого нижнего края.</summary>
+        /// <summary>Кружок предыдущего оружия — уменьшенная копия медальона текущего, без подписи кнопки, у его правого нижнего края, слоем под ним.</summary>
         private void BuildPreviousWeapon()
         {
             if (primaryWeapon == null || previousWeapon != null)
@@ -166,7 +166,8 @@ namespace ColorsAction.Unity
             var source = (RectTransform)primaryWeapon.transform;
             previousWeapon = Instantiate(primaryWeapon, source.parent, false);
             previousWeapon.name = "PreviousWeapon";
-            previousWeapon.transform.SetSiblingIndex(source.GetSiblingIndex() + 1);
+            // Под медальоном текущего (раньше по порядку отрисовки): его край заходит на кружок.
+            previousWeapon.transform.SetSiblingIndex(source.GetSiblingIndex());
             previousWeapon.SetKeyVisible(false);
             var rect = (RectTransform)previousWeapon.transform;
             var size = source.rect.size;
