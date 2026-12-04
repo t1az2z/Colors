@@ -91,6 +91,17 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void LightConfig_ClosedObjectTintGreyerThanWhiteAndBadValueIsWhite()
+        {
+            var light = Configs().Load<RevealConfig>(RevealConfig.Key).Light;
+            Assert.That(SurfaceColor.TryParse(light.ClosedObjectTint, out var tint), Is.True);
+            Assert.That(tint.R, Is.InRange(0.45f, 0.9f), "(линейное) объекты закрытых зон серее белого, но не тёмные");
+            var c = new RevealConfig { Light = new RevealLightConfig { ClosedObjectTint = "grey" } };
+            c.OnConfigLoaded();
+            Assert.That(c.Light.ClosedObjectTint, Is.EqualTo("#FFFFFF"));
+        }
+
+        [Test]
         public void LightConfig_BadValuesNormalized()
         {
             var c = new RevealConfig { Light = new RevealLightConfig { Cold = "blue", Flatten = 3f, Mid = -1f } };

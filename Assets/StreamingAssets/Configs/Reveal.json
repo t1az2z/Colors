@@ -42,7 +42,8 @@
     "contrast": 0.08,
     "closedSaturation": 0.6,
     "openSaturation": 1.1,
-    "closedNeutral": 1
+    "closedNeutral": 1,
+    "closedObjectTint": "#D8D6E0"
   },
   "edges": {
     "bevel": 0.09,

@@ -111,6 +111,9 @@ void FoliageFragment(FoliageVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
     color.rgb += albedo.rgb * GroundGlow(CurvedWorldUnbendWS(input.positionWS), inputData.normalWS);
     // свет закрытых зон (Reveal.hlsl): холоднее и ровнее до раскрытия
     color.rgb = RevealLightGrade(color.rgb, albedo.rgb, input.reveal.y);
+    // серый реквизит (режим 1) в закрытом — под тон закрытого мира
+    if (_RevealMode > 0.5)
+        color.rgb = RevealObjectTint(color.rgb, input.reveal.y);
     color.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * input.reveal.x);
     color.rgb = ApplyAtmosphereFog(color.rgb, input.positionWS);
     color.a = 1;

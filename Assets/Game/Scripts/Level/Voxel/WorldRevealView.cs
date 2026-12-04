@@ -32,6 +32,7 @@ namespace ColorsAction.Unity.Voxel
         private static readonly int LightWarmId = Shader.PropertyToID("_RevealLightWarm");
         private static readonly int LightLevelId = Shader.PropertyToID("_RevealLightLevel");
         private static readonly int LightSatId = Shader.PropertyToID("_RevealLightSat");
+        private static readonly int ObjectTintId = Shader.PropertyToID("_RevealObjectTint");
         private static readonly int ZoneMapId = Shader.PropertyToID("_RevealZoneMap");
         private static readonly int ZoneMapInfoId = Shader.PropertyToID("_RevealZoneMapInfo");
         private Texture2D zoneMap;
@@ -297,6 +298,9 @@ namespace ColorsAction.Unity.Voxel
             Shader.SetGlobalVector(LightWarmId, new Vector4(warm.R, warm.G, warm.B, light.Contrast));
             Shader.SetGlobalVector(LightLevelId, new Vector4(light.Mid, light.ShadowLift, on ? 1f : 0f, 0f));
             Shader.SetGlobalVector(LightSatId, new Vector4(light.ClosedSaturation, light.OpenSaturation, light.ClosedNeutral, 0f));
+            // серость объектов закрытых зон: множитель (SurfaceColor уже в линейном пространстве)
+            var tint = SurfaceColor.ParseOrWhite(light.ClosedObjectTint);
+            Shader.SetGlobalVector(ObjectTintId, new Vector4(tint.R, tint.G, tint.B, 1f));
         }
 
         /// <summary>

@@ -97,10 +97,11 @@ REVEAL_WRAPPER = """
                 float revealed = RevealAtPointGlow(p, _SpecColor.a, glow);
                 half3 painted = lerp(albedo, _SpecColor.rgb, revealed);
                 outColor.rgb *= painted / max(albedo, 0.02);
-                outColor.rgb = RevealLightGrade(outColor.rgb, painted, revealed);
+                outColor.rgb = RevealObjectTint(RevealLightGrade(outColor.rgb, painted, revealed), revealed);
                 outColor.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * glow);
             #else
-                outColor.rgb = RevealLightGrade(outColor.rgb, albedo, RevealAtPoint(p));
+                float revealed = RevealAtPoint(p);
+                outColor.rgb = RevealObjectTint(RevealLightGrade(outColor.rgb, albedo, revealed), revealed);
             #endif
             #endif
             }}

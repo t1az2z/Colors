@@ -210,6 +210,13 @@ namespace ColorsAction.Configs
         /// </summary>
         public float ClosedNeutral { get; set; } = 1f;
 
+        /// <summary>
+        /// Серость объектов окружения в закрытых зонах (hex sRGB, множитель цвета; белый — как есть): реквизит, двери,
+        /// сундуки, мост — белый материал по умолчанию темнеет до тона закрытого мира, при раскрытии — обычный цвет.
+        /// Земля и персонажи не затрагиваются.
+        /// </summary>
+        public string ClosedObjectTint { get; set; } = "#D8D6E0";
+
         internal void Normalize()
         {
             Flatten = Math.Max(0f, Math.Min(1f, Flatten));
@@ -223,6 +230,8 @@ namespace ColorsAction.Configs
                 Cold = "#FFFFFF";
             if (!Level.SurfaceColor.TryParse(Warm, out _))
                 Warm = "#FFFFFF";
+            if (!Level.SurfaceColor.TryParse(ClosedObjectTint, out _))
+                ClosedObjectTint = "#FFFFFF";
         }
     }
 
