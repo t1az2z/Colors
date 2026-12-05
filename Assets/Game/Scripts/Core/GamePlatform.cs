@@ -10,7 +10,7 @@ namespace ColorsAction.Unity
     /// <summary>
     /// Платформа для главного меню (<see cref="IGamePlatform"/>): настройки в файле
     /// <c>Application.persistentDataPath/settings.json</c>, применение (громкость — общая <see cref="AudioListener.volume"/>, музыка и эффекты — <see cref="AudioService.ApplyVolumes"/>,
-    /// FPS — <see cref="Application.targetFrameRate"/> без VSync, экран — <see cref="Screen.SetResolution(int,int,FullScreenMode)"/> (в окне / без рамки / эксклюзивный полный экран),
+    /// V-Sync — <see cref="QualitySettings.vSyncCount"/>, FPS — <see cref="Application.targetFrameRate"/> (только без V-Sync), экран — <see cref="Screen.SetResolution(int,int,FullScreenMode)"/> (в окне / без рамки / эксклюзивный полный экран),
     /// вибрация — <see cref="Rumble"/>), список разрешений монитора, выход.
     /// <para>Сохранение — <see cref="ColorsAction.Save.SaveService"/> (файлы — <see cref="SaveFiles"/>); <see cref="HasSave"/> —
     /// запасной ответ, есть ли файл. «Новая игра» поверх сохранения — <see cref="RestartNewGame"/>: шторка, перезапуск
@@ -121,9 +121,10 @@ namespace ColorsAction.Unity
             AudioListener.volume = settings.MasterVolume;
             // Музыка и эффекты — категории AudioService (меняются сразу, пока листается ползунок).
             AudioService.ApplyVolumes(settings.MusicVolume, settings.EffectsVolume);
-            // Ограничение FPS работает только без вертикальной синхронизации.
-            QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = settings.FrameRateLimit > 0 ? settings.FrameRateLimit : -1;
+            // С V-Sync кадры идут по частоте монитора, targetFrameRate Unity не слушает — ограничение FPS снимаем;
+            // без V-Sync действует ограничение из настроек.
+            QualitySettings.vSyncCount = settings.VSync ? 1 : 0;
+            Application.targetFrameRate = !settings.VSync && settings.FrameRateLimit > 0 ? settings.FrameRateLimit : -1;
             if (settings.VibrationLevel == VibrationLevel.Off)
                 Rumble.Stop();
             if (display)

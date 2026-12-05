@@ -5,7 +5,7 @@ using GameCore;
 namespace ColorsAction.Settings
 {
     /// <summary>
-    /// Настройки игрока (меню «Настройки»): звук, вибрация, экран, ограничение FPS. Хранит и применяет их платформа
+    /// Настройки игрока (меню «Настройки»): звук, вибрация, экран, V-Sync, ограничение FPS. Хранит и применяет их платформа
     /// (<see cref="IGamePlatform"/>), в Unity — файл settings.json в Application.persistentDataPath.
     /// </summary>
     [Preserve]
@@ -70,6 +70,12 @@ namespace ColorsAction.Settings
         /// <summary>Ограничение FPS; 0 — без ограничения.</summary>
         public int FrameRateLimit { get; set; } = 60;
 
+        /// <summary>
+        /// Вертикальная синхронизация: кадры — по частоте монитора, без разрывов. Пока она включена, Unity не слушает
+        /// <see cref="FrameRateLimit"/> (Application.targetFrameRate) — строка ограничения FPS в меню неактивна.
+        /// </summary>
+        public bool VSync { get; set; }
+
         public GameSettings Clone() => (GameSettings)MemberwiseClone();
 
         /// <summary>Все значения совпадают (есть ли что применять в меню настроек).</summary>
@@ -79,7 +85,7 @@ namespace ColorsAction.Settings
             && PadScheme == other.PadScheme && InvertCamera == other.InvertCamera && FreeCamera == other.FreeCamera
             && Math.Abs(CameraSpeed - other.CameraSpeed) < 0.0001f
             && ResolutionWidth == other.ResolutionWidth && ResolutionHeight == other.ResolutionHeight
-            && DisplayMode == other.DisplayMode && FrameRateLimit == other.FrameRateLimit;
+            && DisplayMode == other.DisplayMode && FrameRateLimit == other.FrameRateLimit && VSync == other.VSync;
 
         /// <summary>Привести значения в допустимые пределы (файл могли поправить руками).</summary>
         public GameSettings Normalize()

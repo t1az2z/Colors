@@ -328,6 +328,47 @@ namespace ColorsAction.Unity.Editor
                     yield return 5;
                 }
             }
+
+            // V-Sync: включённый делает строку ограничения FPS серой (без стрелок), Unity — vSyncCount 1 и без targetFrameRate.
+            {
+                vm.SelectTab(SettingsTab.Video);
+                yield return 10;
+                var videoView = Object.FindAnyObjectByType<MainMenuView>();
+                var videoRows = videoView.GetComponentsInChildren<MenuButton>(false).Where(b => b.name.StartsWith("Row")).ToList();
+                var fpsIndex = vm.SettingsRows.ToList().IndexOf(SettingsRow.FrameRate);
+                var fpsRow = fpsIndex >= 0 && fpsIndex < videoRows.Count ? videoRows[fpsIndex] : null;
+                Check(vm.SettingsRows.Contains(SettingsRow.VSync), "V-Sync row on the Video tab", "VSync");
+                Check(fpsRow != null, "FPS limit row found", "row");
+                var vsync0 = vm.Settings.VSync;
+                if (vsync0)
+                    vm.Change(SettingsRow.VSync, 1);
+                yield return 5;
+                Check(QualitySettings.vSyncCount == 0 && Application.targetFrameRate == (vm.Settings.FrameRateLimit > 0 ? vm.Settings.FrameRateLimit : -1),
+                    $"V-Sync off: vSyncCount {QualitySettings.vSyncCount}, targetFrameRate {Application.targetFrameRate}", $"0, {vm.Settings.FrameRateLimit}");
+                Check(fpsRow != null && fpsRow.GetComponentsInChildren<MenuArrow>(false).Length == 2, "FPS row has arrows without V-Sync", "2");
+                vm.Hover(vm.SettingsRows.ToList().IndexOf(SettingsRow.VSync));
+                yield return 10;
+                Shot("00c_vsync_off");
+
+                vm.Change(SettingsRow.VSync, 1);
+                yield return 10;
+                Check(vm.Settings.VSync && QualitySettings.vSyncCount == 1 && Application.targetFrameRate == -1,
+                    $"V-Sync on: vSyncCount {QualitySettings.vSyncCount}, targetFrameRate {Application.targetFrameRate}", "1, -1");
+                Check(fpsRow != null && fpsRow.GetComponentsInChildren<MenuArrow>(false).Length == 0, "FPS row greyed: no arrows under V-Sync", "0");
+                var limit = vm.Settings.FrameRateLimit;
+                vm.Change(SettingsRow.FrameRate, 1);
+                Check(vm.Settings.FrameRateLimit == limit, $"FPS limit does not change under V-Sync: {limit} → {vm.Settings.FrameRateLimit}", "unchanged");
+                Shot("00d_vsync_on");
+
+                vm.Change(SettingsRow.VSync, 1);
+                yield return 5;
+                Check(!vm.Settings.VSync && QualitySettings.vSyncCount == 0, "V-Sync back off", "off");
+                Check(fpsRow != null && fpsRow.GetComponentsInChildren<MenuArrow>(false).Length == 2, "FPS row arrows back", "2");
+                if (vsync0)
+                    vm.Change(SettingsRow.VSync, 1);
+                yield return 5;
+            }
+
             vm.SelectTab(SettingsTab.Sound);
             yield return 10;
             var row = vm.SettingsRows.ToList().IndexOf(SettingsRow.MusicVolume);

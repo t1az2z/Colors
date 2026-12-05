@@ -37,6 +37,15 @@ namespace ColorsAction.Unity
         private int index;
         private float scale = 1f;
         private bool selected;
+        private Color valueColor;
+        private bool valueColorSet;
+
+        /// <summary>Цвет неактивной строки: серее и прозрачнее.</summary>
+        private static Color Dimmed(Color c)
+        {
+            var grey = (c.r + c.g + c.b) / 3f;
+            return new Color(Mathf.Lerp(c.r, grey, 0.7f), Mathf.Lerp(c.g, grey, 0.7f), Mathf.Lerp(c.b, grey, 0.7f), c.a * 0.4f);
+        }
 
         public void Setup(Image bg, TMP_Text labelText, TMP_Text valueText, GameObject plate, GameObject barRoot, Image barFill,
             GameObject marks, MenuArrow leftArrow, MenuArrow rightArrow, Sprite normal, Sprite chosen, float chosenScale)
@@ -82,7 +91,8 @@ namespace ColorsAction.Unity
 
         /// <param name="valueText">null — у строки нет значения (кнопка, «Назад»).</param>
         /// <param name="fillAmount">Меньше 0 — без полосы.</param>
-        public void Show(string title, string valueText, float fillAmount, bool isSelected)
+        /// <param name="disabled">Строка неактивна: подпись и значение приглушены, стрелок нет.</param>
+        public void Show(string title, string valueText, float fillAmount, bool isSelected, bool disabled = false)
         {
             selected = isSelected;
             if (background != null)
@@ -93,9 +103,24 @@ namespace ColorsAction.Unity
             }
 
             label.text = title;
-            label.color = isSelected ? selectedLabelColor : labelColor;
+            var labelTint = isSelected ? selectedLabelColor : labelColor;
+            label.color = disabled ? Dimmed(labelTint) : labelTint;
             if (value != null)
+            {
                 value.text = valueText ?? string.Empty;
+                if (!valueColorSet)
+                {
+                    valueColor = value.color;
+                    valueColorSet = true;
+                }
+
+                value.color = disabled ? Dimmed(valueColor) : valueColor;
+            }
+
+            if (left != null && left.gameObject.activeSelf == disabled)
+                left.gameObject.SetActive(!disabled);
+            if (right != null && right.gameObject.activeSelf == disabled)
+                right.gameObject.SetActive(!disabled);
             if (valuePlate != null)
                 valuePlate.SetActive(valueText != null);
             if (bar != null)

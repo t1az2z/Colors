@@ -499,7 +499,7 @@ namespace ColorsAction.Unity
                 if (!visible)
                     continue;
                 var row = vm.SettingsRows[i];
-                rows[i].Show(vm.Label(row), MainMenuScreenViewModel.HasValue(row) ? vm.Value(row) : null, vm.Fill(row), i == vm.SettingsCursor.Value);
+                rows[i].Show(vm.Label(row), MainMenuScreenViewModel.HasValue(row) ? vm.Value(row) : null, vm.Fill(row), i == vm.SettingsCursor.Value, vm.IsDisabled(row));
             }
         }
 

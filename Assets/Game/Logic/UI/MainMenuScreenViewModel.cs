@@ -67,6 +67,9 @@ namespace ColorsAction.UI
         CameraSpeed,
         Resolution,
         DisplayMode,
+
+        /// <summary>Галочка вертикальной синхронизации; включённая делает строку <see cref="FrameRate"/> неактивной.</summary>
+        VSync,
         FrameRate,
 
         /// <summary>Кнопка «Применить»: применить и сохранить изменения.</summary>
@@ -91,7 +94,7 @@ namespace ColorsAction.UI
 
     /// <summary>
     /// Главное меню: «Продолжить» (есть сохранение) или «Начать игру», «Настройки», «Выход»; страница настроек — звук,
-    /// вибрация, разрешение, режим экрана, ограничение FPS. Клавиатура и геймпад: <see cref="Navigate"/> (вверх-вниз —
+    /// вибрация, разрешение, режим экрана, V-Sync, ограничение FPS (при V-Sync — неактивно, <see cref="IsDisabled"/>). Клавиатура и геймпад: <see cref="Navigate"/> (вверх-вниз —
     /// пункт, влево-вправо — значение), <see cref="Confirm"/>, <see cref="Cancel"/>; мышь — <see cref="Hover"/> и
     /// <see cref="Click"/>/<see cref="Change"/>. Настройки — на вкладках «Игра», «Видео», «Звук» (<see cref="SwitchTab"/>, LB/RB);
     /// громкость, вибрация, FPS и схема управления видны сразу (предпросмотр), экран и сохранение — по «Применить»;
@@ -104,7 +107,7 @@ namespace ColorsAction.UI
         private static readonly SettingsRow[][] TabRows =
         {
             new[] { SettingsRow.Vibration, SettingsRow.PadScheme, SettingsRow.InvertCamera, SettingsRow.FreeCamera, SettingsRow.CameraSpeed },
-            new[] { SettingsRow.Resolution, SettingsRow.DisplayMode, SettingsRow.FrameRate },
+            new[] { SettingsRow.Resolution, SettingsRow.DisplayMode, SettingsRow.VSync, SettingsRow.FrameRate },
             new[] { SettingsRow.MasterVolume, SettingsRow.MusicVolume, SettingsRow.EffectsVolume },
         };
 
@@ -327,6 +330,7 @@ namespace ColorsAction.UI
                 case SettingsRow.CameraSpeed: return Text("menu.cameraSpeed");
                 case SettingsRow.Resolution: return Text("menu.resolution");
                 case SettingsRow.DisplayMode: return Text("menu.displayMode");
+                case SettingsRow.VSync: return Text("menu.vsync");
                 case SettingsRow.FrameRate: return Text("menu.frameRate");
                 case SettingsRow.Apply: return Text("menu.apply");
                 case SettingsRow.Defaults: return Text("menu.defaults");
@@ -352,11 +356,20 @@ namespace ColorsAction.UI
                 case SettingsRow.CameraSpeed: return $"{Math.Round(settings.CameraSpeed * 100f)}%";
                 case SettingsRow.DisplayMode: return Text(DisplayModeKey(settings.DisplayMode));
                 case SettingsRow.Resolution: return CurrentResolution().ToString();
+                case SettingsRow.VSync: return Text(settings.VSync ? "menu.on" : "menu.off");
                 case SettingsRow.FrameRate:
+                    if (settings.VSync)
+                        return Text("menu.frameRate.vsync");
                     return settings.FrameRateLimit > 0 ? settings.FrameRateLimit.ToString() : Text("menu.frameRate.unlimited");
                 default: return string.Empty;
             }
         }
+
+        /// <summary>
+        /// Строка неактивна (серая, без стрелок, не листается): ограничение FPS при включённом V-Sync — Unity его не слушает.
+        /// Выбрать её курсором можно, значение объясняет почему.
+        /// </summary>
+        public bool IsDisabled(SettingsRow row) => row == SettingsRow.FrameRate && settings.VSync;
 
         /// <summary>Заполнение полосы громкости 0..1; у строк без полосы — -1.</summary>
         public float Fill(SettingsRow row) => IsVolume(row) ? Volume(row) : -1f;
@@ -511,7 +524,7 @@ namespace ColorsAction.UI
         /// </summary>
         public void Change(SettingsRow row, int direction)
         {
-            if (started || direction == 0)
+            if (started || direction == 0 || IsDisabled(row))
                 return;
             var dir = Math.Sign(direction);
             switch (row)
@@ -527,6 +540,7 @@ namespace ColorsAction.UI
                 case SettingsRow.PadScheme: settings.PadScheme = GameSettings.StepPadScheme(settings.PadScheme, dir); break;
                 case SettingsRow.InvertCamera: settings.InvertCamera = !settings.InvertCamera; break;
                 case SettingsRow.FreeCamera: settings.FreeCamera = !settings.FreeCamera; break;
+                case SettingsRow.VSync: settings.VSync = !settings.VSync; break;
                 case SettingsRow.CameraSpeed: settings.CameraSpeed = GameSettings.StepCameraSpeed(settings.CameraSpeed, dir); break;
                 case SettingsRow.DisplayMode: settings.DisplayMode = GameSettings.StepDisplayMode(settings.DisplayMode, dir); break;
                 case SettingsRow.Resolution: StepResolution(dir); break;

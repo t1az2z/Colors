@@ -111,6 +111,8 @@
     "menu.cameraSpeed": "Скорость поворота камеры",
     "menu.frameRate": "Ограничение FPS",
     "menu.frameRate.unlimited": "без ограничения",
+    "menu.frameRate.vsync": "по V-Sync",
+    "menu.vsync": "V-Sync",
     "menu.on": "вкл",
     "menu.off": "выкл",
     "menu.help.gamepad": "{action:navigate} выбор   ·   {action:submit} выбрать",

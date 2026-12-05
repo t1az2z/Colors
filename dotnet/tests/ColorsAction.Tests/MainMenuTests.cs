@@ -394,6 +394,43 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Settings_VSync_DisablesFrameRateLimit()
+        {
+            var platform = new FakePlatform();
+            var vm = Menu(platform);
+            Assert.That(vm.Settings.VSync, Is.False, "off by default");
+            Select(vm, SettingsRow.VSync);
+            Assert.That(vm.Tab.Value, Is.EqualTo(SettingsTab.Video));
+            Assert.That(vm.Value(SettingsRow.VSync), Is.EqualTo("menu.off"));
+            Assert.That(vm.IsDisabled(SettingsRow.FrameRate), Is.False);
+
+            vm.Confirm();
+            Assert.That(vm.Settings.VSync, Is.True);
+            Assert.That(vm.Value(SettingsRow.VSync), Is.EqualTo("menu.on"));
+            Assert.That(platform.Applies, Is.EqualTo(1), "previewed at once");
+            Assert.That(vm.IsDisabled(SettingsRow.FrameRate), Is.True, "limit is ignored under V-Sync");
+            Assert.That(vm.Value(SettingsRow.FrameRate), Is.EqualTo("menu.frameRate.vsync"));
+
+            Select(vm, SettingsRow.FrameRate);
+            vm.Navigate(1, 0);
+            vm.Confirm();
+            Assert.That(vm.Settings.FrameRateLimit, Is.EqualTo(60), "greyed row does not change");
+            Assert.That(platform.Applies, Is.EqualTo(1));
+
+            Select(vm, SettingsRow.Apply);
+            vm.Confirm();
+            Assert.That(platform.Stored.VSync, Is.True, "saved like the rest");
+            Assert.That(platform.Stored.FrameRateLimit, Is.EqualTo(60), "limit kept for when V-Sync goes off");
+
+            Select(vm, SettingsRow.VSync);
+            vm.Navigate(-1, 0);
+            Assert.That(vm.Settings.VSync, Is.False);
+            Assert.That(vm.IsDisabled(SettingsRow.FrameRate), Is.False);
+            Assert.That(vm.Value(SettingsRow.FrameRate), Is.EqualTo("60"));
+            Assert.That(vm.HasChanges, Is.True);
+        }
+
+        [Test]
         public void Settings_DisplayAppliesOnlyByApply()
         {
             var platform = new FakePlatform();
@@ -518,8 +555,11 @@ namespace ColorsAction.Tests
         public void Settings_SerializeRoundTrip()
         {
             var serializer = new NewtonsoftConfigSerializer();
-            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, VibrationLevel = VibrationLevel.Weak, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900, PadScheme = PadScheme.Alternative, InvertCamera = true, FreeCamera = true, CameraSpeed = 0.7f });
+            var text = serializer.Serialize(new GameSettings { MasterVolume = 0.5f, VibrationLevel = VibrationLevel.Weak, FrameRateLimit = 144, ResolutionWidth = 1600, ResolutionHeight = 900, PadScheme = PadScheme.Alternative, InvertCamera = true, FreeCamera = true, CameraSpeed = 0.7f, VSync = true });
             var back = (GameSettings)serializer.Deserialize(text, typeof(GameSettings));
+            Assert.That(back.VSync, Is.True);
+            var old = (GameSettings)serializer.Deserialize("{\"FrameRateLimit\":120}", typeof(GameSettings));
+            Assert.That(old.VSync, Is.False, "settings file from before V-Sync — off");
             Assert.That(back.PadScheme, Is.EqualTo(PadScheme.Alternative));
             Assert.That(back.InvertCamera, Is.True);
             Assert.That(back.FreeCamera, Is.True);
