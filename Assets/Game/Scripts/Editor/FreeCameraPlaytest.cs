@@ -152,8 +152,12 @@ namespace ColorsAction.Unity.Editor
         private static void SetSettings(bool free, bool invert, float speed = ColorsAction.Settings.GameSettings.DefaultCameraSpeed)
         {
             var s = GamePlatform.Current.Clone();
-            s.FreeCamera = free;
+            // Свободная камера — пресет «Удобный», фиксированная — «Классический».
+            s.PadScheme = free ? ColorsAction.Settings.PadScheme.Alternative : ColorsAction.Settings.PadScheme.Main;
             s.InvertCamera = invert;
+            // Ожидания в прогоне — в кадрах по 60 к/с: без лимита (V-Sync в редакторе не держит кадры) 6 кадров — миг.
+            s.VSync = false;
+            s.FrameRateLimit = 60;
             s.CameraSpeed = speed;
             new GamePlatform().ApplySettings(s, false);
         }

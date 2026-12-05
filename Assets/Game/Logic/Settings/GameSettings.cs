@@ -32,17 +32,15 @@ namespace ColorsAction.Settings
         /// </summary>
         public VibrationLevel VibrationLevel { get; set; } = VibrationLevel.Medium;
 
-        /// <summary>Схема управления геймпада: основная или альтернативная (камера на правом стике, бег на L2, D-pad — активный слот).</summary>
-        public PadScheme PadScheme { get; set; } = PadScheme.Main;
+        /// <summary>
+        /// Пресет управления: «Классический» (4 фиксированных угла камеры) или «Удобный» (камера вращается свободно — по
+        /// умолчанию), «Тип 3» (свободная камера на D-pad). Свободная камера — у всех, кроме «Классического»; отдельной
+        /// галочки больше нет, старое поле <c>FreeCamera</c> в файле настроек не читается.
+        /// </summary>
+        public PadScheme PadScheme { get; set; } = PadScheme.Alternative;
 
         /// <summary>Инверсия поворота камеры (кнопки, клавиши и правый стик крутят камеру в другую сторону).</summary>
         public bool InvertCamera { get; set; }
-
-        /// <summary>
-        /// Экспериментальная свободная камера: вместо четырёх углов камера вращается плавно, пока держат поворот
-        /// (бамперы и Q/E в «Тип 1», правый стик в «Тип 2»), а при фиксации на цели сама следит за целью.
-        /// </summary>
-        public bool FreeCamera { get; set; }
 
         /// <summary>Шаг скорости поворота камеры в меню.</summary>
         public const float CameraSpeedStep = 0.1f;
@@ -82,7 +80,7 @@ namespace ColorsAction.Settings
         public bool SameAs(GameSettings other) =>
             other != null && Math.Abs(MasterVolume - other.MasterVolume) < 0.0001f && Math.Abs(MusicVolume - other.MusicVolume) < 0.0001f
             && Math.Abs(EffectsVolume - other.EffectsVolume) < 0.0001f && VibrationLevel == other.VibrationLevel
-            && PadScheme == other.PadScheme && InvertCamera == other.InvertCamera && FreeCamera == other.FreeCamera
+            && PadScheme == other.PadScheme && InvertCamera == other.InvertCamera
             && Math.Abs(CameraSpeed - other.CameraSpeed) < 0.0001f
             && ResolutionWidth == other.ResolutionWidth && ResolutionHeight == other.ResolutionHeight
             && DisplayMode == other.DisplayMode && FrameRateLimit == other.FrameRateLimit && VSync == other.VSync;

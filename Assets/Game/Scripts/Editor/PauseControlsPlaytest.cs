@@ -285,7 +285,6 @@ namespace ColorsAction.Unity.Editor
             var before = GamePlatform.Current.Clone();
             var mainSettings = before.Clone();
             mainSettings.PadScheme = ColorsAction.Settings.PadScheme.Main;
-            mainSettings.FreeCamera = false;
             var altSettings = mainSettings.Clone();
             altSettings.PadScheme = ColorsAction.Settings.PadScheme.Alternative;
             platform.ApplySettings(altSettings, false);
@@ -363,21 +362,16 @@ namespace ColorsAction.Unity.Editor
             Shot("06_keyboard_alt");
             CheckInside(scheme, keyboard, "keyboard alt");
 
-            // Свободная камера: выноска Q/E скрыта, выноска мыши видна.
-            var freeSettings = mainSettings.Clone();
-            freeSettings.FreeCamera = true;
-            platform.ApplySettings(freeSettings, false);
-            yield return 10;
+            // «Удобный» (здесь же, altSettings) — свободная камера: выноска Q/E скрыта, выноска мыши видна.
             var kbFixed = keyboard.Find("Callouts_FixedCamera");
             var kbFree = keyboard.Find("Callouts_FreeCamera");
-            Check(Keys(input.Roll) == "<Keyboard>/leftAlt" && Keys(input.Run) == "<Keyboard>/leftShift",
-                $"keyboard main back: roll={Keys(input.Roll)} run={Keys(input.Run)}", "LeftAlt, LeftShift");
+            Check(input.FreeCamera, "«Удобный»: free camera on", "free");
             Check(kbFixed != null && !kbFixed.gameObject.activeSelf && kbFree != null && kbFree.gameObject.activeSelf,
                 "free camera: Q/E callout hidden, mouse shown", "FreeCamera only");
             Shot("07_keyboard_free");
             platform.ApplySettings(mainSettings, false);
             yield return 10;
-            Check(kbFixed != null && kbFixed.gameObject.activeSelf, "Q/E callout back without free camera", "FixedCamera");
+            Check(kbFixed != null && kbFixed.gameObject.activeSelf && !input.FreeCamera, "«Классический»: fixed camera, Q/E callout back", "FixedCamera");
             platform.ApplySettings(before, false);
             yield return 5;
             fsm.SetState<PlayState>();

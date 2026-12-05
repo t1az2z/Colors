@@ -121,8 +121,11 @@ namespace ColorsAction.Unity
         /// <summary>Инверсия поворота камеры (настройки).</summary>
         public bool InvertCamera { get; private set; }
 
-        /// <summary>Свободная камера (экспериментальная настройка): плавное вращение вместо четырёх углов.</summary>
-        public bool FreeCamera { get; private set; }
+        /// <summary>
+        /// Свободная камера: плавное вращение вместо четырёх углов — во всех пресетах, кроме «Классического» (Main).
+        /// Отдельной настройки нет.
+        /// </summary>
+        public bool FreeCamera => PadScheme != ColorsAction.Settings.PadScheme.Main;
 
         /// <summary>Множитель скорости поворота камеры из настроек (1 — как в Camera.json, это 40%).</summary>
         public float CameraSpeedScale { get; private set; } = 1f;
@@ -417,7 +420,6 @@ namespace ColorsAction.Unity
             ui.Enable();
             ApplyPadScheme(GamePlatform.Current.PadScheme, true);
             InvertCamera = GamePlatform.Current.InvertCamera;
-            FreeCamera = GamePlatform.Current.FreeCamera;
             CameraSpeedScale = GamePlatform.Current.CameraSpeedScale;
         }
 
@@ -503,12 +505,6 @@ namespace ColorsAction.Unity
             if (current.PadScheme != PadScheme)
                 ApplyPadScheme(current.PadScheme);
             InvertCamera = current.InvertCamera;
-            if (FreeCamera != current.FreeCamera)
-            {
-                // Подсказки поворота камеры на клавиатуре зависят от свободной камеры (Q/E в ней не крутят).
-                FreeCamera = current.FreeCamera;
-                SchemeRevision++;
-            }
             CameraSpeedScale = current.CameraSpeedScale;
 
             // Скриптовые нажатия видны ровно один кадр — как WasPressedThisFrame.
