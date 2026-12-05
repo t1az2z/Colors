@@ -482,7 +482,7 @@ namespace ColorsAction.Unity
 
         private void Apply(Pose p)
         {
-            rig.SetShot(p.Yaw, p.Pitch, p.Distance, p.Look);
+            rig.SetShot(p.Yaw, p.Pitch, p.Distance, p.Look, centerWorld: true);
             if (!dofActive)
                 return;
             var extra = Mathf.Max(0f, p.Distance - rig.Distance);

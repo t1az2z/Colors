@@ -84,9 +84,11 @@ namespace ColorsAction.Unity
         /// Поставить камеру кадром сцены: угол по горизонтали <paramref name="shotYaw"/>, наклон, расстояние и точка
         /// взгляда. Вызывается каждый кадр сцены; пока кадр задан, мышь, стик и фиксация камеру не двигают, а Cinemachine
         /// считает по реальному времени (мир в сцене стоит). Свой угол и приближение камера помнит — после
-        /// <see cref="ClearShot"/> продолжает с них.
+        /// <see cref="ClearShot"/> продолжает с них. <paramref name="centerWorld"/> — изгиб мира и туман считать от точки
+        /// взгляда, а не от игрока (кадр далеко от игрока: отлёт на раскрытие зоны); сцена сама ведёт точку от игрока и
+        /// обратно, поэтому центр не прыгает.
         /// </summary>
-        public void SetShot(float shotYaw, float shotPitch, float shotDistance, Vector3 lookAt)
+        public void SetShot(float shotYaw, float shotPitch, float shotDistance, Vector3 lookAt, bool centerWorld = false)
         {
             if (orbit == null)
                 return;
@@ -113,6 +115,11 @@ namespace ColorsAction.Unity
             ShotPitch = shotPitch;
             ShotDistance = shotDistance;
             ShotLook = lookAt;
+            if (curvedWorld != null)
+            {
+                curvedWorld.CenterOverride = centerWorld ? lookAt : (Vector3?)null;
+                curvedWorld.Tick();
+            }
             orbit.HorizontalAxis.Value = Mathf.Repeat(shotYaw + 180f, 360f) - 180f;
             orbit.VerticalAxis.Value = shotPitch;
             orbit.Radius = shotDistance;
@@ -124,6 +131,11 @@ namespace ColorsAction.Unity
             if (!shotActive)
                 return;
             shotActive = false;
+            if (curvedWorld != null)
+            {
+                curvedWorld.CenterOverride = null;
+                curvedWorld.Tick();
+            }
             if (brain != null)
                 brain.IgnoreTimeScale = brainIgnoredTimeScale;
             if (orbit != null)

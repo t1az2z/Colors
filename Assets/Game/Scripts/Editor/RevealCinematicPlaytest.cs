@@ -234,6 +234,8 @@ namespace ColorsAction.Unity.Editor
             Object.DestroyImmediate(tex);
         }
 
+        private static float FlatDistance(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
         private static IEnumerator Sequence()
         {
             var player = Object.FindAnyObjectByType<PlayerController>();
@@ -279,6 +281,9 @@ namespace ColorsAction.Unity.Editor
                 var maxPitch = 0f;
                 var worldStill = true;
                 var ringInShot = false;
+                var centerOff = 0f;
+                var fogOff = 0f;
+                var farthest = 0f;
                 var shots = 0;
                 var t0 = Time.realtimeSinceStartup;
                 while (RevealDirector.Playing && Time.realtimeSinceStartup - t0 < 12f)
@@ -287,6 +292,10 @@ namespace ColorsAction.Unity.Editor
                     {
                         maxDistance = Mathf.Max(maxDistance, rig.ShotDistance);
                         maxPitch = Mathf.Max(maxPitch, rig.ShotPitch);
+                        // Изгиб и туман — от точки взгляда сцены, а не от игрока (иначе далёкая зона в тумане).
+                        centerOff = Mathf.Max(centerOff, FlatDistance(CurvedWorld.Center, rig.ShotLook));
+                        fogOff = Mathf.Max(fogOff, FlatDistance(Shader.GetGlobalVector("_AtmoCenter"), rig.ShotLook));
+                        farthest = Mathf.Max(farthest, FlatDistance(player.transform.position, rig.ShotLook));
                     }
 
                     if (frozen && Time.timeScale > 0f)
@@ -310,7 +319,12 @@ namespace ColorsAction.Unity.Editor
                 Check(ringInShot, $"{name}: the ring grows while the camera is out", "ring during the shot");
                 if (frozen)
                     Check(worldStill, $"{name}: the world stands still during the fly-out", "timeScale 0");
+                Check(centerOff < 0.05f && fogOff < 1.5f,
+                    $"{name}: world bend and fog centre follow the shot (bend off {centerOff:F2} m, fog off {fogOff:F2} m, shot up to {farthest:F1} m from the player)",
+                    "centred on the shot");
                 yield return 0.5f;
+                Check(FlatDistance(CurvedWorld.Center, player.transform.position) < 0.05f,
+                    $"{name}: world bend is back on the player ({FlatDistance(CurvedWorld.Center, player.transform.position):F2} m)", "on the player");
                 Check(!rig.ShotActive && Time.timeScale > 0f && HudFade.Alpha > 0.9f || fsm.Current is BonfireState,
                     $"{name}: camera, time and HUD are back (timeScale {Time.timeScale}, HUD {HudFade.Alpha:F2})", "normal");
             }
@@ -355,6 +369,8 @@ namespace ColorsAction.Unity.Editor
                 Shot(cam, "2_chest_0_before");
                 chestObj.Interact(player.transform.position);
                 yield return 2;
+                // Как после погони: зона раскрылась, а персонаж уже далеко от неё (туман не должен висеть над зоной).
+                player.Teleport(new Vector3(6.5f, 1f, 18.5f), 90f);
                 Check(view.HeldCount == 1 && view.RadiusOf(chest) < 0f && reveal.IsRevealed(chest),
                     "chest: the zone is revealed in the session but its ring waits", "held");
                 Check(!RevealDirector.Playing, "chest: no fly-out before the start delay", "not yet");

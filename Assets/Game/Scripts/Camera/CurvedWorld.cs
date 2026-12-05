@@ -53,10 +53,18 @@ namespace ColorsAction.Unity
             SetGlobals(0f);
         }
 
+        /// <summary>
+        /// Временный центр вместо игрока (отлёт камеры на раскрытие далёкой зоны): изгиб и туман по удалению
+        /// считаются от него, иначе зона далеко от игрока тонет в тумане и уходит под горизонт. null — снова игрок.
+        /// </summary>
+        public Vector3? CenterOverride { get; set; }
+
         /// <summary>Каждый кадр до рендера (центр нужен и коду прицеливания в Update).</summary>
         public void Tick()
         {
-            if (center != null)
+            if (CenterOverride.HasValue)
+                Center = CenterOverride.Value;
+            else if (center != null)
                 Center = center.position;
         }
 
