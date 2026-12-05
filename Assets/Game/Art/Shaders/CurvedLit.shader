@@ -202,6 +202,7 @@ Shader "ColorsAction/Lit"
             }
             // ColorsAction: свет закрытых зон (Reveal.hlsl) — только у материалов с _REVEAL_LIGHT (реквизит уровня)
             #include "Assets/Game/Art/Shaders/Reveal.hlsl"
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
             void RevealedLitPassFragment(
                 Varyings input
                 , out half4 outColor : SV_Target0
@@ -210,6 +211,10 @@ Shader "ColorsAction/Lit"
             #endif
             )
             {
+            #ifdef _REVEAL_LIGHT
+                // срез перекрытий над игроком (FloorCut.hlsl): только объекты уровня, игрок и враги не режутся
+                FloorCutClipCS(input.positionCS);
+            #endif
                 LitPassFragment(input, outColor
             #ifdef _WRITE_RENDERING_LAYERS
                     , outRenderingLayers
@@ -437,7 +442,8 @@ Shader "ColorsAction/Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex CurvedDepthOnlyVertex
-            #pragma fragment DepthOnlyFragment
+            #pragma shader_feature_local_fragment _REVEAL_LIGHT
+            #pragma fragment CutDepthOnlyFragment
 
             // -------------------------------------
             // Material Keywords
@@ -458,13 +464,30 @@ Shader "ColorsAction/Lit"
             // Includes
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
-            // ColorsAction: искривление мира (см. CurvedWorld.hlsl)
+            // ColorsAction: искривление мира (см. CurvedWorld.hlsl) + плоская позиция для среза перекрытий (FloorCut.hlsl)
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
-            Varyings CurvedDepthOnlyVertex(Attributes input)
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
+            struct CutVaryings
+            {
+                Varyings base;
+                float3 cutWS : TEXCOORD7;
+            };
+            CutVaryings CurvedDepthOnlyVertex(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
+                CutVaryings o;
+                o.cutWS = TransformObjectToWorld(input.position.xyz);
                 input.position.xyz = CurvedWorldBendOS(input.position.xyz);
-                return DepthOnlyVertex(input);
+                o.base = DepthOnlyVertex(input);
+                return o;
+            }
+            // ColorsAction: срез перекрытий над игроком (FloorCut.hlsl) — только у материалов уровня с _REVEAL_LIGHT
+            half CutDepthOnlyFragment(CutVaryings input) : SV_TARGET
+            {
+            #ifdef _REVEAL_LIGHT
+                FloorCutClip(input.cutWS, input.base.positionCS.xy);
+            #endif
+                return DepthOnlyFragment(input.base);
             }
             ENDHLSL
         }
@@ -489,7 +512,8 @@ Shader "ColorsAction/Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex CurvedDepthNormalsVertex
-            #pragma fragment DepthNormalsFragment
+            #pragma shader_feature_local_fragment _REVEAL_LIGHT
+            #pragma fragment CutDepthNormalsFragment
 
             // -------------------------------------
             // Material Keywords
@@ -521,13 +545,40 @@ Shader "ColorsAction/Lit"
             // Includes
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
-            // ColorsAction: искривление мира (см. CurvedWorld.hlsl)
+            // ColorsAction: искривление мира (см. CurvedWorld.hlsl) + плоская позиция для среза перекрытий (FloorCut.hlsl)
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
-            Varyings CurvedDepthNormalsVertex(Attributes input)
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
+            struct CutVaryings
+            {
+                Varyings base;
+                float3 cutWS : TEXCOORD7;
+            };
+            CutVaryings CurvedDepthNormalsVertex(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
+                CutVaryings o;
+                o.cutWS = TransformObjectToWorld(input.positionOS.xyz);
                 input.positionOS.xyz = CurvedWorldBendOS(input.positionOS.xyz);
-                return DepthNormalsVertex(input);
+                o.base = DepthNormalsVertex(input);
+                return o;
+            }
+            // ColorsAction: срез перекрытий над игроком (FloorCut.hlsl) — только у материалов уровня с _REVEAL_LIGHT
+            void CutDepthNormalsFragment(
+                CutVaryings input
+                , out half4 outNormalWS : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {
+            #ifdef _REVEAL_LIGHT
+                FloorCutClip(input.cutWS, input.base.positionCS.xy);
+            #endif
+                DepthNormalsFragment(input.base, outNormalWS
+            #ifdef _WRITE_RENDERING_LAYERS
+                    , outRenderingLayers
+            #endif
+                );
             }
             ENDHLSL
         }

@@ -27,6 +27,7 @@ float4 _GreyStreaks;  // x — сила подтёков, y — длина (м),
 float _VoxelAO;       // сила запечённого AO вершин (цвет вершины, VoxelMesher)
 float _VoxelAODirect; // какая доля AO ложится и на прямой свет (0 — только окружающий)
 float4 _GreyChips;    // x — доля блоков со сколом, y — радиус (м), z — сила, w — не используется
+float _FloorCutSection; // 1 — материал «крышки» разреза (FloorCutView): сечение толщи цветом тела блока, темнее
 CBUFFER_END
 
 // Вид слоёв верха (Surfaces.json "look", SurfaceArt.SetLookGlobals) — глобальные, индекс — номер слоя (0 — грейбокс):

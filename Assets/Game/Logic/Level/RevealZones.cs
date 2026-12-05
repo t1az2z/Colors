@@ -52,10 +52,20 @@ namespace ColorsAction.Level
         }
 
         /// <summary>Столбцы зоны отрезками по X: "x,z,длина", по возрастанию z, затем x (так пишет файл).</summary>
-        public List<string> ToRuns()
+        public List<string> ToRuns() => ColumnRuns.ToRuns(Cells);
+
+        /// <summary>Добавляет столбцы из отрезков "x,z,длина" (длина не задана — 1).</summary>
+        public void AddRuns(IEnumerable<string> runs) => ColumnRuns.AddRuns(Cells, runs);
+    }
+
+    /// <summary>Набор столбцов в файле уровня — отрезками по X "x,z,длина" (зоны раскрытия, зоны среза).</summary>
+    public static class ColumnRuns
+    {
+        /// <summary>Отрезки по возрастанию z, затем x.</summary>
+        public static List<string> ToRuns(IEnumerable<Column> cells)
         {
             var runs = new List<string>();
-            foreach (var row in Cells.GroupBy(c => c.Z).OrderBy(g => g.Key))
+            foreach (var row in cells.GroupBy(c => c.Z).OrderBy(g => g.Key))
             {
                 var xs = row.Select(c => c.X).OrderBy(x => x).ToList();
                 var start = xs[0];
@@ -77,8 +87,8 @@ namespace ColorsAction.Level
             return runs;
         }
 
-        /// <summary>Добавляет столбцы из отрезков "x,z,длина" (длина не задана — 1).</summary>
-        public void AddRuns(IEnumerable<string> runs)
+        /// <summary>Добавляет в <paramref name="cells"/> столбцы из отрезков "x,z,длина" (длина не задана — 1).</summary>
+        public static void AddRuns(ISet<Column> cells, IEnumerable<string> runs)
         {
             if (runs == null)
                 return;
@@ -93,7 +103,7 @@ namespace ColorsAction.Level
                 if (len < 1)
                     throw new FormatException($"zone run '{run}': length must be ≥ 1");
                 for (int i = 0; i < len; i++)
-                    Cells.Add(new Column(x + i, z));
+                    cells.Add(new Column(x + i, z));
             }
         }
     }

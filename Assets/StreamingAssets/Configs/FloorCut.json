@@ -1,0 +1,21 @@
+{
+  "mode": "Circle",
+  "heightAbove": 1,
+  "zonesOnly": true,
+  "radius": 5,
+  "softness": 1.5,
+  "fadeTime": 0.25,
+  "roofDilate": 1,
+  "roofCameraReach": 4,
+  "circleCameraShift": 2,
+  "roofMaxColumns": 1500,
+  "bodyRadius": 0.35,
+  "capColor": "#3A3A44",
+  "capShade": 0.45,
+  "sectionBlur": 6.5,
+  "sectionNoise": 0.25,
+  "sectionNoiseScale": 1.2,
+  "sectionDepthFade": 0.25,
+  "lineColor": "#ECEAE2",
+  "lineWidth": 0.05
+}

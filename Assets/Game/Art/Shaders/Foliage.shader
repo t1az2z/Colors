@@ -53,6 +53,8 @@ Shader "ColorsAction/Foliage"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             #pragma multi_compile_instancing
 
+            // срез перекрытий над игроком (FloorCut.hlsl)
+            #pragma multi_compile_fragment _ _FLOOR_CUT
             #include "Assets/Game/Art/Shaders/FoliageForwardPass.hlsl"
             ENDHLSL
         }
@@ -142,6 +144,9 @@ Shader "ColorsAction/Foliage"
 
             #include "Assets/Game/Art/Shaders/FoliageInput.hlsl"
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+            // срез перекрытий над игроком (FloorCut.hlsl)
+            #pragma multi_compile_fragment _ _FLOOR_CUT
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
 
             struct DepthAttributes
             {
@@ -156,6 +161,7 @@ Shader "ColorsAction/Foliage"
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv         : TEXCOORD0;
+                float3 flatWS     : TEXCOORD1; // плоская позиция — для среза перекрытий
             };
 
             DepthVaryings FoliageDepthVertex(DepthAttributes input)
@@ -165,12 +171,16 @@ Shader "ColorsAction/Foliage"
                 float amount, glow;
                 float3 p = FoliagePosition(input.positionOS.xyz, input.pivot, input.border, amount, glow);
                 o.positionCS = TransformObjectToHClip(CurvedWorldBendOS(p));
+                o.flatWS = TransformObjectToWorld(p);
                 o.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
                 return o;
             }
 
             half FoliageDepthFragment(DepthVaryings input) : SV_TARGET
             {
+            #ifdef _FLOOR_CUT
+                FloorCutClip(input.flatWS, input.positionCS.xy);
+            #endif
                 clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a * _BaseColor.a - _Cutoff);
                 return input.positionCS.z;
             }

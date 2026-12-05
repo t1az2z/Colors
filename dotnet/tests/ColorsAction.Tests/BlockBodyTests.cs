@@ -71,7 +71,7 @@ namespace ColorsAction.Tests
             Body(level, 4, 1, 0, "stone");
 
             var saved = VoxelLevelData.From(level);
-            Assert.That(saved.Format, Is.EqualTo(5));
+            Assert.That(saved.Format, Is.EqualTo(VoxelLevelData.CurrentFormat));
             Assert.That(saved.Blocks, Does.Contain("0,2,0,F,0,,grass,,stone"));
         }
 

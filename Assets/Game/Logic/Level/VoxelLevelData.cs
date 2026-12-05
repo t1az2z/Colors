@@ -27,12 +27,13 @@ namespace ColorsAction.Level
         /// читаются как есть (поверхностей и реквизита в них нет). 4 — раздел <see cref="Zones"/> (зоны раскрытия мира);
         /// файлы 1–3 читаются как есть (зон нет — весь мир серый). 5 — у блока материал тела (поле 9, <see cref="Block.Body"/>);
         /// в файлах 3–4 бока задавала поверхность верха, поэтому при чтении блок, под которым лежит блок другой поверхности,
-        /// получает её телом (<see cref="InheritBodies"/>): трава на камне — бока каменные. Нет поля в файле — 1.
+        /// получает её телом (<see cref="InheritBodies"/>): трава на камне — бока каменные. 6 — раздел <see cref="CutZones"/>
+        /// (зоны среза перекрытий); в файлах 1–5 его нет — срез перекрытий не работает нигде. Нет поля в файле — 1.
         /// </summary>
         public int Format { get; set; } = 1;
 
         /// <summary>Версия, которую пишет <see cref="From"/>.</summary>
-        public const int CurrentFormat = 5;
+        public const int CurrentFormat = 6;
         public string Name { get; set; }
         public List<FloorData> Floors { get; set; } = new List<FloorData>();
         public List<string> Blocks { get; set; } = new List<string>();
@@ -45,6 +46,9 @@ namespace ColorsAction.Level
         /// <summary>Зоны раскрытия мира (с формата 4). Пустой раздел не пишется.</summary>
         public List<ZoneData> Zones { get; set; } = new List<ZoneData>();
 
+        /// <summary>Зоны среза перекрытий (с формата 6). Пустой раздел не пишется.</summary>
+        public List<CutZoneData> CutZones { get; set; } = new List<CutZoneData>();
+
         public void OnConfigLoaded()
         {
             Floors ??= new List<FloorData>();
@@ -53,6 +57,7 @@ namespace ColorsAction.Level
             Points ??= new List<PointData>();
             Props ??= new List<PropData>();
             Zones ??= new List<ZoneData>();
+            CutZones ??= new List<CutZoneData>();
             foreach (var b in Blocks)
                 ParseBlock(b);
         }
@@ -147,6 +152,32 @@ namespace ColorsAction.Level
         }
 
         public static ZoneData WriteZone(RevealZone z) => new ZoneData { Id = z.Id, Trigger = z.Trigger, Cells = z.ToRuns() };
+
+        /// <summary>
+        /// Зона среза перекрытий в файле (<see cref="CutZone"/>): диапазон пола <see cref="FloorFrom"/>..<see cref="FloorTo"/>,
+        /// своя высота среза <see cref="HeightAbove"/> (нет — из Configs/FloorCut.json), столбцы отрезками "x,z,длина".
+        /// </summary>
+        [Preserve]
+        public sealed class CutZoneData
+        {
+            public string Id { get; set; }
+            public int FloorFrom { get; set; }
+            public int FloorTo { get; set; }
+            public int? HeightAbove { get; set; }
+            public List<string> Cells { get; set; } = new List<string>();
+        }
+
+        public static CutZone ReadCutZone(CutZoneData d)
+        {
+            var zone = new CutZone { Id = d.Id, FloorFrom = d.FloorFrom, FloorTo = d.FloorTo, HeightAbove = d.HeightAbove };
+            ColumnRuns.AddRuns(zone.Cells, d.Cells);
+            return zone;
+        }
+
+        public static CutZoneData WriteCutZone(CutZone z) => new CutZoneData
+        {
+            Id = z.Id, FloorFrom = z.FloorFrom, FloorTo = z.FloorTo, HeightAbove = z.HeightAbove, Cells = ColumnRuns.ToRuns(z.Cells)
+        };
 
         // ------------------------------------------------------------------ формат блока
 
@@ -278,7 +309,8 @@ namespace ColorsAction.Level
                     TargetPoint = p.TargetPoint, TargetObject = p.TargetObject, TargetFloor = p.TargetFloor, TwoWay = p.TwoWay
                 }),
                 Props.Select(ReadProp),
-                Zones.Select(ReadZone));
+                Zones.Select(ReadZone),
+                CutZones.Select(ReadCutZone));
         }
 
         /// <summary>
@@ -343,7 +375,8 @@ namespace ColorsAction.Level
                     TargetPoint = p.TargetPoint, TargetObject = p.TargetObject, TargetFloor = p.TargetFloor, TwoWay = p.TwoWay
                 }).ToList(),
                 Props = level.Props.Count == 0 ? null : level.Props.Select(WriteProp).ToList(),
-                Zones = level.Zones.Count == 0 ? null : level.Zones.Select(WriteZone).ToList()
+                Zones = level.Zones.Count == 0 ? null : level.Zones.Select(WriteZone).ToList(),
+                CutZones = level.CutZones.Count == 0 ? null : level.CutZones.Select(WriteCutZone).ToList()
             };
         }
 

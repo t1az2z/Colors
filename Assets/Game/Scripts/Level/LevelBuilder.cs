@@ -94,6 +94,9 @@ namespace ColorsAction.Unity
 
         /// <summary>Типы боссов (Configs/Bosses.json), null — файла нет.</summary>
         private IReadOnlyDictionary<string, BossConfig> bossTypes;
+
+        /// <summary>Срез перекрытий над игроком (Configs/FloorCut.json), null — файла нет: срез выключен.</summary>
+        private FloorCutConfig floorCut;
         private readonly List<System.IDisposable> subscriptions = new List<System.IDisposable>();
 
         public LevelConfig Level => level;
@@ -112,6 +115,8 @@ namespace ColorsAction.Unity
                 hintGrass = configs.Load<GrassConfig>(GrassConfig.Key);
             if (configs.Exists(FoliageConfig.Key))
                 foliage = configs.Load<FoliageConfig>(FoliageConfig.Key);
+            if (configs.Exists(FloorCutConfig.Key))
+                floorCut = configs.Load<FloorCutConfig>(FloorCutConfig.Key);
             var launch = resolver.TryResolve<LaunchOptions>(out var l) ? l : LaunchOptions.None;
             var key = launch.LevelKey(game);
             palette = resolver.Resolve<Palette>();
@@ -231,6 +236,9 @@ namespace ColorsAction.Unity
             TerrainRelief.Set(surfaces != null ? new TopRelief(source, revealConfig?.Edges?.Relief, boxes) : null);
             var art = surfaces != null ? SurfaceArt.Load(surfaces) : null;
             view.Bind(source, id => palette != null ? palette.Get(id) : Color.white, art);
+            // срез перекрытий над игроком (мост, пещера, крыша) — только вид, FloorCut.hlsl
+            if (Application.isPlaying && floorCut != null)
+                go.AddComponent<FloorCutView>().Init(source, floorCut);
             // серый мир до раскрытия для реквизита и листвы (ColorsAction/Foliage, режим «серое»)
             if (worldMaterial != null && worldMaterial.HasProperty("_BaseColor"))
                 Shader.SetGlobalColor("_WorldGrey", worldMaterial.GetColor("_BaseColor"));

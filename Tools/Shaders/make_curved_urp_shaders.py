@@ -73,6 +73,7 @@ REVEAL_LIGHT_KEYWORD = ("#pragma shader_feature_local_fragment _REVEAL_LIGHT\n  
 REVEAL_WRAPPER = """
             // ColorsAction: свет закрытых зон (Reveal.hlsl) — только у материалов с _REVEAL_LIGHT (реквизит уровня)
             #include "Assets/Game/Art/Shaders/Reveal.hlsl"
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
             void Revealed{entry}(
                 Varyings input
                 , out half4 outColor : SV_Target0
@@ -81,6 +82,10 @@ REVEAL_WRAPPER = """
             #endif
             )
             {{
+            #ifdef _REVEAL_LIGHT
+                // срез перекрытий над игроком (FloorCut.hlsl): только объекты уровня, игрок и враги не режутся
+                FloorCutClipCS(input.positionCS);
+            #endif
                 {entry}(input, outColor
             #ifdef _WRITE_RENDERING_LAYERS
                     , outRenderingLayers
@@ -114,6 +119,64 @@ REVEAL_WRAPPER = """
 """
 
 
+# Depth passes of Lit: level objects (_REVEAL_LIGHT) are cut like in the forward pass (FloorCut.hlsl), so the depth
+# texture matches the picture. The vertex keeps the flat (unbent) world position in an extra interpolator (TEXCOORD7,
+# free in URP's DepthOnly/DepthNormals varyings). Without the keyword — URP as is.
+CUT_DEPTH_KEYWORD = "#pragma shader_feature_local_fragment _REVEAL_LIGHT\n            "
+
+CUT_VERTEX_WRAPPER = """
+            // ColorsAction: искривление мира (см. CurvedWorld.hlsl) + плоская позиция для среза перекрытий (FloorCut.hlsl)
+            #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
+            struct CutVaryings
+            {{
+                Varyings base;
+                float3 cutWS : TEXCOORD7;
+            }};
+            CutVaryings Curved{entry}(Attributes input)
+            {{
+                UNITY_SETUP_INSTANCE_ID(input);
+                CutVaryings o;
+                o.cutWS = TransformObjectToWorld(input.{field}.xyz);
+                input.{field}.xyz = CurvedWorldBendOS(input.{field}.xyz);
+                o.base = {entry}(input);
+                return o;
+            }}
+"""
+
+CUT_DEPTH_WRAPPER = """
+            // ColorsAction: срез перекрытий над игроком (FloorCut.hlsl) — только у материалов уровня с _REVEAL_LIGHT
+            half Cut{entry}(CutVaryings input) : SV_TARGET
+            {{
+            #ifdef _REVEAL_LIGHT
+                FloorCutClip(input.cutWS, input.base.positionCS.xy);
+            #endif
+                return {entry}(input.base);
+            }}
+"""
+
+CUT_DEPTH_NORMALS_WRAPPER = """
+            // ColorsAction: срез перекрытий над игроком (FloorCut.hlsl) — только у материалов уровня с _REVEAL_LIGHT
+            void Cut{entry}(
+                CutVaryings input
+                , out half4 outNormalWS : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {{
+            #ifdef _REVEAL_LIGHT
+                FloorCutClip(input.cutWS, input.base.positionCS.xy);
+            #endif
+                {entry}(input.base, outNormalWS
+            #ifdef _WRITE_RENDERING_LAYERS
+                    , outRenderingLayers
+            #endif
+                );
+            }}
+"""
+
+
 def convert(src_path, name, dst_path):
     text = open(src_path, encoding="utf-8").read()
     text = re.sub(r'Shader\s+"[^"]+"', f'Shader "{name}"', text, count=1)
@@ -128,8 +191,9 @@ def convert(src_path, name, dst_path):
             continue
         entry = m.group(1)
         part = part.replace(m.group(0), f"#pragma vertex Curved{entry}", 1)
-        extra = WRAPPER.format(entry=entry, field=FIELDS[entry]).lstrip("\n")
         fm = re.search(r"#pragma fragment (\w+)", part)
+        cut_depth = bool(fm) and name == "ColorsAction/Lit" and entry in ("DepthOnlyVertex", "DepthNormalsVertex")
+        extra = (CUT_VERTEX_WRAPPER if cut_depth else WRAPPER).format(entry=entry, field=FIELDS[entry]).lstrip("\n")
         if fm and any(p in part for p in FOG_PASSES):
             frag = fm.group(1)
             if "/LitForwardPass.hlsl" in part:
@@ -140,6 +204,11 @@ def convert(src_path, name, dst_path):
             else:
                 part = part.replace(fm.group(0), f"#pragma fragment Fogged{frag}", 1)
             extra += FOG_WRAPPER.format(entry=frag).lstrip("\n")
+        elif cut_depth:
+            frag = fm.group(1)
+            part = part.replace(fm.group(0), CUT_DEPTH_KEYWORD + f"#pragma fragment Cut{frag}", 1)
+            wrapper = CUT_DEPTH_WRAPPER if entry == "DepthOnlyVertex" else CUT_DEPTH_NORMALS_WRAPPER
+            extra += wrapper.format(entry=frag).lstrip("\n")
         part = part[: -len("ENDHLSL")].rstrip(" ") + extra + "            ENDHLSL"
         parts[i] = part
         patched += 1

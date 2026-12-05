@@ -24,6 +24,7 @@
 #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
 #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
 #include "Assets/Game/Art/Shaders/GroundGlow.hlsl"
+#include "Assets/Game/Art/Shaders/FloorCut.hlsl"
 
 struct TerrainAttributes
 {
@@ -395,9 +396,30 @@ float TerrainReveal(float2 p, float2 cellPos, float ownZone, float ownHeight)
     return amount;
 }
 
+// ---------------------------------------------------------------------------- сечение среза перекрытий
+
+// Цвет сечения: слой тела блока, размытый (мип _FloorCutStyle.x) — кирпич и плитка не повторяются рисунком, остаются
+// цвет и крупные пятна материала; по нему мягкие пятна шума (сила y, размер z, м). Слоя нет — грейбокс.
+half3 FloorCutSectionAlbedo(float layer, float3 flatWS, half3 normalWS, half3 grey)
+{
+    float3 an = abs(normalWS);
+    float2 uv = (an.y > 0.5 ? flatWS.xz : an.x > an.z ? flatWS.zy : flatWS.xy) * _SurfaceTiling;
+    half3 c = SAMPLE_TEXTURE2D_ARRAY_LOD(_SurfaceArray, sampler_SurfaceArray, uv, max(layer - 1.0, 0.0), _FloorCutStyle.x).rgb;
+    c = layer < 0.5 ? grey : c;
+    float n = FloorCutNoise(flatWS / max(_FloorCutStyle.z, 0.05)) * 0.65 + FloorCutNoise(flatWS / max(_FloorCutStyle.z * 0.35, 0.05)) * 0.35;
+    return c * (1.0 + (n * 2.0 - 1.0) * _FloorCutStyle.y);
+}
+
+// Яркость сечения: _FloorCutCap.a у среза, к глубине темнее (_FloorCutStyle.w — доля за метр, не темнее половины).
+half FloorCutSectionShade(float y)
+{
+    float depth = max(_FloorCut.x - y, 0.0);
+    return _FloorCutCap.a * lerp(1.0, 0.5, saturate(depth * _FloorCutStyle.w));
+}
+
 // ---------------------------------------------------------------------------- фрагмент
 
-void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
+void TerrainFragment(TerrainVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FACE_SEMANTIC, out half4 outColor : SV_Target0
 #ifdef _WRITE_RENDERING_LAYERS
     , out uint outRenderingLayers : SV_Target1
 #endif
@@ -405,8 +427,17 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-
     half3 normalWS = NormalizeNormalPerPixel(input.normalWS);
+    bool inner = false;
+#ifdef _FLOOR_CUT
+    // срез перекрытий (FloorCut.hlsl): выше среза у игрока скрыто; обратная грань видна только сквозь срез — это
+    // сечение стены, как и крышка разреза (_FloorCutSection): материал тела блока, темнее (_FloorCutCap.a)
+    FloorCutClip(input.flatWS - normalWS * FLOOR_CUT_INSET, input.positionCS.xy);
+    bool back = !IS_FRONT_VFACE(frontFace, true, false);
+    if (back)
+        normalWS = -normalWS;
+    inner = back || _FloorCutSection > 0.5;
+#endif
     // Грейбокс: цвет мира × потёртости, стыки, сколы, подтёки (Greybox.hlsl); сетка _BaseMap больше не рисуется.
     half4 grey = half4(GreyboxAlbedo(_BaseColor.rgb, input.flatWS, normalWS, input.terrain.z), 0.5);
 
@@ -431,7 +462,26 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
     float spot = RevealAmount(RevealSpotInside(input.flatWS.xz, columnTop));
     revealed = max(revealed, spot);
     albedo.rgb = lerp(grey.rgb, albedo.rgb, revealed);
+#ifdef _FLOOR_CUT
+    // сечение (обратные грани и крышка): тело блока (terrain.y) по мировым координатам грани, размыто и с пятнами
+    // (FloorCutSectionAlbedo), без кромки верха; закрытая зона — грейбокс
+    half3 secAlbedo = lerp(grey.rgb, FloorCutSectionAlbedo(round(input.terrain.y), input.flatWS, normalWS, grey.rgb), revealed);
+#endif
     half3 glow = _RevealEdgeColor.rgb * (_RevealEdge.y * RevealGlow(zone, inside) * (1.0 - spot));
+#ifdef _FLOOR_CUT
+    half cutLine = FloorCutLine(input.flatWS - normalWS * FLOOR_CUT_INSET, normalWS);
+    if (inner)
+    {
+        // сечение: без света, темнее и ещё темнее к глубине под срезом, с лёгким оттенком цвета разреза
+        half3 sect = lerp(secAlbedo * FloorCutSectionShade(input.flatWS.y), _FloorCutCap.rgb, 0.2h);
+        sect = lerp(sect, _FloorCutLine.rgb, cutLine);
+        outColor = half4(ApplyAtmosphereFog(sect, input.positionWS), 1);
+    #ifdef _WRITE_RENDERING_LAYERS
+        outRenderingLayers = EncodeMeshRenderingLayer();
+    #endif
+        return;
+    }
+#endif
 
     InputData inputData = (InputData)0;
     inputData.positionWS = input.positionWS;
@@ -470,6 +520,9 @@ void TerrainFragment(TerrainVaryings input, out half4 outColor : SV_Target0
     // свет закрытых зон: холоднее и ровнее, раскрытых — теплее (той же долей раскрытия, что и краска)
     color.rgb = RevealLightGrade(color.rgb, albedo.rgb, revealed);
     color.rgb += glow;
+#ifdef _FLOOR_CUT
+    color.rgb = lerp(color.rgb, _FloorCutLine.rgb, cutLine);
+#endif
     color.rgb = ApplyAtmosphereFog(color.rgb, input.positionWS);
     color.a = 1;
     outColor = color;

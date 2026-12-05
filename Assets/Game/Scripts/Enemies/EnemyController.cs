@@ -734,6 +734,9 @@ namespace ColorsAction.Unity
                 if (other == this || other.Dead)
                     continue;
                 var d = transform.position - other.transform.position;
+                // враги на разных ярусах (мост и тропа под ним) друг друга не толкают
+                if (Mathf.Abs(d.y) >= (config.Size + other.config.Size) * 0.5f + 0.5f)
+                    continue;
                 d.y = 0;
                 var min = (config.Size + other.config.Size) * 0.6f;
                 var m = d.magnitude;

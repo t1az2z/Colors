@@ -474,6 +474,7 @@ const L = {
   objects: [], points: [],
   props: [], // реквизит (Props.json): {id, type, cell: [x,y,z], off: [dx,dz], size: [w,d,h] | null — размер типа, yaw, variant}
   zones: [], // зоны раскрытия (формат 4, RevealZone): {id, trigger: id объекта | 'start' | null, cells: Set "x,z" — столбцы на всю высоту}
+  cutZones: [], // зоны среза перекрытий (формат 6, CutZone): {id, from, to — пол, height — срез над полом | null, cells: Set "x,z"}
 };
 
 function floorIndexOf(y) { let i = 0; L.floors.forEach((f, n) => { if (f.baseY <= y) i = n; }); return i; }
@@ -564,8 +565,8 @@ function setBlock(x, y, z, v) {
 }
 /** Маркер раскраски блока (поверхность верха, россыпь, тело): переносится на новый верх при правке высот. */
 const markerOf = b => b && (b.su || b.bo) ? { su: b.su || null, sc: b.su ? normScatter(b.sc) : 1, bo: b.bo || null } : { su: null, sc: 1, bo: null };
-function snapMarkup() { return JSON.stringify({ floors: L.floors, objects: L.objects, points: L.points, props: L.props, zones: L.zones.map(z => ({ id: z.id, trigger: z.trigger, cells: [...z.cells] })) }); }
-function loadMarkup(s) { const m = JSON.parse(s); L.floors = m.floors; L.objects = m.objects; L.points = m.points; L.props = m.props || []; L.zones = (m.zones || []).map(z => ({ id: z.id, trigger: z.trigger, cells: new Set(z.cells) })); }
+function snapMarkup() { return JSON.stringify({ floors: L.floors, objects: L.objects, points: L.points, props: L.props, zones: L.zones.map(z => ({ id: z.id, trigger: z.trigger, cells: [...z.cells] })), cutZones: L.cutZones.map(z => ({ ...z, cells: [...z.cells] })) }); }
+function loadMarkup(s) { const m = JSON.parse(s); L.floors = m.floors; L.objects = m.objects; L.points = m.points; L.props = m.props || []; L.zones = (m.zones || []).map(z => ({ id: z.id, trigger: z.trigger, cells: new Set(z.cells) })); L.cutZones = (m.cutZones || []).map(z => ({ ...z, cells: new Set(z.cells) })); }
 function touchMarkup() { begin(); if (tx.markup == null) tx.markup = snapMarkup(); }
 function commit() {
   if (!tx) return;
@@ -601,6 +602,7 @@ function fixSelection() {
   if (sel.obj && !L.objects.find(o => o.id === sel.obj)) sel.obj = null;
   if (sel.prop && !L.props.find(p => p.id === sel.prop)) sel.prop = null;
   if (!L.zones.some(z => z.id === st.zone)) st.zone = L.zones[0]?.id ?? null;
+  if (!L.cutZones.some(z => z.id === st.cutZone)) st.cutZone = L.cutZones[0]?.id ?? null;
   if (activeFloor >= L.floors.length) activeFloor = L.floors.length - 1;
 }
 
@@ -628,7 +630,7 @@ function toJSON() {
   keys.sort((a, b) => a[1][1] - b[1][1] || a[1][2] - b[1][2] || a[1][0] - b[1][0]);
   const clean = o => { const r = {}; for (const [k, v] of Object.entries(o)) if (v !== null && v !== undefined && v !== '' && v !== false) r[k] = v; return r; };
   return {
-    format: 5, // VoxelLevelData.CurrentFormat, описание — Docs/LevelFormat.md; файлы 1–4 читаются в fromJSON
+    format: 6, // VoxelLevelData.CurrentFormat, описание — Docs/LevelFormat.md; файлы 1–5 читаются в fromJSON
     name: L.name,
     floors: L.floors.map(f => clean({ id: f.id, name: f.name, baseY: f.baseY || undefined })),
     blocks: keys.map(([k, [x, y, z]]) => formatBlock(x, y, z, L.blocks.get(k))),
@@ -653,6 +655,8 @@ function toJSON() {
     })) : undefined,
     // зоны раскрытия (формат 4): пустой раздел не пишется, нет триггера — поля нет, столбцы — отрезками по X (RevealZone.ToRuns)
     zones: L.zones.length ? L.zones.map(z => ({ ...clean({ id: z.id, trigger: z.trigger }), cells: zoneRuns(z.cells) })) : undefined,
+    // зоны среза перекрытий (формат 6, VoxelLevelData.CutZoneData): пустой раздел не пишется, высота null — из FloorCut.json
+    cutZones: L.cutZones.length ? L.cutZones.map(z => ({ id: z.id, floorFrom: z.from, floorTo: z.to, ...(z.height !== null ? { heightAbove: z.height } : {}), cells: zoneRuns(z.cells) })) : undefined,
   };
 }
 /**
@@ -740,9 +744,14 @@ function fromJSON(d, file) {
     const id = String(get(z, 'id') ?? ''), t = get(z, 'trigger');
     return { id, trigger: t ? String(t) : null, cells: parseZoneRuns(get(z, 'cells'), id) };
   });
+  // Зоны среза перекрытий (формат 6): в файлах 1–5 их нет — срез в игре не работает нигде.
+  L.cutZones = (get(d, 'cutZones') || []).map(z => {
+    const id = String(get(z, 'id') ?? ''), h = get(z, 'heightAbove');
+    return { id, from: +(get(z, 'floorFrom') || 0) | 0, to: +(get(z, 'floorTo') || 0) | 0, height: h === null || h === undefined ? null : +h | 0, cells: parseZoneRuns(get(z, 'cells'), id) };
+  });
   colCache = null;
   undoStack.length = redoStack.length = 0; tx = null;
-  sel.obj = sel.prop = null; activeFloor = 0; st.zone = L.zones[0]?.id ?? null;
+  sel.obj = sel.prop = null; activeFloor = 0; st.zone = L.zones[0]?.id ?? null; st.cutZone = L.cutZones[0]?.id ?? null;
   computeBounds(); needMesh = true;
   changed(); fitView(); renderName(); renderPanel();
 }
@@ -753,8 +762,8 @@ function newLevel(w, l, name) {
   L.name = name || 'Новый уровень';
   L.file = fileNameFrom(L.name);
   L.floors = [{ id: 'f0', name: 'Этаж 0', baseY: 0 }];
-  L.blocks = blocks; L.objects = [{ id: 'spawn', kind: 'PlayerSpawn', cell: [Math.floor(w / 2), 0, 1], yaw: 0, height: 2 }]; L.points = []; L.props = []; L.zones = [];
-  colCache = null; st.zone = null;
+  L.blocks = blocks; L.objects = [{ id: 'spawn', kind: 'PlayerSpawn', cell: [Math.floor(w / 2), 0, 1], yaw: 0, height: 2 }]; L.points = []; L.props = []; L.zones = []; L.cutZones = [];
+  colCache = null; st.zone = null; st.cutZone = null;
   undoStack.length = redoStack.length = 0; tx = null; sel.obj = sel.prop = null; activeFloor = 0;
   computeBounds(); needMesh = true; changed(); fitView(); renderName(); renderPanel(); unlinkFile();
 }
@@ -1049,9 +1058,11 @@ const st = {
   objKind: 'WeaponPedestal', objItem: 'sword', objPickup: 'flask', hintPad: false, objEnemy: 'club_cube', objColor: 'red', barrier: 'Wall', barrierHeight: 2, doorHeight: 3, doorYaw: 0, keyDoorYaw: 0, crateYaw: 0, crateHeight: 2, bridgeYaw: 0, bridgeLift: 0,
   objResource: 'metal', chestCount: 1, enemyAggro: DEFAULT_AGGRO, enemyAlert: null, enemyView: DEFAULT_VIEW, enemyColor: null,
   heightTint: true, smoothing: true, upper: 'ghost', darkBelow: true, labels: true,
+  // «Показать до высоты»: блоки с низом на этой высоте (Y, м) и выше не рисуются, объекты на них — тоже; null — всё
+  cutY: null,
   selAll: false, selCopy: false, selGround: true,
   // режим: geo — геометрия и объекты, paint — раскраска арт-слоя, props — реквизит (оба геометрию не трогают)
-  mode: 'geo', toolBy: { geo: 'column', paint: 'sBrush', props: 'prPlace', zones: 'zBrush' }, prevPitch: null,
+  mode: 'geo', toolBy: { geo: 'column', paint: 'sBrush', props: 'prPlace', zones: 'zBrush', cut: 'cBrush' }, prevPitch: null,
   // реквизит: новый — тип, свой размер (null — из каталога), сдвиг, поворот, вариант, случайные вариант и поворот;
   // ограда линией — тип, толщина и высота (null — из каталога), сдвиг поперёк, к обрыву, вариант (−1 — случайный);
   // роща — тип, кисть, плотность; ластик — кисть
@@ -1061,11 +1072,21 @@ const st = {
   surface: 'grass', surfColumn: false, surfLayer: 'top', sBrush: 1, fillAny: false, aboveN: 3, aboveCmp: 'gt', scatter: 0,
   // зоны раскрытия: активная зона (id), кисть, забирать ли чужие клетки, заливка через перепады, ластик по всем зонам
   zone: null, zBrush: 3, zTake: true, zFillAny: false, zEraseAll: false,
+  // зоны среза перекрытий: активная зона (id), кисть, ластик по всем зонам
+  cutZone: null, cBrush: 3, cEraseAll: false,
 };
 const sel = { obj: null, prop: null };
 let activeFloor = 0;
 
-const MODES = [['geo', '▥', 'Геометрия'], ['paint', '◐', 'Раскраска'], ['props', '♣', 'Реквизит'], ['zones', '◎', 'Зоны']];
+const MODES = [['geo', '▥', 'Геометрия'], ['paint', '◐', 'Раскраска'], ['props', '♣', 'Реквизит'], ['zones', '◎', 'Зоны'], ['cut', '⌂', 'Срез']];
+const CUT_TOOLS = [
+  { id: 'cBrush', ic: '✎', name: 'Кисть' },
+  { id: 'cRect', ic: '▭', name: 'Прямо­угольник' },
+  { id: 'cErase', ic: '⌫', name: 'Ластик' },
+  'sep',
+  { id: 'pan', ic: '✥', name: 'Рука' },
+  { id: 'view', ic: '⚙', name: 'Вид' },
+];
 const ZONE_TOOLS = [
   { id: 'zBrush', ic: '✎', name: 'Кисть' },
   { id: 'zRect', ic: '▭', name: 'Прямо­угольник' },
@@ -1110,10 +1131,11 @@ const TOOLS = [
   { id: 'pan', ic: '✥', name: 'Рука' },
   { id: 'view', ic: '⚙', name: 'Вид' },
 ];
-function modeTools(m = st.mode) { return m === 'paint' ? PAINT_TOOLS : m === 'props' ? PROP_TOOLS : m === 'zones' ? ZONE_TOOLS : TOOLS; }
+function modeTools(m = st.mode) { return m === 'paint' ? PAINT_TOOLS : m === 'props' ? PROP_TOOLS : m === 'zones' ? ZONE_TOOLS : m === 'cut' ? CUT_TOOLS : TOOLS; }
+const isCutTool = t => t === 'cBrush' || t === 'cRect' || t === 'cErase';
 const isZoneTool = t => t === 'zBrush' || t === 'zRect' || t === 'zFill' || t === 'zErase' || t === 'zTrigger';
 /** Режимы с видом сверху: камера встаёт сверху при входе и возвращается при выходе. */
-const topDownMode = m => m === 'paint' || m === 'zones';
+const topDownMode = m => m === 'paint' || m === 'zones' || m === 'cut';
 const isPaintTool = t => t === 'sBrush' || t === 'sFill' || t === 'sRect' || t === 'sAbove' || t === 'sPick' || t === 'sScatter';
 /** Переключает режим. Инструмент у каждого режима свой и запоминается; при входе в раскраску и зоны камера смотрит сверху. */
 function setMode(m) {
@@ -1123,7 +1145,7 @@ function setMode(m) {
   if (topDownMode(m) && !topDownMode(st.mode)) { st.prevPitch = cam.pitchT; cam.pitchT = 90; }
   else if (!topDownMode(m) && topDownMode(st.mode) && st.prevPitch != null && cam.pitchT > 89) cam.pitchT = st.prevPitch;
   st.mode = m;
-  if (m === 'zones') fixSelection();
+  if (m === 'zones' || m === 'cut') fixSelection();
   st.tool = modeTools().some(t => t.id === st.toolBy[m]) ? st.toolBy[m] : modeTools()[0].id;
   dragObj = null; cursor.visible = false; hoverInfo = ''; lineDrag = null; clearGhosts();
   needMesh = true; needMarkers = true;
@@ -1301,13 +1323,15 @@ function renderPanel() {
       break;
     case 'prPlace': case 'prLine': case 'prGrove': case 'prErase': add(propToolPanel()); break;
     case 'zBrush': case 'zRect': case 'zFill': case 'zErase': case 'zTrigger': add(zoneToolPanel()); break;
+    case 'cBrush': case 'cRect': case 'cErase': add(cutToolPanel()); break;
   }
   if (st.mode === 'props') add(propsPanel());
   if (st.mode === 'zones') add(zonesPanel());
+  if (st.mode === 'cut') add(cutZonesPanel());
   if (st.mode === 'paint' && st.tool !== 'view') add(paintStats());
   if (st.mode === 'geo') add(H3('Этаж'), floorPanel());
 }
-function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || (st.mode === 'paint' || st.mode === 'props' || st.mode === 'zones') && !stroke) renderPanel(); }
+function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || (st.mode === 'paint' || st.mode === 'props' || st.mode === 'zones' || st.mode === 'cut') && !stroke) renderPanel(); }
 
 // ------------------------------------------------------------------ панели раскраски
 /** Палитра поверхностей из Surfaces.json (цвет — только значок) и что красить. */
@@ -1697,6 +1721,9 @@ function viewPanel() {
     desc('Перепады до 0.3 куба Unity сам превращает в пологий подъём. Здесь это только показывается, в файл не пишется.'),
     row('Этажи выше', chips([['show', 'видно'], ['ghost', 'призрак'], ['hide', 'скрыть']], st.upper, v => { st.upper = v; needMesh = true; })),
     row('Затемнять ниже', chips([[true, 'да'], [false, 'нет']], st.darkBelow, v => { st.darkBelow = v; needMesh = true; })),
+    row('Показать до высоты', chips([[false, 'всё'], [true, 'до N']], st.cutY !== null, v => setCutY(v ? (st.cutY ?? floorPlaneY() + 3) : null))),
+    st.cutY !== null ? row('N (Y, м)', stepper(st.cutY, setCutY, bounds.minY + 1, bounds.maxY + 1, v => String(v))) : null,
+    desc('Как срез перекрытий в игре: блоки на высоте N и выше скрыты, верх под скрытым блоком темнее (там прошёл разрез). Видно тропу под мостом, пещеру, комнату под крышей. Только вид, в файл не пишется. Клавиши: [ и ] — ниже и выше (выше верха карты — снова всё).'),
     H3('Камера'),
     desc('Двумя пальцами: сдвиг, щипок — масштаб, вращение пальцев — плавный поворот на любой угол. Кнопки ⟲ ⟳ и Q/E поворачивают на 45°, а в режиме «по 90°» на 90° (как схема Б в игре). Мышью: правая кнопка — поворот и наклон, средняя — сдвиг, колесо — масштаб.'),
     row('Наклон', chips([[30, '30°'], [35.26, 'изо'], [50, '50°'], [65, '65°'], [90, 'сверху']], Math.round(cam.pitchT * 100) / 100, v => { cam.pitchT = v; })),
@@ -1725,6 +1752,13 @@ function floorPanel() {
       }) } }, 'Удалить этаж') : null),
   ];
 }
+/** «Показать до высоты N» (null — всё): пересобирает меши и значки. */
+function setCutY(v) {
+  st.cutY = v === null ? null : Math.round(v);
+  needMesh = true; needMarkers = true; renderPanel(); hud(); requestRender();
+}
+/** Объект или реквизит, стоящий выше среза «показать до высоты». */
+function cutHidden(cell) { return st.cutY !== null && surfaceOf(cell) > st.cutY + 0.01; }
 function addFloor() {
   const top = L.floors[L.floors.length - 1];
   let base = Math.max(top.baseY + 4, bounds.maxY + 1);
@@ -1896,6 +1930,7 @@ function buildMeshes() {
   const addBlock = (k, b) => {
     const [x, y, z] = P(k); const ck = chunkKey(x, y, z);
     if (keys && !keys.has(ck)) return;
+    if (st.cutY !== null && y >= st.cutY) return; // «показать до высоты»
     let g = per.get(ck); if (!g) per.set(ck, g = { pos: [], col: [], tri: [], labels: new Map(), floor: floorIndexOf(y), list: [] });
     g.list.push([k, b, x, y, z]);
   };
@@ -1930,13 +1965,15 @@ function buildMeshes() {
     else if (isSlope(b.s)) c = [topAt(b.s, b.r, 0, 0), topAt(b.s, b.r, 0, 1), topAt(b.s, b.r, 1, 1), topAt(b.s, b.r, 1, 0)];
     else c = (st.smoothing && smoothCorners(x, y, z, b)) || [centerTop(b.s), centerTop(b.s), centerTop(b.s), centerTop(b.s)];
     let topCol = base, side = base;
-    const visibleTop = !solidAt(x, y + 1, z) || !same(x, y + 1, z);
+    const cutTop = st.cutY !== null && y + 1 >= st.cutY && solidAt(x, y + 1, z); // разрез: над блоком скрытый блок
+    const visibleTop = !solidAt(x, y + 1, z) || !same(x, y + 1, z) || cutTop;
     if (surfView && (b.su || b.bo)) { topCol = surfCol(b.su || b.bo).top; side = surfCol(b.bo || b.su).side; }
     if (st.mode === 'paint' || st.mode === 'zones') {
       // вид сверху: высоту выдаёт яркость верха (выше — светлее); в зонах — грейбокс, поверх рисуются цвета зон
       const t = Math.max(0, Math.min(1, (y + centerTop(b.s) - floorBase) / 8));
       topCol = topCol.clone().multiplyScalar(0.84 + 0.16 * t);
     } else if (st.heightTint && !b.c && fi === activeFloor) topCol = heightColor(y + centerTop(b.s));
+    if (cutTop) topCol = topCol.clone().multiplyScalar(0.6);
     if (fi === activeFloor && b.s !== 'D') {
       const ck = x + ',' + z, prev = labelCols.get(ck);
       if (!prev || prev.y < y) labelCols.set(ck, { y, b, top: y + (c ? Math.max(...c) : 0) });
@@ -2037,6 +2074,11 @@ function buildMarkers() {
     m.rotation.y = -(o.yaw || 0) * Math.PI / 180;
     m.visible = !hidden; m.renderOrder = 3;
     markerGroup.add(m);
+  }
+  // «показать до высоты»: значки и реквизит, низ которых выше среза, не видны
+  if (st.cutY !== null) {
+    const box = new THREE.Box3();
+    for (const c of markerGroup.children) if (box.setFromObject(c).min.y > st.cutY + 0.01) c.visible = false;
   }
 }
 // ---- Превью подсказки на полу: тот же вид и размер, что HintMarker + PromptLine в игре (шрифт 64 px, 1 px = 0.006 м).
@@ -2480,8 +2522,9 @@ function drawOverlay() {
   const base = activeFloor === 0 ? 0 : L.floors[activeFloor].baseY;
   if (st.mode === 'paint') drawPaintOverlay(ppu, W, Hh);
   if (st.mode === 'zones') drawZoneOverlay(ppu, W, Hh);
+  if (st.mode === 'cut') drawCutOverlay(ppu, W, Hh);
   // цифры высоты
-  if (st.labels && ppu >= 20 && st.mode !== 'paint' && st.mode !== 'zones') {
+  if (st.labels && ppu >= 20 && st.mode !== 'paint' && st.mode !== 'zones' && st.mode !== 'cut') {
     octx.font = `600 ${Math.min(15, Math.round(ppu * 0.38))}px system-ui, sans-serif`;
     octx.textAlign = 'center'; octx.textBaseline = 'middle';
     for (const ch of chunks.values()) if (ch.floor === activeFloor) for (const [ck, v] of ch.labels) {
@@ -2506,7 +2549,7 @@ function drawOverlay() {
   octx.setLineDash([]);
   // зоны агро врагов: круг на полу; у выбранного — ярче и с заливкой
   for (const o of L.objects) {
-    if (!hasAggro(o) || aggroOfAny(o) <= 0 || st.mode !== 'geo') continue;
+    if (!hasAggro(o) || aggroOfAny(o) <= 0 || st.mode !== 'geo' || cutHidden(o.cell)) continue;
     const fi = floorIndexOf(o.cell[1]);
     if (fi > activeFloor && st.upper === 'hide') continue;
     const selected = sel.obj === o.id, R = aggroOfAny(o), y = surfaceOf(o.cell) + .05, cx = o.cell[0] + .5, cz = o.cell[2] + .5;
@@ -2544,7 +2587,7 @@ function drawOverlay() {
   }
   // костры перед боссом: голубой круг тишины (музыки нет, только эмбиент)
   for (const o of L.objects) {
-    if (o.kind !== 'Bonfire' || !o.beforeBoss || st.mode !== 'geo') continue;
+    if (o.kind !== 'Bonfire' || !o.beforeBoss || st.mode !== 'geo' || cutHidden(o.cell)) continue;
     const fi = floorIndexOf(o.cell[1]);
     if (fi > activeFloor && st.upper === 'hide') continue;
     const selected = sel.obj === o.id, R = BOSS_BONFIRE_RADIUS, y = surfaceOf(o.cell) + .05, cx = o.cell[0] + .5, cz = o.cell[2] + .5;
@@ -2568,6 +2611,7 @@ function drawOverlay() {
   for (const m of markers) {
     const fi = floorIndexOf(m.cell[1]);
     if (fi > activeFloor && st.upper === 'hide') continue;
+    if (cutHidden(m.cell)) continue;
     // Значок подсказки висит повыше, чтобы не закрывать её превью на полу.
     const [sx, sy] = project(m.cell[0] + .5, surfaceOf(m.cell) + (m.hint ? 1.1 : .45), m.cell[2] + .5);
     // в раскраске объекты — только ориентир, приглушены
@@ -2630,6 +2674,7 @@ function drawOverlay() {
   }
   if (st.mode === 'props') drawPropOverlay();
   if (st.mode === 'zones') drawZoneLinks();
+  if (st.mode === 'cut') drawCutLabels();
   lastMarkers = markers;
   drawAxes(W, Hh);
 }
@@ -2748,6 +2793,7 @@ function hud() {
   if (isPaintTool(st.tool) && st.tool !== 'sPick') s += st.tool === 'sScatter' ? ` · россыпь <b>${SCATTERS.find(v => v[0] === st.scatter)[1]}</b>` : ` · ${st.surfLayer === 'body' ? 'тело ' : ''}<b>${surfaceName(st.surface)}</b>`;
   const pt = st.tool === 'prPlace' ? st.propType : st.tool === 'prLine' ? st.lineType : st.tool === 'prGrove' ? st.groveType : null;
   if (pt && !(st.tool === 'prPlace' && sel.prop)) s += ` · <b>${PROP_TYPES[pt]?.name || pt}</b>`;
+  if (isCutTool(st.tool)) { const zn = activeCutZone(); s += zn ? ` · зона среза <b>${zn.id}</b> (${cutRangeText(zn)})` : ' · <b>новая зона среза</b>'; }
   if (isZoneTool(st.tool)) { const zn = activeZone(); s += zn ? ` · зона <b>${zn.id}</b> (${triggerText(zn)})` : ' · <b>новая зона</b>'; }
   if (hoverInfo) s += ' · ' + hoverInfo;
   $('#hud').innerHTML = s;
@@ -3838,6 +3884,168 @@ function drawZoneLinks() {
   });
 }
 
+// ------------------------------------------------------------------ зоны среза перекрытий (формат 6, CutZones.cs в Unity, Docs/Floors.html)
+// Зона среза — столбцы карты, диапазон пола (целый уровень пола под игроком: floor(верх + 0.25), FloorCut.FloorLevel) и своя
+// высота среза над полом. В игре срез перекрытий над игроком работает только в зонах (FloorCut.json zonesOnly): закрытый
+// дом, пещера, башня. Диапазон пола отделяет пещеру от холма над ней. Пещеру видно сверху через «Показать до высоты» ([ / ]).
+const CUT_HEIGHT_DEFAULT = 1;
+function activeCutZone() { return L.cutZones.find(z => z.id === st.cutZone) || null; }
+/** Верхний блок столбца на активном этаже ниже «показать до высоты» (декор пропускается): { y, b } или null. */
+function cutTop(x, z) {
+  const [lo, hi0] = floorRange(activeFloor), hi = st.cutY !== null ? Math.min(hi0, st.cutY) : hi0;
+  const top = Math.min(hi - 1, bounds.maxY + 1), bottom = Math.max(lo, bounds.minY - 1);
+  for (let y = top; y >= bottom; y--) { const b = getB(x, y, z); if (b && b.s !== 'D') return { y, b }; }
+  return null;
+}
+/** Уровень пола видимого верха столбца (FloorCut.FloorLevel); нет блоков — null. */
+function cutFloorAt(x, z) { const t = cutTop(x, z); return t ? Math.floor(t.y + centerTop(t.b.s) + 0.25) : null; }
+/** Новая зона среза (VoxelLevel.NewCutZoneId: cut_<n>) на полу floor, становится активной. */
+function addCutZone(floor = 1) {
+  touchMarkup();
+  const z = { id: newId('cut_', L.cutZones), from: floor, to: floor, height: CUT_HEIGHT_DEFAULT, cells: new Set() };
+  L.cutZones.push(z); st.cutZone = z.id;
+  return z;
+}
+/** Активная зона среза; нет — новая на полу клетки (x, z). */
+function ensureCutZone(x, z) { fixSelection(); return activeCutZone() || addCutZone(cutFloorAt(x, z) ?? Math.round(floorPlaneY()) + 1); }
+function cutPaint(x, z) {
+  const zn = activeCutZone(), k = colKey(x, z); if (!zn || zn.cells.has(k)) return false;
+  touchMarkup(); zn.cells.add(k); return true;
+}
+function cutErase(x, z) {
+  const k = colKey(x, z), list = (st.cEraseAll ? L.cutZones : [activeCutZone()]).filter(zn => zn && zn.cells.has(k));
+  if (!list.length) return;
+  touchMarkup(); for (const zn of list) zn.cells.delete(k);
+}
+/** Предупреждения — те же, что CutZones.Problems в Unity. [{zone, text}] */
+function cutZoneProblems() {
+  const out = [], ids = new Set();
+  L.cutZones.forEach((z, i) => {
+    const add = t => out.push({ zone: z.id, text: t });
+    if (ids.has(z.id ?? '')) add(`зона среза ${z.id}: повторный id`); ids.add(z.id ?? '');
+    if (!z.cells.size) add(`зона среза ${z.id}: нет клеток`);
+    if (z.from > z.to) add(`зона среза ${z.id}: пол от ${z.from} выше пола до ${z.to} — не сработает`);
+    if (z.height !== null && z.height < 1) add(`зона среза ${z.id}: высота среза ${z.height} меньше 1`);
+    for (let j = 0; j < i; j++) {
+      const o = L.cutZones[j]; if (o.from > z.to || z.from > o.to) continue;
+      let n = 0; for (const k of z.cells) if (o.cells.has(k)) n++;
+      if (n) add(`зоны среза ${o.id} и ${z.id} пересекаются: ${n} клеток (работает ${o.id})`);
+    }
+  });
+  return out;
+}
+function cutRangeText(z) { return `пол ${z.from === z.to ? z.from : z.from + '–' + z.to} · срез +${z.height ?? CUT_HEIGHT_DEFAULT}`; }
+function editCutZones(fn) { touchMarkup(); fn(); commit(); fixSelection(); renderPanel(); hud(); requestRender(); }
+/** Под инструментами режима «Срез»: список зон, диапазон пола и высота среза активной, предупреждения. */
+function cutZonesPanel() {
+  const probs = cutZoneProblems(), bad = new Set(probs.map(p => p.zone)), zn = activeCutZone(), out = [];
+  out.push(H3(`Зоны среза (${L.cutZones.length})`));
+  if (L.cutZones.length) out.push(h('div', { class: 'list' }, L.cutZones.map((z, i) =>
+    h('button', { class: z.id === st.cutZone ? 'on' : '', title: z.id, on: { click: () => { st.cutZone = z.id; renderPanel(); hud(); requestRender(); } } },
+      h('span', { class: 'mk sq', style: `background:${zoneCss(i)}` }, String(i + 1)),
+      h('span', {}, z.id + (bad.has(z.id) ? ' ⚠' : ''), h('small', {}, ` ${cutRangeText(z)} · ${z.cells.size} кл.`))))));
+  else out.push(desc('Зон нет — в игре срез перекрытий не работает нигде. Закрась кистью пол дома, пещеры или башни (первая зона появится сама, пол — по клетке).'));
+  out.push(h('div', { class: 'chips', style: 'margin-top:6px' },
+    h('button', { on: { click: () => editCutZones(() => addCutZone(Math.round(floorPlaneY()) + 1)) } }, '＋ Новая зона')));
+  if (zn) {
+    const i = L.cutZones.indexOf(zn);
+    const floors = [...zn.cells].map(k => { const [x, z] = k.split(',').map(Number); return cutFloorAt(x, z); }).filter(v => v !== null);
+    out.push(H3('Зона ' + zn.id),
+      row('Id', textInput(zn.id, v => { if (v && !L.cutZones.some(o => o !== zn && o.id === v)) editCutZones(() => { zn.id = v; st.cutZone = v; }); else renderPanel(); })),
+      row('Клеток', h('span', {}, String(zn.cells.size))),
+      row('Пол от', stepper(zn.from, v => editCutZones(() => { zn.from = v; if (zn.to < v) zn.to = v; }), 0, 200)),
+      row('Пол до', stepper(zn.to, v => editCutZones(() => { zn.to = v; if (zn.from > v) zn.from = v; }), 0, 200)),
+      floors.length ? h('div', { class: 'chips', style: 'margin-top:4px' }, h('button', {
+        title: 'Пол от и до — по видимому верху клеток зоны (с учётом «Показать до высоты»)',
+        on: { click: () => editCutZones(() => { zn.from = Math.min(...floors); zn.to = Math.max(...floors); }) } }, `⇕ По клеткам (${Math.min(...floors)}–${Math.max(...floors)})`)) : null,
+      desc('Пол — высота верха, на котором стоит игрок (трава на земле — 1). Срез работает, пока игрок стоит в клетке зоны на полу из диапазона: пещера под холмом — пол 1, на холме над ней (пол 5) среза нет. Башня с ярусами — от нижнего пола до верхнего.'),
+      row('Срез над полом', stepper(zn.height ?? CUT_HEIGHT_DEFAULT, v => editCutZones(() => { zn.height = v; }), 1, 6)),
+      desc('Всё выше «пол + это» растворяется кругом вокруг игрока. 1 — видно игрока и пол, стены срезаны по пояс; 2 — стены выше.'),
+      h('div', { class: 'chips', style: 'margin-top:8px' },
+        h('button', { title: 'Выше по списку', disabled: i > 0 ? null : 'disabled', on: { click: () => editCutZones(() => { L.cutZones.splice(i, 1); L.cutZones.splice(i - 1, 0, zn); }) } }, '▲'),
+        h('button', { title: 'Ниже по списку', disabled: i < L.cutZones.length - 1 ? null : 'disabled', on: { click: () => editCutZones(() => { L.cutZones.splice(i, 1); L.cutZones.splice(i + 1, 0, zn); }) } }, '▼'),
+        h('button', { disabled: zn.cells.size ? null : 'disabled', on: { click: () => focusZone(zn) } }, '⌖ Показать'),
+        h('button', { class: 'danger', on: { click: () => editCutZones(() => { L.cutZones = L.cutZones.filter(z => z !== zn); }) } }, 'Удалить зону')),
+      desc('Если клетка с тем же полом попала в две зоны, работает та, что выше по списку.'));
+  }
+  if (probs.length) out.push(h('div', { class: 'note warn' }, probs.slice(0, 40).map(w =>
+    h('div', { class: 'warn-row', on: { click: () => { st.cutZone = w.zone; const z = activeCutZone(); if (z) focusZone(z); renderPanel(); hud(); } } }, '⚠ ' + w.text))));
+  out.push(h('div', { class: 'note' }, 'Вне зон срез перекрытий в игре не работает: под мостом и на открытых местах перекрытия видны всегда. Клетки, где видимый пол не входит в диапазон зоны, на карте бледные.'));
+  return out;
+}
+/** Настройки инструментов режима «Срез». */
+function cutToolPanel() {
+  const zn = activeCutZone(), who = zn ? `зону ${zn.id}` : 'новую зону (пол — по первой клетке)';
+  const brush = [H3('Кисть'), chips([[1, '1×1'], [3, '3×3'], [5, '5×5']], st.cBrush, v => st.cBrush = v)];
+  const tip = desc('Пол пещеры под холмом сверху не видно: «Вид» → «Показать до высоты» или клавиши [ и ].');
+  switch (st.tool) {
+    case 'cBrush': return [desc(`Проведи по клеткам — столбцы войдут в ${who}. Геометрия не меняется.`), brush, tip];
+    case 'cRect': return [desc(`Протяни прямоугольник — все столбцы внутри войдут в ${who}.`), tip];
+    case 'cErase': return [desc('Проведи по клеткам — столбцы уйдут из зоны.'), brush,
+      H3('Из какой зоны'), chips([[false, 'активной'], [true, 'всех']], st.cEraseAll, v => st.cEraseAll = v)];
+  }
+  return [];
+}
+/** Наведение в режиме «Срез»: рамка кисти, пол клетки и зоны, которые на нём работают. */
+function cutHover(px, py) {
+  const t = st.tool;
+  if (!isCutTool(t)) { cursor.visible = false; hoverInfo = ''; hud(); requestRender(); return; }
+  const c = pickColumn(px, py);
+  if (!c) { cursor.visible = false; hoverInfo = ''; hud(); requestRender(); return; }
+  const [x, z] = c.xz, top = cutTop(x, z), y = top ? top.y + centerTop(top.b.s) : floorPlaneY(), floor = cutFloorAt(x, z);
+  const n = t === 'cBrush' || t === 'cErase' ? st.cBrush : 1, o = Math.floor((n - 1) / 2);
+  cursor.scale.set(n, 0.08, n); cursor.position.set(x - o + n / 2, y + 0.04, z - o + n / 2); cursor.visible = true;
+  const k = colKey(x, z), own = L.cutZones.filter(zn => zn.cells.has(k));
+  const on = own.find(zn => floor !== null && floor >= zn.from && floor <= zn.to);
+  hoverInfo = `x ${x}, z ${z} · пол ${floor ?? '—'} · ` + (own.length ? own.map(zn => `<b>${zn.id}</b> (${cutRangeText(zn)})`).join(', ') + (on ? ` — срез <b>${on.id}</b>` : ' — на этом полу среза нет') : 'вне зон: среза нет');
+  hud(); requestRender();
+}
+/** Зоны среза на карте: клетки по видимому верху; где видимый пол вне диапазона зоны — бледно. Контур — по границе зоны. */
+function drawCutOverlay(ppu, W, Hh) {
+  const pr = fastProjector(W, Hh), tops = floorTops(), base = floorPlaneY(), act = L.cutZones.findIndex(z => z.id === st.cutZone);
+  const yOf = k => tops.get(k) ?? base;
+  const visible = (x, z, y) => { const [sx, sy] = pr(x + .5, y, z + .5); return sx > -60 && sy > -60 && sx < W + 60 && sy < Hh + 60; };
+  L.cutZones.forEach((zn, i) => {
+    const on = new Path2D(), off = new Path2D(); let anyOn = false, anyOff = false;
+    for (const k of zn.cells) {
+      const [x, z] = k.split(',').map(Number), y = yOf(k) + .01; if (!visible(x, z, y)) continue;
+      const f = Math.floor(y - .01 + .25), p = f >= zn.from && f <= zn.to ? on : off;
+      const a = pr(x, y, z), b = pr(x, y, z + 1), c = pr(x + 1, y, z + 1), d = pr(x + 1, y, z);
+      p.moveTo(a[0], a[1]); p.lineTo(b[0], b[1]); p.lineTo(c[0], c[1]); p.lineTo(d[0], d[1]); p.lineTo(a[0], a[1]);
+      if (p === on) anyOn = true; else anyOff = true;
+    }
+    if (anyOn) { octx.fillStyle = zoneCss(i, i === act ? .5 : .34); octx.fill(on); }
+    if (anyOff) { octx.fillStyle = zoneCss(i, .12); octx.fill(off); }
+  });
+  drawHeightEdges(tops, ppu, pr);
+  L.cutZones.forEach((zn, i) => {
+    octx.beginPath();
+    for (const k of zn.cells) {
+      const [x, z] = k.split(',').map(Number), y = yOf(k) + .02; if (!visible(x, z, y)) continue;
+      const out = (dx, dz) => !zn.cells.has(colKey(x + dx, z + dz));
+      if (out(-1, 0)) { const p = pr(x, y, z), q = pr(x, y, z + 1); octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]); }
+      if (out(1, 0)) { const p = pr(x + 1, y, z), q = pr(x + 1, y, z + 1); octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]); }
+      if (out(0, -1)) { const p = pr(x, y, z), q = pr(x + 1, y, z); octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]); }
+      if (out(0, 1)) { const p = pr(x, y, z + 1), q = pr(x + 1, y, z + 1); octx.moveTo(p[0], p[1]); octx.lineTo(q[0], q[1]); }
+    }
+    octx.strokeStyle = zoneCss(i, 1, 34); octx.lineWidth = i === act ? 3 : 1.8; octx.stroke();
+  });
+}
+/** Подписи зон среза: номер, id, пол и высота среза (поверх значков объектов). */
+function drawCutLabels() {
+  const bad = new Set(cutZoneProblems().map(p => p.zone)), tops = floorTops(), base = floorPlaneY(), act = L.cutZones.findIndex(z => z.id === st.cutZone);
+  octx.textAlign = 'center'; octx.textBaseline = 'middle';
+  L.cutZones.forEach((zn, i) => {
+    const c = zoneLabelCell(zn); if (!c) return;
+    const [lx, ly] = project(c[0] + .5, (tops.get(colKey(c[0], c[1])) ?? base) + .05, c[1] + .5);
+    const t = `${i + 1} · ${zn.id} · ${cutRangeText(zn)}${bad.has(zn.id) ? ' ⚠' : ''}`;
+    octx.font = '700 12px system-ui, sans-serif'; const w = octx.measureText(t).width + 14;
+    octx.fillStyle = 'rgba(255,255,255,.94)'; octx.strokeStyle = bad.has(zn.id) ? '#e8413c' : zoneCss(i, 1, 38); octx.lineWidth = i === act ? 2.5 : 1.5;
+    octx.beginPath(); octx.roundRect ? octx.roundRect(lx - w / 2, ly - 10, w, 20, 10) : octx.rect(lx - w / 2, ly - 10, w, 20); octx.fill(); octx.stroke();
+    octx.fillStyle = bad.has(zn.id) ? '#a12a25' : '#23262b'; octx.fillText(t, lx, ly + 1);
+  });
+}
+
 // ------------------------------------------------------------------ выделение области: блоки + всё содержимое
 // Рамка по X/Z (включительно) и диапазон Y: этаж или все этажи. base/top — только для рисования рамки.
 let selBox = null, selDrag = null;
@@ -3946,9 +4154,9 @@ function transformSelection({ dx = 0, dy = 0, dz = 0, rot = 0, copy = false }) {
   // Зоны раскрытия: столбцы рамки едут с ней (столбец — на всю высоту, этаж выделения не важен), на новом месте столбцы
   // заменяются целиком — как блоки; у копии столбцы остаются в тех же зонах (триггер у зоны один).
   const zmoves = [];
-  for (const zn of L.zones) for (const k of zn.cells) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, b0)) zmoves.push([zn, x, z]); }
+  for (const zn of [...L.zones, ...L.cutZones]) for (const k of zn.cells) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, b0)) zmoves.push([zn, x, z]); }
   if (!copy) for (const [zn, x, z] of zmoves) zn.cells.delete(colKey(x, z));
-  for (const zn of L.zones) for (const k of [...zn.cells]) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, dest)) zn.cells.delete(k); }
+  for (const zn of [...L.zones, ...L.cutZones]) for (const k of [...zn.cells]) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, dest)) zn.cells.delete(k); }
   for (const [zn, x, z] of zmoves) { const [nx, nz] = mapXZ(x, z); zn.cells.add(colKey(nx, nz)); }
   // чужие объекты на новом месте встают на новую поверхность
   for (const o of [...L.objects, ...L.points, ...L.props]) {
@@ -3976,7 +4184,7 @@ function deleteSelection() {
   if (sel.obj && !L.objects.some(o => o.id === sel.obj)) sel.obj = null;
   // столбец, оставшийся совсем без блоков (на всех этажах), уходит из зон
   const cols = blockColumns();
-  for (const zn of L.zones) for (const k of [...zn.cells]) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, b) && !cols.has(k)) zn.cells.delete(k); }
+  for (const zn of [...L.zones, ...L.cutZones]) for (const k of [...zn.cells]) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, b) && !cols.has(k)) zn.cells.delete(k); }
   computeBounds(); selMeasure(b);
 }
 
@@ -4066,10 +4274,11 @@ view.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(e.delt
 function startStroke(px, py) {
   stroke.started = true;
   const t = st.tool;
-  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter' || t === 'prGrove' || t === 'prErase' || t === 'zBrush' || t === 'zErase') {
+  if (t === 'column' || t === 'erase' || t === 'sBrush' || t === 'sScatter' || t === 'prGrove' || t === 'prErase' || t === 'zBrush' || t === 'zErase' || t === 'cBrush' || t === 'cErase') {
     const c = pickColumn(px, py); if (!c) return;
     stroke.planeY = c.y;
     if (t === 'zBrush') ensureZone();
+    if (t === 'cBrush') ensureCutZone(c.xz[0], c.xz[1]);
     strokeCells(c.xz);
   } else if (t === 'zFill') { const c = pickColumn(px, py); if (c) { const n = zoneFill(c.xz[0], c.xz[1]); if (n > 1) toast('Залито клеток: ' + n); } stroke.once = true; }
   else if (t === 'zTrigger') { zoneTriggerTap(px, py); stroke.once = true; }
@@ -4078,7 +4287,7 @@ function startStroke(px, py) {
     const c = pickColumn(px, py); if (!c || !propType(st.lineType)) return;
     stroke.planeY = c.y; lineDrag = { a: c.xz, b: c.xz }; setGhosts(lineProps(lineDrag));
   } else if (t === 'sFill' || t === 'sAbove' || t === 'sPick') { surfaceTap(px, py); stroke.once = true; }
-  else if (t === 'rect' || t === 'sRect' || t === 'zRect') {
+  else if (t === 'rect' || t === 'sRect' || t === 'zRect' || t === 'cRect') {
     const c = pickColumn(px, py); if (!c) return;
     stroke.planeY = c.y;
     rectDrag = { a: c.xz, b: c.xz, y: c.y + 0.02 };
@@ -4133,11 +4342,12 @@ function strokeCells(xz) {
   let err = dx - dz;
   for (let guard = 0; guard < 500; guard++) {
     const paint = st.tool === 'sBrush' || st.tool === 'sScatter';
-    const n = st.tool === 'column' || st.tool === 'erase' ? st.brush : paint ? st.sBrush : st.tool === 'prGrove' ? st.groveBrush : st.tool === 'prErase' ? st.prEraseBrush : st.tool === 'zBrush' || st.tool === 'zErase' ? st.zBrush : 1;
+    const n = st.tool === 'column' || st.tool === 'erase' ? st.brush : paint ? st.sBrush : st.tool === 'prGrove' ? st.groveBrush : st.tool === 'prErase' ? st.prEraseBrush : st.tool === 'zBrush' || st.tool === 'zErase' ? st.zBrush : st.tool === 'cBrush' || st.tool === 'cErase' ? st.cBrush : 1;
     for (const [cx, cz] of brushCells(x0, z0, n)) {
       if (st.tool === 'prGrove' && !inRoundBrush(cx - x0, cz - z0, n)) continue;
       const k = cx + ',' + cz; if (stroke.cells.has(k)) continue; stroke.cells.add(k);
       if (st.tool === 'zBrush') zonePaint(cx, cz); else if (st.tool === 'zErase') zoneErase(cx, cz);
+      else if (st.tool === 'cBrush') cutPaint(cx, cz); else if (st.tool === 'cErase') cutErase(cx, cz);
       else if (st.tool === 'prGrove') groveCell(cx, cz); else if (st.tool === 'prErase') erasePropsAt(cx, cz);
       else if (st.tool === 'erase') eraseColumn(cx, cz); else if (st.tool === 'sBrush') surfaceColumn(cx, cz); else if (st.tool === 'sScatter') scatterColumn(cx, cz); else applyColumn(cx, cz);
     }
@@ -4155,10 +4365,11 @@ function finishStroke(cancel) {
   if (lineDrag) { placeLine(); lineDrag = null; clearGhosts(); }
   if (rectDrag && rectDrag.select) { selBox = makeSelBox(rectDrag.a, rectDrag.b); rectDrag = null; renderPanel(); }
   selDrag = null;
-  if ((st.tool === 'rect' || st.tool === 'sRect' || st.tool === 'zRect') && rectDrag) {
+  if ((st.tool === 'rect' || st.tool === 'sRect' || st.tool === 'zRect' || st.tool === 'cRect') && rectDrag) {
     const [ax, az] = rectDrag.a, [bx, bz] = rectDrag.b;
     if (st.tool === 'zRect') ensureZone();
-    const n = (Math.abs(ax - bx) + 1) * (Math.abs(az - bz) + 1), fn = st.tool === 'sRect' ? surfaceColumn : st.tool === 'zRect' ? zonePaint : applyColumn;
+    if (st.tool === 'cRect') ensureCutZone(ax, az);
+    const n = (Math.abs(ax - bx) + 1) * (Math.abs(az - bz) + 1), fn = st.tool === 'sRect' ? surfaceColumn : st.tool === 'zRect' ? zonePaint : st.tool === 'cRect' ? cutPaint : applyColumn;
     if (n <= 65536) for (let z = Math.min(az, bz); z <= Math.max(az, bz); z++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) fn(x, z);
     rectDrag = null;
   }
@@ -4171,6 +4382,7 @@ function hover(px, py) {
   if (pointers.size > 0 && !stroke) return;
   if (st.mode === 'props') { propHover(px, py); return; }
   if (st.mode === 'zones') { zoneHover(px, py); return; }
+  if (st.mode === 'cut') { cutHover(px, py); return; }
   if (!['column', 'rect', 'erase', 'paint', 'pick', 'block', 'object', 'select'].includes(st.tool) && !isPaintTool(st.tool)) { cursor.visible = false; hoverInfo = ''; hud(); return; }
   cursor.scale.set(1, 1, 1);
   if (st.tool === 'block' || (st.tool === 'paint' && !st.paintColumn)) {
@@ -4262,6 +4474,10 @@ window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); e.shiftKey ? saveAs() : save(); return; }
   if (e.key === 'q' || e.key === 'Q' || e.key === 'й') rotateCam(-1);
   if (e.key === 'e' || e.key === 'E' || e.key === 'у') rotateCam(1);
+  // «показать до высоты»: [ — ниже, ] — выше (выше верха карты — выключено), \ — выключить
+  if (e.code === 'BracketLeft') setCutY(Math.max(bounds.minY + 1, (st.cutY ?? bounds.maxY + 2) - 1));
+  if (e.code === 'BracketRight' && st.cutY !== null) setCutY(st.cutY + 1 > bounds.maxY + 1 ? null : st.cutY + 1);
+  if (e.code === 'Backslash') setCutY(null);
   if (e.key >= '0' && e.key <= '9' && st.mode === 'geo') { st.height = +e.key; renderPanel(); hud(); }
   if (st.tool === 'select' && selBox && !stroke) {
     const op = o => { e.preventDefault(); transformSelection(o); commit(); renderPanel(); requestRender(); };
@@ -4363,6 +4579,7 @@ loadSiteData();
 if (/[#&]lvl=/.test(location.hash)) openFromHash();
 window.__editor = { L, st, cam, toJSON, fromJSON, undo, redo, project, buildMeshes, updateCamera, sel, commit, transformSelection, deleteSelection,
   zoneRuns, parseZoneRuns, zoneProblems, doorLine, canTrigger, zonePaint, zoneErase, zoneFill, ensureZone, addZone, removeObject, renderPanel,
+  cutPaint, cutErase, ensureCutZone, addCutZone, cutZoneProblems, cutFloorAt, setCutY,
   setMode, applyColumn, surfaceColumn, scatterColumn, fillFrom, aboveCells, paintTop, begin, setBlock, getB,
   select: (a, b) => { selBox = a ? makeSelBox(a, b || a) : null; renderPanel(); requestRender(); return selBox; }, selBox: () => selBox,
   forceFull: () => { needMesh = true; }, dirtyOne: () => markDirty(20, 0, 20) }; // для отладки и тестов

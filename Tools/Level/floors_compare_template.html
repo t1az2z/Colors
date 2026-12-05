@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Срез перекрытий: сравнение</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: рабочий лист геймдизайнера — сухо, точно, вывод первым.
+   IDEA: архитектурный разрез здания: тёмная заливка там, где прошёл срез, план сверху рядом с видом.
+   PICTURE: кадр игры с ползунком «до/после» и план места, повернутый как камера.
+   COLOUR and TYPE: белый мир игры, графит разреза #3A3A44, цвета оружий для вариантов; Rubik + Inter.
+   LAYOUT: шапка-вывод, просмотрщик во всю ширину (кадр слева, управление и план справа), выводы, настройки. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f3f0,#15161b);--panel:light-dark(#ffffff,#1e1f26);--ink:light-dark(#1d1e25,#ecebe6);
+  --muted:light-dark(#5d5f6b,#a3a4ad);--line:light-dark(#dcdcd6,#30313a);--cap:#3A3A44;
+  --off:light-dark(#7b7d88,#9a9ca6);--circle:#2f7fd8;--roof:#e0731a;--roof_h1:#2f9a54;--head:#2a2b33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Inter,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--head);color:#f1f0ea}
+header h1{font-size:clamp(28px,4vw,46px);max-width:22ch}
+header p{color:#c9c9cf;max-width:70ch;margin:14px 0 0}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.stat{background:#3A3A44;border-radius:10px;padding:10px 14px;min-width:150px}
+.stat b{display:block;font:600 24px Rubik,sans-serif;color:#fff}
+.stat span{font-size:13px;color:#c2c2ca}
+.viewer{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.viewer{grid-template-columns:minmax(0,1fr)}}
+.shot{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--cap);touch-action:pan-y;cursor:ew-resize;user-select:none}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.shot .b{clip-path:inset(0 0 0 var(--split,50%))}
+.divider{position:absolute;top:0;bottom:0;left:var(--split,50%);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.tag{position:absolute;top:10px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;color:#fff;background:rgba(20,20,26,.72)}
+.tag.l{left:10px}.tag.r{right:10px}
+.tag i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+input[type=range]{width:100%;margin:12px 0 0;accent-color:var(--cap);height:28px}
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.ctl h3{font-size:15px;margin:0 0 8px;color:var(--muted);font-family:Inter,sans-serif;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+button{font:500 14px Inter,sans-serif;min-height:40px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--circle);outline-offset:2px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.vs .row{flex-direction:column;align-items:stretch}
+.vs button{text-align:left}
+.vs button .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.fig{position:relative;aspect-ratio:1/1;margin-top:6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.count{font-size:14px;margin-top:6px}
+.find{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card p,.card li{color:var(--muted)}
+.card ul{margin:0;padding-left:18px}
+h2{font-size:clamp(24px,3vw,34px)}
+table{border-collapse:collapse;width:100%;margin-top:16px;background:var(--panel);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.shot img{transition:opacity .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Срез перекрытий: по умолчанию круг со срезом на 1, мягкий край</h1>
+  <p>Прототип этажности (веха В0) на карте FloorsTest: всё выше «пол игрока + 2 блока» растворяется, когда над игроком есть перекрытие. Меняется только вид — коллизия, карта пути и логика прежние, тени от скрытого остаются. Ниже кадры игровой камерой с четырёх углов и план каждого места сверху.</p>
+  <div class="stats">
+    <div class="stat"><b>29/29</b><span>плейтест FloorsPlaytest</span></div>
+    <div class="stat"><b>10/10</b><span>проверок врагов на двух ярусах</span></div>
+    <div class="stat"><b>34/34</b><span>dotnet-тесты среза и карты</span></div>
+    <div class="stat"><b>140</b><span>кадров: 7 мест × 4 угла × 5 вариантов</span></div>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap viewer">
+  <div>
+    <div class="shot" id="shot">
+      <img class="a" id="imgA" alt="">
+      <img class="b" id="imgB" alt="">
+      <div class="divider"></div>
+      <span class="tag l" id="tagA"></span><span class="tag r" id="tagB"></span>
+    </div>
+    <input type="range" id="split" min="0" max="100" value="50" aria-label="Граница между вариантами">
+    <p class="note">Тяните кадр или ползунок: слева вариант A, справа B. Сечение стен и толщи — размытый материал самой стены, темнее к глубине; светлая линия — граница разреза.</p>
+  </div>
+  <div class="ctl">
+    <h3>Место</h3><div class="row" id="places"></div>
+    <h3>Камера</h3><div class="row" id="angles"></div>
+    <div class="vs"><div><h3>Вариант A</h3><div class="row" id="va"></div></div><div><h3>Вариант B</h3><div class="row" id="vb"></div></div></div>
+    <h3>План сверху: что скрывает вариант B</h3>
+    <div class="fig"><svg id="plan" role="img" aria-label="План места сверху"></svg></div>
+    <div class="legend"><span><i style="background:#cfd0d6"></i>верх ниже среза</span><span><i style="background:#7d7f8b"></i>верх выше среза</span><span><i style="background:#3A3A44"></i>под перекрытием пусто</span><span><i id="lgB"></i>скрыто вариантом B</span></div>
+    <div class="count" id="count"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Что показал прогон</h2>
+  <div class="find">
+    <div class="card"><h3>Новый вид разреза</h3><p>Сечение стен и холма — материал самой стены, размытый до цвета и крупных пятен (рисунок кирпича не повторяется), с мягкими пятнами и темнее к глубине под срезом; без света. Край круга снова мягкий (1.5 м растворения, круг вырастает от игрока за 0.25 с); по верху срезанных стен идёт тонкая светлая линия. По умолчанию теперь «Круг, срез на 1». Трава у края выреза ниже и не нависает над ним. Добавлен вариант «Круг, срез на 1»: игрок виден во всех 7 местах со всех углов.</p></div>
+    <div class="card"><h3>Крыша и круг в комнатах</h3><p>«Крыша» режет связную крышу по столбцам плюс один столбец стен вокруг — видна вся комната, стены остаются ровным разрезом. «Круг» режет по окружности: в руине и башне остаются дуги стен и перекрытия.</p></div>
+    <div class="card"><h3>Тропа под мостом — пограничный случай</h3><p>Овраг шириной 3 и глубиной 4: при срезе «пол + 2» стена со стороны камеры (35°) всё ещё закрывает игрока, виден только его силуэт. Со срезом «пол + 1» (вариант «Крыша, срез на 1») игрок виден целиком, но и в комнатах стены опускаются до 1 блока. Это настройка heightAbove в FloorCut.json.</p></div>
+    <div class="card"><h3>Пещера и спуск</h3><p>«Крыша» открывает весь тоннель — видно, куда он ведёт; «круг» — только место вокруг игрока. На крытом спуске «круг, срез на 1» раньше не включался: слоп под ногами считался занятой клеткой, и перекрытия над игроком «не было». Исправлено.</p></div>
+    <div class="card"><h3>Враги на двух ярусах</h3><ul>
+      <li>Враг на мосту не замечает игрока под мостом, враг на тропе замечает.</li>
+      <li>Враг в пещере не замечает игрока на холме над ним; враг на холме замечает.</li>
+      <li>В башне нижний враг не видит игрока на втором ярусе, верхний видит.</li>
+      <li>Поднятый враг идёт за игроком по пандусам наверх. Если игрок сразу на 4 м выше, враг бросает погоню (правило «по высоте не дальше 3 м»).</li></ul></div>
+    <div class="card"><h3>Найдено и исправлено</h3><ul>
+      <li>Проход глубины земли не резался — на месте моста была дыра в «пустоту».</li>
+      <li>Внутри сплошной толщи у меша нет граней — добавлена крышка разреза сверху и с боков (материал тела блока).</li>
+      <li>Слоп или полублок под ногами считался занятой клеткой — на крытом спуске срез на 1 не включался.</li>
+      <li>Враги на разных ярусах толкали друг друга (враг на мосту съезжал от врага под ним).</li>
+      <li>Внешняя грань стены через раз попадала в соседний столбец — рваный треугольный узор.</li></ul></div>
+    <div class="card"><h3>Осталось на потом</h3><ul>
+      <li>Карта пути пускает врага на нижний слоп пандуса сбоку, а враг туда не взбирается: в башне поставлены «перила». Правка в навигации — отдельной задачей.</li>
+      <li>Реквизит (арки, балки) пока не считается перекрытием — только блоки.</li>
+      <li>Выбор варианта и высоты среза — за вами; переключение в игре: F7 (выкл. → круг → крыша).</li></ul></div>
+  </div>
+
+  <h2 style="margin-top:40px">Настройки FloorCut.json</h2>
+  <table class="stack">
+    <thead><tr><th>Параметр</th><th>Значение</th><th>Что делает</th></tr></thead>
+    <tbody id="cfg"></tbody>
+  </table>
+</div></section>
+
+<script>
+{
+const D = /*DATA*/null;
+const COLORS = {off: getComputedStyle(document.documentElement).getPropertyValue('--off').trim() || '#7b7d88', circle: '#2f7fd8', circle_h1: '#8a4fd0', roof: '#e0731a', roof_h1: '#2f9a54'};
+const HELP = {
+  mode: ['Вариант по умолчанию', ''], heightAbove: ['Высота среза над полом', 'блоков'], radius: ['(а) Радиус круга', 'м'],
+  softness: ['(а) Мягкость края (0 — чёткий)', 'м'], fadeTime: ['Время растворения', 'с'], roofDilate: ['(б) Расширение на стены', 'столбцов'],
+  roofCameraReach: ['(б) Срез к камере', 'столбцов'], circleCameraShift: ['(а) Сдвиг круга к камере', 'м'],
+  roofMaxColumns: ['(б) Предел столбцов крыши', ''], bodyRadius: ['Радиус тела для «над игроком перекрытие»', 'м'], capColor: ['Оттенок сечения', ''], capShade: ['Яркость сечения (× материал стены)', ''], sectionBlur: ['Размытие сечения (уровень мипа)', ''], sectionNoise: ['Сила пятен на сечении', ''], sectionNoiseScale: ['Размер пятен', 'м'], sectionDepthFade: ['Затемнение к глубине', 'за метр'], lineColor: ['Цвет линии разреза', ''], lineWidth: ['Толщина линии разреза', 'м']
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+let st = {place: 'bridge', angle: 0, a: 'roof', b: 'circle_h1', split: 50};
+try { Object.assign(st, JSON.parse(localStorage.getItem('floorsCompare') || '{}')); } catch (e) {}
+if (!D.places.some(p => p.id === st.place)) st.place = 'bridge';
+const save = () => { try { localStorage.setItem('floorsCompare', JSON.stringify(st)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const vTitle = id => D.variants.find(v => v.id === id).title;
+
+function buttons(el, items, key) {
+  el.innerHTML = items.map(([id, label, dot]) => `<button type="button" data-id="${esc(id)}" aria-pressed="${String(st[key]) === String(id)}">${dot ? `<span class="dot" style="background:${dot}"></span>` : ''}${esc(label)}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; st[key] = key === 'angle' ? +b.dataset.id : b.dataset.id; save(); render(); };
+}
+
+function plan() {
+  const s = $('plan'), p = D.places.find(x => x.id === st.place), W = s.clientWidth, H = s.clientHeight;
+  if (!W) return;
+  const yaw = (45 + 90 * st.angle) * Math.PI / 180, f = [Math.sin(yaw), Math.cos(yaw)], r = [Math.cos(yaw), -Math.sin(yaw)];
+  const n = p.tops.length, scale = Math.min(W, H) / (n * 1.42), cx = W / 2, cy = H / 2;
+  const pt = (x, z) => { const dx = x - p.px, dz = z - p.pz; return [cx + (dx * r[0] + dz * r[1]) * scale, cy - (dx * f[0] + dz * f[1]) * scale]; };
+  const quad = (i, j) => [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)].map(q => q.map(v => v.toFixed(1)).join(',')).join(' ');
+  const cutH = p.floor + (st.b.endsWith('_h1') ? 1 : 2);
+  let g = '';
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const t = p.tops[j][i];
+    const fill = p.hollow[j][i] ? '#3A3A44' : t > cutH + 0.01 ? '#7d7f8b' : t > 0 ? '#cfd0d6' : 'transparent';
+    g += `<polygon points="${quad(i, j)}" fill="${fill}" stroke="rgba(0,0,0,.12)" stroke-width=".5"/>`;
+  }
+  const set = st.b === 'off' ? [] : p.sets[st.angle][st.b];
+  for (const [i, j, w] of set) if (i >= 0 && j >= 0 && i < n && j < n) g += `<polygon points="${quad(i, j)}" fill="${COLORS[st.b]}" fill-opacity="${(0.25 + 0.5 * w).toFixed(2)}"/>`;
+  const [x, y] = pt(p.px, p.pz);
+  g += `<rect x="${(x - scale * .45).toFixed(1)}" y="${(y - scale * .45).toFixed(1)}" width="${(scale * .9).toFixed(1)}" height="${(scale * .9).toFixed(1)}" rx="2" fill="#fff" stroke="#111" stroke-width="1.5"/>`;
+  g += `<path d="M${cx} ${H - 6} l-8 -14 h16z" fill="${getComputedStyle(document.body).color}"/><text x="${cx + 14}" y="${H - 8}" font-size="13" fill="currentColor">камера</text>`;
+  s.innerHTML = g;
+  const full = set.filter(c => c[2] >= 0.99).length;
+  $('count').textContent = st.b === 'off' ? 'Вариант B — без среза.' : set.length ? `${vTitle(st.b)}: скрыто столбцов — ${full}${set.length > full ? `, ещё ${set.length - full} частично (край круга)` : ''}; срез на высоте ${cutH} м.` : `${vTitle(st.b)}: над игроком перекрытия нет — ничего не скрыто.`;
+}
+
+function render() {
+  buttons($('places'), D.places.map(p => [p.id, p.title]), 'place');
+  buttons($('angles'), D.angles.map((a, i) => [i, a]), 'angle');
+  buttons($('va'), D.variants.map(v => [v.id, v.title, COLORS[v.id]]), 'a');
+  buttons($('vb'), D.variants.map(v => [v.id, v.title, COLORS[v.id]]), 'b');
+  const src = v => `shots/${st.place}_${st.angle}_${v}.jpg`;
+  $('imgA').src = src(st.a); $('imgB').src = src(st.b);
+  $('imgA').alt = `${vTitle(st.a)} — ${st.place}`; $('imgB').alt = `${vTitle(st.b)} — ${st.place}`;
+  $('tagA').innerHTML = `<i style="background:${COLORS[st.a]}"></i>A: ${esc(vTitle(st.a))}`;
+  $('tagB').innerHTML = `<i style="background:${COLORS[st.b]}"></i>B: ${esc(vTitle(st.b))}`;
+  $('lgB').style.background = COLORS[st.b];
+  $('shot').style.setProperty('--split', st.split + '%');
+  $('split').value = st.split;
+  plan();
+  // соседние кадры — заранее
+  for (const v of D.variants) { const im = new Image(); im.src = `shots/${st.place}_${(st.angle + 1) % 4}_${v.id}.jpg`; }
+}
+
+$('split').addEventListener('input', e => { st.split = +e.target.value; $('shot').style.setProperty('--split', st.split + '%'); save(); });
+const shot = $('shot');
+let drag = false;
+const move = e => { const b = shot.getBoundingClientRect(); st.split = Math.round(Math.max(0, Math.min(100, (e.clientX - b.left) / b.width * 100))); shot.style.setProperty('--split', st.split + '%'); $('split').value = st.split; };
+shot.addEventListener('pointerdown', e => { drag = true; shot.setPointerCapture(e.pointerId); move(e); });
+shot.addEventListener('pointermove', e => { if (drag) move(e); });
+shot.addEventListener('pointerup', () => { drag = false; save(); });
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,button')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { st.angle = (st.angle + (e.key === 'ArrowRight' ? 1 : 3)) % 4; save(); render(); }
+});
+$('cfg').innerHTML = Object.entries(D.cut).map(([k, v]) => `<tr><td>${esc((HELP[k] || [k])[0])}</td><td class="n">${esc(v)} ${esc((HELP[k] || ['', ''])[1])}</td><td><code>${esc(k)}</code></td></tr>`).join('');
+const ro = new ResizeObserver(plan); ro.observe($('plan'));
+render();
+}
+</script>
+</body>
+</html>

@@ -16,6 +16,7 @@ namespace ColorsAction.Level
         private readonly List<InteractionPoint> points = new List<InteractionPoint>();
         private readonly List<LevelProp> props = new List<LevelProp>();
         private readonly List<RevealZone> zones = new List<RevealZone>();
+        private readonly List<CutZone> cutZones = new List<CutZone>();
 
         public string Name { get; set; } = "Новый уровень";
 
@@ -38,6 +39,9 @@ namespace ColorsAction.Level
 
         /// <summary>Зоны раскрытия мира (<see cref="RevealZone"/>), порядок — номер зоны в шейдере (с 1).</summary>
         public IReadOnlyList<RevealZone> Zones => zones;
+
+        /// <summary>Зоны среза перекрытий (<see cref="CutZone"/>): вне них срез над игроком не работает.</summary>
+        public IReadOnlyList<CutZone> CutZones => cutZones;
         public int BlockCount => blocks.Count;
 
         public VoxelLevel()
@@ -288,6 +292,34 @@ namespace ColorsAction.Level
             return removed;
         }
 
+        // ------------------------------------------------------------------ зоны среза перекрытий
+
+        public CutZone FindCutZone(string id) => cutZones.Find(z => z.Id == id);
+
+        /// <summary>Новый id зоны среза: "cut_2".</summary>
+        public string NewCutZoneId() => NewId("cut_", cutZones.Select(z => z.Id));
+
+        /// <summary>Вставляет или заменяет зону среза с тем же Id (место в списке сохраняется).</summary>
+        public void PutCutZone(CutZone zone)
+        {
+            if (string.IsNullOrEmpty(zone.Id))
+                throw new ArgumentException("cut zone id is required");
+            var i = cutZones.FindIndex(z => z.Id == zone.Id);
+            if (i >= 0)
+                cutZones[i] = zone;
+            else
+                cutZones.Add(zone);
+            Touch();
+        }
+
+        public bool RemoveCutZone(string id)
+        {
+            var removed = cutZones.RemoveAll(z => z.Id == id) > 0;
+            if (removed)
+                Touch();
+            return removed;
+        }
+
         /// <summary>Барьер или дверь-срезка, закрывающие клетку, или null.</summary>
         public LevelObject BarrierAt(Int3 cell)
         {
@@ -320,7 +352,7 @@ namespace ColorsAction.Level
         /// <summary>Полностью заменяет содержимое (загрузка). Историю правок сбрасывает вызывающий.</summary>
         public void Reset(string name, IEnumerable<KeyValuePair<Int3, Block>> newBlocks, IEnumerable<Floor> newFloors,
             IEnumerable<LevelObject> newObjects, IEnumerable<InteractionPoint> newPoints, IEnumerable<LevelProp> newProps = null,
-            IEnumerable<RevealZone> newZones = null)
+            IEnumerable<RevealZone> newZones = null, IEnumerable<CutZone> newCutZones = null)
         {
             Name = name;
             blocks.Clear();
@@ -341,6 +373,9 @@ namespace ColorsAction.Level
             zones.Clear();
             if (newZones != null)
                 zones.AddRange(newZones);
+            cutZones.Clear();
+            if (newCutZones != null)
+                cutZones.AddRange(newCutZones);
             Version++;
             BlocksChanged?.Invoke(blocks.Keys.ToList());
             MarkupChanged?.Invoke();

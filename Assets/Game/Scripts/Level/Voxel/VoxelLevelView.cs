@@ -353,6 +353,27 @@ namespace ColorsAction.Unity.Voxel
             return m;
         }
 
+        /// <summary>
+        /// Материал крышки разреза перекрытий (<see cref="FloorCutView"/>): копия материала раскраски этажа 0
+        /// с <c>_FloorCutSection</c> = 1 — сечение толщи материалом тела блока. null — мир не раскрашен.
+        /// </summary>
+        public Material CreateSectionMaterial()
+        {
+            if (!painted)
+                return null;
+            var m = new Material(TerrainMaterialFor(null, 0)) { name = "FloorCutSection", hideFlags = HideFlags.DontSave };
+            m.SetFloat("_FloorCutSection", 1f);
+            return m;
+        }
+
+        /// <summary>Слой тела блока (кадр массива поверхностей) и зона раскрытия его столбца — для крышки разреза.</summary>
+        public (int side, int zone) SectionData(Int3 cell)
+        {
+            if (!painted || level == null || !level.Blocks.TryGetValue(cell, out var block))
+                return (0, 0);
+            return (art.Layers.Of(block).Side, Zones().TryGetValue(Column.Of(cell), out var z) ? z : 0);
+        }
+
         /// <summary>Номер зоны раскрытия по столбцу (в вершинах кусков и в канале A карты этажа).</summary>
         private Dictionary<Column, int> Zones()
         {

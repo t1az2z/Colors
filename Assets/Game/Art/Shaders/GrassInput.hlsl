@@ -28,6 +28,7 @@ float4 _GrassPusherForce[GRASS_MAX_PUSHERS]; // x — сила 0..1 (след с
 
 #include "Assets/Game/Art/Shaders/Reveal.hlsl"
 #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+#include "Assets/Game/Art/Shaders/FloorCut.hlsl"
 
 struct GrassInstance
 {
@@ -110,6 +111,8 @@ float3 GrassVertex(GrassAttributes input, out float3 normalWS, out float t, out 
         grow = max(grow, RevealBorderScale(spot, frac(g.seed * 91.7 + 0.37)));
         glow *= 1.0 - spot;
     }
+    // срез перекрытий: у края выреза трава ниже, чтобы не нависала над ним (FloorCut.hlsl)
+    grow *= FloorCutGrassScale(g.position);
 
     // своя высота у каждой травинки каждого пучка: случайное число от пучка и номера травинки
     float bladeRnd = frac(sin(g.seed * 173.31 + input.blade.z * 37.719) * 43758.5453) * 2.0 - 1.0;

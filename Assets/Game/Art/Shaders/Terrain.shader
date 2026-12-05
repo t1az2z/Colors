@@ -30,6 +30,7 @@ Shader "ColorsAction/Terrain"
         _GreyChips("Chips: chance, radius m, strength, -", Vector) = (0.45, 0.18, 1, 0)
         _VoxelAO("Baked Voxel AO", Range(0.0, 1.0)) = 0.5
         _VoxelAODirect("Baked AO on Direct Light", Range(0.0, 1.0)) = 0.7
+        [HideInInspector] _FloorCutSection("Floor Cut Section", Float) = 0
     }
 
     SubShader
@@ -47,6 +48,9 @@ Shader "ColorsAction/Terrain"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
+            // Срез перекрытий (FloorCut.hlsl): пока срез включён, FloorCutView ставит глобальный _FloorCutCull = 0 (Off) —
+            // обратные грани под срезом рисуются цветом разреза, стены не выглядят полыми; иначе 2 (Back).
+            Cull [_FloorCutCull]
 
             HLSLPROGRAM
             #pragma target 3.0
@@ -67,6 +71,7 @@ Shader "ColorsAction/Terrain"
             #pragma multi_compile_instancing
             // Стохастический тайлинг верха (Surfaces.json look.stochastic): SurfaceArt включает не на телефоне.
             #pragma multi_compile_local_fragment _ _TERRAIN_STOCHASTIC
+            #pragma multi_compile_fragment _ _FLOOR_CUT
 
             #include "Assets/Game/Art/Shaders/TerrainForwardPass.hlsl"
             ENDHLSL
@@ -127,29 +132,47 @@ Shader "ColorsAction/Terrain"
             HLSLPROGRAM
             #pragma target 2.0
             #pragma vertex TerrainDepthVertex
-            #pragma fragment DepthOnlyFragment
+            #pragma fragment TerrainDepthFragment
+            #pragma multi_compile_fragment _ _FLOOR_CUT
             #pragma multi_compile_instancing
 
             #include "Assets/Game/Art/Shaders/TerrainInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
             struct TerrainDepthAttributes
             {
                 float4 position : POSITION;
+                float3 normal   : NORMAL;
                 float2 texcoord : TEXCOORD0;
                 float4 terrain  : TEXCOORD1;
                 float4 bevel    : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
-            Varyings TerrainDepthVertex(TerrainDepthAttributes v)
+            // плоская позиция — для среза перекрытий (FloorCut.hlsl): глубина режется так же, как картинка
+            struct TerrainDepthVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 flatWS     : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            TerrainDepthVaryings TerrainDepthVertex(TerrainDepthAttributes v)
             {
                 UNITY_SETUP_INSTANCE_ID(v);
-                Attributes input = (Attributes)0;
-                UNITY_TRANSFER_INSTANCE_ID(v, input);
-                input.texcoord = v.texcoord;
-                input.position = v.position;
-                input.position.xyz = CurvedWorldBendOS(TerrainBevelOS(v.position.xyz, v.terrain, v.bevel));
-                return DepthOnlyVertex(input);
+                TerrainDepthVaryings o = (TerrainDepthVaryings)0;
+                UNITY_TRANSFER_INSTANCE_ID(v, o);
+                float3 pos = TerrainBevelOS(v.position.xyz, v.terrain, v.bevel);
+                o.flatWS = TransformObjectToWorld(pos - v.normal * FLOOR_CUT_INSET);
+                o.positionCS = TransformObjectToHClip(CurvedWorldBendOS(pos));
+                return o;
+            }
+            half TerrainDepthFragment(TerrainDepthVaryings input) : SV_TARGET
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+            #ifdef _FLOOR_CUT
+                FloorCutClip(input.flatWS, input.positionCS.xy);
+            #endif
+                return input.positionCS.z;
             }
             ENDHLSL
         }
@@ -165,7 +188,8 @@ Shader "ColorsAction/Terrain"
             HLSLPROGRAM
             #pragma target 2.0
             #pragma vertex TerrainDepthNormalsVertex
-            #pragma fragment DepthNormalsFragment
+            #pragma fragment TerrainDepthNormalsFragment
+            #pragma multi_compile_fragment _ _FLOOR_CUT
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             #pragma multi_compile_instancing
@@ -173,6 +197,31 @@ Shader "ColorsAction/Terrain"
             #include "Assets/Game/Art/Shaders/TerrainInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthNormalsPass.hlsl"
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
+
+            // плоская позиция — для среза перекрытий (FloorCut.hlsl)
+            struct TerrainDepthNormalsVaryings
+            {
+                Varyings base;
+                float3 flatWS : TEXCOORD6;
+            };
+            void TerrainDepthNormalsFragment(
+                TerrainDepthNormalsVaryings input
+                , out half4 outNormalWS : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {
+            #ifdef _FLOOR_CUT
+                FloorCutClip(input.flatWS, input.base.positionCS.xy);
+            #endif
+                DepthNormalsFragment(input.base, outNormalWS
+            #ifdef _WRITE_RENDERING_LAYERS
+                    , outRenderingLayers
+            #endif
+                );
+            }
             struct TerrainDepthNormalsAttributes
             {
                 float4 positionOS : POSITION;
@@ -184,7 +233,7 @@ Shader "ColorsAction/Terrain"
                 float2 reliefGrad : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
-            Varyings TerrainDepthNormalsVertex(TerrainDepthNormalsAttributes v)
+            TerrainDepthNormalsVaryings TerrainDepthNormalsVertex(TerrainDepthNormalsAttributes v)
             {
                 UNITY_SETUP_INSTANCE_ID(v);
                 Attributes input = (Attributes)0;
@@ -195,7 +244,10 @@ Shader "ColorsAction/Terrain"
                 float reveal;
                 input.positionOS.xyz = CurvedWorldBendOS(TerrainBevelOS(v.positionOS.xyz, v.terrain, v.bevel, reveal));
                 input.normal = TerrainReliefNormalOS(v.normal, v.positionOS.xyz, v.bevel, v.reliefGrad, reveal);
-                return DepthNormalsVertex(input);
+                TerrainDepthNormalsVaryings o;
+                o.flatWS = TransformObjectToWorld(TerrainBevelOS(v.positionOS.xyz, v.terrain, v.bevel) - v.normal * FLOOR_CUT_INSET);
+                o.base = DepthNormalsVertex(input);
+                return o;
             }
             ENDHLSL
         }

@@ -47,6 +47,9 @@ Shader "ColorsAction/Grass"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
             #include "Assets/Game/Art/Shaders/GroundGlow.hlsl"
+            // срез перекрытий над игроком (FloorCut.hlsl)
+            #pragma multi_compile_fragment _ _FLOOR_CUT
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
 
             struct GrassVaryings
             {
@@ -92,6 +95,9 @@ Shader "ColorsAction/Grass"
 
             half4 GrassForwardFragment(GrassVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FACE_SEMANTIC) : SV_Target
             {
+            #ifdef _FLOOR_CUT
+                FloorCutClip(CurvedWorldUnbendWS(input.positionWS), input.positionCS.xy);
+            #endif
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;
                 inputData.positionCS = input.positionCS;
@@ -142,18 +148,32 @@ Shader "ColorsAction/Grass"
             #pragma fragment GrassDepthFragment
 
             #include "Assets/Game/Art/Shaders/GrassInput.hlsl"
+            #pragma multi_compile_fragment _ _FLOOR_CUT
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
 
-            float4 GrassDepthVertex(GrassAttributes input) : SV_POSITION
+            struct GrassDepthVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 flatWS     : TEXCOORD0; // плоская позиция — для среза перекрытий
+            };
+
+            GrassDepthVaryings GrassDepthVertex(GrassAttributes input)
             {
                 float3 n;
                 float t, glow, seed;
                 float3 p = GrassVertex(input, n, t, glow, seed);
-                return TransformWorldToHClip(CurvedWorldBendWS(p));
+                GrassDepthVaryings o;
+                o.flatWS = p;
+                o.positionCS = TransformWorldToHClip(CurvedWorldBendWS(p));
+                return o;
             }
 
-            half GrassDepthFragment(float4 positionCS : SV_POSITION) : SV_TARGET
+            half GrassDepthFragment(GrassDepthVaryings input) : SV_TARGET
             {
-                return positionCS.z;
+            #ifdef _FLOOR_CUT
+                FloorCutClip(input.flatWS, input.positionCS.xy);
+            #endif
+                return input.positionCS.z;
             }
             ENDHLSL
         }

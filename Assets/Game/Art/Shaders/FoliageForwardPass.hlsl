@@ -12,6 +12,7 @@
 #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
 #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
 #include "Assets/Game/Art/Shaders/GroundGlow.hlsl"
+#include "Assets/Game/Art/Shaders/FloorCut.hlsl"
 
 struct FoliageAttributes
 {
@@ -71,6 +72,9 @@ void FoliageFragment(FoliageVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+#ifdef _FLOOR_CUT
+    FloorCutClip(CurvedWorldUnbendWS(input.positionWS), input.positionCS.xy);
+#endif
 
     half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
     half4 albedo = tex * _BaseColor;
