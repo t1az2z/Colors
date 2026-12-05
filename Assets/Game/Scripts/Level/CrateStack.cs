@@ -205,6 +205,8 @@ namespace ColorsAction.Unity
             if (m.HasProperty("_BaseMap"))
                 m.SetTexture("_BaseMap", null);
             SetColor(m, color, Color.black);
+            // свой игровой цвет: в закрытых зонах не серее
+            LevelBuilder.KeepOwnColor(m);
             return m;
         }
 

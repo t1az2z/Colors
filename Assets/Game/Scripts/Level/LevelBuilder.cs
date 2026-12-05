@@ -35,6 +35,19 @@ namespace ColorsAction.Unity
         /// Игрок, враги, оружие — без него.
         /// </summary>
         public const string RevealLightKeyword = "_REVEAL_LIGHT";
+
+        /// <summary>
+        /// Объект со своим цветом (синие ящики): в закрытых зонах без серости объектов (Reveal.json light.closedObjectTint),
+        /// свет закрытых зон остаётся. Метка — _SpecColor.a &lt; 0 (в metallic-режиме _SpecColor не используется).
+        /// </summary>
+        public static void KeepOwnColor(Material material)
+        {
+            if (material == null || !material.HasProperty("_SpecColor"))
+                return;
+            var c = material.GetColor("_SpecColor");
+            c.a = -1f;
+            material.SetColor("_SpecColor", c);
+        }
         [SerializeField] private GameObject dummyPrefab;
         [SerializeField] private PlayerController player;
         [SerializeField] private TMP_FontAsset hintFont;

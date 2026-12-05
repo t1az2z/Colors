@@ -65,6 +65,8 @@ FOG_WRAPPER = """
 # of the closed world and _SpecColor.rgb the painted albedo (unused by the metallic workflow and already in the material
 # CBUFFER, so the SRP batcher stays on); _SpecColor.a > 0 — zone number for the whole object, else the column zone map.
 # The lit colour is re-tinted grey → paint by the revealed share, the ring front glows like the terrain's.
+# Without _REVEAL_PAINT closed objects get greyer (RevealObjectTint) unless _SpecColor.a < 0 (objects with their own
+# colour: the blue crate stacks — LevelBuilder.KeepOwnColor).
 REVEAL_LIGHT_KEYWORD = ("#pragma shader_feature_local_fragment _REVEAL_LIGHT\n            "
                         "#pragma shader_feature_local_fragment _REVEAL_PAINT\n            ")
 
@@ -97,11 +99,15 @@ REVEAL_WRAPPER = """
                 float revealed = RevealAtPointGlow(p, _SpecColor.a, glow);
                 half3 painted = lerp(albedo, _SpecColor.rgb, revealed);
                 outColor.rgb *= painted / max(albedo, 0.02);
-                outColor.rgb = RevealObjectTint(RevealLightGrade(outColor.rgb, painted, revealed), revealed);
+                // мост — свой исходный цвет, без серости объектов закрытых зон
+                outColor.rgb = RevealLightGrade(outColor.rgb, painted, revealed);
                 outColor.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * glow);
             #else
                 float revealed = RevealAtPoint(p);
-                outColor.rgb = RevealObjectTint(RevealLightGrade(outColor.rgb, albedo, revealed), revealed);
+                outColor.rgb = RevealLightGrade(outColor.rgb, albedo, revealed);
+                // _SpecColor.a < 0 — объект со своим цветом (синие ящики, LevelBuilder.KeepOwnColor): без серости
+                if (_SpecColor.a >= 0.0)
+                    outColor.rgb = RevealObjectTint(outColor.rgb, revealed);
             #endif
             #endif
             }}

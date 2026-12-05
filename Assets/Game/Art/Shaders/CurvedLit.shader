@@ -228,11 +228,15 @@ Shader "ColorsAction/Lit"
                 float revealed = RevealAtPointGlow(p, _SpecColor.a, glow);
                 half3 painted = lerp(albedo, _SpecColor.rgb, revealed);
                 outColor.rgb *= painted / max(albedo, 0.02);
-                outColor.rgb = RevealObjectTint(RevealLightGrade(outColor.rgb, painted, revealed), revealed);
+                // мост — свой исходный цвет, без серости объектов закрытых зон
+                outColor.rgb = RevealLightGrade(outColor.rgb, painted, revealed);
                 outColor.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * glow);
             #else
                 float revealed = RevealAtPoint(p);
-                outColor.rgb = RevealObjectTint(RevealLightGrade(outColor.rgb, albedo, revealed), revealed);
+                outColor.rgb = RevealLightGrade(outColor.rgb, albedo, revealed);
+                // _SpecColor.a < 0 — объект со своим цветом (синие ящики, LevelBuilder.KeepOwnColor): без серости
+                if (_SpecColor.a >= 0.0)
+                    outColor.rgb = RevealObjectTint(outColor.rgb, revealed);
             #endif
             #endif
             }
