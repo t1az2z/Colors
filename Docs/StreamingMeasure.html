@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColorsAction — замер мира для стриминга</title>
+<style>
+:root{--bg:#ECECE8;--paper:#FAFAF8;--ink:#24242A;--muted:#6B6B73;--line:#D6D6D0;
+  --red:#E5393B;--orange:#F28A1E;--yellow:#F2C230;--green:#3DAA4F;--blue:#2F6FE4;--violet:#9B3FC0;--grey:#A9A9B0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin:0 0 22px}
+h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+h2{font-size:23px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 .n{font-size:13px;color:#fff;background:var(--ink);border-radius:6px;padding:2px 8px}
+h3{font-size:16px;margin:18px 0 8px}
+p{margin:6px 0 10px}
+a{color:var(--blue)}
+code{background:#fff;border:1px solid var(--line);border-radius:5px;padding:0 5px;font:13px Consolas,monospace}
+.muted{color:var(--muted)}.small{font-size:12.5px;color:var(--muted)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:0 7px;border-radius:999px;border:1px solid;white-space:nowrap}
+.tag.s{background:#E4F5E8;color:#1E6B33;border-color:#B9E2C3}
+.tag.m{background:#FFF4CC;color:#7A5A00;border-color:#F0D98A}
+.tag.l{background:#FDE3E3;color:#9B1C1E;border-color:#F3B5B6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card b.big{display:block;font-size:26px;letter-spacing:-.5px}
+/* полоски */
+.bars{display:grid;grid-template-columns:minmax(170px,240px) 1fr 92px;gap:6px 12px;align-items:center;margin:8px 0 6px}
+.bars .lbl{font-size:13.5px}
+.bars .track{background:#F0F0EC;border-radius:6px;height:18px;position:relative;overflow:hidden}
+.bars .fill{height:100%;border-radius:6px;background:var(--c,var(--blue))}
+.bars .val{font:13px Consolas,monospace;text-align:right;white-space:nowrap}
+.bars .head{font-size:12px;color:var(--muted);font-weight:600}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:4px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{background:#F4F4F0;font-weight:600}
+td.r,th.r{text-align:right;font-family:Consolas,monospace}
+tr:last-child td{border-bottom:none}
+.x{font-weight:700;color:var(--red)}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+ol.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:8px;background:var(--ink);color:#fff;font-weight:700;display:grid;place-items:center}
+ol.steps li>div{flex:1}
+</style>
+</head>
+<body>
+<main>
+
+<section>
+  <h1>Замер мира для стриминга</h1>
+  <p class="muted">Веха В0, шаг 1 плана <a href="WorldStreaming.html">«Стриминг мира и стыки карт»</a>. Замер 05.12.2026, редактор Unity 6, Play Mode, окно в фокусе.</p>
+  <p>Синтетический мир из <b>10 копий VerticalSlice3</b>, разложенных сеткой с зазором 4 клетки. Копия 0 стоит на месте настоящей карты, игрок — на ней. Мир собирается тем же кодом, что и игра (<code>LevelBuilder</code>, <code>VoxelLevelView</code>, <code>VoxelMesher</code>), общий код не менялся. Замер повторён два раза, где цифры заметно скачут, указан разброс.</p>
+  <div class="grid">
+    <div class="card"><b class="big">23 239</b>блоков в одной копии<div class="small">322 реквизита, 68 объектов, 33 врага, 107×108 клеток</div></div>
+    <div class="card"><b class="big">232 390</b>блоков в 10 копиях<div class="small">данные сливаются за 60 мс — они лёгкие</div></div>
+    <div class="card"><b class="big">300 м</b>дальняя плоскость камеры<div class="small">FOV 25°, камера игрока близко</div></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">1</span>Коротко</h2>
+  <ol class="steps">
+    <li style="--c:var(--red)"><div><b>Кадр съедают враги.</b> 33 врага стоят около 5 мс CPU, 330 врагов — около 66 мс из 70. Враги вне активных регионов обязаны спать.</div></li>
+    <li style="--c:var(--orange)"><div><b>Постройка растёт быстрее мира.</b> 1 копия — 0,8 с, 10 копий — 28–32 с. Хуже всех трава (×91), россыпь (×65) и граф пути (×27). По регионам всё станет линейным.</div></li>
+    <li style="--c:var(--yellow)"><div><b>Весь мир в памяти не поместится.</b> Меши одной полной копии — около 117 МБ, десяти — около 1,2 ГБ.</div></li>
+    <li style="--c:var(--green)"><div><b>Дальний вид дешёвый.</b> Сосед только мешами: около 150 мс и 15 МБ. Слитые в один меш, 9 соседей стоят столько же отрисовок, сколько одна копия.</div></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Время постройки</h2>
+  <p>Части по убыванию времени на 10 копиях. «Рост» — во сколько раз 10 копий дольше одной; линейный рост — ×10, красным — сильнее.</p>
+  <table>
+    <tr><th>Часть</th><th class="r">1 копия</th><th class="r">10 копий</th><th class="r">рост</th></tr>
+    <tr><td>трава (<code>GrassField</code>)</td><td class="r">210 мс</td><td class="r">17 700–21 700 мс</td><td class="r x">×84–103</td></tr>
+    <tr><td>россыпь и осыпь (<code>ScatterView</code>)</td><td class="r">125 мс</td><td class="r">3 571 мс</td><td class="r x">×29</td></tr>
+    <tr><td>меши кусков (<code>VoxelLevelView.Bind</code>)</td><td class="r">206 мс</td><td class="r">2 248 мс</td><td class="r">×11</td></tr>
+    <tr><td>карта пути врагов (<code>EnemyReach</code>)</td><td class="r">70 мс</td><td class="r">2 000 мс</td><td class="r x">×29</td></tr>
+    <tr><td>модели реквизита (<code>PropArtView</code>)</td><td class="r">102 мс</td><td class="r">966 мс</td><td class="r">×9</td></tr>
+    <tr><td>враги (<code>EnemyController.Spawn</code>)</td><td class="r">34 мс</td><td class="r">471 мс</td><td class="r">×14</td></tr>
+    <tr><td>коллайдеры кусков (<code>MeshCollider</code>)</td><td class="r">23 мс</td><td class="r">211 мс</td><td class="r">×9</td></tr>
+    <tr><td>карта поверхностей (<code>SurfaceMap</code>)</td><td class="r">15 мс</td><td class="r">184 мс</td><td class="r">×12</td></tr>
+    <tr><td>реквизит: разрушаемый и блоки</td><td class="r">17 мс</td><td class="r">237 мс</td><td class="r">×14</td></tr>
+    <tr><th>Всего</th><th class="r">≈ 0,8 с</th><th class="r">28–32 с</th><th class="r x">×35–40</th></tr>
+  </table>
+
+  <h3>Только логика раскладки (без Unity-объектов)</h3>
+  <div class="bars">
+    <div class="head"></div><div class="head">рост от 1 копии к 10 (линейно — ×10)</div><div class="head" style="text-align:right">1 → 10</div>
+    <div class="lbl">GrassLayout</div><div class="track"><div class="fill" style="width:100%;--c:var(--red)"></div></div><div class="val">×91</div>
+    <div class="lbl">ScatterLayout</div><div class="track"><div class="fill" style="width:71%;--c:var(--orange)"></div></div><div class="val">×65</div>
+    <div class="lbl">NavGraph (граф пути)</div><div class="track"><div class="fill" style="width:30%;--c:var(--yellow)"></div></div><div class="val">×27</div>
+    <div class="lbl">меши кусков</div><div class="track"><div class="fill" style="width:12%;--c:var(--green)"></div></div><div class="val">×11</div>
+  </div>
+  <p class="small">GrassLayout: 190 мс → 17,3 с (15 840 → 158 323 пучков). ScatterLayout: 25 мс → 1,6 с. NavGraph: 71 мс → 1,9 с (6 022 → 60 220 узлов). Рост сильнее линейного: внутри есть проходы «каждый с каждым». Если строить по регионам, это не мешает, но места стоит проверить.</p>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Кадр: из чего он складывается</h2>
+  <p>CPU главного потока у первого костра. Части выключаются по очереди, накопительно.</p>
+  <div class="bars">
+    <div class="head"></div><div class="head">1 копия</div><div class="head" style="text-align:right">мс</div>
+    <div class="lbl">всё включено</div><div class="track"><div class="fill" style="width:11.5%;--c:var(--blue)"></div></div><div class="val">8,1</div>
+    <div class="lbl">без врагов</div><div class="track"><div class="fill" style="width:4.6%;--c:var(--blue)"></div></div><div class="val">3,3</div>
+    <div class="lbl">и без травы</div><div class="track"><div class="fill" style="width:4.5%;--c:var(--blue)"></div></div><div class="val">3,2</div>
+    <div class="lbl">и без россыпи</div><div class="track"><div class="fill" style="width:4.5%;--c:var(--blue)"></div></div><div class="val">3,2</div>
+    <div class="lbl">и без моделей реквизита</div><div class="track"><div class="fill" style="width:4.4%;--c:var(--blue)"></div></div><div class="val">3,1</div>
+  </div>
+  <div class="bars">
+    <div class="head"></div><div class="head">10 копий</div><div class="head" style="text-align:right">мс</div>
+    <div class="lbl">всё включено</div><div class="track"><div class="fill" style="width:100%;--c:var(--red)"></div></div><div class="val">70,5</div>
+    <div class="lbl">без врагов</div><div class="track"><div class="fill" style="width:6%;--c:var(--red)"></div></div><div class="val">4,3</div>
+    <div class="lbl">и без травы</div><div class="track"><div class="fill" style="width:5.6%;--c:var(--red)"></div></div><div class="val">4,0</div>
+    <div class="lbl">и без россыпи</div><div class="track"><div class="fill" style="width:5.4%;--c:var(--red)"></div></div><div class="val">3,8</div>
+    <div class="lbl">и без моделей реквизита</div><div class="track"><div class="fill" style="width:4.8%;--c:var(--red)"></div></div><div class="val">3,4</div>
+  </div>
+  <p><b>Вывод.</b> Около 0,15 мс на врага за кадр, даже когда враг далеко и игрока не видит. Трава, россыпь и реквизит по CPU почти бесплатны: их цена — память, время постройки и отрисовки.</p>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Отрисовки и дальний вид</h2>
+  <p>Draw calls с камеры игрока у первого костра. Соседи почти не попадают на экран, но попадают в пирамиду камеры (300 м) и в тени.</p>
+  <div class="bars">
+    <div class="head"></div><div class="head">draw calls</div><div class="head" style="text-align:right">шт.</div>
+    <div class="lbl">игра как есть</div><div class="track"><div class="fill" style="width:60%;--c:var(--grey)"></div></div><div class="val">1 264</div>
+    <div class="lbl">1 копия</div><div class="track"><div class="fill" style="width:23%;--c:var(--green)"></div></div><div class="val">491</div>
+    <div class="lbl">10 копий целиком</div><div class="track"><div class="fill" style="width:100%;--c:var(--red)"></div></div><div class="val">1 400–2 100</div>
+    <div class="lbl">1 + 9 соседей мешами</div><div class="track"><div class="fill" style="width:45%;--c:var(--orange)"></div></div><div class="val">954</div>
+    <div class="lbl">1 + 9 соседей слитыми</div><div class="track"><div class="fill" style="width:24%;--c:var(--green)"></div></div><div class="val">497</div>
+  </div>
+  <p class="small">«Игра как есть» дороже синтетической копии: в ней есть двери, сундуки, ящики, костры, подсказки, вода — синтетическая постройка их не создаёт. Разброс у 10 копий — враги соседей ходят.</p>
+
+  <h3>Цена одного соседа</h3>
+  <table>
+    <tr><th>Вид соседа</th><th class="r">постройка</th><th class="r">меши</th><th class="r">вершин</th><th class="r">отрисовок</th></tr>
+    <tr><td>полный (коллайдеры, реквизит, россыпь, трава, враги)</td><td class="r">≈ 800 мс</td><td class="r">≈ 117 МБ</td><td class="r">1,0 млн</td><td class="r">сотни</td></tr>
+    <tr><td>только меши кусков</td><td class="r">≈ 150 мс</td><td class="r">14–16 МБ</td><td class="r">125 тыс.</td><td class="r">≈ 43 куска</td></tr>
+    <tr><td>меши, слитые по материалам</td><td class="r">+ 7 мс</td><td class="r">≈ 15 МБ</td><td class="r">125 тыс.</td><td class="r">1</td></tr>
+  </table>
+  <p class="small">CPU кадра с 9 слитыми соседями — 8,1–8,6 мс против 8,1 у одной копии. Слитый сосед — прототип: без рельефа верха и травы, геометрия та же.</p>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Память</h2>
+  <div class="bars">
+    <div class="head"></div><div class="head">меши (стабильная оценка)</div><div class="head" style="text-align:right">МБ</div>
+    <div class="lbl">1 полная копия</div><div class="track"><div class="fill" style="width:10%;--c:var(--green)"></div></div><div class="val">117</div>
+    <div class="lbl">10 полных копий</div><div class="track"><div class="fill" style="width:100%;--c:var(--red)"></div></div><div class="val">1 176</div>
+    <div class="lbl">1 полная + 9 дальних</div><div class="track"><div class="fill" style="width:22%;--c:var(--orange)"></div></div><div class="val">≈ 255</div>
+  </div>
+  <p class="small">Прирост памяти процесса между двумя прогонами скачет: одна копия +120–190 МБ, десять +1,5–2,3 ГБ. Основную часть мешей полной копии дают трава, россыпь и реквизит, меши кусков — только 14–16 МБ.</p>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Что стримить</h2>
+  <ol class="steps">
+    <li style="--c:var(--red)"><div><b>Полный вид</b> <span class="tag l">рядом</span><br>Меши, коллайдеры, реквизит, россыпь, трава, враги, карта пути — только регион игрока и сосед, к стыку с которым он подошёл. Постройку полного региона (≈ 0,8 с) размазать по кадрам, иначе будет рывок.</div></li>
+    <li style="--c:var(--green)"><div><b>Дальний вид</b> <span class="tag s">остальные</span><br>Меши верха без травы, россыпи, реквизита и врагов, слитые по материалам: 1–2 меша на регион. Можно строить заранее и держать для всех ≈ 8 регионов (≈ 15 МБ каждый).</div></li>
+    <li style="--c:var(--orange)"><div><b>Враги спят</b> <span class="tag m">обязательно</span><br>Вне активных регионов враги не обновляются. Карта пути — по регионам, сшивается на стыке.</div></li>
+    <li style="--c:var(--blue)"><div><b>Данные — целиком</b><br>Все регионы держать в памяти: 232 тыс. блоков сливаются за 60 мс.</div></li>
+  </ol>
+  <p class="small">Не замерено: объекты соседей (двери, сундуки, ящики, мосты, подсказки, костры — ≈ 35 на копию кроме врагов), вода, время GPU, сборка игры вне редактора.</p>
+</section>
+
+<section>
+  <h2><span class="n">7</span>Как повторить</h2>
+  <p>Меню <b>ColorsAction → Debug → Run Streaming Measure</b> (<code>Assets/Game/Scripts/Editor/StreamingMeasurePlaytest.cs</code>). Звук на время замера выключается. Сырые цифры — <code>Logs/streaming_measure_result.txt</code>, снимки — <code>Temp/StreamingMeasure</code>. Прогон занимает около полутора минут.</p>
+</section>
+
+</main>
+</body>
+</html>

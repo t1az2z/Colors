@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColorsAction — стриминг мира и стыки карт</title>
+<style>
+:root{--bg:#ECECE8;--paper:#FAFAF8;--ink:#24242A;--muted:#6B6B73;--line:#D6D6D0;
+  --red:#E5393B;--orange:#F28A1E;--yellow:#F2C230;--green:#3DAA4F;--blue:#2F6FE4;--violet:#9B3FC0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin:0 0 22px}
+h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+h2{font-size:23px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 .n{font-size:13px;color:#fff;background:var(--ink);border-radius:6px;padding:2px 8px}
+p{margin:6px 0 10px}
+a{color:var(--blue)}
+code{background:#fff;border:1px solid var(--line);border-radius:5px;padding:0 5px;font:13px Consolas,monospace}
+.muted{color:var(--muted)}.small{font-size:12.5px;color:var(--muted)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:0 7px;border-radius:999px;border:1px solid;white-space:nowrap}
+.tag.prop{background:#FFF4CC;color:#7A5A00;border-color:#F0D98A}
+.tag.s{background:#E4F5E8;color:#1E6B33;border-color:#B9E2C3}
+.tag.m{background:#FFF4CC;color:#7A5A00;border-color:#F0D98A}
+.tag.l{background:#FDE3E3;color:#9B1C1E;border-color:#F3B5B6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card b.big{display:block;font-size:26px;letter-spacing:-.5px}
+.figure{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+.figcap{font-size:12.5px;color:var(--muted);margin-top:6px;padding:0 4px}
+svg{display:block;max-width:100%;height:auto}
+svg text{font:12px "Segoe UI",system-ui,sans-serif;fill:#24242A}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+ol.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:8px;background:var(--ink);color:#fff;font-weight:700;display:grid;place-items:center}
+ol.steps li>div{flex:1}
+ol.q{padding-left:22px}ol.q li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+
+<section>
+  <h1>Стриминг мира и стыки карт</h1>
+  <p class="muted">Веха В0, первый пункт <a href="DevelopmentPlan.html">плана разработки</a>. Статус: <span class="tag prop">предложение</span>, 05.12.2026. Решения автора вносятся сюда по мере ответов.</p>
+</section>
+
+<section>
+  <h2><span class="n">1</span>Что есть сейчас</h2>
+  <div class="grid">
+    <div class="card"><b class="big">23 239</b>блоков в карте среза<div class="small">плюс 322 реквизита, 68 объектов, 19 зон раскрытия</div></div>
+    <div class="card"><b class="big">680 КБ</b>один файл карты<div class="small"><code>VoxelLevels/VerticalSlice3.json</code>, формат 5</div></div>
+    <div class="card"><b class="big">≈ 250 тыс.</b>блоков во всём мире<div class="small">около 10 таких карт, примерно 7 МБ JSON</div></div>
+  </div>
+  <p style="margin-top:14px"><b>Вывод.</b> Данные мира целиком помещаются в память без труда. Дорого другое: постройка мешей и коллайдеров, трава и россыпь, враги, карта пути, текстура карты этажа. Значит, стримить нужно вид, а не данные.</p>
+  <p class="small">Сейчас уровень строится целиком при старте (<code>LevelBuilder</code>, <code>VoxelLevelView</code>, <code>VoxelMesher</code>). Сохранение уже разделено по ключу карты (<code>SaveData.Levels</code>).</p>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Идея: мир из регионов</h2>
+  <div class="grid2">
+    <div class="figure">
+      <svg viewBox="0 0 520 330">
+        <!-- регионы -->
+        <path d="M30 40 H190 V110 H220 V170 H30 Z" fill="#DCE7FB" stroke="#2F6FE4" stroke-width="2"/>
+        <path d="M190 40 H360 V150 H300 V170 H220 V110 H190 Z" fill="#FBDDDD" stroke="#E5393B" stroke-width="2"/>
+        <path d="M360 40 H490 V200 H360 V150 Z" fill="#FCF1CC" stroke="#F2C230" stroke-width="2"/>
+        <path d="M30 170 H220 V300 H30 Z" fill="#DDF0E1" stroke="#3DAA4F" stroke-width="2"/>
+        <path d="M220 170 H300 V150 H360 V200 H490 V300 H220 Z" fill="#EFE0F6" stroke="#9B3FC0" stroke-width="2"/>
+        <text x="70" y="95">Регион А</text><text x="250" y="80">Регион Б</text><text x="395" y="110">Регион В</text>
+        <text x="80" y="250">Регион Г</text><text x="330" y="260">Хаб</text>
+        <!-- игрок и активная зона -->
+        <circle cx="245" cy="150" r="78" fill="none" stroke="#24242A" stroke-width="1.5" stroke-dasharray="6 5"/>
+        <rect x="238" y="143" width="14" height="14" fill="#24242A"/>
+        <text x="258" y="146" style="font-weight:700">игрок</text>
+        <text x="150" y="322" style="fill:#6B6B73">пунктир — где построен вид и не спят враги</text>
+      </svg>
+      <div class="figcap">Регионы свободной формы на общей сетке мира. Вид строится только рядом с игроком.</div>
+    </div>
+    <div>
+      <ul>
+        <li><b>Регион</b> — обычный файл карты в своих координатах, как сейчас. Автор редактирует один регион за раз.</li>
+        <li><b>Манифест мира</b> <code>Configs/World/World.json</code>: список регионов, сдвиг каждого в мировых клетках, соседи.</li>
+        <li>Блок принадлежит ровно одному региону. Граница свободной формы, не обязательно прямоугольник.</li>
+        <li>id объектов уникальны на весь мир: в игре к ним добавляется имя региона.</li>
+        <li>Сохранение остаётся по регионам.</li>
+        <li>Логика знает весь мир (данные лёгкие). Меши, коллайдеры, трава, реквизит и враги живут только в регионах рядом с игроком.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Шаги</h2>
+  <ol class="steps">
+    <li style="--c:var(--green)"><div><b>Замер</b> <span class="tag s">малый</span><br>Синтетический мир из 10 копий среза и плейтест-замер: время постройки, память, fps, число отрисовок. Отвечает, что именно нужно стримить.<div class="small">Общий код не трогает, можно запускать сразу. <b>Сделан 05.12.2026:</b> <a href="StreamingMeasure.html">итоги замера</a>.</div></div></li>
+    <li style="--c:var(--yellow)"><div><b>Мир из регионов</b> <span class="tag m">средний</span><br>Манифест, <code>WorldLayout</code> в логике, постройка региона со сдвигом, уникальные id, сохранение по регионам. Пока все регионы грузятся сразу.</div></li>
+    <li style="--c:var(--red)"><div><b>Стриминг</b> <span class="tag l">большой</span><br>Вид региона строится и убирается по расстоянию до игрока, постройка мешей размазана по кадрам. Враги вне активных регионов спят. Карта пути и зоны раскрытия сшиваются на стыках.</div></li>
+    <li style="--c:var(--orange)"><div><b>Редактор</b> <span class="tag m">средний–большой</span><br>Страница мира (регионы на общей схеме, сдвиги), соседи полупрозрачно при правке региона, проверка стыка, перенос куска карты в соседний регион.</div></li>
+    <li style="--c:var(--green)"><div><b>Проверки</b> <span class="tag s">малый</span><br>Оверлей в игре (какие регионы загружены, время постройки), тесты на стыки и id, плейтест «пробежка через стык».</div></li>
+  </ol>
+  <p class="small">Шаги 2 и 3 правят <code>LevelBuilder</code> и <code>VoxelLevelView</code>, поэтому стартуют после коммита правок визуала раскрытых зон. Каждый шаг — отдельный тред, по очереди.</p>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Инструменты</h2>
+  <div class="grid">
+    <div class="card"><b>Генератор большого мира и замер</b><div class="small">Редакторный плейтест, итог в <code>Logs/</code>. Шаг 1.</div></div>
+    <div class="card"><b>Страница мира в веб-редакторе</b><div class="small">Схема регионов, сдвиги, «открыть регион». Шаг 4.</div></div>
+    <div class="card"><b>Соседи в редакторе</b><div class="small">Призрачный слой соседнего региона у стыка, только для чтения. Шаг 4.</div></div>
+    <div class="card"><b>Проверка стыка</b><div class="small">Нет клеток в двух регионах сразу, нет дыр и слишком высоких ступеней в проходе, путь через стык есть, зоны раскрытия сходятся. Шаг 4.</div></div>
+    <div class="card"><b>Оверлей стриминга в игре</b><div class="small">Загруженные регионы и тайминги. Шаг 5.</div></div>
+    <div class="card"><b>Проверка прохождения</b><div class="small">По набору оружия поверх всего мира. Позже, отдельный пункт В0.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Решения автора <span class="tag s">05.12.2026</span></h2>
+  <ol class="q">
+    <li><b>Шаг 1 (замер) запускаем сейчас</b>, отдельным тредом.</li>
+    <li><b>Регион ≈ одна часть локации</b>: около 8 регионов и хаб, точное деление — по схеме мира.</li>
+    <li><b>Стыки широкие</b>: соседний регион виден издалека. Поэтому соседей нужно подгружать заранее, а для дальних регионов, скорее всего, нужен упрощённый дальний вид (крупные меши без травы, россыпи и врагов). Нужен ли он и с какого расстояния — покажет замер.</li>
+  </ol>
+</section>
+
+</main>
+</body>
+</html>
