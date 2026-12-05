@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColorsAction — план разработки</title>
+<style>
+:root{--bg:#ECECE8;--paper:#FAFAF8;--ink:#24242A;--muted:#6B6B73;--line:#D6D6D0;
+  --red:#E5393B;--orange:#F28A1E;--yellow:#F2C230;--green:#3DAA4F;--blue:#2F6FE4;--violet:#9B3FC0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin:0 0 22px}
+h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+h2{font-size:23px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 .n{font-size:13px;color:#fff;background:var(--ink);border-radius:6px;padding:2px 8px}
+p{margin:6px 0 10px}
+.muted{color:var(--muted)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:0 7px;border-radius:999px;border:1px solid;white-space:nowrap}
+.tag.done{background:#E3EEFF;color:#1B4FB0;border-color:#B8D0F5}
+.tag.est{background:#FFF4CC;color:#7A5A00;border-color:#F0D98A}
+.tag.now{background:#E4F5E8;color:#1E6B33;border-color:#B9E2C3}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card b.big{display:block;font-size:26px;letter-spacing:-.5px}
+.bar{height:10px;background:#E6E6E0;border-radius:999px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--c,var(--blue))}
+.small{font-size:12.5px;color:var(--muted)}
+/* вехи */
+.road{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:6px}
+.ms{background:#fff;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:12px;padding:12px 12px 14px;min-width:0}
+.ms .id{font-weight:800;font-size:13px;color:var(--c)}
+.ms b{display:block;margin:2px 0 6px;font-size:14.5px;line-height:1.25}
+.ms ul{margin:0;padding-left:16px;font-size:12.5px;color:#444}
+.ms .t{margin-top:8px;font-size:12px;font-weight:600;color:var(--muted)}
+.ms.cur{box-shadow:0 0 0 2px var(--c) inset}
+@media(max-width:900px){.road{grid-template-columns:1fr 1fr}}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+ol.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:8px;background:var(--ink);color:#fff;font-weight:700;display:grid;place-items:center}
+ol.steps a{color:var(--blue)}
+.foot{margin-top:14px;font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+
+<section>
+  <h1>План разработки игры</h1>
+  <p class="muted">Принят 05.12.2026. Вертикальный срез закрыт и принят автором, билд прошёл плейтест 01.12.2026. Дальше планируется вся игра.</p>
+  <p>Подробно расписывается только ближайшая веха, остальные намечены крупно. Сроки — грубая оценка, они пересчитываются после вехи В1.</p>
+</section>
+
+<section>
+  <h2><span class="n">1</span>Объём игры и что уже готово</h2>
+  <div class="grid">
+    <div class="card" style="--c:var(--blue)"><b class="big">0.5 / 8</b>частей локаций<div class="bar"><i style="width:6%"></i></div><div class="small">4 локации по 2 части + хаб, один бесшовный мир. Карта среза — половина одной локации.</div></div>
+    <div class="card" style="--c:var(--red)"><b class="big">2 / 6</b>видов оружия<div class="bar"><i style="width:33%"></i></div><div class="small">Меч и щит, дробовик. У каждого 3 уровня прокачки и 2–3 вида комбо.</div></div>
+    <div class="card" style="--c:var(--yellow)"><b class="big">3 / 6</b>типов проходов<div class="bar"><i style="width:50%"></i></div><div class="small">Расписаны три, каждый открывается своим оружием.</div></div>
+    <div class="card" style="--c:var(--orange)"><b class="big">2 / 16</b>видов врагов<div class="bar"><i style="width:12.5%"></i></div><div class="small">По 4 уникальных вида на локацию.</div></div>
+    <div class="card" style="--c:var(--violet)"><b class="big">1 / 8</b>боссов<div class="bar"><i style="width:12.5%"></i></div><div class="small">6 в локациях, финальный и секретный. Минимум 2 фазы у каждого.</div></div>
+    <div class="card" style="--c:var(--green)"><b class="big">1 / 5</b>визуальных тем<div class="bar"><i style="width:12%"></i></div><div class="small">Для каждой локации концепты, модели, расстановка, зоны раскрытия и звук.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Вехи</h2>
+  <div class="road">
+    <div class="ms cur" style="--c:var(--blue)"><span class="id">В0 · сейчас</span><b>Фундамент</b><ul><li>стриминг и стыки карт</li><li>этажность</li><li>скелет сюжета</li><li>схема мира</li></ul><div class="t">4–6 недель</div></div>
+    <div class="ms" style="--c:var(--red)"><span class="id">В1</span><b>Первая локация целиком</b><ul><li>обе части</li><li>4 врага, босс</li><li>арт и звук по полному конвейеру</li></ul><div class="t">6–8 недель</div></div>
+    <div class="ms" style="--c:var(--yellow)"><span class="id">В2</span><b>Локация 2</b><ul><li>свои оружия и проходы</li><li>враги, боссы</li></ul><div class="t">по итогам В1</div></div>
+    <div class="ms" style="--c:var(--green)"><span class="id">В3</span><b>Локация 3</b><ul><li>свои оружия и проходы</li><li>враги, боссы</li></ul><div class="t">по итогам В1</div></div>
+    <div class="ms" style="--c:var(--orange)"><span class="id">В4</span><b>Локация 4</b><ul><li>свои оружия и проходы</li><li>враги, боссы</li></ul><div class="t">по итогам В1</div></div>
+    <div class="ms" style="--c:var(--violet)"><span class="id">В5</span><b>Хаб и финал</b><ul><li>NPC и диалоги</li><li>финальный и секретный боссы</li></ul><div class="t">по итогам В1</div></div>
+    <div class="ms" style="--c:#5B5E68"><span class="id">В6</span><b>Полировка</b><ul><li>баланс</li><li>плейтесты</li><li>оптимизация</li></ul><div class="t">по итогам В1</div></div>
+  </div>
+  <p class="foot">В конце каждой вехи — билд и плейтест. В1 служит эталоном стоимости локации: по ней пересчитываются сроки В2–В6. Автор считает первую общую оценку (10–14 месяцев) завышенной, проверим на В1.</p>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Порядок вехи В0</h2>
+  <ol class="steps">
+    <li><div><b>Стриминг мира и стыки карт</b> <span class="tag now">первым</span><br><span class="small">Шаги и инструменты — в <a href="WorldStreaming.html">WorldStreaming.html</a>.</span></div></li>
+    <li><div><b>Этажность при изометрической камере</b><br><span class="small">Прототип на тестовой карте: террасы без перекрытий как основа, редкие перекрытия со срезом всего, что выше игрока. Подробно — <a href="Floors.html">Floors.html</a>.</span></div></li>
+    <li><div><b>Проверка прохождения в редакторе</b><br><span class="small">«С таким набором оружия игрок достаёт эти зоны» — ловит непреднамеренные шорткаты.</span></div></li>
+    <li><div><b>Схема мира и список оружия с механиками</b> <span class="tag done">ведёт автор</span><br><span class="small">Граф мира уже в работе, одно оружие осталось выбрать. В GDD вносится по готовности.</span></div></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Как работаем</h2>
+  <div class="grid">
+    <div class="card"><b>Не больше 2–3 тредов сразу</b><div class="small">Иначе автор тонет в ревью.</div></div>
+    <div class="card"><b>Недели чередуются</b><div class="small">Техническая: много работы ИИ, мало решений автора. Контентная: автор рисует карты и концепты, ИИ делает инструменты и рутину.</div></div>
+    <div class="card"><b>Дизайн-док перед механикой</b><div class="small">Короткий документ с ответами автора, как было с боссом.</div></div>
+    <div class="card"><b>Проверки вместо ручного контроля</b><div class="small">Где можно — проверки в редакторе и тесты.</div></div>
+    <div class="card"><b>План перед тяжёлой пачкой</b><div class="small">Сначала план и примерный расход, запуск после подтверждения.</div></div>
+    <div class="card"><b>Спокойный темп</b><div class="small">Срез собран за неделю слишком быстрым темпом, дальше — ровнее.</div></div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

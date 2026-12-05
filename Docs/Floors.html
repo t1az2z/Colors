@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColorsAction — этажность при изометрической камере</title>
+<style>
+:root{--bg:#ECECE8;--paper:#FAFAF8;--ink:#24242A;--muted:#6B6B73;--line:#D6D6D0;
+  --red:#E5393B;--orange:#F28A1E;--yellow:#F2C230;--green:#3DAA4F;--blue:#2F6FE4;--violet:#9B3FC0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin:0 0 22px}
+h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+h2{font-size:23px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 .n{font-size:13px;color:#fff;background:var(--ink);border-radius:6px;padding:2px 8px}
+h3{font-size:17px;margin:4px 0 6px}
+p{margin:6px 0 10px}
+a{color:var(--blue)}
+code{background:#fff;border:1px solid var(--line);border-radius:5px;padding:0 5px;font:13px Consolas,monospace}
+.muted{color:var(--muted)}.small{font-size:12.5px;color:var(--muted)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:0 7px;border-radius:999px;border:1px solid;white-space:nowrap}
+.tag.prop{background:#FFF4CC;color:#7A5A00;border-color:#F0D98A}
+.tag.rec{background:#E4F5E8;color:#1E6B33;border-color:#B9E2C3}
+.tag.no{background:#FDE3E3;color:#9B1C1E;border-color:#F3B5B6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:860px){.grid3{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.opt{border-top:6px solid var(--c)}
+.opt ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+.plus{color:#1E6B33}.minus{color:#9B1C1E}
+svg{display:block;max-width:100%;height:auto;margin:4px 0 8px}
+svg text{font:11px "Segoe UI",system-ui,sans-serif;fill:#24242A}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);text-align:left;padding:7px 8px;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+ol.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:8px;background:var(--ink);color:#fff;font-weight:700;display:grid;place-items:center}
+ol.q{padding-left:22px}ol.q li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+
+<section>
+  <h1>Этажность при изометрической камере</h1>
+  <p class="muted">Веха В0, второй пункт <a href="DevelopmentPlan.html">плана разработки</a>. Статус: <span class="tag prop">предложение</span>, 05.12.2026.</p>
+  <p>Задача: дать миру вертикаль в духе Dark Souls (мосты над уже пройденными тропами, пещеры под холмами, башни, лифты-срезки вниз к началу) и при этом не потерять персонажа из вида при камере сверху с четырьмя углами поворота.</p>
+</section>
+
+<section>
+  <h2><span class="n">1</span>Что есть сейчас</h2>
+  <div class="grid">
+    <div class="card"><b>Камера почти ортографическая</b><div class="small">Наклон 35°, поле зрения 25°, дистанция 22 (<code>Camera.json</code>). Видно много сверху, всё, что над игроком, закрывает его.</div></div>
+    <div class="card"><b>Силуэт игрока за стеной</b><div class="small">Шейдер <code>Silhouette</code>: куб виден сквозь геометрию. Это спасает от стен, но не от потолка.</div></div>
+    <div class="card"><b>Этажи в формате карты</b><div class="small">Раздел <code>floors</code> с <code>baseY</code> есть, но в срезе один этаж. Блоки и так хранятся в 3D, карта пути тоже.</div></div>
+    <div class="card"><b>Изгиб мира</b><div class="small"><code>CurvedWorld</code> загибает дальние части вниз и уже прячет часть высокой геометрии вдали.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Три способа дать вертикаль</h2>
+  <div class="grid3">
+    <div class="card opt" style="--c:var(--green)">
+      <h3>А. Террасы <span class="tag rec">основа</span></h3>
+      <svg viewBox="0 0 240 120">
+        <rect x="10" y="90" width="220" height="20" fill="#D9D9D3"/>
+        <rect x="70" y="65" width="160" height="25" fill="#C9C9C2"/>
+        <rect x="140" y="40" width="90" height="25" fill="#B9B9B1"/>
+        <rect x="40" y="78" width="12" height="12" fill="#24242A"/>
+        <path d="M60 20 L45 70" stroke="#2F6FE4" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="62" y="18">камера</text>
+      </svg>
+      <ul>
+        <li class="plus">Ничего не перекрывает игрока, всё видно всегда</li>
+        <li class="plus">Работает сейчас, без новых технологий</li>
+        <li class="minus">Нет «моста над тропой», вертикаль только уступами</li>
+      </ul>
+      <p class="small">Так сделаны Tunic и Death's Door.</p>
+    </div>
+    <div class="card opt" style="--c:var(--blue)">
+      <h3>Б. Перекрытия со срезом <span class="tag rec">редко</span></h3>
+      <svg viewBox="0 0 240 120">
+        <rect x="10" y="90" width="220" height="20" fill="#D9D9D3"/>
+        <rect x="10" y="45" width="70" height="12" fill="#B9B9B1"/>
+        <rect x="160" y="45" width="70" height="12" fill="#B9B9B1"/>
+        <rect x="80" y="45" width="80" height="12" fill="none" stroke="#9B9B93" stroke-dasharray="3 3"/>
+        <rect x="114" y="78" width="12" height="12" fill="#24242A"/>
+        <text x="86" y="40">срезано над игроком</text>
+      </svg>
+      <ul>
+        <li class="plus">Настоящие мосты, пещеры, интерьеры, этажи башен</li>
+        <li class="plus">Петли по вертикали, как в Dark Souls</li>
+        <li class="minus">Новый шейдерный срез во всех материалах</li>
+        <li class="minus">Сложнее читать высоту, нужны правила левел-дизайна</li>
+      </ul>
+    </div>
+    <div class="card opt" style="--c:var(--violet)">
+      <h3>В. Интерьеры отдельным видом <span class="tag prop">под вопросом</span></h3>
+      <svg viewBox="0 0 240 120">
+        <rect x="10" y="10" width="220" height="100" rx="8" fill="#2A2A31"/>
+        <rect x="40" y="40" width="160" height="55" fill="#4A4A55"/>
+        <rect x="114" y="70" width="12" height="12" fill="#F2F2EE"/>
+        <text x="58" y="30" style="fill:#ddd">вход через затемнение</text>
+      </svg>
+      <ul>
+        <li class="plus">Полная свобода внутри, камера ближе</li>
+        <li class="minus">Ломает бесшовность, которую вы хотите</li>
+        <li class="minus">Двойная работа: снаружи и внутри</li>
+      </ul>
+    </div>
+  </div>
+  <p style="margin-top:14px"><b>Рекомендация:</b> основа мира на террасах (А), а перекрытия (Б) использовать точечно там, где они дают сильный момент: мост над тропой, пещера, руина с крышей, лифт вниз. Вариант В оставить на крайний случай.</p>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Как работает срез</h2>
+  <svg viewBox="0 0 700 200" style="background:#fff;border:1px solid var(--line);border-radius:12px">
+    <rect x="20" y="160" width="660" height="24" fill="#D9D9D3"/>
+    <rect x="20" y="70" width="220" height="20" fill="#B9B9B1"/>
+    <rect x="460" y="70" width="220" height="20" fill="#B9B9B1"/>
+    <rect x="240" y="70" width="220" height="20" fill="#B9B9B1" opacity=".18"/>
+    <rect x="240" y="70" width="220" height="20" fill="none" stroke="#2F6FE4" stroke-dasharray="5 4"/>
+    <line x1="20" y1="120" x2="680" y2="120" stroke="#E5393B" stroke-dasharray="6 4"/>
+    <text x="560" y="115" style="fill:#E5393B">высота среза = игрок + 2</text>
+    <rect x="342" y="146" width="14" height="14" fill="#24242A"/>
+    <ellipse cx="349" cy="125" rx="110" ry="8" fill="none" stroke="#2F6FE4"/>
+    <text x="278" y="62" style="fill:#2F6FE4">круг среза вокруг игрока</text>
+    <text x="30" y="60">мост сверху</text>
+  </svg>
+  <ul>
+    <li>Каждый кадр игра задаёт шейдерам высоту среза и круг вокруг игрока. Всё, что выше и внутри круга, растворяется мягким дизерингом за 0.2–0.3 с, снаружи круга остаётся как есть.</li>
+    <li>Срез включается, только когда над игроком действительно есть перекрытие (проверка столбца в данных карты), поэтому на террасах он не мешает.</li>
+    <li>Срез касается только вида. Коллизия, карта пути и логика не меняются.</li>
+    <li>На краю среза рисуется тонкая линия разреза, чтобы было видно, что это «крыша», а не дыра.</li>
+    <li>Нужно встроить его в шейдеры Terrain, Lit, Foliage, Grass и в реквизит, по тому же принципу, что и раскрытие мира (<code>Reveal.hlsl</code>).</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Правила левел-дизайна для вертикали</h2>
+  <table>
+    <tr><th>Правило</th><th>Зачем</th></tr>
+    <tr><td>Важное (враги, сундуки, проходы) не ставить под перекрытием на краю экрана</td><td>Срез работает только вокруг игрока</td></tr>
+    <tr><td>Тень-пятно под игроком и врагами в прыжке и на мостах</td><td>Чтобы с камеры сверху было видно, на какой высоте куб</td></tr>
+    <tr><td>Перепад между ярусами не больше 3–4 кубов рядом с маршрутом</td><td>Высокие стены закрывают обзор при двух из четырёх углов камеры</td></tr>
+    <tr><td>Ярусы различаются тоном или материалом</td><td>Высота читается не только тенями</td></tr>
+    <tr><td>Вертикальные связи — лестницы, лифты, якорь крюка, спуск на щите</td><td>Срезки вниз к началу, петли как в Dark Souls</td></tr>
+    <tr><td>Перекрытие не шире ~6 кубов над игровой зоной, длинные — только тоннели</td><td>Под широкой крышей срез постоянно включён и мир «мигает»</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Прототип</h2>
+  <ol class="steps">
+    <li><div><b>Тестовая карта <code>FloorsTest</code></b><br><span class="small">Террасы в 3 яруса, мост над тропой, пещера под холмом, руина с крышей, башня с лестницей, лифт вниз.</span></div></li>
+    <li><div><b>Срез в шейдерах и контроллер среза</b><br><span class="small">Глобальные высота и круг, проверка «есть ли что-то над игроком» по данным карты, плавное включение.</span></div></li>
+    <li><div><b>Враги под перекрытиями</b><br><span class="small">Проверить, что карта пути, агро и зрение работают на двух ярусах друг над другом.</span></div></li>
+    <li><div><b>Редактор</b><br><span class="small">Режим «показать только до высоты N», чтобы строить внутри пещер и под мостами.</span></div></li>
+    <li><div><b>Кадры с 4 углов камеры</b><br><span class="small">Плейтест-скриншоты в каждом месте карты до и после среза.</span></div></li>
+  </ol>
+  <p class="small">Новая механика, effort High. Срез правит шейдеры Terrain и Foliage, которые сейчас меняет тред визуала раскрытия, поэтому шаг 2 стоит запускать после его коммита. Карту (шаг 1) можно делать сразу.</p>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Решения автора <span class="tag rec">05.12.2026</span></h2>
+  <ol class="q">
+    <li><b>Вертикальные места:</b> тропы под мостами — точно; пещеры — возможно; интерьеры зданий — изредка; башни с этажами внутри — возможно, не точно.</li>
+    <li><b>Способ среза:</b> сделать оба — круг вокруг игрока и срез крыши целиком при входе — и сравнить визуально. У обоих свои плюсы и минусы, оба сложны в настройке контента.</li>
+    <li><b>Отдельный вид интерьеров</b> (вариант В): нежелателен, вернёмся со временем.</li>
+    <li><b>Прототип запускаем</b> отдельным тредом, начиная с тестовой карты.</li>
+  </ol>
+</section>
+
+</main>
+</body>
+</html>
