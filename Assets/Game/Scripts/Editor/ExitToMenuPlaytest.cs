@@ -198,8 +198,8 @@ namespace ColorsAction.Unity.Editor
             Check(HudAlpha() < 0.01f, $"pause hides the combat HUD (alpha {HudAlpha():0.00})", "0");
             var pause = ((PauseState)fsm.Current).Screen;
             Check(pause.Items.SequenceEqual(new[] { MainMenuItem.Resume, MainMenuItem.Settings, MainMenuItem.ExitToMenu }),
-                "pause: «Продолжить», «Настройки», «Выход в главное меню»", string.Join(",", pause.Items));
-            Check(pause.Label(MainMenuItem.ExitToMenu) == "Выход в главное меню", "label from ru.json", pause.Label(MainMenuItem.ExitToMenu));
+                "pause: «Продолжить», «Настройки», «Выход»", string.Join(",", pause.Items));
+            Check(pause.Label(MainMenuItem.ExitToMenu) == "Выход", "label from ru.json", pause.Label(MainMenuItem.ExitToMenu));
             pause.Hover(pause.Items.Count - 1);
             yield return 10;
             Shot("1_pause");
