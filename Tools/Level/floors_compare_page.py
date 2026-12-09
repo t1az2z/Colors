@@ -2,7 +2,7 @@
 
 Берёт кадры Temp/FloorsShots/<метка> (место × угол × вариант), сжимает в JPG и пишет страницу
 Temp/FloorsCompare/index.html: просмотр кадров с ползунком «до/после» и план места сверху — какие столбцы скрывает
-каждый вариант (та же логика, что FloorCut.cs: перекрытие, связная крыша + к камере + расширение, круг со сдвигом).
+каждый вариант (та же логика, что FloorCut.cs: перекрытие, связная крыша + к камере + расширение, круг — цилиндр вдоль линии игрок→камера, его след на плоскости среза).
 
     python Tools/Level/floors_compare_page.py v2
 """
@@ -17,6 +17,7 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 LEVEL = os.path.join(ROOT, "Assets", "StreamingAssets", "Configs", "VoxelLevels", "FloorsTest.json")
 CUT = json.load(open(os.path.join(ROOT, "Assets", "StreamingAssets", "Configs", "FloorCut.json"), encoding="utf-8"))
+PITCH = math.radians(json.load(open(os.path.join(ROOT, "Assets", "StreamingAssets", "Configs", "Camera.json"), encoding="utf-8"))["pitch"])
 
 # место: (имя, подпись, ноги игрока x, y, z, пол под ногами)
 PLACES = [
@@ -89,16 +90,25 @@ def roof(x, z, floor, cut, fwd):
     return {(cx + i, cz + j) for cx, cz in seen for i in range(-d, d + 1) for j in range(-d, d + 1)}
 
 
-def circle(x, z, floor, cut, fwd):
+def axis_distance(p, o, a):
+    """Расстояние от точки до луча o + a·t, t ≥ 0 (как FloorCutAxisDistance в FloorCut.hlsl)."""
+    v = [p[k] - o[k] for k in range(3)]
+    t = max(0.0, sum(v[k] * a[k] for k in range(3)))
+    return math.sqrt(sum((v[k] - a[k] * t) ** 2 for k in range(3)))
+
+
+def circle(x, y, z, floor, cut, fwd):
     if not any(overhang(c, floor, cut) for c in body_columns(x, z, CUT["bodyRadius"])):
         return {}
-    cx = x - fwd[0] * CUT["circleCameraShift"]
-    cz = z - fwd[1] * CUT["circleCameraShift"]
+    # ось цилиндра — от центра тела к камере (наклон Camera.json), на плоскости среза — эллипс, вытянутый к камере
+    o = (x, y + 0.5, z)
+    ax = (-fwd[0] * math.cos(PITCH), math.sin(PITCH), -fwd[1] * math.cos(PITCH))
     out = {}
     r, soft = CUT["radius"], CUT["softness"]
-    for i in range(math.floor(cx - r) - 1, math.floor(cx + r) + 2):
-        for j in range(math.floor(cz - r) - 1, math.floor(cz + r) + 2):
-            d = math.hypot(i + 0.5 - cx, j + 0.5 - cz)
+    reach = int(math.ceil((r + abs(cut - o[1])) / math.sin(PITCH))) + 2
+    for i in range(math.floor(x) - reach, math.floor(x) + reach + 1):
+        for j in range(math.floor(z) - reach, math.floor(z) + reach + 1):
+            d = axis_distance((i + 0.5, cut, j + 0.5), o, ax)
             a = max(0.0, min(1.0, (r - d) / soft)) if soft > 1e-3 else (1.0 if d < r else 0.0)
             if a > 0:
                 out[(i, j)] = round(a, 2)
@@ -124,7 +134,7 @@ def place_data(name, x, y, z, floor):
         for v, h in (("circle", 2), ("circle_h1", 1), ("roof", 2), ("roof_h1", 1)):
             cut = floor + h
             if v.startswith("circle"):
-                cells = circle(x, z, floor, cut, fwd)
+                cells = circle(x, y, z, floor, cut, fwd)
                 entry[v] = [[c[0] - x0, c[1] - z0, w] for c, w in cells.items()]
             else:
                 cells = roof(x, z, floor, cut, fwd)
