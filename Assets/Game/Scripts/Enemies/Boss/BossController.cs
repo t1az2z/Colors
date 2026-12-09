@@ -90,6 +90,12 @@ namespace ColorsAction.Unity
         private Vector3 jumpTo;
         private BoxMotor playerMotor;
 
+        /// <summary>Где тело последний раз стояло на земле внутри арены: сюда оно возвращается, если провалилось.</summary>
+        private Vector3 lastSafe;
+
+        /// <summary>Сколько секунд тело подряд застряло в геометрии мира.</summary>
+        private float embeddedTime;
+
         /// <summary>Сглаженная горизонтальная скорость игрока (по смещению за кадр) — для упреждения прыжка и залпа.</summary>
         private Vector3 playerVelocity;
         private Vector3 lastPlayerPos;
@@ -209,6 +215,7 @@ namespace ColorsAction.Unity
             subscriptions.Add(events.Subscribe<BonfireRested>(_ => ResetFight("bonfire rest")));
 
             home = transform.position;
+            lastSafe = home;
             homeYaw = spawn.Yaw;
             yaw = homeYaw;
             worldMask = ~((1 << EnemyController.EnemyLayer) | (1 << Debris.Layer));
@@ -469,6 +476,8 @@ namespace ColorsAction.Unity
                 Move(Vector3.zero, dt);
             }
 
+            KeepOnGround(dt);
+
             // Стадия 1: тело никогда не стоит на игроке — ни после прыжка, ни в сериях ударов.
             if (!shellBroken && brain.State != BossState.JumpAir)
                 PushPlayerOut(brain.State == BossState.JumpLand);
@@ -483,6 +492,50 @@ namespace ColorsAction.Unity
             for (int i = spiralShots.Count - 1; i >= 0; i--)
                 if (spiralShots[i] == null)
                     spiralShots.RemoveAt(i);
+        }
+
+        /// <summary>Сколько тело может провалиться ниже последнего надёжного места, прежде чем его вернут туда.</summary>
+        private const float FallLimit = 4f;
+
+        /// <summary>
+        /// Страховка: тело ушло под пол (из сплошного воксельного массива его не выталкивает — он полый внутри для физики)
+        /// или застряло в стене — вернуть на последнее место, где оно стояло на земле внутри арены.
+        /// </summary>
+        private void KeepOnGround(float dt)
+        {
+            if (brain.State == BossState.JumpAir || brain.State == BossState.Dying || brain.State == BossState.Dead)
+            {
+                embeddedTime = 0f;
+                return;
+            }
+
+            var pos = transform.position;
+            var core = Vector3.one * (0.3f * B);
+            var embedded = Physics.CheckBox(pos + Vector3.up * (0.5f * B), core, Quaternion.identity, WorldNoPlayer, QueryTriggerInteraction.Ignore);
+            embeddedTime = embedded ? embeddedTime + dt : 0f;
+            if (motor.Grounded && !embedded && FromHome(pos) <= config.LeashRadius + 2f)
+            {
+                lastSafe = pos;
+                return;
+            }
+
+            if (pos.y < lastSafe.y - FallLimit || embeddedTime > 0.25f)
+            {
+                Debug.LogWarning($"[Boss] {Id}: body {(embedded ? "stuck in the world" : "fell through")} at {pos} — back to {lastSafe}");
+                motor.Teleport(lastSafe);
+                velocity = Vector3.zero;
+                embeddedTime = 0f;
+            }
+        }
+
+        /// <summary>Мир без игрока: опора и препятствия для тела босса.</summary>
+        private int WorldNoPlayer
+        {
+            get
+            {
+                var layer = player != null ? player.gameObject.layer : LayerMask.NameToLayer("Player");
+                return layer >= 0 ? worldMask & ~(1 << layer) : worldMask;
+            }
         }
 
         private float FromHome(Vector3 p)
@@ -1028,9 +1081,64 @@ namespace ColorsAction.Unity
             // Приземляется вплотную к игроку, а не на него: удар по области и так накрывает, а тело не вдавливает игрока в пол.
             var gap = B * 0.5f + PlayerHalfWidth + 0.15f;
             v = v.magnitude > gap ? v - v.normalized * gap : Vector3.zero;
-            jumpTo = GroundAt(transform.position + v);
+            jumpTo = JumpLanding(transform.position, v);
             deformer.SetSquash(0.3f, 3f);
             Turn(v, 10f);
+        }
+
+        /// <summary>На сколько выше или ниже места взлёта может быть земля в точке приземления (ступень мотора).</summary>
+        private const float LandingStep = 1.1f;
+
+        /// <summary>
+        /// Куда приземлиться прыжком на <paramref name="v"/> от <paramref name="from"/>: самая дальняя точка на этой линии,
+        /// где под всем телом есть земля почти на той же высоте, тело помещается, по пути дуга не проходит сквозь стены
+        /// и точка внутри арены (радиус возврата от дома). Раньше точка бралась одним лучом: за краем арены (пустота)
+        /// босс садился на высоте ног и падал вниз, а внутри стены — застревал и проваливался сквозь пол.
+        /// Нет такой точки — прыжок на месте.
+        /// </summary>
+        public Vector3 JumpLanding(Vector3 from, Vector3 v)
+        {
+            v.y = 0f;
+            var len = v.magnitude;
+            if (len < 0.01f)
+                return from;
+            var dir = v / len;
+            var mask = WorldNoPlayer;
+            for (var d = len; d > 0.01f; d -= 0.5f)
+                if (TryLanding(from, from + dir * d, mask, out var foot))
+                    return foot;
+            return from;
+        }
+
+        private bool TryLanding(Vector3 from, Vector3 at, int mask, out Vector3 foot)
+        {
+            foot = from;
+            if (FromHome(at) > config.LeashRadius)
+                return false;
+            var half = 0.45f * B - 0.02f;
+            const float thin = 0.05f;
+            var top = from.y + config.Jump.Height + B + 1f;
+            if (!Physics.BoxCast(new Vector3(at.x, top, at.z), new Vector3(half, thin, half), Vector3.down, out var hit, Quaternion.identity,
+                    top - (from.y - LandingStep), mask, QueryTriggerInteraction.Ignore))
+                return false; // пустота под точкой
+            if (hit.normal.y < 0.7f)
+                return false;
+            var y = top - hit.distance - thin;
+            if (Mathf.Abs(y - from.y) > LandingStep)
+                return false; // верх стены или яма
+            foot = new Vector3(at.x, y, at.z);
+            // Тело в точке приземления и на всей дуге полёта не задевает мир.
+            var body = new Vector3(half - 0.03f, 0.5f * B - 0.06f, half - 0.03f);
+            const int samples = 16;
+            for (int i = 1; i <= samples; i++)
+            {
+                var p = i / (float)samples;
+                var center = Vector3.Lerp(from, foot, p) + Vector3.up * (4f * config.Jump.Height * p * (1f - p) + 0.5f * B + 0.05f);
+                if (Physics.CheckBox(center, body, Quaternion.identity, mask, QueryTriggerInteraction.Ignore))
+                    return false;
+            }
+
+            return true;
         }
 
         private void OnImpact(BossAttack attack, int hand, int step)
@@ -1341,6 +1449,8 @@ namespace ColorsAction.Unity
             ClearBeams();
             StopShardsLoop();
             motor.Teleport(home);
+            lastSafe = home;
+            embeddedTime = 0f;
             yaw = homeYaw;
             velocity = Vector3.zero;
             body.gameObject.SetActive(true);

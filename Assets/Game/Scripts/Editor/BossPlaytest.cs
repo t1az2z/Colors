@@ -705,6 +705,74 @@ namespace ColorsAction.Unity.Editor
                 yield return 1;
             }
 
+            // 5в. Прыжок не уводит за арену и не проваливает тело сквозь пол (раньше: точка за стеной — посадка в пустоту,
+            // точка в стене — тело застревало и падало сквозь пол).
+            {
+                var from = boss.transform.position;
+                var floor = from.y;
+                var edge = 24f - 0.45f * config.BodySize + 0.05f;
+                foreach (var target in new[] { new Vector3(32f, floor, from.z), new Vector3(24.5f, floor, from.z), new Vector3(from.x, floor, 40f) })
+                {
+                    var land = boss.JumpLanding(from, target - from);
+                    var inside = land.x > -0.05f && land.x < edge && land.z > -0.05f && land.z < edge;
+                    Check(inside && Mathf.Abs(land.y - floor) < 0.2f && FlatDistance(land, from) > 3f,
+                        $"jump toward {target.x:F1},{target.z:F1} lands inside the arena on the floor: {land.x:F2},{land.y:F2},{land.z:F2}",
+                        $"inside 0..{edge:F2}, y {floor:F2}, not in place");
+                }
+
+                // Игрок на стене арены (за ней пустота): серия прыжков к нему — тело всё время внутри и на полу.
+                Heal();
+                player.Teleport(new Vector3(24.5f, 3f, from.z), -90f);
+                var jumpedToWall = false;
+                var maxX = float.MinValue;
+                var lowest = float.MaxValue;
+                var wallEnd = Now + 9f;
+                for (float w = 0; Now < wallEnd; w++)
+                {
+                    Heal();
+                    if (brain.State == BossState.JumpAir)
+                        jumpedToWall = true;
+                    var bp = boss.transform.position;
+                    maxX = Mathf.Max(maxX, bp.x);
+                    if (brain.State != BossState.JumpAir)
+                        lowest = Mathf.Min(lowest, bp.y);
+                    if (jumpedToWall && brain.State == BossState.Rest)
+                        break;
+                    yield return 1;
+                }
+
+                Shot("4b_jump_to_wall");
+                Check(jumpedToWall, $"boss jumps at the player standing on the wall: {brain.State}", "JumpAir");
+                Check(maxX < edge + 0.05f && lowest > floor - 0.3f,
+                    $"jumping at the wall keeps the boss inside, on the floor: max x {maxX:F2}, lowest {lowest - floor:F2} m",
+                    $"x < {edge:F2}, not below the floor");
+
+                // Тело под полом (как после провала) — возвращается на последнее место на земле.
+                Place(config.Jump.MinDistance - 1f);
+                for (float iEnd = Now + 6f, i = 0; Now < iEnd && brain.State != BossState.Rest; i++)
+                {
+                    Heal();
+                    yield return 1;
+                }
+
+                var before = boss.transform.position;
+                boss.GetComponent<BoxMotor>().Teleport(before + Vector3.down * 3f);
+                var recovered = false;
+                for (float rEnd = Now + 3f, r = 0; Now < rEnd && !recovered; r++)
+                {
+                    Heal();
+                    recovered = Mathf.Abs(boss.transform.position.y - floor) < 0.3f && boss.GetComponent<BoxMotor>().Grounded;
+                    yield return 1;
+                }
+
+                Check(recovered, $"boss that fell under the floor comes back up: y {boss.transform.position.y - floor:F2} m", "on the floor");
+                for (float iEnd = Now + 6f, i = 0; Now < iEnd && brain.State != BossState.Rest; i++)
+                {
+                    Heal();
+                    yield return 1;
+                }
+            }
+
             // 6. Стан по полной шкале.
             // Шкала копится ударами: один удар с вкладом во всю шкалу.
             brain.HitHand(0, 1f, brain.Poise.Max / Mathf.Max(0.01f, config.HitPoiseMultiplier));
