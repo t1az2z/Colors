@@ -21,6 +21,7 @@ namespace ColorsAction.Unity.Voxel
     {
         private static readonly int CutId = Shader.PropertyToID("_FloorCut");
         private static readonly int CenterId = Shader.PropertyToID("_FloorCutCenter");
+        private static readonly int AxisId = Shader.PropertyToID("_FloorCutAxis");
         private static readonly int CapId = Shader.PropertyToID("_FloorCutCap");
         private static readonly int MapId = Shader.PropertyToID("_FloorCutMap");
         private static readonly int MapInfoId = Shader.PropertyToID("_FloorCutMapInfo");
@@ -53,13 +54,14 @@ namespace ColorsAction.Unity.Voxel
         private byte[] pixels;
         private readonly HashSet<Column> target = new HashSet<Column>();
         private float circle;
-        private Vector2 center;
+        private Vector3 center;
+        private Vector3 axis = Vector3.up;
         private (Column column, int floor, int cut, int toCamX, int toCamZ) roofKey = (new Column(int.MinValue, 0), 0, 0, 0, 0);
         private bool keywordOn;
         private Mesh capMesh;
         private MeshRenderer capRenderer;
         private Material capMaterial;
-        private (FloorCutMode mode, int cut, Column center, (Column, int, int, int, int) roof) capKey;
+        private (FloorCutMode mode, int cut, Int3 center, Vector2Int axis, (Column, int, int, int, int) roof) capKey;
         private VoxelLevelView levelView;
         private bool capSection;
         private readonly List<Vector3> capVertices = new List<Vector3>();
@@ -131,6 +133,7 @@ namespace ColorsAction.Unity.Voxel
                 Current = null;
             SetKeyword(false);
             Shader.SetGlobalVector(CenterId, Vector4.zero);
+            Shader.SetGlobalVector(AxisId, Vector4.zero);
             Shader.SetGlobalVector(CutId, Vector4.zero);
             Shader.SetGlobalVector(MapInfoId, Vector4.zero);
             Shader.SetGlobalVector(LineId, Vector4.zero);
@@ -185,16 +188,21 @@ namespace ColorsAction.Unity.Voxel
                     }
                 }
 
-                // центр круга — чуть к камере от игрока: передний край выреза (стены перед игроком) важнее заднего
-                var goal = new Vector2(p.x, p.z) + CameraBack() * config.CircleCameraShift;
-                center = Instant || circle <= 0f ? goal : Vector2.Lerp(center, goal, 1f - Mathf.Exp(-dt * 12f));
+                // круг — цилиндр вдоль линии взгляда: ось от центра тела игрока к камере, круг перпендикулярен взгляду
+                var goal = p + Vector3.up * BodyCenterHeight;
+                var goalAxis = CameraAxis(goal);
+                bool snap = Instant || circle <= 0f;
+                float k = 1f - Mathf.Exp(-dt * 12f);
+                center = snap ? goal : Vector3.Lerp(center, goal, k);
+                axis = snap ? goalAxis : Vector3.Slerp(axis, goalAxis, k).normalized;
             }
 
             circle = Mathf.MoveTowards(circle, mode == FloorCutMode.Circle && Covered ? 1f : 0f, step);
             UpdateMap(step);
             UpdateCap(mode);
             Shader.SetGlobalVector(CutId, new Vector4(CutY, circle, config.Radius, config.Softness));
-            Shader.SetGlobalVector(CenterId, new Vector4(center.x, center.y, mode != FloorCutMode.Off ? 1f : 0f, 0f));
+            Shader.SetGlobalVector(CenterId, new Vector4(center.x, center.y, center.z, mode != FloorCutMode.Off ? 1f : 0f));
+            Shader.SetGlobalVector(AxisId, new Vector4(axis.x, axis.y, axis.z, 0f));
         }
 
         private readonly HashSet<Column> lastRoof = new HashSet<Column>();
@@ -257,8 +265,13 @@ namespace ColorsAction.Unity.Voxel
             capRenderer.enabled = show;
             if (!show)
                 return;
-            var centerCell = new Column(Mathf.FloorToInt(center.x), Mathf.FloorToInt(center.y));
-            var key = (mode, cutLevel, mode == FloorCutMode.Circle ? centerCell : default, mode == FloorCutMode.Roof ? roofKey : default);
+            bool isCircle = mode == FloorCutMode.Circle;
+            var centerCell = new Int3(Mathf.FloorToInt(center.x), Mathf.FloorToInt(center.y), Mathf.FloorToInt(center.z));
+            // ось — с шагом 5°: крышка пересчитывается при повороте камеры, а не каждый кадр
+            var axisKey = new Vector2Int(Mathf.RoundToInt(Mathf.Atan2(axis.x, axis.z) * Mathf.Rad2Deg / 5f),
+                Mathf.RoundToInt(Mathf.Asin(Mathf.Clamp(axis.y, -1f, 1f)) * Mathf.Rad2Deg / 5f));
+            var key = (mode, cutLevel, isCircle ? centerCell : default, isCircle ? axisKey : default,
+                mode == FloorCutMode.Roof ? roofKey : default);
             if (key.Equals(capKey))
                 return;
             capKey = key;
@@ -270,12 +283,15 @@ namespace ColorsAction.Unity.Voxel
                 capColumns.UnionWith(lastRoof);
             else
             {
-                int r = Mathf.CeilToInt(config.Radius) + 1;
+                // столбцы, где плоскость среза входит в цилиндр (на плоскости — эллипс, вытянутый к камере)
+                float reach = config.Radius + 0.75f;
+                float rise = Mathf.Max(Mathf.Abs(axis.y), 0.25f);
+                int r = Mathf.CeilToInt(reach / rise + Mathf.Abs(cutLevel - center.y) / rise) + 1;
                 for (int dx = -r; dx <= r; dx++)
                 for (int dz = -r; dz <= r; dz++)
                 {
                     var c = new Column(centerCell.X + dx, centerCell.Z + dz);
-                    if (Vector2.Distance(new Vector2(c.X + 0.5f, c.Z + 0.5f), center) <= config.Radius + 0.75f)
+                    if (AxisDistance(new Vector3(c.X + 0.5f, cutLevel, c.Z + 0.5f)) <= reach)
                         capColumns.Add(c);
                 }
             }
@@ -373,6 +389,27 @@ namespace ColorsAction.Unity.Voxel
             capTriangles.Add(i);
             capTriangles.Add(i + 2);
             capTriangles.Add(i + 3);
+        }
+
+        /// <summary>Высота центра тела игрока над его позицией (ногами), м: начало оси выреза.</summary>
+        private const float BodyCenterHeight = 0.5f;
+
+        /// <summary>Расстояние от точки до оси выреза — луча от игрока к камере (как FloorCutAxisDistance в шейдере).</summary>
+        private float AxisDistance(Vector3 point)
+        {
+            var v = point - center;
+            float t = Mathf.Max(Vector3.Dot(v, axis), 0f);
+            return (v - axis * t).magnitude;
+        }
+
+        /// <summary>Единичное направление от точки к камере (камеры нет — вверх).</summary>
+        private static Vector3 CameraAxis(Vector3 from)
+        {
+            var cam = Camera.main;
+            if (cam == null)
+                return Vector3.up;
+            var v = cam.orthographic ? -cam.transform.forward : cam.transform.position - from;
+            return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.up;
         }
 
         /// <summary>Направление от игрока к камере по горизонтали (единичное; камеры нет — ноль).</summary>

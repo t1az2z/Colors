@@ -41,7 +41,7 @@ namespace ColorsAction.Configs
         /// </summary>
         public bool ZonesOnly { get; set; } = true;
 
-        /// <summary>(а) Радиус круга, м.</summary>
+        /// <summary>(а) Радиус выреза, м: цилиндр вдоль линии игрок→камера — на экране круг этого радиуса вокруг игрока.</summary>
         public float Radius { get; set; } = 5f;
 
         /// <summary>(а) Мягкость края круга (дизеринг), м. 0 — чёткий край с линией разреза, круг растёт от игрока.</summary>
@@ -59,7 +59,7 @@ namespace ColorsAction.Configs
         /// </summary>
         public int RoofCameraReach { get; set; } = 4;
 
-        /// <summary>(а) Сдвиг центра круга от игрока к камере, м: передний край выреза закрывает игрока раньше заднего.</summary>
+        /// <summary>Устарело: круг стал цилиндром вдоль линии взгляда, сдвиг к камере не нужен (не используется).</summary>
         public float CircleCameraShift { get; set; } = 2f;
 
         /// <summary>(б) Предел столбцов одной крыши: больше — считаем, что это не крыша, а свод уровня, и режем только круг.</summary>
