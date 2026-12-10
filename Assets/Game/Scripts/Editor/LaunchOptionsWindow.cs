@@ -49,7 +49,8 @@ namespace ColorsAction.Unity.Editor
         private void Refresh()
         {
             // Только воксельные карты (папка VoxelLevels); карты высот (Levels) здесь не показываются.
-            levels = LevelImporter.ListLevels().Where(LevelKeys.IsVoxel).ToList();
+            levels = LevelImporter.ListLevels().Where(LevelKeys.IsVoxel)
+                .OrderBy(IsTestLevel).ThenBy(LevelLabel, System.StringComparer.OrdinalIgnoreCase).ToList();
             bonfiresLevel = null;
             weapons.Clear();
             try
@@ -146,13 +147,14 @@ namespace ColorsAction.Unity.Editor
             if (levels.Count == 0)
                 EditorGUILayout.HelpBox("В папке VoxelLevels нет карт — импортируйте карту.", MessageType.Warning);
 
-            // Все карты сразу списком (радиокнопки), без выпадающего меню.
-            foreach (var key in levels)
+            if (levels.Count > 0)
             {
-                var name = key.Substring(LevelKeys.VoxelFolder.Length + 1);
-                var on = key == options.Level;
-                if (GUILayout.Toggle(on, name, EditorStyles.radioButton) && !on)
-                    options.Level = key;
+                // Одноуровневое меню: только имя карты, без папки (слэш в пункте Popup делает подменю).
+                var labels = levels.Select(LevelLabel).ToArray();
+                var index = Mathf.Max(0, levels.IndexOf(options.Level));
+                var picked = EditorGUILayout.Popup(index, labels);
+                if (picked != index || options.Level != levels[picked])
+                    options.Level = levels[picked];
             }
 
             using (new EditorGUILayout.HorizontalScope())
@@ -180,6 +182,21 @@ namespace ColorsAction.Unity.Editor
                 if (GUILayout.Button("Обновить", GUILayout.Width(80)))
                     Refresh();
             }
+        }
+
+        private static string LevelName(string key) => key.Substring(key.LastIndexOf('/') + 1);
+
+        /// <summary>Тестовая карта — имя кончается на «Test» (BossTest, Test…).</summary>
+        private static bool IsTestLevel(string key) => LevelName(key).EndsWith("Test", System.StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Подпись в меню: «Тест Boss» для BossTest, «Тест» для Test, остальные — имя файла.</summary>
+        private static string LevelLabel(string key)
+        {
+            var name = LevelName(key);
+            if (!IsTestLevel(key))
+                return name;
+            var rest = name.Substring(0, name.Length - 4);
+            return string.IsNullOrEmpty(rest) ? "Тест" : "Тест " + rest;
         }
 
         /// <summary>Костёр старта: список костров выбранной карты; «Точка старта карты» — как обычно.</summary>
