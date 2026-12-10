@@ -55,8 +55,10 @@ namespace ColorsAction.Unity.Editor
             {
                 var configs = new ConfigService(new FileConfigSource(LevelImporter.ConfigsRoot), new NewtonsoftConfigSerializer());
                 defaultLevel = configs.Load<GameConfig>(ConfigKeys.Game).Level;
-                // Щит — вторая рука меча (offhand), отдельно на колесо не выдаётся.
-                foreach (var item in configs.LoadTable<ItemConfig>(ConfigKeys.Items).Values.Where(i => i.Kind == ItemKind.Weapon))
+                // Вторая рука оружия (offhand: щит меча, левый кинжал) отдельно на колесо не выдаётся.
+                var table = configs.LoadTable<ItemConfig>(ConfigKeys.Items);
+                var offhands = new HashSet<string>(table.Values.Where(i => !string.IsNullOrEmpty(i.Offhand)).Select(i => i.Offhand));
+                foreach (var item in table.Values.Where(i => i.Kind == ItemKind.Weapon && !offhands.Contains(i.Id)))
                     weapons.Add((item.Id, string.IsNullOrEmpty(item.Name) ? item.Id : item.Name));
             }
             catch (System.Exception e)
