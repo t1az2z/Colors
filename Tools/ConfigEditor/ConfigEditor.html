@@ -1192,7 +1192,7 @@ const GUARD_FIELDS = [
   { k: 'angle', l: 'Угол блока', u: U.deg, min: 0, max: 360, step: 5, def: 120, d: 'Сектор перед игроком, в котором блок гасит удар. Парирование — в этом же секторе, тайминг как у щита.' },
   { k: 'blockCostMultiplier', l: 'Цена блока', u: U.x, min: 0, max: 3, step: 0.05, def: 1, d: 'Множитель выносливости на подъём блока и принятый удар.' },
 ];
-const MOTIONS = [['SlashRight', 'Горизонтальный справа налево'], ['SlashLeft', 'Горизонтальный слева направо'], ['Chop', 'Рубящий сверху вниз'], ['Thrust', 'Укол'], ['Punch', 'Тычок'], ['Uppercut', 'Апперкот снизу вверх (щит)'], ['DownSmash', 'Удар вниз о землю (щит в прыжке)'], ['Stab', 'Укол кинжалом (своей рукой)'], ['OffStab', 'Укол второй рукой (левый кинжал)'], ['DoubleStab', 'Двойной удар обеими руками крестом (вспышка «X»)']];
+const MOTIONS = [['SlashRight', 'Горизонтальный справа налево'], ['SlashLeft', 'Горизонтальный слева направо'], ['Chop', 'Рубящий сверху вниз'], ['Thrust', 'Укол'], ['Punch', 'Тычок'], ['Uppercut', 'Апперкот снизу вверх (щит)'], ['DownSmash', 'Удар вниз о землю (щит в прыжке)'], ['Stab', 'Укол кинжалом (своей рукой)'], ['OffStab', 'Укол второй рукой (левый кинжал)'], ['DoubleStab', 'Двойной удар обеими руками: клинки входят с двух сторон и остаются в цели (вспышка «X»)'], ['DownStab', 'Удар левым кинжалом сверху вниз, лезвием вниз']];
 const STEP_FIELDS = [
   { k: 'motion', l: 'Движение', t: 'enum', opts: MOTIONS, def: 'SlashRight', d: 'Анимация удара.' },
   { k: 'windup', l: 'Замах', u: U.s, min: 0, max: 1, step: 0.01, def: 0.18, d: 'Время замаха: рука уходит в начало дуги, куб отклоняется назад. Меняет только замах.' },
@@ -1214,6 +1214,9 @@ const STEP_FIELDS = [
   { k: 'chargeable', l: 'Заряжается', t: 'bool', def: false, d: 'Удержание кнопки атаки держит удар на конце замаха и копит заряд (параметры — в разделе «Заряд ударов» оружия).' },
   { k: 'upgrade', l: 'Нужен апгрейд', t: 'int', u: '', min: 0, max: 3, step: 1, def: 0, d: 'Удар доступен только с этим апгрейдом оружия (0 — всегда). Закрытые удары серия пропускает.' },
   { k: 'hop', l: 'Подскок', u: U.bl, min: 0, max: 2, step: 0.05, def: 0, d: 'Прыжок в начале удара, блоки высоты. Выпад тогда отдаётся полётом: куб пролетает его по дуге, попадания инерцию не гасят. С отрицательным выпадом — отскок назад.' },
+  { k: 'poisonStacks', l: 'Стаков яда', t: 'int', u: U.pts, min: -1, max: 6, step: 1, def: -1, d: 'Сколько стаков яда даёт попадание (у оружия с ядом, после его апгрейда). −1 — как в «Яде» оружия.' },
+  { k: 'stun', l: 'Оглушение', u: U.s, min: 0, max: 5, step: 0.1, def: 0, d: 'Попадание оглушает обычного врага на столько секунд (0 — нет). Боссов не оглушает.' },
+  { k: 'eliteStun', l: 'Оглушение элитного', u: U.s, min: 0, max: 5, step: 0.1, def: 0, d: 'То же для элитного врага; 0 — элитных не оглушает.' },
 ];
 const COMBO_RECOVERY = [['Continue', 'Продолжить серию после возврата'], ['ContinueNow', 'Продолжить сразу (возврат обрывается)'], ['Restart', 'Серия заново после возврата'], ['Ignore', 'Нажатие пропадает']];
 const COMBO_INPUT_FIELDS = [
@@ -1244,6 +1247,7 @@ const CHARGE_FIELDS = [
 const FINISHER_FIELDS = [
   { k: 'upgrade', l: 'Нужен апгрейд', t: 'int', u: '', min: 0, max: 3, step: 1, def: 0, d: '0 — всегда.' },
   { k: 'minHits', l: 'Ударов серии перед паузой', t: 'int', u: U.pts, min: 1, max: 6, step: 1, def: 2, d: '' },
+  { k: 'afterLastStep', l: 'Только после последнего удара', t: 'bool', def: false, d: 'Добивающий — только после последнего удара серии (кинжалы: 3 удара, пауза, 4-й). Выключено — после любых «Ударов серии перед паузой».' },
   { k: 'delayMin', l: 'Окно: с', u: U.s, min: 0, max: 2, step: 0.01, def: 0.05, d: 'Пауза после конца фиксации позы последнего удара, раньше которой нажатие продолжит серию.' },
   { k: 'delayMax', l: 'Окно: до', u: U.s, min: 0, max: 2, step: 0.01, def: 0.6, d: 'Нажатие в окне «с»–«до» запускает добивающий; позже — серия начнётся заново.' },
 ];
@@ -1276,8 +1280,20 @@ const STEALTH_FIELDS = [
   { k: 'walkFraction', l: 'Шаги слышно с доли ходьбы', u: U.frac, min: 0, max: 2, step: 0.01, def: 1.05, d: 'Пока оружие в руках — вместо «Слышно с доли ходьбы» из Боя. Больше 1 — обычный шаг не слышен, слышен только бег. 0 — как без тихого оружия.' },
   { k: 'hearingRadius', l: 'Радиус слуха', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.5, d: 'Доля радиуса агро, в которой враг слышит шаги и бег игрока с этим оружием. 1 — весь радиус. Зрение и «вплотную» не меняются.' },
 ];
+const POISON_FIELDS = [
+  { k: 'effect', l: 'Статус-эффект', t: 'text', def: 'poison', d: 'Id эффекта вида «Яд» в разделе статус-эффектов: там длительность, предел стаков и подсветка врага.' },
+  { k: 'upgrade', l: 'Нужен апгрейд', t: 'int', u: '', min: 0, max: 3, step: 1, def: 1, d: 'Яд накладывается с этим апгрейдом оружия (0 — всегда).' },
+  { k: 'stacks', l: 'Стаков за попадание', t: 'int', u: U.pts, min: 0, max: 6, step: 1, def: 1, d: 'Если у удара не задано своё «Стаков яда».' },
+  { k: 'burstStacks', l: 'Взрыв на стаках', t: 'int', u: U.pts, min: 0, max: 20, step: 1, def: 6, d: 'На стольких стаках яд взрывается зелёным облаком и снимается. 0 — не взрывается.' },
+  { k: 'burstDamagePerStack', l: 'Урон взрыва за стак', u: U.pts, min: 0, max: 20, step: 0.5, def: 2, d: 'Урон взрыва = это × стаки × множитель цвета оружия по врагу. Бьёт только носителя яда.' },
+  { k: 'tickUpgrade', l: 'Тики с апгрейда', t: 'int', u: '', min: 0, max: 4, step: 1, def: 2, d: 'С этого апгрейда яд, пока висит, наносит урон (0 — всегда, 4 — никогда).' },
+  { k: 'tickDamagePerStack', l: 'Урон тика за стак', u: U.pts, min: 0, max: 10, step: 0.1, def: 1, d: 'Урон тика = это × стаки × множитель цвета. Линейно по стакам.' },
+  { k: 'tickInterval', l: 'Тик раз в', u: U.s, min: 0.1, max: 3, step: 0.1, def: 1, d: '' },
+];
 const RIPOSTE_FIELDS = [
   { k: 'upgrade', l: 'Нужен апгрейд', t: 'int', u: '', min: 0, max: 3, step: 1, def: 0, d: '0 — всегда.' },
+  { k: 'auto', l: 'Сам после парирования', t: 'bool', def: false, d: 'Удачное парирование блоком второй руки (кинжалы) — рипост сам, без нажатия, как выстрел дробовика после парирования.' },
+  { k: 'autoDelay', l: 'Пауза перед авто-рипостом', u: U.s, min: 0, max: 1, step: 0.01, def: 0.12, d: '' },
   { k: 'damageMultiplier', l: 'Множитель урона', u: U.x, min: 0, max: 30, step: 0.5, def: 8, d: 'К урону удара серии «Основа урона» (меч: 3-й удар, укол). Цвет и уязвимость от парирования — сверху.' },
   { k: 'baseStep', l: 'Основа урона', t: 'int', u: '', min: 0, max: 5, step: 1, def: 2, d: 'Номер удара серии с 0, чей урон умножается (2 — третий удар).' },
   { k: 'afterPoiseBreak', l: 'И после сломанной шкалы', t: 'bool', def: false, d: 'Выключено — только после парирования. Включено — и по врагу, чью шкалу стойкости сломали ударами.' },
@@ -1771,7 +1787,7 @@ function renderItems(main, f) {
       if (fd.onlyWeapon && it.ranged) continue; // окно комбо, след и поворот клинка стрелковому не нужны
       card.fields.append(fieldRow(f, [id, fd.k], fd, () => { if (fd.k === 'kind' || fd.k === 'color' || fd.k === 'name') renderPage(); }));
     }
-    const leftovers = collectUnknown(it, [...ITEM_FIELDS.map(x => x.k), 'combo', 'comboInput', 'ranged', 'shield', 'guard', 'charge', 'finisher', 'plunge', 'riposte', 'stealth', 'heal']);
+    const leftovers = collectUnknown(it, [...ITEM_FIELDS.map(x => x.k), 'combo', 'comboInput', 'ranged', 'shield', 'guard', 'charge', 'finisher', 'plunge', 'riposte', 'stealth', 'poison', 'heal']);
     for (const p of leftovers) card.fields.append(genericRow(f, [id, ...p]));
     if (it.kind === 'Consumable') {
       const hs = el(`<div class="subhead">Лечилка ${it.heal ? '<button class="small danger">убрать</button>' : '<button class="small">+ лечит</button>'}</div>`);
@@ -1914,6 +1930,15 @@ function renderItems(main, f) {
         for (const p of collectUnknown(it.riposte, RIPOSTE_FIELDS.map(x => x.k))) card.fields.append(genericRow(f, [id, 'riposte', ...p]));
       }
 
+      // Яд: стаки на враге, взрыв, тики.
+      const psn = el(`<div class="subhead">Яд ${it.poison ? '<button class="small danger">убрать</button>' : '<button class="small">+ яд</button>'}</div>`);
+      card.fields.append(psn);
+      $('button', psn).onclick = () => { if (it.poison) { if (confirm('Убрать яд?')) delete it.poison; } else it.poison = defaultsOf(POISON_FIELDS); renderPage(); };
+      if (it.poison) {
+        for (const fd of POISON_FIELDS) card.fields.append(fieldRow(f, [id, 'poison', fd.k], fd));
+        for (const p of collectUnknown(it.poison, POISON_FIELDS.map(x => x.k))) card.fields.append(genericRow(f, [id, 'poison', ...p]));
+      }
+
       // Тихое оружие: враги хуже слышат игрока.
       const sth = el(`<div class="subhead">Скрытность: враги хуже слышат ${it.stealth ? '<button class="small danger">убрать</button>' : '<button class="small">+ скрытность</button>'}</div>`);
       card.fields.append(sth);
@@ -2040,7 +2065,7 @@ function renderUpgrades(main, f) {
 }
 
 /* ---------- StatusEffects ---------- */
-const STATUS_KINDS = [['Stun', 'Оглушение — не двигается и не атакует'], ['DamageTaken', 'Уязвимость — получаемый урон ×'], ['DamageDealt', 'Усиление — наносимый урон ×']];
+const STATUS_KINDS = [['Stun', 'Оглушение — не двигается и не атакует'], ['DamageTaken', 'Уязвимость — получаемый урон ×'], ['DamageDealt', 'Усиление — наносимый урон ×'], ['Poison', 'Яд — стаки копятся, взрыв и тики задаёт оружие']];
 const STATUS_STACKING = [['Refresh', 'Обновить время'], ['Extend', 'Прибавить время'], ['Stack', 'Стак (+сила, время заново)'], ['Ignore', 'Не накладывать повторно']];
 const STATUS_FIELDS = [
   { k: 'name', l: 'Название', t: 'text', def: '', d: '' },

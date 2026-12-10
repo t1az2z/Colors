@@ -1,5 +1,5 @@
-"""Иконки ресурсов 256x256 (металл, заклёпки, шестерёнки) в стиле Art/UI/Icons: плоский цвет + тёмный контур.
-Запуск из корня проекта: python Tools/Icons/make_resource_icons.py  (перезапишет Metal/Rivets/Gears.png).
+"""Иконки ресурсов 256x256 (металл, заклёпки, шестерёнки, пузырёк с ядом) в стиле Art/UI/Icons: плоский цвет + тёмный контур.
+Запуск из корня проекта: python Tools/Icons/make_resource_icons.py  (перезапишет Metal/Rivets/Gears/Poison_vial.png).
 Иконки можно и просто перерисовать в любом редакторе: важно только имя файла (и .meta рядом)."""
 import math, struct, sys, zlib
 
@@ -151,9 +151,38 @@ def gears(color):
     return c
 
 
+def round_rect_sd(px, py, cx, cy, hw, hh, r):
+    qx = abs(px - cx) - (hw - r)
+    qy = abs(py - cy) - (hh - r)
+    return math.hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - r
+
+
+def poison_vial(color):
+    """Пузырёк: круглая колба с горлышком и пробкой, зелёная жидкость, блик и пара пузырьков над горлышком."""
+    c = Canvas()
+    glass = (214, 226, 222)
+    cork = (176, 128, 84)
+    bulb = (128, 160, 74)
+    # колба и горлышко одним контуром
+    c.add(lambda x, y: min(circle_sd(x, y, *bulb), round_rect_sd(x, y, 128, 82, 24, 34, 6)), glass)
+    # жидкость: нижняя часть колбы
+    c.add(lambda x, y: max(circle_sd(x, y, 128, 160, 66), 132 - y), color, outline=False)
+    c.add(lambda x, y: max(circle_sd(x, y, 128, 160, 66), 132 - y, y - 146), shade(color, 1.25), outline=False)
+    # блик на стекле
+    c.add(lambda x, y: circle_sd(x, y, 98, 124, 11), (250, 252, 250), outline=False)
+    # обод горлышка и пробка
+    c.add(lambda x, y: round_rect_sd(x, y, 128, 54, 32, 9, 4), glass)
+    c.add(lambda x, y: round_rect_sd(x, y, 128, 34, 20, 16, 5), cork)
+    # пузырьки
+    c.add(lambda x, y: circle_sd(x, y, 186, 64, 12), color)
+    c.add(lambda x, y: circle_sd(x, y, 204, 30, 8), color)
+    return c
+
+
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else "Assets/Game/Art/UI/Icons"
     write_png(out + '/Metal.png', metal(hexc('#2F6BFF')).render())
     write_png(out + '/Rivets.png', rivets(hexc('#B07CFF')).render())
     write_png(out + '/Gears.png', gears(hexc('#E8413C')).render())
+    write_png(out + '/Poison_vial.png', poison_vial(hexc('#3DBE5A')).render())
     print('ok')

@@ -287,6 +287,9 @@ namespace ColorsAction.Unity
             var config = item?.Finisher;
             if (config == null || lastHand != hand || !HasUpgrade(item, config.Upgrade) || !finisher.Ready(config, Time.time))
                 return false;
+            // Кинжалы: 4-й удар — только после последнего удара серии (3 удара, пауза, 4-й).
+            if (config.AfterLastStep && comboIndex != LastUnlockedStep(item))
+                return false;
             if (!session.Stamina.TrySpend(config.Step.StaminaCost))
                 return false;
             finisher.Reset();
@@ -294,6 +297,15 @@ namespace ColorsAction.Unity
             specialStep = true;
             FinisherCount++;
             return true;
+        }
+
+        /// <summary>Индекс последнего открытого удара серии (-1 — нет).</summary>
+        private int LastUnlockedStep(ItemConfig item)
+        {
+            for (int i = item.Combo.Count - 1; i >= 0; i--)
+                if (HasUpgrade(item, item.Combo[i].Upgrade))
+                    return i;
+            return -1;
         }
 
         // ------------------------------------------------------------------ удар в прыжке

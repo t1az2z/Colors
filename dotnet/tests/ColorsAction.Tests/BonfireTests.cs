@@ -62,7 +62,7 @@ namespace ColorsAction.Tests
         {
             using var host = CreateHost();
             var table = host.Container.Resolve<ConfigService>().LoadTable<WeaponUpgradeConfig>(ConfigKeys.Upgrades);
-            foreach (var id in new[] { "sword", "shotgun" })
+            foreach (var id in new[] { "sword", "shotgun", "daggers" })
             {
                 Assert.That(table.TryGet(id, out var config), Is.True, id);
                 Assert.That(config.Tiers.Count, Is.EqualTo(WeaponUpgrades.MaxTier));

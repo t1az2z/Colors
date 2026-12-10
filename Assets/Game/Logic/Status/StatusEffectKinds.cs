@@ -14,6 +14,7 @@ namespace ColorsAction.Status
         public const string Stun = "Stun";
         public const string DamageTaken = "DamageTaken";
         public const string DamageDealt = "DamageDealt";
+        public const string Poison = "Poison";
 
         private static readonly Dictionary<string, Func<StatusEffect>> factories = new Dictionary<string, Func<StatusEffect>>();
         private static readonly Dictionary<string, Action<string, StatusEffectConfig>> validators =
@@ -24,6 +25,7 @@ namespace ColorsAction.Status
             Register(Stun, () => new StunEffect());
             Register(DamageTaken, () => new DamageTakenEffect(), RequirePositiveValue);
             Register(DamageDealt, () => new DamageDealtEffect(), RequirePositiveValue);
+            Register(Poison, () => new PoisonEffect());
         }
 
         public static IEnumerable<string> Known => factories.Keys;

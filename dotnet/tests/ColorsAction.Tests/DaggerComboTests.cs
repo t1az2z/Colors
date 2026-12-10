@@ -9,7 +9,8 @@ using NUnit.Framework;
 namespace ColorsAction.Tests
 {
     /// <summary>
-    /// Кинжалы: серия из трёх ударов (укол правым, укол левым, двойной удар крестом) и блок второй рукой —
+    /// Кинжалы: серия из трёх ударов (укол правым, укол левым, удар левым сверху вниз; двойной удар — 4-й после паузы,
+    /// с 3-го апгрейда) и блок второй рукой —
     /// гасит 20% урона (игрок получает 80%), парирование как у щита.
     /// </summary>
     public class DaggerComboTests
@@ -19,13 +20,14 @@ namespace ColorsAction.Tests
                 .LoadTable<ItemConfig>(ConfigKeys.Items).Get(id);
 
         [Test]
-        public void Daggers_ComboIsRightStab_LeftStab_DoubleStab()
+        public void Daggers_ComboIsRightStab_LeftStab_DownStab()
         {
             var daggers = Item("daggers");
             Assert.That(daggers.Combo.Select(s => s.Motion),
-                Is.EqualTo(new[] { AttackMotion.Stab, AttackMotion.OffStab, AttackMotion.DoubleStab }));
+                Is.EqualTo(new[] { AttackMotion.Stab, AttackMotion.OffStab, AttackMotion.DownStab }));
             Assert.That(daggers.Combo[2].DamageMultiplier, Is.GreaterThan(daggers.Combo[0].DamageMultiplier),
-                "двойной удар — финальный, сильнее уколов");
+                "удар сверху — финальный, сильнее уколов");
+            Assert.That(daggers.Finisher?.Step?.Motion, Is.EqualTo(AttackMotion.DoubleStab), "двойной удар — 4-й, после паузы");
             Assert.That(daggers.Offhand, Is.EqualTo("dagger_off"));
         }
 

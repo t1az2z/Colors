@@ -1,6 +1,6 @@
 """Значки строк подсказок `{icon:id}` для ресурсов: Resources/UI/PromptIcons/<id>.png.
 
-xp — горсть кубиков с плашки опыта (Art/UI/Atlas/Cubes.png), metal / gears — иконки ресурсов (Art/UI/Icons),
+xp — горсть кубиков с плашки опыта (Art/UI/Atlas/Cubes.png), metal / gears / poison_vial — иконки ресурсов (Art/UI/Icons),
 id совпадает с id предмета в Items.json. Картинки обрезаются по альфе и уменьшаются до 128 px по большей стороне.
 Запуск из корня репозитория: python Tools/UI/make_prompt_icons.py
 """
@@ -14,6 +14,7 @@ SOURCES = {
     "xp": "Assets/Game/Art/UI/Atlas/Cubes.png",
     "metal": "Assets/Game/Art/UI/Icons/Metal.png",
     "gears": "Assets/Game/Art/UI/Icons/Gears.png",
+    "poison_vial": "Assets/Game/Art/UI/Icons/Poison_vial.png",
 }
 SIZE = 128
 

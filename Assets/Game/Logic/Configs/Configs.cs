@@ -520,10 +520,16 @@ namespace ColorsAction.Configs
         OffStab,
 
         /// <summary>
-        /// Двойной удар обеими руками: оба клинка отведены назад, рывок вперёд, клинки сходятся крестом (вспышка «X»
-        /// в цвет оружия при попадании) и разрывают цель, расходясь в стороны.
+        /// Двойной удар обеими руками: оба клинка отведены назад, рывок вперёд, клинки входят в цель с двух сторон под
+        /// небольшим углом (вспышка «X» в цвет оружия при попадании) и остаются в ней до возврата, не расходясь.
         /// </summary>
-        DoubleStab
+        DoubleStab,
+
+        /// <summary>
+        /// Удар второй рукой (левый кинжал) сверху вниз: клинок лезвием вниз поднят над плечом и вонзается перед кубом;
+        /// рука серии отведена к груди.
+        /// </summary>
+        DownStab
     }
 
     /// <summary>Один удар серии (комбо).</summary>
@@ -563,6 +569,18 @@ namespace ColorsAction.Configs
         public float Range { get; set; } = 1.3f;
         public float Arc { get; set; } = 150f;
         public float Knockback { get; set; } = 1f;
+
+        /// <summary>
+        /// Сколько стаков яда даёт попадание (у оружия с <see cref="ItemConfig.Poison"/>, после его апгрейда).
+        /// Меньше 0 — <see cref="PoisonConfig.Stacks"/> оружия.
+        /// </summary>
+        public int PoisonStacks { get; set; } = -1;
+
+        /// <summary>Оглушение врага при попадании, секунды (0 — нет). Боссов не оглушает.</summary>
+        public float Stun { get; set; }
+
+        /// <summary>Оглушение элитного врага, секунды (меньше, чем <see cref="Stun"/>; 0 — элитных не оглушает).</summary>
+        public float EliteStun { get; set; }
 
         /// <summary>
         /// Наклон плоскости горизонтального взмаха, градусы: 0 — строго горизонтально,
@@ -657,6 +675,8 @@ namespace ColorsAction.Configs
         /// </summary>
         public static void Normalize(this AttackStepConfig step)
         {
+            step.Stun = Math.Max(0f, step.Stun);
+            step.EliteStun = Math.Max(0f, step.EliteStun);
             if (step.Windup < 0f || step.Strike < 0f || step.Recovery < 0f)
             {
                 var from = Math.Max(0f, Math.Min(1f, step.ActiveFrom));
@@ -771,6 +791,9 @@ namespace ColorsAction.Configs
         /// <summary>Тихое оружие: пока оно в руках, враги хуже слышат игрока (null — обычный слух; кинжалы).</summary>
         public StealthConfig Stealth { get; set; }
 
+        /// <summary>Яд: попадания копят стаки на враге, на пределе — взрыв, после апгрейда — урон за тик (null — нет; кинжалы).</summary>
+        public PoisonConfig Poison { get; set; }
+
         /// <summary>Общие параметры заряда ударов ближнего боя, отмеченных <see cref="AttackStepConfig.Chargeable"/>.</summary>
         public ChargeConfig Charge { get; set; }
 
@@ -858,6 +881,7 @@ namespace ColorsAction.Configs
             Plunge?.Validate(Id);
             Riposte?.Validate(Id);
             Stealth?.Validate(Id);
+            Poison?.Validate(Id);
             Ranged?.Validate(Id);
             HitReaction?.Validate(Id);
             if (Kind == ItemKind.Shield)
@@ -1326,6 +1350,51 @@ namespace ColorsAction.Configs
         /// <summary>Радиус «вплотную» для врага размера <paramref name="enemySize"/>, м.</summary>
         public float TouchRadiusFor(float enemySize) =>
             TouchRadius <= 0f ? 0f : TouchRadius + Math.Max(0f, enemySize - 1f) * 0.5f;
+    }
+
+    /// <summary>
+    /// Яд оружия (Items.json <c>poison</c>, кинжалы). Попадание после апгрейда <see cref="Upgrade"/> даёт врагу стаки
+    /// статус-эффекта <see cref="Effect"/> (StatusEffects.json: длительность, складывание, подсветка). На
+    /// <see cref="BurstStacks"/> стаках яд взрывается: урон носителю = <see cref="BurstDamagePerStack"/> × стаки × цвет,
+    /// эффект снимается. С апгрейда <see cref="TickUpgrade"/> яд, пока висит, тикает:
+    /// <see cref="TickDamagePerStack"/> × стаки × цвет раз в <see cref="TickInterval"/> секунд.
+    /// </summary>
+    [Preserve]
+    public sealed class PoisonConfig
+    {
+        /// <summary>Id статус-эффекта яда в StatusEffects.json (вид Poison).</summary>
+        public string Effect { get; set; } = "poison";
+
+        /// <summary>Яд накладывается только с этим апгрейдом оружия (1..3); 0 — всегда.</summary>
+        public int Upgrade { get; set; } = 1;
+
+        /// <summary>Стаков за попадание, если у удара не задано своё <see cref="AttackStepConfig.PoisonStacks"/>.</summary>
+        public int Stacks { get; set; } = 1;
+
+        /// <summary>На стольких стаках яд взрывается (0 — не взрывается).</summary>
+        public int BurstStacks { get; set; } = 6;
+
+        /// <summary>Урон взрыва за каждый стак (× множитель цвета оружия по цвету врага).</summary>
+        public float BurstDamagePerStack { get; set; } = 2f;
+
+        /// <summary>С этого апгрейда яд тикает (0 — всегда; больше 3 — никогда).</summary>
+        public int TickUpgrade { get; set; } = 2;
+
+        /// <summary>Урон тика за каждый стак (× множитель цвета).</summary>
+        public float TickDamagePerStack { get; set; } = 1f;
+
+        /// <summary>Тики раз в столько секунд.</summary>
+        public float TickInterval { get; set; } = 1f;
+
+        public void Validate(string id)
+        {
+            if (string.IsNullOrEmpty(Effect))
+                throw new InvalidOperationException($"item '{id}': poison.effect is required");
+            if (Stacks < 0 || BurstStacks < 0 || BurstDamagePerStack < 0f || TickDamagePerStack < 0f)
+                throw new InvalidOperationException($"item '{id}': poison stacks and damage must be >= 0");
+            if (TickInterval <= 0f)
+                throw new InvalidOperationException($"item '{id}': poison.tickInterval must be > 0");
+        }
     }
 
     /// <summary>

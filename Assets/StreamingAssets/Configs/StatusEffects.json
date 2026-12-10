@@ -31,6 +31,17 @@
       "tint": "#FF6A3D",
       "tintStrength": 0.4,
       "tintPulse": 2
+    },
+    "poison": {
+      "name": "Яд",
+      "kind": "Poison",
+      "duration": 4,
+      "value": 1,
+      "stacking": "Stack",
+      "maxStacks": 6,
+      "tint": "#5FD94A",
+      "tintStrength": 0.45,
+      "tintPulse": 2.5
     }
   },
   "onParry": [

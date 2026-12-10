@@ -120,6 +120,9 @@ namespace ColorsAction.Unity
             var gunHand = shieldHand == null ? GunBlockHand : null;
             // Контрвыстрел после парирования открывается прокачкой (GunBlockConfig.ParryShotUpgrade); до неё блок только парирует.
             var gunShoots = gunHand != null && HasUpgrade(gunHand.Item, gunHand.Item.Ranged.Block.ParryShotUpgrade);
+            // Кинжалы: парирование блоком второй руки — сразу рипост (RiposteConfig.Auto), как выстрел дробовика.
+            var autoRiposte = shieldHand == null && gunHand == null && GuardHand != null && hands[(int)Hand.Right].Item?.Riposte?.Auto == true;
+            var autoQueued = false;
             var angle = BlockAngle;
             if (angle == null)
                 return;
@@ -137,7 +140,16 @@ namespace ColorsAction.Unity
                     continue;
                 var parried = enemy;
                 System.Action<Vector3> contact = OnParryContact;
-                if (gunShoots)
+                if (autoRiposte)
+                    contact = point =>
+                    {
+                        OnParryContact(point);
+                        if (autoQueued)
+                            return;
+                        autoQueued = true;
+                        QueueAutoRiposte(parried);
+                    };
+                else if (gunShoots)
                     contact = point =>
                     {
                         OnParryContact(point);

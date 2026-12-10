@@ -69,6 +69,12 @@ namespace ColorsAction.Configs
         public float DelayMin { get; set; } = 0.05f;
         public float DelayMax { get; set; } = 0.6f;
 
+        /// <summary>
+        /// Только после последнего удара серии (кинжалы: 3 удара, пауза, 4-й). Выключено — после любых
+        /// <see cref="MinHits"/> ударов подряд.
+        /// </summary>
+        public bool AfterLastStep { get; set; }
+
         /// <summary>Сам добивающий удар (те же поля, что у удара серии; отскок — hop + отрицательный lunge).</summary>
         public AttackStepConfig Step { get; set; }
 
@@ -278,6 +284,15 @@ namespace ColorsAction.Configs
         public bool AllowsUnstunned => UnstunnedDamageMultiplier > 0f;
 
         /// <summary>
+        /// Рипост сам после удачного парирования блоком второй руки (кинжалы, как выстрел дробовика после парирования):
+        /// враг ошеломлён — через <see cref="AutoDelay"/> игрок берёт его без нажатия.
+        /// </summary>
+        public bool Auto { get; set; }
+
+        /// <summary>Пауза перед автоматическим рипостом после парирования, секунды.</summary>
+        public float AutoDelay { get; set; } = 0.12f;
+
+        /// <summary>
         /// На каком расстоянии от центра врага размера 1 встаёт игрок (у врага крупнее — дальше на половину разницы), м.
         /// Ближе — клинок уходит во врага глубже.
         /// </summary>
@@ -355,6 +370,7 @@ namespace ColorsAction.Configs
             FrontAngle = Math.Max(0f, Math.Min(360f, FrontAngle));
             ShoveWindup = Math.Max(0f, Math.Min(Impale, ShoveWindup));
             ShoveFollow = Math.Max(0f, Math.Min(Recovery, ShoveFollow));
+            AutoDelay = Math.Max(0f, AutoDelay);
         }
     }
 }

@@ -35,6 +35,8 @@ namespace ColorsAction.Unity.Editor
             Save(BuildLandDust(puff, chip, dustRing), "LandDust");
             Save(BuildRunDust(puff, chip), "RunDust");
             Save(BuildShotgunSmoke(smoke, ember, soft), "ShotgunSmoke");
+            Save(BuildPoisonCloud(smoke, soft), "PoisonCloud");
+            Save(BuildPoisonBubbles(soft), "PoisonBubbles");
         }
 
         private static void MovementMaterials(out Material puff, out Material chip, out Material smoke, out Material ember,
@@ -293,6 +295,83 @@ namespace ColorsAction.Unity.Editor
             Drag(embers, 1.5f);
             Spin(embers, 4f);
             ColorOverLifetime(embers, Fade(1f, 1f, 0f));
+            return go;
+        }
+
+        /// <summary>
+        /// Взрыв яда (кинжалы): клубы дыма разлетаются шаром от врага и медленно оседают, в центре — короткая вспышка.
+        /// Цвета белые — красит <see cref="ColorsAction.Unity.ParticleFx.Tint"/> (зелёный яда).
+        /// </summary>
+        private static GameObject BuildPoisonCloud(Material smoke, Material soft)
+        {
+            var go = new GameObject("PoisonCloud");
+            var puffs = go.AddComponent<ParticleSystem>();
+            Setup(puffs, smoke, loop: false, unscaled: false, maxParticles: 16);
+            var main = puffs.main;
+            main.duration = 1.6f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.5f, 0.8f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.6f, 2.8f);
+            main.startColor = new Color(1f, 1f, 1f, 0.9f);
+            RandomRoll(main);
+            var e = puffs.emission;
+            e.enabled = true;
+            e.rateOverTime = 0f;
+            e.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)10, (short)12), new ParticleSystem.Burst(0.08f, (short)3, (short)4) });
+            var shape = puffs.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.35f;
+            Drag(puffs, 3.2f);
+            Rise(puffs, 0.15f, 0.35f);
+            Spin(puffs, 0.8f);
+            SizeOverLifetime(puffs, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.3f, 1.5f), new Keyframe(1f, 2f)));
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.75f, 0.85f, 0.7f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(0.8f, 0.45f), new GradientAlphaKey(0f, 1f) });
+            ColorOverLifetime(puffs, g);
+
+            var flash = Child(go, "Flash");
+            Setup(flash, soft, loop: false, unscaled: false, maxParticles: 1);
+            main = flash.main;
+            main.startLifetime = 0.25f;
+            main.startSize = 1.6f;
+            main.startSpeed = 0f;
+            main.startColor = new Color(1f, 1f, 1f, 0.7f);
+            Burst(flash, 1);
+            SizeOverLifetime(flash, Curve(0.6f, 1.3f));
+            ColorOverLifetime(flash, Fade(1f, 0.5f, 0f));
+
+            var drops = Child(go, "Drops");
+            Setup(drops, soft, loop: false, unscaled: false, maxParticles: 10);
+            main = drops.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.14f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2.5f, 4f);
+            main.startColor = Color.white;
+            main.gravityModifier = 1.2f;
+            BurstRange(drops, 6, 9);
+            Cone(drops, 60f, 0.2f, new Vector3(-90f, 0f, 0f));
+            ColorOverLifetime(drops, Fade(1f, 1f, 0f));
+            return go;
+        }
+
+        /// <summary>Тик яда: пара пузырьков поднимается от врага и лопается. Красится в зелёный при запуске.</summary>
+        private static GameObject BuildPoisonBubbles(Material soft)
+        {
+            var go = new GameObject("PoisonBubbles");
+            var ps = go.AddComponent<ParticleSystem>();
+            Setup(ps, soft, loop: false, unscaled: false, maxParticles: 8);
+            var main = ps.main;
+            main.duration = 0.8f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.34f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
+            main.startColor = Color.white;
+            BurstRange(ps, 4, 6);
+            Cone(ps, 25f, 0.35f, new Vector3(-90f, 0f, 0f));
+            SizeOverLifetime(ps, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.8f, 1.2f), new Keyframe(1f, 1.5f)));
+            ColorOverLifetime(ps, Fade(1f, 0.9f, 0f));
             return go;
         }
 

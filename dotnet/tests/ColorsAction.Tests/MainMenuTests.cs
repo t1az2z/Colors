@@ -646,7 +646,7 @@ namespace ColorsAction.Tests
             host.Events.Publish(new PauseRequested());
             var state = (PauseState)host.States.Current;
             var pause = state.Screen;
-            Assert.That(pause.Label(MainMenuItem.ExitToMenu), Is.EqualTo("Выход в главное меню"));
+            Assert.That(pause.Label(MainMenuItem.ExitToMenu), Is.EqualTo("Выход"), "Localization/ru.json menu.exitToMenu");
             pause.Click(pause.Items.Count - 1);
             Assert.That(platform.MenuReturns, Is.EqualTo(1));
             Assert.That(platform.Quits, Is.Zero);

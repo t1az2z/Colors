@@ -63,13 +63,15 @@ namespace ColorsAction.Unity
         /// Нажата атака: рядом перед игроком враг — начать бэкстаб (игрок за спиной врага; любого, кроме боссов) или рипост
         /// (перед ошеломлённым врагом). Только на земле и оружием с <see cref="ItemConfig.Riposte"/> (с открытым апгрейдом, если он нужен).
         /// </summary>
-        private bool TryStartRiposte(HandState hand)
+        private bool TryStartRiposte(HandState hand, EnemyController forced = null)
         {
             var weapon = hand?.Item;
             var config = weapon?.Riposte;
             if (config == null || Riposting || attacking != null || !controller.Grounded || !HasUpgrade(weapon, config.Upgrade))
                 return false;
-            var target = FindRiposteTarget(config, out var side, out var stunned);
+            RiposteSide side;
+            bool stunned;
+            var target = forced != null ? AutoRiposteTarget(config, forced, out side, out stunned) : FindRiposteTarget(config, out side, out stunned);
             if (target == null || !target.BeginRiposte(config.AfterPoiseBreak, side == RiposteSide.Front, !stunned))
                 return false;
 
@@ -163,6 +165,70 @@ namespace ColorsAction.Unity
             return best;
         }
 
+        /// <summary>
+        /// Цель автоматического рипоста (<see cref="RiposteConfig.Auto"/>): парированный враг ошеломлён, рядом и не за стеной.
+        /// Сектор перед игроком не нужен (персонаж сам развернётся к врагу); сторона — по <see cref="RiposteRules.SideOf"/>,
+        /// вне секторов — рипост спереди.
+        /// </summary>
+        private EnemyController AutoRiposteTarget(RiposteConfig config, EnemyController enemy, out RiposteSide side, out bool stunned)
+        {
+            side = RiposteSide.Front;
+            stunned = true;
+            if (enemy == null || enemy.Dead || !enemy.CanBeRiposted(config.AfterPoiseBreak))
+                return null;
+            var offset = enemy.transform.position - transform.position;
+            var to = Flat(offset);
+            if (Mathf.Abs(offset.y) > 1f || to.magnitude > config.Range + Mathf.Max(0f, enemy.Size - 1f) * 0.5f + 0.6f)
+                return null;
+            if (!MeleeLine.Reaches(transform.position, playerConfig.ColliderHeight, enemy.BodyBounds, MeleeLine.WorldMask(gameObject.layer)))
+                return null;
+            var facing = enemy.Facing;
+            side = RiposteRules.SideOf(config, facing.x, facing.z, -to.x, -to.z) ?? RiposteSide.Front;
+            return enemy;
+        }
+
+        private EnemyController autoRiposteTarget;
+        private float autoRiposteTimer;
+
+        /// <summary>Автоматических рипостов за игру (для автотестов).</summary>
+        public int AutoRiposteCount { get; private set; }
+
+        /// <summary>Ждёт автоматический рипост после парирования.</summary>
+        public bool AutoRipostePending => autoRiposteTarget != null;
+
+        /// <summary>
+        /// Парирование блоком второй руки удалось: у оружия рипост сам (<see cref="RiposteConfig.Auto"/>, кинжалы) — через
+        /// <see cref="RiposteConfig.AutoDelay"/> игрок берёт парированного врага, если тот ошеломлён.
+        /// </summary>
+        private void QueueAutoRiposte(EnemyController enemy)
+        {
+            var hand = hands[(int)Hand.Right];
+            var config = hand.Item?.Riposte;
+            if (enemy == null || config == null || !config.Auto || !HasUpgrade(hand.Item, config.Upgrade))
+                return;
+            autoRiposteTarget = enemy;
+            autoRiposteTimer = config.AutoDelay;
+        }
+
+        /// <summary>Пауза авто-рипоста вышла — начать его. true — рипост начался.</summary>
+        private bool UpdateAutoRiposte(float dt)
+        {
+            if (autoRiposteTarget == null)
+                return false;
+            autoRiposteTimer -= dt;
+            if (autoRiposteTimer > 0f)
+                return false;
+            var target = autoRiposteTarget;
+            autoRiposteTarget = null;
+            // Враг ошеломляется в момент столкновения оружия с клинком — к концу паузы он уже в Parried.
+            if (session.Vitals.Health.IsDead || target == null || target.Dead || !TryStartRiposte(hands[(int)Hand.Right], target))
+                return false;
+            AutoRiposteCount++;
+            Blocking = false;
+            session.Stamina.Blocking = false;
+            return true;
+        }
+
         /// <summary>Ход бэкстаба за кадр: подтяжка, удар клинком, подъём на мече, толчок щитом, конец.</summary>
         private void UpdateRiposte(float dt)
         {
@@ -220,6 +286,7 @@ namespace ColorsAction.Unity
                 Poise = 0f
             });
             target.RiposteStab(riposteForward);
+            ApplyPoison(target, weapon, null);
             events.Publish(new DamageDealt(target.HitPoint, result.Damage, result.Effect, color));
             GameAudio.Play("riposte.stab", target.HitPoint);
             ParticleFx.Flash(target.HitPoint - riposteForward * (0.45f * target.Size), 0.8f);

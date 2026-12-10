@@ -6,6 +6,7 @@ using System.Reflection;
 using ColorsAction.Configs;
 using ColorsAction.Combat;
 using ColorsAction.Inventory;
+using ColorsAction.Status;
 using UnityEditor;
 using UnityEngine;
 
@@ -14,14 +15,17 @@ namespace ColorsAction.Unity.Editor
     /// <summary>
     /// Кинжалы в бою на стартовой карте (манекен и враги). Звук выключен на время прогона.
     /// <para>1. Кинжал в каждой руке.</para>
-    /// <para>2. Серия ЛКМ у манекена: укол правым (Stab), укол левым (OffStab), двойной удар (DoubleStab). В уколе вперёд
-    /// уходит своя рука, в двойном — обе; клинки не входят в куб; на попадании двойного удара — вспышка «X»; в конце
-    /// двойного удара кинжалы разведены в стороны. Манекен получил урон.</para>
+    /// <para>2. Серия ЛКМ у манекена: укол правым (Stab), укол левым (OffStab), удар левым сверху вниз (DownStab): в
+    /// уколе вперёд уходит своя рука; в ударе сверху левый кинжал поднят над плечом и опускается лезвием вниз, правый
+    /// отведён; клинки не входят в куб. Манекен получил урон.</para>
     /// <para>2б. Окна серии поздние и широкие: нажатие на возврате и через 0.15 с после удара продолжает серию.
     /// Покой — кинжалы по бокам, клинки вперёд с наклоном ~20° вверх; при ходьбе качаются вперёд-назад по очереди.</para>
     /// <para>3. Удержание ПКМ — блок кинжалами (скрещены перед кубом), удар не начинается; удар спереди в блок снимает
     /// 80% урона, без блока — 100%.</para>
-    /// <para>4. Блок, поставленный в окно атаки врага, парирует её.</para>
+    /// <para>4. Блок, поставленный в окно атаки врага, парирует её, и кинжалы сами делают рипост (без нажатия).</para>
+    /// <para>5. Яд (апгрейд 1): каждое попадание — стак на враге, на 6-м яд взрывается зелёным облаком (урон носителю).
+    /// Апгрейд 2: яд тикает. Апгрейд 3: после серии и паузы — 4-й удар обоими кинжалами (DoubleStab, вспышка «X»):
+    /// клинки входят с двух сторон и не расходятся, враг оглушён на 2 с, +3 стака (свой и ещё 2).</para>
     /// Кадры фаз — Temp/DaggerShots/&lt;метка&gt;. Меню: ColorsAction → Debug → Run Dagger Playtest (fresh); из CLI —
     /// <c>RunFresh("метка")</c>. Итог — Logs/dagger_playtest_result.txt.
     /// </summary>
@@ -162,6 +166,28 @@ namespace ColorsAction.Unity.Editor
             Object.DestroyImmediate(go);
         }
 
+        /// <summary>Кадр сбоку от линии игрок → <paramref name="focus"/>: видно и игрока, и врага (облако яда, кинжалы в цели).</summary>
+        private static void ShotSide(string name, Vector3 focus)
+        {
+            if (shotPlayer == null || Camera.main == null)
+                return;
+            var from = shotPlayer.transform.position;
+            var line = focus - from;
+            line.y = 0f;
+            line = line.sqrMagnitude > 0.01f ? line.normalized : shotPlayer.Forward;
+            var side = Vector3.Cross(Vector3.up, line);
+            var center = Vector3.Lerp(from, focus, 0.55f) + Vector3.up * 0.6f;
+            var go = new GameObject("DaggerShotCamera");
+            var cam = go.AddComponent<Camera>();
+            cam.CopyFrom(Camera.main);
+            cam.orthographic = false;
+            cam.fieldOfView = 40f;
+            go.transform.position = center + side * 3.6f + Vector3.up * 1.6f - line * 0.4f;
+            go.transform.LookAt(center);
+            Render(cam, name + "_side");
+            Object.DestroyImmediate(go);
+        }
+
         private static void Render(Camera camera, string name)
         {
             Directory.CreateDirectory(shotDir);
@@ -260,6 +286,7 @@ namespace ColorsAction.Unity.Editor
             var flashSeen = false;
             var forward = new float[3, 2];
             Vector3 endRight = Vector3.zero, endLeft = Vector3.zero;
+            var downHigh = float.MinValue;
             for (int i = 0; i < 3; i++)
             {
                 var st = daggers.Combo[i];
@@ -278,6 +305,8 @@ namespace ColorsAction.Unity.Editor
                     }
 
                     penetration = Mathf.Max(penetration, combat.BladePenetration(Hand.Right), combat.BladePenetration(Hand.Left));
+                    if (i == 2)
+                        downHigh = Mathf.Max(downHigh, HandPos(combat, Hand.Left).y);
                     if (!flashSeen && Object.FindObjectsByType<CrossFlash>(FindObjectsSortMode.None).Length > 0)
                     {
                         flashSeen = true;
@@ -299,6 +328,7 @@ namespace ColorsAction.Unity.Editor
                 {
                     endRight = HandPos(combat, Hand.Right);
                     endLeft = HandPos(combat, Hand.Left);
+                    Shot("1_3_downstab", true);
                 }
 
                 penetration = Mathf.Max(penetration, combat.BladePenetration(Hand.Right), combat.BladePenetration(Hand.Left));
@@ -346,9 +376,9 @@ namespace ColorsAction.Unity.Editor
 
             for (int f = 0; f < 120 && combat.IsBusy; f++)
                 yield return null;
-            Check(string.Join(",", lateMotions) == "Stab,OffStab,DoubleStab",
+            Check(string.Join(",", lateMotions) == "Stab,OffStab,DownStab",
                 $"late presses (in recovery, 0.15 s after the strike) still continue the combo: {string.Join(", ", lateMotions)}",
-                "Stab, OffStab, DoubleStab");
+                "Stab, OffStab, DownStab");
 
             // 2в. Покой: кинжалы по бокам, клинки вперёд с наклоном ~20° вверх.
             yield return 0.5f;
@@ -390,15 +420,17 @@ namespace ColorsAction.Unity.Editor
                 $"walking: daggers swing forward-back in turn: range R {swingR:F2} / L {swingL:F2}, covariance {cov:F4}",
                 "range > 0.08 each, opposite phase");
             Time.captureFramerate = 0;
-            Check(string.Join(",", motions) == "Stab,OffStab,DoubleStab", $"LMB combo: {string.Join(", ", motions)}",
-                "Stab, OffStab, DoubleStab");
+            Check(string.Join(",", motions) == "Stab,OffStab,DownStab", $"LMB combo: {string.Join(", ", motions)}",
+                "Stab, OffStab, DownStab");
             Check(forward[0, 0] > 0.9f && forward[0, 1] < 0.6f, $"stab: the right dagger goes forward (z R {forward[0, 0]:F2} / L {forward[0, 1]:F2})",
                 "right z > 0.9, left stays");
             Check(forward[1, 1] > 0.9f && forward[1, 0] < 0.6f, $"left stab: the left dagger goes forward (z R {forward[1, 0]:F2} / L {forward[1, 1]:F2})",
                 "left z > 0.9, right pulled back");
-            Check(endRight.x > 0.6f && endLeft.x < -0.6f && endRight.z > 0.6f && endLeft.z > 0.6f,
-                $"double stab ends with the daggers torn apart to the sides: R {endRight}, L {endLeft}", "R x > 0.6, L x < -0.6, both in front");
-            Check(flashSeen, "double stab hit shows the X flash", "a CrossFlash spawned");
+            var downDir = BladeDir(combat, Hand.Left);
+            Check(downHigh > 1.1f && endLeft.y < 0.8f && endLeft.z > 0.7f && endRight.z < 0.4f,
+                $"3rd hit: the left dagger comes down from above (peak y {downHigh:F2} -> {endLeft}), the right one is pulled back (R {endRight})",
+                "left peak y > 1.1, ends y < 0.8 in front; right z < 0.4");
+            Check(!flashSeen, "no X flash on the single-dagger combo", "no CrossFlash");
             Check(penetration < 0.06f, $"blades never go into the cube: worst {penetration:F3} m", "< 0.06");
             Check(dummy.TotalDamage > damage0, $"the dummy took damage: {dummy.TotalDamage - damage0:F1}", "> 0");
 
@@ -460,6 +492,7 @@ namespace ColorsAction.Unity.Editor
                 yield break;
             var parried = false;
             var parriesBefore = combat.ParryCount;
+            var autoBefore = combat.AutoRiposteCount;
             for (int attempt = 0; attempt < 6 && !parried; attempt++)
             {
                 if (foe == null || foe.Dead)
@@ -485,6 +518,16 @@ namespace ColorsAction.Unity.Editor
                         parried = foe.Brain.State == EnemyState.Parried;
                         if (parried)
                             Shot("3_parry");
+                        // Кинжалы: рипост сам. Кнопку блока отпускаем, атаку не нажимаем.
+                        input.ScriptHold(GameAction.Secondary, false);
+                        for (int f = 0; f < 90 && parried && !combat.Riposting; f++)
+                            yield return null;
+                        if (combat.Riposting)
+                        {
+                            yield return 0.35f;
+                            Shot("3_auto_riposte", true);
+                        }
+
                         break;
                     }
 
@@ -498,6 +541,199 @@ namespace ColorsAction.Unity.Editor
             Check(parried && combat.ParryCount > parriesBefore,
                 $"a dagger block in the attack window parries it: {(foe != null ? foe.Brain.State.ToString() : "gone")}, parries {combat.ParryCount - parriesBefore}",
                 "Parried");
+            Check(combat.AutoRiposteCount > autoBefore, $"after the parry the daggers riposte by themselves: auto ripostes {combat.AutoRiposteCount - autoBefore}",
+                "1, without pressing attack");
+            for (int f = 0; f < 600 && combat.Riposting; f++)
+                yield return null;
+            yield return 0.5f;
+
+            // 5. Яд и 4-й удар.
+            var poisonPart = PoisonAndFinisher(player, combat, input, session, daggers);
+            while (poisonPart.MoveNext())
+                yield return poisonPart.Current;
+        }
+
+        private static EnemyController NearestRegular(PlayerController player, EnemyController except = null)
+        {
+            EnemyController found = null;
+            var best = float.MaxValue;
+            foreach (var e in EnemyController.All)
+            {
+                if (e == null || e.Dead || e == except || e.Brain.Config.Elite)
+                    continue;
+                var d = Vector3.Distance(e.transform.position, player.transform.position);
+                if (d < best)
+                {
+                    best = d;
+                    found = e;
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>Встать перед врагом лицом к нему на <paramref name="distance"/> м.</summary>
+        private static void Face(PlayerController player, GameInput input, EnemyController enemy, float distance)
+        {
+            var ep = enemy.transform.position;
+            var to = ep - player.transform.position;
+            to.y = 0f;
+            to = to.sqrMagnitude > 0.01f ? to.normalized : Vector3.forward;
+            player.Teleport(ep - to * distance, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+            AimAt(input, player, ep);
+        }
+
+        private static IEnumerator PoisonAndFinisher(PlayerController player, PlayerCombat combat, GameInput input, GameSession session, ItemConfig daggers)
+        {
+            var poison = daggers.Poison;
+            Check(poison != null, "daggers have poison", "Items.json daggers.poison");
+            var target = NearestRegular(player);
+            Check(target != null, "a regular enemy for the poison", "enemy on the map");
+            if (poison == null || target == null)
+                yield break;
+            Time.captureFramerate = 60;
+            session.Upgrades.Set("daggers", 1);
+            // Враг стоит: долгое оглушение, чтобы каждый укол попадал.
+            target.Status.Apply(StatusEffectsConfig.StunId, 60f);
+            Face(player, input, target, 1.3f);
+            yield return 0.3f;
+
+            // 5а. Шесть одиночных уколов: стаки 1..5, на 6-м — взрыв.
+            var stacks = new List<int>();
+            var bursts = combat.PoisonBursts;
+            for (int k = 0; k < 6 && target != null && !target.Dead; k++)
+            {
+                target.Brain.Health.Restore();
+                // Шкала стойкости не ломается: иначе нажатие у ошеломлённого врага станет рипостом спереди.
+                target.Brain.Poise.Reset();
+                session.Stamina.Restore();
+                session.Vitals.Health.Restore();
+                Face(player, input, target, 1.3f);
+                yield return null;
+                input.ScriptPress(GameAction.Primary);
+                for (int f = 0; f < 120 && (combat.IsBusy || f < 3); f++)
+                {
+                    yield return null;
+                    if (k == 5 && combat.PoisonBursts > bursts && f < 200)
+                    {
+                        for (int w = 0; w < 6; w++)
+                            yield return null;
+                        Shot("5_poison_burst");
+                        ShotSide("5_poison_burst", target.transform.position);
+                        for (int w = 0; w < 18; w++)
+                            yield return null;
+                        ShotSide("5_poison_burst_late", target.transform.position);
+                        break;
+                    }
+                }
+
+                stacks.Add(PoisonRules.Current(target.Status, poison));
+                // Пауза: следующее нажатие — снова первый удар серии.
+                yield return 0.5f;
+            }
+
+            Check(string.Join(",", stacks) == "1,2,3,4,5,0", $"each hit adds a poison stack, the 6th bursts: {string.Join(", ", stacks)}", "1, 2, 3, 4, 5, 0");
+            Check(combat.PoisonBursts == bursts + 1 && combat.LastPoisonBurstDamage >= 2f * 6 * 0.5f,
+                $"poison burst: {combat.PoisonBursts - bursts}, damage {combat.LastPoisonBurstDamage:F1}", "1 burst, 2 × 6 × colour");
+            if (target == null || target.Dead)
+                yield break;
+
+            // 5б. Апгрейд 2: яд тикает, пока висит.
+            session.Upgrades.Set("daggers", 2);
+            var ticks = combat.PoisonTicksSeen;
+            for (int k = 0; k < 2; k++)
+            {
+                target.Brain.Health.Restore();
+                target.Brain.Poise.Reset();
+                session.Stamina.Restore();
+                Face(player, input, target, 1.3f);
+                yield return null;
+                input.ScriptPress(GameAction.Primary);
+                for (int f = 0; f < 120 && (combat.IsBusy || f < 3); f++)
+                    yield return null;
+                yield return 0.5f;
+            }
+
+            var stacked = PoisonRules.Current(target.Status, poison);
+            target.Brain.Health.Restore();
+            var hp = target.Brain.Health.Current.Value;
+            for (int f = 0; f < 140; f++)
+            {
+                session.Vitals.Health.Restore();
+                yield return null;
+                if (f == 70)
+                    ShotSide("5_poison_tick", target.transform.position);
+            }
+
+            var tickDamage = hp - target.Brain.Health.Current.Value;
+            Check(stacked == 2 && combat.PoisonTicksSeen >= ticks + 2 && tickDamage > 0.5f,
+                $"tier 2: {stacked} stacks tick: {combat.PoisonTicksSeen - ticks} ticks, {tickDamage:F1} damage over 2.3 s", "2 stacks, >= 2 ticks, damage > 0");
+            target.Status.Remove(poison.Effect);
+
+            // 5в. Апгрейд 3: серия из 3, пауза, 4-й удар обоими кинжалами — стан 2 с и ещё 2 стака.
+            session.Upgrades.Set("daggers", 3);
+            target.Status.Remove(StatusEffectsConfig.StunId);
+            target.Status.Apply(StatusEffectsConfig.StunId, 1.2f);
+            target.Brain.Health.Restore();
+            session.Stamina.Restore();
+            Face(player, input, target, 1.3f);
+            yield return 0.6f;
+            target.Status.Remove(StatusEffectsConfig.StunId);
+            target.Status.Apply(StatusEffectsConfig.StunId, 1.8f);
+            var finishers = combat.FinisherCount;
+            var stuns = combat.StunsApplied;
+            bursts = combat.PoisonBursts;
+            for (int i = 0; i < 3; i++)
+            {
+                target.Brain.Poise.Reset();
+                input.ScriptPress(GameAction.Primary);
+                yield return null;
+                for (int f = 0; f < 90 && !(combat.CurrentComboIndex == i && combat.InHold); f++)
+                    yield return null;
+            }
+
+            var comboStacks = PoisonRules.Current(target.Status, poison);
+            for (int f = 0; f < 60 && combat.InHold; f++)
+                yield return null;
+            for (int f = 0; f < 15; f++)
+                yield return null;
+            target.Brain.Poise.Reset();
+            input.ScriptPress(GameAction.Primary);
+            yield return null;
+            yield return null;
+            var fourth = combat.CurrentMotion;
+            var flash = false;
+            for (int f = 0; f < 90 && combat.StunsApplied == stuns; f++)
+            {
+                flash |= Object.FindObjectsByType<CrossFlash>(FindObjectsSortMode.None).Length > 0;
+                yield return null;
+            }
+
+            var stun = target != null ? target.Status.Get(StatusEffectsConfig.StunId) : null;
+            var stunLeft = stun != null ? stun.Remaining : 0f;
+            for (int f = 0; f < 30 && combat.InHold == false && combat.IsBusy; f++)
+            {
+                flash |= Object.FindObjectsByType<CrossFlash>(FindObjectsSortMode.None).Length > 0;
+                yield return null;
+            }
+
+            var r = HandPos(combat, Hand.Right);
+            var l = HandPos(combat, Hand.Left);
+            Shot("6_finisher_hold");
+            if (target != null)
+                ShotSide("6_finisher_hold", target.transform.position);
+            Check(fourth == AttackMotion.DoubleStab && combat.FinisherCount == finishers + 1,
+                $"after 3 hits and a pause the 4th attack is the double stab: {fourth}, finishers {combat.FinisherCount - finishers}", "DoubleStab");
+            Check(combat.StunsApplied > stuns && stunLeft > 1.5f,
+                $"the 4th attack stuns (every enemy it hits): {combat.StunsApplied - stuns}, target stun left {stunLeft:F2} s", "target stun ~2 s");
+            Check(comboStacks == 3 && combat.PoisonBursts == bursts + 1,
+                $"3 combo stacks + the 4th attack's 3 = burst: combo {comboStacks}, bursts {combat.PoisonBursts - bursts}", "3, then 1 burst");
+            Check(Mathf.Abs(r.x) < 0.5f && Mathf.Abs(l.x) < 0.5f && r.z > 0.9f && l.z > 0.9f && r.x > 0f && l.x < 0f,
+                $"double stab: blades in the target from both sides, not spread: R {r}, L {l}", "|x| < 0.5, z > 0.9");
+            Check(flash, "double stab hit shows the X flash", "a CrossFlash spawned");
+            for (int f = 0; f < 120 && combat.IsBusy; f++)
+                yield return null;
+            Time.captureFramerate = 0;
         }
     }
 }

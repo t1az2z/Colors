@@ -714,6 +714,15 @@
       "priority": 65,
       "category": "World"
     },
+    "poison.burst": {
+      "clips": [
+        "World/water_splash"
+      ],
+      "volume": 0.7,
+      "pitch": 0.08,
+      "priority": 90,
+      "category": "World"
+    },
     "world.water_splash": {
       "clips": [
         "World/water_splash"
