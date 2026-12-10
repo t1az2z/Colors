@@ -48,13 +48,14 @@ namespace ColorsAction.Unity.Editor
 
         private void Refresh()
         {
-            levels = LevelImporter.ListLevels();
+            // Только воксельные карты (папка VoxelLevels); карты высот (Levels) здесь не показываются.
+            levels = LevelImporter.ListLevels().Where(LevelKeys.IsVoxel).ToList();
             bonfiresLevel = null;
             weapons.Clear();
             try
             {
                 var configs = new ConfigService(new FileConfigSource(LevelImporter.ConfigsRoot), new NewtonsoftConfigSerializer());
-                defaultLevel = configs.Load<GameConfig>(ConfigKeys.Game).Level;
+                defaultLevel = configs.Load<GameConfig>(ConfigKeys.Game).BuildLevel;
                 // Вторая рука оружия (offhand: щит меча, левый кинжал) отдельно на колесо не выдаётся.
                 var table = configs.LoadTable<ItemConfig>(ConfigKeys.Items);
                 var offhands = new HashSet<string>(table.Values.Where(i => !string.IsNullOrEmpty(i.Offhand)).Select(i => i.Offhand));
@@ -64,6 +65,13 @@ namespace ColorsAction.Unity.Editor
             catch (System.Exception e)
             {
                 Debug.LogWarning("Параметры запуска: конфиги не прочитаны — " + e.Message);
+            }
+
+            // Карта всегда выбрана из списка: иначе игра взяла бы Game.json (карту высот).
+            if (levels.Count > 0 && !levels.Contains(options.Level))
+            {
+                options.Level = levels.Contains(defaultLevel) ? defaultLevel : levels[0];
+                LaunchOptionsStore.Save(options);
             }
 
             Repaint();
@@ -135,17 +143,17 @@ namespace ColorsAction.Unity.Editor
         {
             EditorGUILayout.Space(6);
             EditorGUILayout.LabelField("Карта", EditorStyles.boldLabel);
-            var labels = new List<string> { $"Из Game.json ({defaultLevel})" };
-            labels.AddRange(levels.Select(k => k.Replace("/", " / ")));
-            var index = string.IsNullOrEmpty(options.Level) ? 0 : levels.IndexOf(options.Level) + 1;
-            if (index == 0 && !string.IsNullOrEmpty(options.Level))
-            {
-                EditorGUILayout.HelpBox($"Карта {options.Level} не найдена — будет взята из Game.json.", MessageType.Warning);
-            }
+            if (levels.Count == 0)
+                EditorGUILayout.HelpBox("В папке VoxelLevels нет карт — импортируйте карту.", MessageType.Warning);
 
-            var picked = EditorGUILayout.Popup(index, labels.ToArray());
-            if (picked != index)
-                options.Level = picked == 0 ? null : levels[picked - 1];
+            // Все карты сразу списком (радиокнопки), без выпадающего меню.
+            foreach (var key in levels)
+            {
+                var name = key.Substring(LevelKeys.VoxelFolder.Length + 1);
+                var on = key == options.Level;
+                if (GUILayout.Toggle(on, name, EditorStyles.radioButton) && !on)
+                    options.Level = key;
+            }
 
             using (new EditorGUILayout.HorizontalScope())
             {
