@@ -919,11 +919,38 @@ namespace ColorsAction.Unity
                 return new Pose(new Vector3(0.64f * s, 0.38f, 0.12f), Quaternion.identity);
             if (hand.Item.Kind == ItemKind.Shield)
                 return new Pose(new Vector3(0.68f * s, 0.58f, 0.12f), Quaternion.Euler(0f, 55f * s, 0f));
+            // Кинжалы — раньше двуручного: у левого кинжала нет своей второй руки, но он не двуручный.
+            if (DaggerHand(hand) && hand.Visual != null)
+                return DaggerRestPose(hand);
             if (hand.Item.Kind == ItemKind.Weapon && TwoHanded(hand.Item))
                 return new Pose(new Vector3(0.5f * s, 0.45f, 0.35f), Quaternion.Euler(40f, 0f, 30f * -s));
             if (hand.Item.Kind == ItemKind.Weapon && hand.Visual != null)
                 return new Pose(new Vector3(0.7f * s, 0.42f, 0.12f), Quaternion.Euler(18f, 0f, -24f * s));
             return new Pose(new Vector3(0.64f * s, 0.38f, 0.12f), Quaternion.identity);
+        }
+
+        /// <summary>Кинжал в руке: левый — предмет с блоком второй рукой, правый — оружие, чья вторая рука такая.</summary>
+        private bool DaggerHand(HandState hand)
+        {
+            var item = hand?.Item;
+            if (item == null || item.Kind != ItemKind.Weapon)
+                return false;
+            return item.Guard != null || items.OffhandOf(item)?.Guard != null;
+        }
+
+        /// <summary>
+        /// Покой с кинжалами: по бокам куба, клинки вперёд с наклоном ~20° вверх. При ходьбе кинжалы по очереди
+        /// покачиваются вперёд-назад в такт шагам (<see cref="PlayerController.Steps"/>), руки — в противофазе.
+        /// </summary>
+        private Pose DaggerRestPose(HandState hand)
+        {
+            var s = hand.Side;
+            var steps = controller != null ? controller.Steps : null;
+            var swing = steps != null ? Mathf.Sin(steps.Phase) * steps.Weight * s : 0f;
+            var pos = new Vector3(0.72f * s, 0.44f, 0.12f + 0.12f * swing);
+            var tilt = (20f + 8f * swing) * Mathf.Deg2Rad;
+            var dir = new Vector3(0.06f * s, Mathf.Sin(tilt), Mathf.Cos(tilt)).normalized;
+            return new Pose(pos, Quaternion.FromToRotation(Vector3.up, dir));
         }
 
         /// <summary>Радость: оружие в правой руке поднято над головой (клинок остриём вверх), щит чуть приподнят сбоку.</summary>

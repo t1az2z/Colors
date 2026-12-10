@@ -17,6 +17,8 @@ namespace ColorsAction.Unity.Editor
     /// <para>2. Серия ЛКМ у манекена: укол правым (Stab), укол левым (OffStab), двойной удар (DoubleStab). В уколе вперёд
     /// уходит своя рука, в двойном — обе; клинки не входят в куб; на попадании двойного удара — вспышка «X»; в конце
     /// двойного удара кинжалы разведены в стороны. Манекен получил урон.</para>
+    /// <para>2б. Окна серии поздние и широкие: нажатие на возврате и через 0.15 с после удара продолжает серию.
+    /// Покой — кинжалы по бокам, клинки вперёд с наклоном ~20° вверх; при ходьбе качаются вперёд-назад по очереди.</para>
     /// <para>3. Удержание ПКМ — блок кинжалами (скрещены перед кубом), удар не начинается; удар спереди в блок снимает
     /// 80% урона, без блока — 100%.</para>
     /// <para>4. Блок, поставленный в окно атаки врага, парирует её.</para>
@@ -194,6 +196,15 @@ namespace ColorsAction.Unity.Editor
             return current is Pose pose ? pose.position : Vector3.zero;
         }
 
+        /// <summary>Направление клинка руки (ось +Y сокета) в координатах меша куба.</summary>
+        private static Vector3 BladeDir(PlayerCombat combat, Hand hand)
+        {
+            var hands = typeof(PlayerCombat).GetField("hands", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(combat) as System.Array;
+            var state = hands?.GetValue((int)hand);
+            var current = state?.GetType().GetField("Current")?.GetValue(state);
+            return current is Pose pose ? pose.rotation * Vector3.up : Vector3.zero;
+        }
+
         /// <summary>Взгляд на цель правым стиком (скриптовый прицел): в схеме с мышью взгляд ведёт курсор.</summary>
         private static void AimAt(GameInput input, PlayerController player, Vector3 target)
         {
@@ -303,6 +314,81 @@ namespace ColorsAction.Unity.Editor
             }
 
             Shot("1_4_recovered");
+
+            // 2б. Окно серии позже и шире: нажатие на возврате и сразу после удара продолжает серию, а не начинает заново.
+            yield return 0.6f;
+            session.Stamina.Restore();
+            var lateMotions = new List<string>();
+            for (int i = 0; i < 3; i++)
+            {
+                input.ScriptPress(GameAction.Primary);
+                yield return null;
+                for (int f = 0; f < 6 && combat.CurrentComboIndex != i; f++)
+                    yield return null;
+                lateMotions.Add(combat.CurrentComboIndex == i ? combat.CurrentMotion?.ToString() : "none");
+                if (i == 2)
+                    break;
+                // Первый удар — нажатие на возврате (после фиксации позы), второй — через 0.15 с после конца удара.
+                var st = daggers.Combo[i];
+                if (i == 0)
+                {
+                    for (int f = 0; f < 120 && combat.IsBusy && AttackTime(combat) < st.Windup + st.Strike + st.Hold + st.Recovery * 0.5f; f++)
+                        yield return null;
+                }
+                else
+                {
+                    for (int f = 0; f < 120 && combat.IsBusy; f++)
+                        yield return null;
+                    for (int f = 0; f < 9; f++)
+                        yield return null;
+                }
+            }
+
+            for (int f = 0; f < 120 && combat.IsBusy; f++)
+                yield return null;
+            Check(string.Join(",", lateMotions) == "Stab,OffStab,DoubleStab",
+                $"late presses (in recovery, 0.15 s after the strike) still continue the combo: {string.Join(", ", lateMotions)}",
+                "Stab, OffStab, DoubleStab");
+
+            // 2в. Покой: кинжалы по бокам, клинки вперёд с наклоном ~20° вверх.
+            yield return 0.5f;
+            var restR = HandPos(combat, Hand.Right);
+            var restL = HandPos(combat, Hand.Left);
+            var dirR = BladeDir(combat, Hand.Right);
+            var dirL = BladeDir(combat, Hand.Left);
+            var tiltR = Mathf.Asin(Mathf.Clamp(dirR.y, -1f, 1f)) * Mathf.Rad2Deg;
+            var tiltL = Mathf.Asin(Mathf.Clamp(dirL.y, -1f, 1f)) * Mathf.Rad2Deg;
+            Check(restR.x > 0.6f && restL.x < -0.6f && dirR.z > 0.85f && dirL.z > 0.85f && Mathf.Abs(tiltR - 20f) < 6f && Mathf.Abs(tiltL - 20f) < 6f,
+                $"idle: daggers at the sides, blades forward tilted up: R x {restR.x:F2} tilt {tiltR:F0}°, L x {restL.x:F2} tilt {tiltL:F0}°",
+                "|x| > 0.6, blades forward, tilt 20±6°");
+            Shot("1_5_idle", true);
+
+            // 2г. Ходьба: кинжалы по очереди качаются вперёд-назад (в противофазе).
+            input.ScriptedMove = new Vector2(1f, 0f);
+            var zr = new List<float>();
+            var zl = new List<float>();
+            for (int f = 0; f < 90; f++)
+            {
+                yield return null;
+                if (f < 20)
+                    continue;
+                zr.Add(HandPos(combat, Hand.Right).z);
+                zl.Add(HandPos(combat, Hand.Left).z);
+                if (f == 50)
+                    Shot("1_6_walk");
+            }
+
+            input.ScriptedMove = null;
+            var mr = zr.Average();
+            var ml = zl.Average();
+            var cov = 0f;
+            for (int k = 0; k < zr.Count; k++)
+                cov += (zr[k] - mr) * (zl[k] - ml);
+            var swingR = zr.Max() - zr.Min();
+            var swingL = zl.Max() - zl.Min();
+            Check(swingR > 0.08f && swingL > 0.08f && cov < 0f,
+                $"walking: daggers swing forward-back in turn: range R {swingR:F2} / L {swingL:F2}, covariance {cov:F4}",
+                "range > 0.08 each, opposite phase");
             Time.captureFramerate = 0;
             Check(string.Join(",", motions) == "Stab,OffStab,DoubleStab", $"LMB combo: {string.Join(", ", motions)}",
                 "Stab, OffStab, DoubleStab");
