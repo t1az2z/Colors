@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChromaQube — план грейбокса мира</title>
+<meta name="claude:search" content="План грубой геометрии игрового мира: карта девяти локаций вокруг хаба в клетках, костры, места оружия, цветные барьеры, срезки и тайники. Таблицы зон с размерами, проверка правила «замок раньше ключа», метрики уровней и вопросы автору. Похоже на дизайн-документ уровня в духе метроидвании.">
+
+<style>
+:root{--bg:#f3f2ef;--card:#fff;--ink:#2b2b30;--mute:#77757d;--line:#d9d7d2;
+--blue:#2f6fe0;--red:#e0413a;--yellow:#e8b821;--orange:#f08a24;--violet:#8a55c9;--green:#2fa65a;--key:#8a6d3b;--fire:#c2571a;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 24px 64px}
+h1{font-size:30px;margin:0 0 4px;letter-spacing:-.5px}
+h2{font-size:21px;margin:40px 0 12px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--ink);color:#fff;font-size:15px}
+h3{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:16px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;font-weight:600;vertical-align:1px}
+.t-sk{background:#e6effc;color:#24509f}.t-pr{background:#fdf0dc;color:#94600f}.t-q{background:#fbe3e3;color:#a2302b}.t-ok{background:#e1f3e6;color:#1f7a3f}
+.t-gray{background:#ecebe8;color:#55535a}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);font-weight:600}
+tr:last-child td{border-bottom:none}
+td.c{white-space:nowrap;color:var(--mute);font-size:13.5px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend span{display:flex;align-items:center;gap:6px}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{position:relative;padding:10px 0 10px 46px;border-left:2px solid var(--line);margin-left:15px}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:-15px;top:8px;width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:13px}
+.steps .why{color:var(--mute);font-size:13.5px}
+.q{padding:10px 0;border-bottom:1px solid var(--line)}.q:last-child{border:none}
+.q b{color:#a2302b}
+.note{font-size:13.5px;color:var(--mute)}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{font-size:24px;display:block;line-height:1.2}
+.stat span{color:var(--mute);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:1px 8px;border-radius:6px;background:#f4f3f0;border:1px solid var(--line);margin:1px 2px;white-space:nowrap}
+.loc-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.loc-h .dim{color:var(--mute);font-size:13.5px}
+.warn{border-left:4px solid var(--orange);padding-left:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>План грейбокса мира</h1>
+<p class="sub">ChromaQube · 10.12.2026 · по <b>WorldMap v11</b> и GDD §7, §8, §12–13. Метки: <span class="tag t-ok">решено</span> — из карты мира и GDD, <span class="tag t-pr">предложение</span> — моя расстановка, <span class="tag t-q">вопрос</span> — нужно решение автора.</p>
+
+<div class="card">
+<b>Что такое этот грейбокс.</b> Весь мир грубыми блоками: коридоры, комнаты-коробки, перепады высот, цветные барьеры, костры, срезки и места оружия. Без врагов, раскраски, реквизита и травы. Цель — пробежать маршрут целиком и проверить три вещи:
+<ol style="margin:8px 0 0">
+<li><b>Замок раньше ключа</b>: каждую преграду игрок видит до того, как найдёт оружие для неё.</li>
+<li><b>Бэктрекинг</b>: игрок возвращается в пройденные места несколько раз, и это не утомляет.</li>
+<li><b>Срезки</b>: от каждого костра до важной цели недалеко, а случайных обходов барьеров нет.</li>
+</ol>
+<p class="note" style="margin:10px 0 0">Секреты в плане есть, но помечены как необязательные: три тайника секретной концовки уже решены в GDD, мелкие тайники — набросок.</p>
+</div>
+
+<div class="grid3" style="margin-top:4px">
+<div class="stat"><b>9 + 3</b><span>локаций и тайников секретной концовки</span></div>
+<div class="stat"><b>10</b><span>костров (сейчас в срезе 2 на полрегиона)</span></div>
+<div class="stat"><b>7</b><span>срезок, включая два красных моста</span></div>
+<div class="stat"><b>≈ 470 × 450</b><span>клеток мир целиком, ~9 карт размера VerticalSlice3</span></div>
+<div class="stat"><b>≈ 7</b><span>возвращений через хаб на основном маршруте</span></div>
+<div class="stat"><b>19</b><span>барьеров и замков на основном пути и у секретов</span></div>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="n">1</span>Карта мира в клетках</h2>
+<div class="card">
+<svg viewBox="-200 -215 520 475" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,system-ui,sans-serif">
+ <defs>
+  <pattern id="water" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#dfeaf6"/><path d="M0 5 Q2 3 4 5 T8 5" stroke="#b9cfe8" fill="none" stroke-width="1"/></pattern>
+  <pattern id="dark" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#d6d3dc"/><path d="M0 6 L6 0" stroke="#bdb8c6" stroke-width="1.2"/></pattern>
+  <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#2b2b30"/></marker>
+ </defs>
+ <!-- grid -->
+ <g stroke="#ebe9e4" stroke-width=".5">
+  <path d="M-200 -200 H320 M-200 -150 H320 M-200 -100 H320 M-200 -50 H320 M-200 0 H320 M-200 50 H320 M-200 100 H320 M-200 150 H320 M-200 200 H320 M-200 250 H320"/>
+  <path d="M-150 -215 V260 M-100 -215 V260 M-50 -215 V260 M0 -215 V260 M50 -215 V260 M100 -215 V260 M150 -215 V260 M200 -215 V260 M250 -215 V260 M300 -215 V260"/>
+ </g>
+ <g font-size="7" fill="#aaa7a0">
+  <text x="-198" y="-2">z 0</text><text x="-198" y="-152">z 150</text><text x="-198" y="148">z −150</text>
+  <text x="2" y="257">x 0</text><text x="152" y="257">x 150</text><text x="-148" y="257">x −150</text>
+ </g>
+
+ <!-- river water -->
+ <path d="M-185 -60 C-150 -90 -120 -80 -95 -100 C-70 -120 -40 -100 -15 -120 L-15 -140 C-45 -120 -70 -140 -100 -125 C-125 -110 -150 -110 -185 -82 Z" fill="url(#water)" transform="scale(1,-1)"/>
+ <!-- chasms -->
+ <rect x="161" y="-20" width="14" height="40" fill="#cfccc6"/>
+ <rect x="-130" y="-50" width="30" height="10" fill="#cfccc6"/>
+ <rect x="-45" y="-178" width="30" height="8" fill="#cfccc6"/>
+
+ <!-- regions -->
+ <g stroke="#9c9a94" stroke-width="1" fill="#fbfaf8">
+  <rect x="-150" y="-40" width="100" height="70" rx="4"/>
+  <rect x="-40" y="-40" width="80" height="80" rx="4" fill="#ffffff" stroke="#2b2b30" stroke-width="1.6"/>
+  <rect x="-175" y="45" width="155" height="105" rx="4" fill="none" stroke-dasharray="4 3"/>
+  <rect x="-140" y="175" width="100" height="65" rx="4"/>
+  <rect x="50" y="-60" width="110" height="110" rx="4"/>
+  <rect x="175" y="-55" width="110" height="105" rx="4"/>
+  <rect x="-50" y="-170" width="100" height="120" rx="4"/>
+  <rect x="-150" y="-175" width="90" height="85" rx="4"/>
+  <rect x="70" y="-170" width="75" height="75" rx="4"/>
+ </g>
+ <rect x="20" y="-165" width="30" height="40" fill="url(#dark)"/>
+ <!-- secrets -->
+ <g stroke="#8a6d3b" stroke-dasharray="3 2" fill="#f6efe2" stroke-width="1">
+  <rect x="-130" y="-72" width="30" height="22" rx="3"/>
+  <rect x="-170" y="118" width="24" height="20" rx="3"/>
+  <rect x="-45" y="-200" width="30" height="22" rx="3"/>
+ </g>
+
+ <!-- region labels -->
+ <g font-size="10" font-weight="700" fill="#2b2b30">
+  <text x="-146" y="-28">1 Tutor</text>
+  <text x="-36" y="-28">2 Хаб</text>
+  <text x="-170" y="58">3 River</text>
+  <text x="56" y="-48">4 Old castle</text>
+  <text x="-46" y="-157">5 Cemetery</text>
+  <text x="-146" y="-162">6 Colliseum</text>
+  <text x="-136" y="188">7 Church</text>
+  <text x="74" y="-157">8 Bell Tower</text>
+  <text x="180" y="-43">9 New castle</text>
+ </g>
+ <g font-size="7.5" fill="#8a6d3b" font-weight="600">
+  <text x="-128" y="-75">тайник 1</text><text x="-170" y="146">тайник 2</text><text x="-43" y="-203">тайник 3</text>
+ </g>
+ <text x="22" y="-120" font-size="7" fill="#6b6575">тьма</text>
+
+ <!-- hub tower -->
+ <rect x="-4" y="-4" width="8" height="8" fill="#fff" stroke="#2b2b30" stroke-width="1.5"/>
+ <text x="-22" y="-8" font-size="7" fill="#77757d">Белая башня</text>
+ <!-- bell tower -->
+ <rect x="125" y="-152" width="10" height="10" fill="#6b6575"/>
+
+ <!-- paths: main -->
+ <g stroke="#2b2b30" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+  <path d="M-55 0 H-42"/>
+  <path d="M-36 36 C-50 50 -60 55 -70 62"/>
+  <path d="M42 0 H58"/>
+  <path d="M0 -53 V-62"/>
+  <path d="M-52 -120 H-62"/>
+  <path d="M-55 152 V178"/>
+  <path d="M48 -135 H72"/>
+  <path d="M158 0 H178"/>
+ </g>
+ <!-- paths: shortcuts -->
+ <g stroke="#2b2b30" stroke-width="1.3" fill="none" stroke-dasharray="4 3" marker-end="url(#ar)">
+  <path d="M-30 70 C-20 60 -8 52 -4 42"/>
+  <path d="M95 -10 C80 -5 60 -2 44 -2"/>
+  <path d="M85 -95 C70 -70 55 -55 40 -42"/>
+  <path d="M-40 185 C-25 150 -20 110 -25 75"/>
+  <path d="M110 -95 V-52"/>
+  <path d="M-90 152 C-110 145 -140 140 -147 137"/>
+ </g>
+
+ <!-- barriers -->
+ <g stroke="#2b2b30" stroke-width=".8">
+  <rect x="-54" y="-4" width="7" height="7" fill="#2f6fe0"/>
+  <rect x="-44" y="38" width="7" height="7" fill="#2f6fe0"/>
+  <rect x="-4" y="-52" width="8" height="8" fill="#fff"/><text x="-3" y="-45.5" font-size="6">🔒</text>
+  <rect x="-4" y="40" width="8" height="8" fill="#8a6d3b"/>
+  <rect x="76" y="-2" width="7" height="12" fill="#e8b821"/>
+  <rect x="-56" y="-128" width="7" height="12" fill="#e8b821"/>
+  <rect x="160" y="-4" width="8" height="8" fill="#e0413a"/>
+  <rect x="44" y="-139" width="8" height="8" fill="#f08a24"/>
+  <rect x="-36" y="-180" width="8" height="8" fill="#e0413a"/>
+  <rect x="38" y="-52" width="8" height="8" fill="#e0413a"/>
+  <rect x="-33" y="118" width="7" height="7" fill="#f08a24"/>
+  <rect x="-62" y="155" width="7" height="7" fill="#2fa65a"/>
+  <rect x="-110" y="-54" width="7" height="7" fill="#2fa65a"/>
+  <rect x="106" y="-80" width="7" height="7" fill="#2fa65a"/>
+  <rect x="-100" y="150" width="7" height="7" fill="#8a55c9"/>
+ </g>
+
+ <!-- bonfires -->
+ <g fill="#c2571a">
+  <path d="M-100 -12 l3 6 h-6z"/><path d="M10 6 l3 6 h-6z"/><path d="M-125 66 l3 6 h-6z"/><path d="M110 -32 l3 6 h-6z"/>
+  <path d="M5 -122 l3 6 h-6z"/><path d="M-80 -134 l3 6 h-6z"/><path d="M-95 200 l3 6 h-6z"/><path d="M90 -122 l3 6 h-6z"/>
+  <path d="M190 -6 l3 6 h-6z"/><path d="M245 -36 l3 6 h-6z"/>
+ </g>
+ <g font-size="6.5" fill="#c2571a" font-weight="700">
+  <text x="-96" y="-6">К1</text><text x="14" y="12">К2</text><text x="-121" y="72">К3</text><text x="114" y="-26">К4</text>
+  <text x="9" y="-116">К5</text><text x="-76" y="-128">К6</text><text x="-91" y="206">К7</text><text x="94" y="-116">К8</text>
+  <text x="194" y="0">К9</text><text x="249" y="-30">К10</text>
+ </g>
+
+ <!-- weapons -->
+ <g stroke="#2b2b30" stroke-width="1">
+  <circle cx="-115" cy="-12" r="5" fill="#2f6fe0"/>
+  <circle cx="-158" cy="96" r="5" fill="#e8b821"/>
+  <circle cx="-15" cy="-105" r="5" fill="#2fa65a"/>
+  <circle cx="-105" cy="-140" r="5" fill="#8a55c9"/>
+  <circle cx="-70" cy="222" r="5" fill="#f08a24"/>
+  <circle cx="130" cy="-128" r="5" fill="#e0413a"/>
+ </g>
+ <g font-size="7" font-weight="600" fill="#2b2b30">
+  <text x="-136" y="-4">меч</text><text x="-150" y="94">кинжалы</text><text x="-8" y="-103">шуангоу</text>
+  <text x="-98" y="-138">палка</text><text x="-62" y="225">кадило</text><text x="104" y="-112">дробовик</text>
+ </g>
+ <!-- bosses -->
+ <g font-size="11">
+  <text x="-112" y="230">☠</text><text x="262" y="-30">☠</text><text x="-108" y="-115">⚔</text>
+ </g>
+</svg>
+<div class="legend">
+ <span><svg width="22" height="8"><path d="M0 4h22" stroke="#2b2b30" stroke-width="2"/></svg>основной проход</span>
+ <span><svg width="22" height="8"><path d="M0 4h22" stroke="#2b2b30" stroke-width="2" stroke-dasharray="4 3"/></svg>срезка</span>
+ <span><i class="sw" style="background:#2f6fe0"></i>ящики</span>
+ <span><i class="sw" style="background:#e8b821"></i>стена кинжалов</span>
+ <span><i class="sw" style="background:#2fa65a"></i>кольца</span>
+ <span><i class="sw" style="background:#8a55c9"></i>плот</span>
+ <span><i class="sw" style="background:#f08a24"></i>терновник / тьма</span>
+ <span><i class="sw" style="background:#e0413a"></i>красный мост</span>
+ <span><i class="sw" style="background:#8a6d3b"></i>срезка-дверь</span>
+ <span style="color:#c2571a">▲ костёр</span>
+ <span>● оружие</span><span>☠ босс</span><span>⚔ арена</span>
+</div>
+<p class="note">Север вверху, клетки — кубы 1×1. Хаб в центре (0, 0). Размеры регионов — первая прикидка: один регион примерно равен карте VerticalSlice3 (107 × 108 клеток), Tutor, Colliseum и Bell Tower меньше. Водная граница реки нарисована условно.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="n">2</span>Маршрут основной концовки по шагам</h2>
+<div class="card">
+<ol class="steps">
+<li><b>Tutor.</b> Пробуждение у К1, прыжки, щит учит синему слопу. Меч и щит. Над пропастью видны кольца (тайник 1). Синие ящики на выходе. <span class="why">Через хаб: 1-й раз.</span></li>
+<li><b>Хаб.</b> Алхимик, К2, Белая башня. Видно сразу: дверь на ключ (север), поднятый красный мост с колокольни (северо-восток), запертая срезка с реки (юг), жёлтая дорожка на башне. <span class="why">Здесь игрок видит четыре замка из шести.</span></li>
+<li><b>Двор Old castle</b> (по желанию сейчас). Жёлтая стена, выше видна галерея и барбакан с красным мостом.</li>
+<li><b>River.</b> Ящики на юго-западе хаба, спуск, К3, плёс и запруда. Кинжалы в глубине на западе. Обратно по южному берегу к концу реки: причал с плотом, кольца на тот берег, терновник в стене срезки. Срезка открывается в хаб. <span class="why">Через хаб: 2-й раз.</span></li>
+<li><b>Old castle.</b> Подъём на кинжалах во дворе. Галерея, кузнец у К4, элитный враг с ключом. Лифт-срезка обратно во двор. Барбакан: красный мост в New castle, пока поднят. <span class="why">Через хаб: 3-й раз.</span></li>
+<li><b>Cemetery.</b> Ключ открывает северную дверь хаба. Склепы, часовня, шуангоу у К5. Видны жёлтая стена на запад (Colliseum), тьма с терновником на северо-восток и красный мост к тайнику 3. Срезка-калитка обратно к воротам. <span class="why">Через хаб: 4-й раз.</span></li>
+<li><b>Colliseum</b>, по желанию. Подъём на кинжалах с кладбища, К6, арена, палка и торговец. Лифт вниз на кладбище.</li>
+<li><b>Church.</b> Хаб → срезка → конец реки → кольца через воду (или плот с палкой). К7, босс, кадило. Задняя дверь церкви ведёт к терновнику в срезке: кадило сжигает его, игрок выходит прямо в хаб. <span class="why">Через хаб: 5-й и 6-й раз.</span></li>
+<li><b>Bell Tower.</b> С кладбища: кадило жжёт терновник и светит в тёмной аллее. К8 у подножия, подъём внутри башни, дробовик наверху. Красный мост с колокольни опускается в хаб. <span class="why">Через хаб: 7-й раз.</span></li>
+<li><b>New castle.</b> Барбакан Old castle: дробовик рвёт цепи. К9 за мостом, подъём через крепость, К10, финальный босс.</li>
+</ol>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="n">3</span>Локации: зоны, размеры, что где</h2>
+<p class="note" style="margin-top:-4px">Высота <b>y</b> — уровень пола в кубах. Ширина прохода по умолчанию 3–4 клетки, барьеры перекрывают проход целиком.</p>
+
+<div class="card">
+<div class="loc-h"><h3>1 · Tutor <span class="tag t-ok">меч и щит</span></h3><span class="dim">~100 × 70, x −150…−50, z −30…40, y 2 → 8</span></div>
+<table>
+<tr><th>Зона</th><th>Размер</th><th>Что там</th></tr>
+<tr><td>Пещера пробуждения</td><td class="c">12×12, y2</td><td>Старт. Подсказки движения на полу.</td></tr>
+<tr><td>Уступы</td><td class="c">коридор 3×24</td><td>Уступы по 1 кубу (прыжок), одна дыра 2 клетки, перекат.</td></tr>
+<tr><td>Край пропасти</td><td class="c">20×10</td><td>Пропасть 10 клеток на север, за ней висят два зелёных кольца и вход в тайник 1. Пока недоступно, просто видно.</td></tr>
+<tr><td>Зал меча <span class="tag t-pr">предложение</span></td><td class="c">20×20, y4</td><td>Постамент меча и щита, <b>К1</b> рядом.</td></tr>
+<tr><td>Синий слоп</td><td class="c">4×10</td><td>Крутой спуск: со щитом съезжаешь, обратно нельзя. Учит, что синее связано со щитом.</td></tr>
+<tr><td>Выход в хаб</td><td class="c">коридор 3×20, y4 → 8</td><td><span class="pill"><i class="sw" style="background:#2f6fe0"></i>синие ящики</span> поперёк коридора, подъём пандусом к хабу.</td></tr>
+</table>
+</div>
+
+<div class="card">
+<div class="loc-h"><h3>2 · Хаб <span class="tag t-ok">алхимик</span></h3><span class="dim">~80 × 80, x −40…40, z −40…40, y 8, башня до y 40</span></div>
+<table>
+<tr><th>Место</th><th>Сторона</th><th>Что там</th></tr>
+<tr><td>Белая башня</td><td class="c">центр, 8×8</td><td>Ориентир, видна отовсюду. <b>К2</b> у подножия, алхимик. На башне жёлтая дорожка к уступу с сундуком <span class="tag t-pr">предложение</span>: гарантирует, что стену под кинжалы игрок увидит до кинжалов.</td></tr>
+<tr><td>Запад</td><td class="c">к Tutor</td><td>Открыт после ящиков Tutor.</td></tr>
+<tr><td>Юго-запад</td><td class="c">к River</td><td><span class="pill"><i class="sw" style="background:#2f6fe0"></i>синие ящики</span> и лестница вниз.</td></tr>
+<tr><td>Юг</td><td class="c">срезка</td><td>Запертая дверь-срезка из конца реки. Открывается только со стороны реки.</td></tr>
+<tr><td>Восток</td><td class="c">к Old castle</td><td>Двор замка открыт сразу. Рядом выход лифта-срезки из замка.</td></tr>
+<tr><td>Север</td><td class="c">к Cemetery</td><td><span class="pill">🔒 окованная дверь</span>, ключ в Old castle.</td></tr>
+<tr><td>Северо-восток</td><td class="c">с Bell Tower</td><td>Пропасть 8 клеток, за ней поднятый <span class="pill"><i class="sw" style="background:#e0413a"></i>красный мост</span>. Дробовик опускает его с той стороны.</td></tr>
+</table>
+</div>
+
+<div class="card">
+<div class="loc-h"><h3>3 · River <span class="tag t-ok">кинжалы</span></h3><span class="dim">~155 × 105, x −175…−20, z −150…−45, y 0 вода, берега 1–4</span></div>
+<table>
+<tr><th>Зона</th><th>Размер</th><th>Что там</th></tr>
+<tr><td>Спуск от хаба</td><td class="c">лестница 4×24, y8 → 3</td><td>За ящиками хаба.</td></tr>
+<tr><td>Верхний плёс</td><td class="c">40×30</td><td><b>К3</b>. Река 12–16 клеток шириной: переплыть нельзя, упал — утонул.</td></tr>
+<tr><td>Камни-брод</td><td class="c">30×16</td><td>Прыжки по камням с промежутками 2–3 клетки.</td></tr>
+<tr><td>Запруда</td><td class="c">24×24</td><td>Арена под элитного врага. Плотина — переход на южный берег.</td></tr>
+<tr><td>Глубина</td><td class="c">20×20, y1</td><td>Кинжалы на западном краю. Жёлтых стен в самой River нет: новое оружие не открывает проходы в своей локации.</td></tr>
+<tr><td>Южный берег</td><td class="c">коридор 4×80</td><td>Обратный путь на восток.</td></tr>
+<tr><td>Конец реки</td><td class="c">20×16, y3</td><td>Причал с плотом <span class="pill"><i class="sw" style="background:#8a55c9"></i>нужна палка</span>, кольца через воду 12 клеток к Church <span class="pill"><i class="sw" style="background:#2fa65a"></i>шуангоу</span>.</td></tr>
+<tr><td>Срезка в хаб</td><td class="c">тоннель 3×30, y3 → 8</td><td>Дверь-срезка на выходе в хаб. В стене тоннеля боковой проход, заросший <span class="pill"><i class="sw" style="background:#f08a24"></i>терновником</span>: сюда выводит задняя дверь церкви.</td></tr>
+<tr><td>Тайник 2 <span class="tag t-gray">секрет</span></td><td class="c">остров 24×20</td><td>Вниз по течению, только на плоту. Ключ секретной концовки.</td></tr>
+</table>
+</div>
+
+<div class="card">
+<div class="loc-h"><h3>4 · Old castle <span class="tag t-ok">кузнец, ключ</span></h3><span class="dim">~110 × 110, x 50…160, z −50…60, двор y 8, стены y 14–18</span></div>
+<table>
+<tr><th>Зона</th><th>Размер</th><th>Что там</th></tr>
+<tr><td>Двор</td><td class="c">40×30, y8</td><td>Открыт из хаба. <span class="pill"><i class="sw" style="background:#e8b821"></i>стена 6 кубов</span> с дорожкой кинжалов. Снизу видны галерея и барбакан.</td></tr>
+<tr><td>Галерея на стене</td><td class="c">3×40, y14</td><td>Узкий проход по стене, обзор двора и хаба.</td></tr>
+<tr><td>Кузница</td><td class="c">16×16, y14</td><td>Кузнец, <b>К4</b>.</td></tr>
+<tr><td>Донжон</td><td class="c">20×20, y16</td><td>Элитный враг с ключом от кладбища (в грейбоксе — точка врага-ключника).</td></tr>
+<tr><td>Лифт-срезка</td><td class="c">3×3</td><td>Из кузницы вниз во двор, у выхода в хаб.</td></tr>
+<tr><td>Барбакан</td><td class="c">16×12, y16</td><td><span class="pill"><i class="sw" style="background:#e0413a"></i>красный мост</span> через пропасть 8 клеток на восток в New castle.</td></tr>
+<tr><td>Северный уступ</td><td class="c">12×8, y16</td><td>Сюда прилетают кольца с колокольни. Виден из галереи.</td></tr>
+</table>
+</div>
+
+<div class="card">
+<div class="loc-h"><h3>5 · Cemetery <span class="tag t-ok">шуангоу</span></h3><span class="dim">~100 × 120, x −50…50, z 50…170, y 8–12</span></div>
+<table>
+<tr><th>Зона</th><th>Размер</th><th>Что там</th></tr>
+<tr><td>Ворота</td><td class="c">16×10, y8</td><td>За дверью на ключ из хаба.</td></tr>
+<tr><td>Аллеи склепов</td><td class="c">40×40</td><td>Лабиринт из склепов 4×6, проходы по 3 клетки.</td></tr>
+<tr><td>Часовня</td><td class="c">20×20, y10</td><td>Шуангоу, <b>К5</b>. Калитка-срезка обратно к воротам.</td></tr>
+<tr><td>Западная стена</td><td class="c">8 кубов</td><td><span class="pill"><i class="sw" style="background:#e8b821"></i>дорожка кинжалов</span> наверх к Colliseum.</td></tr>
+<tr><td>Тёмная аллея</td><td class="c">30×40</td><td>На северо-востоке. <span class="pill"><i class="sw" style="background:#f08a24"></i>терновник</span> на входе, дальше тьма до колокольни.</td></tr>
+<tr><td>Северный обрыв</td><td class="c">пропасть 8</td><td><span class="pill"><i class="sw" style="background:#e0413a"></i>красный мост</span> к тайнику 3.</td></tr>
+<tr><td>Тайник 3 <span class="tag t-gray">секрет</span></td><td class="c">30×22</td><td>Ключ секретной концовки.</td></tr>
+</table>
+</div>
+
+<div class="grid2">
+<div class="card">
+<div class="loc-h"><h3>6 · Colliseum <span class="tag t-ok">палка, торговец</span></h3><span class="dim">~90 × 85, y 18</span></div>
+<table>
+<tr><td>Площадка подъёма</td><td>Прибытие по стене кинжалов, <b>К6</b>.</td></tr>
+<tr><td>Арена 32×32</td><td>Волны врагов, приз — палка. Открывается торговец.</td></tr>
+<tr><td>Лифт вниз</td><td>Срезка к часовне кладбища. Прыгать с 10 кубов смертельно, поэтому спуск только лифтом или по дорожке.</td></tr>
+</table>
+<p class="note">Необязательная локация.</p>
+</div>
+<div class="card">
+<div class="loc-h"><h3>7 · Church <span class="tag t-ok">кадило, босс</span></h3><span class="dim">~100 × 65, y 4–10</span></div>
+<table>
+<tr><td>Причал</td><td>Высадка с колец или с плота.</td></tr>
+<tr><td>Церковный двор 30×20</td><td>Путь к нефу.</td></tr>
+<tr><td><b>К7</b></td><td>Перед дверью босса.</td></tr>
+<tr><td>Неф 30×30</td><td>Арена босса, кадило — награда.</td></tr>
+<tr><td>Задняя дверь</td><td>Тропа на восток к терновнику в срезке реки, оттуда в хаб.</td></tr>
+</table>
+</div>
+<div class="card">
+<div class="loc-h"><h3>8 · Bell Tower <span class="tag t-ok">дробовик</span></h3><span class="dim">~75 × 75, башня до y 34</span></div>
+<table>
+<tr><td>Тёмная аллея</td><td>С кладбища, свет кадила.</td></tr>
+<tr><td>Подножие</td><td><b>К8</b>.</td></tr>
+<tr><td>Башня</td><td>3 этажа пандусами внутри, зона среза перекрытий.</td></tr>
+<tr><td>Верх</td><td>Дробовик.</td></tr>
+<tr><td>Виадук</td><td>Красный мост в хаб, срезка.</td></tr>
+<tr><td>Балкон, y 24</td><td>Цепочка из 3 колец на юг, к северному уступу Old castle.</td></tr>
+</table>
+</div>
+<div class="card">
+<div class="loc-h"><h3>9 · New castle <span class="tag t-ok">финальный босс</span></h3><span class="dim">~110 × 105, y 16 → 30</span></div>
+<table>
+<tr><td>Конец моста</td><td><b>К9</b>.</td></tr>
+<tr><td>Двор 30×30</td><td>Ворота крепости.</td></tr>
+<tr><td>Подъём</td><td>«Экзамен»: по одному месту на каждое оружие основного пути (ящики, стена, кольца, терновник) <span class="tag t-pr">предложение</span>.</td></tr>
+<tr><td><b>К10</b></td><td>Перед тронным залом, лифт вниз к К9.</td></tr>
+<tr><td>Тронный зал 36×36</td><td>Финальный босс. Закрытый проход к дополнительному боссу.</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="n">4</span>Костры</h2>
+<div class="card">
+<table>
+<tr><th>#</th><th>Где</th><th>Зачем именно здесь</th></tr>
+<tr><td><b>К1</b></td><td>Tutor, зал меча</td><td>Первое знакомство с костром, рядом с первым оружием.</td></tr>
+<tr><td><b>К2</b></td><td>Хаб, у башни</td><td>Главный узел. Все срезки ведут сюда.</td></tr>
+<tr><td><b>К3</b></td><td>River, верхний плёс</td><td>Река длинная; до кинжалов и обратно больше 150 клеток.</td></tr>
+<tr><td><b>К4</b></td><td>Old castle, кузница</td><td>Кузнец и прокачка у костра. Лифт во двор рядом.</td></tr>
+<tr><td><b>К5</b></td><td>Cemetery, часовня</td><td>Шуангоу и развилка: Colliseum, тьма, тайник 3.</td></tr>
+<tr><td><b>К6</b></td><td>Colliseum, у арены</td><td>Перед волнами арены.</td></tr>
+<tr><td><b>К7</b></td><td>Church, у двери босса</td><td>Перед первым боссом локации.</td></tr>
+<tr><td><b>К8</b></td><td>Bell Tower, подножие</td><td>После тёмной аллеи, перед подъёмом.</td></tr>
+<tr><td><b>К9</b></td><td>New castle, за мостом</td><td>Точка возврата для финальной локации.</td></tr>
+<tr><td><b>К10</b></td><td>New castle, перед троном</td><td>Перед финальным боссом, лифт вниз к К9.</td></tr>
+</table>
+<p class="note">Конец реки, двор Old castle и ворота кладбища без своих костров: К2 в хабе рядом с каждым из них, до 40–60 клеток по срезкам.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="n">5</span>Замок раньше ключа: проверка</h2>
+<div class="card">
+<table>
+<tr><th>Оружие</th><th>Где лежит</th><th>Где игрок видит замок заранее</th><th></th></tr>
+<tr><td><i class="sw" style="background:#2f6fe0"></i>Меч и щит</td><td>Tutor</td><td>Ящики в Tutor (исключение: обучение)</td><td><span class="tag t-ok">ок</span></td></tr>
+<tr><td><i class="sw" style="background:#e8b821"></i>Кинжалы</td><td>River, глубина</td><td>Двор Old castle, но игрок может пойти в реку, не заходя во двор. Поэтому добавлена дорожка на Белой башне хаба, мимо неё не пройти.</td><td><span class="tag t-pr">правка</span></td></tr>
+<tr><td><i class="sw" style="background:#2fa65a"></i>Шуангоу</td><td>Cemetery</td><td>Кольца над пропастью в Tutor, кольца в конце реки</td><td><span class="tag t-ok">ок</span></td></tr>
+<tr><td><i class="sw" style="background:#8a55c9"></i>Палка</td><td>Colliseum</td><td>Причал с плотом в конце реки</td><td><span class="tag t-ok">ок</span></td></tr>
+<tr><td><i class="sw" style="background:#f08a24"></i>Кадило</td><td>Church</td><td>Терновник в срезке реки, тьма на кладбище</td><td><span class="tag t-ok">ок</span></td></tr>
+<tr><td><i class="sw" style="background:#e0413a"></i>Дробовик</td><td>Bell Tower</td><td>Мост с колокольни виден из хаба с первой минуты; барбакан Old castle</td><td><span class="tag t-ok">ок</span></td></tr>
+<tr><td>🔒 Ключ</td><td>Old castle, донжон</td><td>Дверь на севере хаба</td><td><span class="tag t-ok">ок</span></td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="n">6</span>Срезки и барьеры</h2>
+<div class="grid2">
+<div class="card">
+<h3>Срезки</h3>
+<table>
+<tr><td><b>Ш1</b></td><td>Конец реки → хаб</td><td class="c">дверь, с реки</td></tr>
+<tr><td><b>Ш2</b></td><td>Кузница → двор Old castle</td><td class="c">лифт</td></tr>
+<tr><td><b>Ш3</b></td><td>Часовня → ворота кладбища</td><td class="c">калитка</td></tr>
+<tr><td><b>Ш4</b></td><td>Colliseum → часовня</td><td class="c">лифт</td></tr>
+<tr><td><b>Ш5</b></td><td>Церковь → срезка реки</td><td class="c">терновник</td></tr>
+<tr><td><b>Ш6</b></td><td>Колокольня → хаб</td><td class="c">красный мост</td></tr>
+<tr><td><b>Ш7</b></td><td>Трон → К9</td><td class="c">лифт</td></tr>
+</table>
+</div>
+<div class="card">
+<h3>Барьеры по цветам</h3>
+<table>
+<tr><td><i class="sw" style="background:#2f6fe0"></i>Синие ящики</td><td>Tutor, хаб → река; New castle</td><td class="c">3</td></tr>
+<tr><td><i class="sw" style="background:#e8b821"></i>Стена кинжалов</td><td>двор, кладбище → колизей, башня хаба; New castle</td><td class="c">4</td></tr>
+<tr><td><i class="sw" style="background:#2fa65a"></i>Кольца</td><td>тайник 1, река → церковь, колокольня → замок; New castle</td><td class="c">4</td></tr>
+<tr><td><i class="sw" style="background:#8a55c9"></i>Плот</td><td>река → церковь, тайник 2</td><td class="c">2</td></tr>
+<tr><td><i class="sw" style="background:#f08a24"></i>Терновник / тьма</td><td>срезка реки, тёмная аллея; New castle</td><td class="c">3</td></tr>
+<tr><td><i class="sw" style="background:#e0413a"></i>Красный мост</td><td>барбакан, колокольня → хаб, тайник 3</td><td class="c">3</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="n">7</span>Метрики, чтобы не было случайных обходов</h2>
+<div class="card">
+<table>
+<tr><th>Что</th><th>Правило</th><th>Почему</th></tr>
+<tr><td>Пропасть под кольца</td><td>не меньше 8 клеток</td><td>Прыжок с разбега берёт до ~5,7 клетки.</td></tr>
+<tr><td>Стена под кинжалы</td><td>не ниже 3 кубов</td><td>Уступ в 2 куба уже не запрыгнуть; 3 — с запасом на неровности.</td></tr>
+<tr><td>Река</td><td>12–16 клеток</td><td>Не перепрыгнуть; вода топит.</td></tr>
+<tr><td>Спуски с высоты</td><td>с 5 кубов и выше — только лифт или дорожка</td><td>Прыжок с 5 кубов снимает 70%, с 6 убивает.</td></tr>
+<tr><td>Ящики и терновник</td><td>на всю ширину прохода</td><td>Обойти сбоку нельзя.</td></tr>
+<tr><td>Проходы</td><td>3–4 клетки, арены 24–36</td><td>Как в VerticalSlice3.</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="n">8</span>Как это собрать в игре</h2>
+<div class="card">
+<p style="margin-top:0"><b>Формат.</b> Один файл <code>VoxelLevels/WorldGreybox.json</code> на весь мир, в общих координатах карты выше <span class="tag t-pr">предложение</span>. Манифеста регионов и стриминга ещё нет. Грейбокс без травы, реквизита и врагов, поэтому должен загрузиться целиком. Потом его можно нарезать на регионы.</p>
+<p><b>Генератор.</b> Python-скрипт в <code>Tools/Level/</code>, как у тестовых карт: комнаты, коридоры и объекты задаются списком, скрипт пишет JSON. Дальше правка руками в веб-редакторе.</p>
+<p><b>Чего ещё нет в игре и чем заменить.</b></p>
+<table>
+<tr><th>Механика</th><th>Заглушка в грейбоксе</th></tr>
+<tr><td>Ящики, красный мост, дверь на ключ, срезки, лифт, костры, дорожки кинжалов</td><td>Уже есть в игре и редакторе, ставятся как есть.</td></tr>
+<tr><td>Кольца шуангоу</td><td>Точка крюка (<code>GrappleAnchor</code>, A → B) и зелёный столбик.</td></tr>
+<tr><td>Плот</td><td>Сиреневые блоки на воде и подсказка «плот».</td></tr>
+<tr><td>Терновник</td><td>Оранжевый барьер.</td></tr>
+<tr><td>Тьма</td><td>Подсказка на полу «тьма» у входа.</td></tr>
+<tr><td>Шуангоу, палка, кадило</td><td>Постамент с подсказкой: этих предметов ещё нет в Items.json.</td></tr>
+</table>
+<p class="note">Для пробежки по грейбоксу удобно иметь чит «выдать оружие» (есть ли он уже, проверю перед сборкой).</p>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="n">9</span>Вопросы</h2>
+<div class="card">
+<div class="q"><b>1.</b> Размер: одна локация примерно с карту VerticalSlice3 (~100 × 100), мир ~470 × 450. Подходит, или локации нужны больше или меньше?</div>
+<div class="q"><b>2.</b> Кольца с колокольни в Old castle: сейчас к барбакану можно прийти и через сам замок, и тогда кольца — просто красивый путь. Сделать барбакан доступным только с колец?</div>
+<div class="q"><b>3.</b> Дорожка кинжалов на Белой башне хаба (чтобы игрок точно увидел стену до кинжалов) — ок?</div>
+<div class="q"><b>4.</b> Собирать грейбокс одним файлом на весь мир, как в разделе 8?</div>
+</div>
+
+<p class="note" style="text-align:center;margin-top:28px">ChromaQube · план грейбокса мира · v1 · 10.12.2026</p>
+</div>
+</body>
+</html>
