@@ -202,12 +202,29 @@ namespace ColorsAction.Unity
 
                 // Пустая рука ничего не держит и без UnarmedItem не бьёт; если он задан, удар идёт самим кубом, без модели.
                 hand.Visual = held != null ? SpawnItem(held, hand.Socket) : null;
+                if (hand.Visual != null && heldHidden)
+                    hand.Visual.SetActive(false);
                 hand.Trail = null;
                 if (hand.Visual != null && !held.IsRanged && held.Kind == ItemKind.Weapon)
                     hand.Trail = WeaponTrail.Attach(hand.Visual, hand.Socket.parent != null ? hand.Socket.parent.parent : transform,
                         palette.Get(held.Color));
             }
         }
+
+        /// <summary>
+        /// Спрятать оружие в руках (лазание на кинжалах: в руках кинжалы лазания, <see cref="PlayerClimb"/>) или вернуть.
+        /// </summary>
+        public void SetHeldHidden(bool hidden)
+        {
+            heldHidden = hidden;
+            foreach (var hand in hands)
+            {
+                if (hand?.Visual != null)
+                    hand.Visual.SetActive(!hidden);
+            }
+        }
+
+        private bool heldHidden;
 
         private GameObject SpawnItem(ItemConfig config, Transform socket)
         {

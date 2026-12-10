@@ -65,6 +65,10 @@
     "prompt.keyDoor.locked": "Заперто: нужен ключ",
     "prompt.shortcut": "открыть дверь",
     "prompt.shortcut.blocked": "Не открывается с этой стороны",
+    "prompt.climb.up": "залезть",
+    "prompt.climb.down": "спуститься",
+    "prompt.climb.across": "перелезть",
+    "prompt.climb.locked": "Нечем зацепиться за стену",
 
     "bonfire.help.gamepad": "{action:navigate} выбор   ·   {action:submit} изучить   ·   {action:cancel} уйти от костра",
     "bonfire.help.keyboard": "{action:navigate} / мышь — выбор   ·   {action:submit} / щелчок — изучить   ·   {action:cancel} уйти от костра",

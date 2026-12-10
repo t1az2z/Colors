@@ -78,5 +78,13 @@
     "landSquashPerSpeed": -0.035,
     "maxLandSquash": -0.4,
     "hitSquash": -0.15
+  },
+  "climb": {
+    "speed": 7,
+    "stepSpeed": 5,
+    "mantleHop": 0.35,
+    "wallGap": 0.08,
+    "stepSquash": -0.18,
+    "dropPush": 1.5
   }
 }

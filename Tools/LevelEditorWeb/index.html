@@ -398,6 +398,8 @@ function warningsBox() {
   const zp = zoneTexts();
   for (const p of zp.slice(0, 8)) w.push(p.text[0].toUpperCase() + p.text.slice(1) + '.');
   if (zp.length > 8) w.push(`Зоны: ещё предупреждений ${zp.length - 8} — список в режиме «Зоны».`);
+  const cp = climbProblems().length;
+  if (cp) w.push(`Лазание: предупреждений ${cp} — список в режиме «Лазание».`);
   return w.length ? h('div', { class: 'note warn' }, w.map(t => h('div', {}, '⚠ ' + t))) : null;
 }
 // Разводной мост 8×3 (DrawBridgeShape в Unity). Клетка объекта — якорь: клетка на берегу сразу за дальним краем моста
@@ -475,6 +477,7 @@ const L = {
   props: [], // реквизит (Props.json): {id, type, cell: [x,y,z], off: [dx,dz], size: [w,d,h] | null — размер типа, yaw, variant}
   zones: [], // зоны раскрытия (формат 4, RevealZone): {id, trigger: id объекта | 'start' | null, cells: Set "x,z" — столбцы на всю высоту}
   cutZones: [], // зоны среза перекрытий (формат 6, CutZone): {id, from, to — пол, height — срез над полом | null, cells: Set "x,z"}
+  climbs: [], // дорожки лазания на кинжалах (формат 7, ClimbRoute): {id, face 0..3 (+Z, +X, −Z, −X), holds: [[x,y,z]] — блоки стены с выступами}
 };
 
 function floorIndexOf(y) { let i = 0; L.floors.forEach((f, n) => { if (f.baseY <= y) i = n; }); return i; }
@@ -565,8 +568,8 @@ function setBlock(x, y, z, v) {
 }
 /** Маркер раскраски блока (поверхность верха, россыпь, тело): переносится на новый верх при правке высот. */
 const markerOf = b => b && (b.su || b.bo) ? { su: b.su || null, sc: b.su ? normScatter(b.sc) : 1, bo: b.bo || null } : { su: null, sc: 1, bo: null };
-function snapMarkup() { return JSON.stringify({ floors: L.floors, objects: L.objects, points: L.points, props: L.props, zones: L.zones.map(z => ({ id: z.id, trigger: z.trigger, cells: [...z.cells] })), cutZones: L.cutZones.map(z => ({ ...z, cells: [...z.cells] })) }); }
-function loadMarkup(s) { const m = JSON.parse(s); L.floors = m.floors; L.objects = m.objects; L.points = m.points; L.props = m.props || []; L.zones = (m.zones || []).map(z => ({ id: z.id, trigger: z.trigger, cells: new Set(z.cells) })); L.cutZones = (m.cutZones || []).map(z => ({ ...z, cells: new Set(z.cells) })); }
+function snapMarkup() { return JSON.stringify({ floors: L.floors, objects: L.objects, points: L.points, props: L.props, zones: L.zones.map(z => ({ id: z.id, trigger: z.trigger, cells: [...z.cells] })), cutZones: L.cutZones.map(z => ({ ...z, cells: [...z.cells] })), climbs: L.climbs }); }
+function loadMarkup(s) { const m = JSON.parse(s); L.floors = m.floors; L.objects = m.objects; L.points = m.points; L.props = m.props || []; L.zones = (m.zones || []).map(z => ({ id: z.id, trigger: z.trigger, cells: new Set(z.cells) })); L.cutZones = (m.cutZones || []).map(z => ({ ...z, cells: new Set(z.cells) })); L.climbs = m.climbs || []; }
 function touchMarkup() { begin(); if (tx.markup == null) tx.markup = snapMarkup(); }
 function commit() {
   if (!tx) return;
@@ -603,6 +606,7 @@ function fixSelection() {
   if (sel.prop && !L.props.find(p => p.id === sel.prop)) sel.prop = null;
   if (!L.zones.some(z => z.id === st.zone)) st.zone = L.zones[0]?.id ?? null;
   if (!L.cutZones.some(z => z.id === st.cutZone)) st.cutZone = L.cutZones[0]?.id ?? null;
+  if (st.climb !== null && !L.climbs.some(c => c.id === st.climb)) st.climb = L.climbs[0]?.id ?? null;
   if (activeFloor >= L.floors.length) activeFloor = L.floors.length - 1;
 }
 
@@ -630,7 +634,7 @@ function toJSON() {
   keys.sort((a, b) => a[1][1] - b[1][1] || a[1][2] - b[1][2] || a[1][0] - b[1][0]);
   const clean = o => { const r = {}; for (const [k, v] of Object.entries(o)) if (v !== null && v !== undefined && v !== '' && v !== false) r[k] = v; return r; };
   return {
-    format: 6, // VoxelLevelData.CurrentFormat, описание — Docs/LevelFormat.md; файлы 1–5 читаются в fromJSON
+    format: 7, // VoxelLevelData.CurrentFormat, описание — Docs/LevelFormat.md; файлы 1–6 читаются в fromJSON
     name: L.name,
     floors: L.floors.map(f => clean({ id: f.id, name: f.name, baseY: f.baseY || undefined })),
     blocks: keys.map(([k, [x, y, z]]) => formatBlock(x, y, z, L.blocks.get(k))),
@@ -657,6 +661,8 @@ function toJSON() {
     zones: L.zones.length ? L.zones.map(z => ({ ...clean({ id: z.id, trigger: z.trigger }), cells: zoneRuns(z.cells) })) : undefined,
     // зоны среза перекрытий (формат 6, VoxelLevelData.CutZoneData): пустой раздел не пишется, высота null — из FloorCut.json
     cutZones: L.cutZones.length ? L.cutZones.map(z => ({ id: z.id, floorFrom: z.from, floorTo: z.to, ...(z.height !== null ? { heightAbove: z.height } : {}), cells: zoneRuns(z.cells) })) : undefined,
+    // дорожки лазания (формат 7, VoxelLevelData.ClimbData): пустой раздел не пишется, выступы — по порядку дорожки (ClimbRules.Order)
+    climbs: L.climbs.length ? L.climbs.map(c => ({ id: c.id, face: c.face, cells: (climbOrder(c.holds, c.face).order || c.holds).map(cellStr) })) : undefined,
   };
 }
 /**
@@ -749,9 +755,13 @@ function fromJSON(d, file) {
     const id = String(get(z, 'id') ?? ''), h = get(z, 'heightAbove');
     return { id, from: +(get(z, 'floorFrom') || 0) | 0, to: +(get(z, 'floorTo') || 0) | 0, height: h === null || h === undefined ? null : +h | 0, cells: parseZoneRuns(get(z, 'cells'), id) };
   });
+  // Дорожки лазания (формат 7): в файлах 1–6 их нет.
+  L.climbs = (get(d, 'climbs') || []).map(c => ({
+    id: String(get(c, 'id') ?? ''), face: ((+(get(c, 'face') || 0) | 0) % 4 + 4) % 4, holds: (get(c, 'cells') || []).map(parseCell),
+  }));
   colCache = null;
   undoStack.length = redoStack.length = 0; tx = null;
-  sel.obj = sel.prop = null; activeFloor = 0; st.zone = L.zones[0]?.id ?? null; st.cutZone = L.cutZones[0]?.id ?? null;
+  sel.obj = sel.prop = null; activeFloor = 0; st.zone = L.zones[0]?.id ?? null; st.cutZone = L.cutZones[0]?.id ?? null; st.climb = L.climbs[0]?.id ?? null;
   computeBounds(); needMesh = true;
   changed(); fitView(); renderName(); renderPanel();
 }
@@ -762,7 +772,7 @@ function newLevel(w, l, name) {
   L.name = name || 'Новый уровень';
   L.file = fileNameFrom(L.name);
   L.floors = [{ id: 'f0', name: 'Этаж 0', baseY: 0 }];
-  L.blocks = blocks; L.objects = [{ id: 'spawn', kind: 'PlayerSpawn', cell: [Math.floor(w / 2), 0, 1], yaw: 0, height: 2 }]; L.points = []; L.props = []; L.zones = []; L.cutZones = [];
+  L.blocks = blocks; L.objects = [{ id: 'spawn', kind: 'PlayerSpawn', cell: [Math.floor(w / 2), 0, 1], yaw: 0, height: 2 }]; L.points = []; L.props = []; L.zones = []; L.cutZones = []; L.climbs = [];
   colCache = null; st.zone = null; st.cutZone = null;
   undoStack.length = redoStack.length = 0; tx = null; sel.obj = sel.prop = null; activeFloor = 0;
   computeBounds(); needMesh = true; changed(); fitView(); renderName(); renderPanel(); unlinkFile();
@@ -1062,7 +1072,7 @@ const st = {
   cutY: null,
   selAll: false, selCopy: false, selGround: true,
   // режим: geo — геометрия и объекты, paint — раскраска арт-слоя, props — реквизит (оба геометрию не трогают)
-  mode: 'geo', toolBy: { geo: 'column', paint: 'sBrush', props: 'prPlace', zones: 'zBrush', cut: 'cBrush' }, prevPitch: null,
+  mode: 'geo', toolBy: { geo: 'column', paint: 'sBrush', props: 'prPlace', zones: 'zBrush', cut: 'cBrush', climb: 'clHold' }, prevPitch: null,
   // реквизит: новый — тип, свой размер (null — из каталога), сдвиг, поворот, вариант, случайные вариант и поворот;
   // ограда линией — тип, толщина и высота (null — из каталога), сдвиг поперёк, к обрыву, вариант (−1 — случайный);
   // роща — тип, кисть, плотность; ластик — кисть
@@ -1074,11 +1084,20 @@ const st = {
   zone: null, zBrush: 3, zTake: true, zFillAny: false, zEraseAll: false,
   // зоны среза перекрытий: активная зона (id), кисть, ластик по всем зонам
   cutZone: null, cBrush: 3, cEraseAll: false,
+  // дорожки лазания: активная дорожка (id; null — следующий выступ начнёт новую)
+  climb: null,
 };
 const sel = { obj: null, prop: null };
 let activeFloor = 0;
 
-const MODES = [['geo', '▥', 'Геометрия'], ['paint', '◐', 'Раскраска'], ['props', '♣', 'Реквизит'], ['zones', '◎', 'Зоны'], ['cut', '⌂', 'Срез']];
+const MODES = [['geo', '▥', 'Геометрия'], ['paint', '◐', 'Раскраска'], ['props', '♣', 'Реквизит'], ['zones', '◎', 'Зоны'], ['cut', '⌂', 'Срез'], ['climb', '⇞', 'Лазание']];
+const CLIMB_TOOLS = [
+  { id: 'clHold', ic: '✎', name: 'Выступы' },
+  { id: 'clErase', ic: '⌫', name: 'Стереть' },
+  'sep',
+  { id: 'pan', ic: '✥', name: 'Рука' },
+  { id: 'view', ic: '⚙', name: 'Вид' },
+];
 const CUT_TOOLS = [
   { id: 'cBrush', ic: '✎', name: 'Кисть' },
   { id: 'cRect', ic: '▭', name: 'Прямо­угольник' },
@@ -1131,7 +1150,8 @@ const TOOLS = [
   { id: 'pan', ic: '✥', name: 'Рука' },
   { id: 'view', ic: '⚙', name: 'Вид' },
 ];
-function modeTools(m = st.mode) { return m === 'paint' ? PAINT_TOOLS : m === 'props' ? PROP_TOOLS : m === 'zones' ? ZONE_TOOLS : m === 'cut' ? CUT_TOOLS : TOOLS; }
+function modeTools(m = st.mode) { return m === 'paint' ? PAINT_TOOLS : m === 'props' ? PROP_TOOLS : m === 'zones' ? ZONE_TOOLS : m === 'cut' ? CUT_TOOLS : m === 'climb' ? CLIMB_TOOLS : TOOLS; }
+const isClimbTool = t => t === 'clHold' || t === 'clErase';
 const isCutTool = t => t === 'cBrush' || t === 'cRect' || t === 'cErase';
 const isZoneTool = t => t === 'zBrush' || t === 'zRect' || t === 'zFill' || t === 'zErase' || t === 'zTrigger';
 /** Режимы с видом сверху: камера встаёт сверху при входе и возвращается при выходе. */
@@ -1324,14 +1344,16 @@ function renderPanel() {
     case 'prPlace': case 'prLine': case 'prGrove': case 'prErase': add(propToolPanel()); break;
     case 'zBrush': case 'zRect': case 'zFill': case 'zErase': case 'zTrigger': add(zoneToolPanel()); break;
     case 'cBrush': case 'cRect': case 'cErase': add(cutToolPanel()); break;
+    case 'clHold': case 'clErase': add(climbToolPanel()); break;
   }
   if (st.mode === 'props') add(propsPanel());
   if (st.mode === 'zones') add(zonesPanel());
   if (st.mode === 'cut') add(cutZonesPanel());
+  if (st.mode === 'climb') add(climbsPanel());
   if (st.mode === 'paint' && st.tool !== 'view') add(paintStats());
   if (st.mode === 'geo') add(H3('Этаж'), floorPanel());
 }
-function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || (st.mode === 'paint' || st.mode === 'props' || st.mode === 'zones' || st.mode === 'cut') && !stroke) renderPanel(); }
+function refreshPanelSoft() { if (st.tool === 'object' || st.tool === 'view' || st.tool === 'select' || st.tool === 'sAbove' || (st.mode === 'paint' || st.mode === 'props' || st.mode === 'zones' || st.mode === 'cut' || st.mode === 'climb') && !stroke) renderPanel(); }
 
 // ------------------------------------------------------------------ панели раскраски
 /** Палитра поверхностей из Surfaces.json (цвет — только значок) и что красить. */
@@ -2075,6 +2097,7 @@ function buildMarkers() {
     m.visible = !hidden; m.renderOrder = 3;
     markerGroup.add(m);
   }
+  addClimbMarkers();
   // «показать до высоты»: значки и реквизит, низ которых выше среза, не видны
   if (st.cutY !== null) {
     const box = new THREE.Box3();
@@ -2795,6 +2818,7 @@ function hud() {
   if (pt && !(st.tool === 'prPlace' && sel.prop)) s += ` · <b>${PROP_TYPES[pt]?.name || pt}</b>`;
   if (isCutTool(st.tool)) { const zn = activeCutZone(); s += zn ? ` · зона среза <b>${zn.id}</b> (${cutRangeText(zn)})` : ' · <b>новая зона среза</b>'; }
   if (isZoneTool(st.tool)) { const zn = activeZone(); s += zn ? ` · зона <b>${zn.id}</b> (${triggerText(zn)})` : ' · <b>новая зона</b>'; }
+  if (st.tool === 'clHold') { const r = activeClimb(); s += r ? ` · дорожка <b>${r.id}</b> (грань ${CLIMB_FACE_NAMES[r.face]})` : ' · <b>новая дорожка</b>'; }
   if (hoverInfo) s += ' · ' + hoverInfo;
   $('#hud').innerHTML = s;
 }
@@ -4055,6 +4079,190 @@ function makeSelBox(a, b) {
   selMeasure(box);
   return box;
 }
+// ------------------------------------------------------------------ дорожки лазания (формат 7, ClimbRoutes.cs в Unity)
+// Дорожка — блоки стены с жёлтыми выступами на одной грани (face 0..3: +Z, +X, −Z, −X, как поворот слопа). В игре игрок с
+// кинжалами подходит к концу дорожки, жмёт F / X, и куб сам пролезает её — вверх, вниз или вбок — и выходит на другом конце.
+// Порядок выступов, выходы и предупреждения — те же, что ClimbRules в Unity (Order, ExitAt, Problems).
+const CLIMB_FACES = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+const CLIMB_FACE_NAMES = ['+Z', '+X', '−Z', '−X'];
+const CLIMB_HEX = '#F2C230';
+const CLIMB_EXIT_NAMES = { Ground: 'на землю', Side: 'вбок на платформу', Ledge: 'на уступ', Drop: 'падение — встать негде' };
+function activeClimb() { return L.climbs.find(c => c.id === st.climb) || null; }
+const climbFree = c => { const b = getB(c[0], c[1], c[2]); return !b || !isSolid(b.s); };
+const climbSolid = c => { const b = getB(c[0], c[1], c[2]); return !!b && isSolid(b.s); };
+const climbFull = c => getB(c[0], c[1], c[2])?.s === 'F';
+const climbCell = (h, face) => [h[0] + CLIMB_FACES[face][0], h[1], h[2] + CLIMB_FACES[face][1]];
+/** Грань блока по нормали попадания: 0..3 или -1 (верх и низ). */
+function climbFaceOf(n) { return Math.abs(n.y) > 0.5 ? -1 : n.z > 0.5 ? 0 : n.x > 0.5 ? 1 : n.z < -0.5 ? 2 : n.x < -0.5 ? 3 : -1; }
+/** Соседи на стене: вплотную по вертикали или вдоль стены (ClimbRules.Adjacent). */
+function climbAdjacent(a, b, face) {
+  const [nx, nz] = CLIMB_FACES[face], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  if (dx * nx + dz * nz !== 0 || (nx && dx) || (nz && dz)) return false;
+  return Math.abs(dx) + Math.abs(dy) + Math.abs(dz) === 1;
+}
+/** Выступы цепочкой от нижнего конца (ClimbRules.Order): { order } или { problem }. */
+function climbOrder(holds, face) {
+  const list = [...new Map(holds.map(h => [cellStr(h), h])).values()];
+  if (!list.length) return { problem: 'нет выступов' };
+  const [nx, nz] = CLIMB_FACES[face], p0 = list[0];
+  if (list.some(h => (nx && h[0] !== p0[0]) || (nz && h[2] !== p0[2]))) return { problem: 'выступы не на одной стене' };
+  const deg = list.map(h => list.filter(o => climbAdjacent(h, o, face)).length);
+  if (deg.some(d => d > 2)) return { problem: 'развилка: у выступа больше двух соседей' };
+  const ends = list.filter((h, i) => deg[i] <= 1).sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[2] - b[2]);
+  if (!ends.length) return { problem: 'дорожка замкнута в кольцо' };
+  const order = [ends[0]], seen = new Set([cellStr(ends[0])]);
+  for (;;) {
+    const last = order[order.length - 1], next = list.find(o => !seen.has(cellStr(o)) && climbAdjacent(last, o, face));
+    if (!next) break; order.push(next); seen.add(cellStr(next));
+  }
+  if (order.length !== list.length) return { problem: `разрыв: связано ${order.length} из ${list.length} выступов` };
+  return { order };
+}
+/** Выход с конца end (ClimbRules.ExitAt): { kind, stand, y }. */
+function climbExit(face, end, prev, climbers) {
+  const c = climbCell(end, face), add = (a, d) => [a[0] + d[0], a[1] + d[1], a[2] + d[2]];
+  const stand = q => climbFree(q) && climbSolid([q[0], q[1] - 1, q[2]]);
+  const other = q => cellStr(q) !== cellStr(c) && climbers.has(cellStr(q));
+  if (stand(c)) return { kind: 'Ground', stand: c, y: standHeight(c) };
+  if (prev && prev[1] === end[1]) {
+    const side = add(c, [end[0] - prev[0], 0, end[2] - prev[2]]);
+    if (!other(side) && stand(side)) return { kind: 'Side', stand: side, y: standHeight(side) };
+  }
+  const below = [c[0], c[1] - 1, c[2]];
+  if (!other(below) && stand(below)) return { kind: 'Ground', stand: below, y: standHeight(below) };
+  const top = [end[0], end[1] + 1, end[2]];
+  if ((!prev || cellStr(prev) !== cellStr(top)) && climbFree(top) && climbFree([c[0], c[1] + 1, c[2]]) && climbSolid(end))
+    return { kind: 'Ledge', stand: top, y: standHeight(top) };
+  return { kind: 'Drop', stand: c, y: c[1] };
+}
+/** Дорожка с выходами (ClimbRules.Build): { order, start, end } или { problem }. */
+function climbPath(r) {
+  const o = climbOrder(r.holds, r.face); if (!o.order) return o;
+  const climbers = new Set(o.order.map(h => cellStr(climbCell(h, r.face)))), n = o.order.length;
+  const start = climbExit(r.face, o.order[0], n > 1 ? o.order[1] : null, climbers);
+  const end = n > 1 ? climbExit(r.face, o.order[n - 1], o.order[n - 2], climbers) : start;
+  return { order: o.order, start, end };
+}
+/** Предупреждения — те же, что ClimbRules.Problems в Unity. [{climb, text, cell}] */
+function climbProblems() {
+  const out = [], ids = new Set(), used = new Map();
+  for (const r of L.climbs) {
+    const name = `дорожка ${r.id}`, add = (t, cell) => out.push({ climb: r.id, text: `${name}: ${t}`, cell: cell || r.holds[0] });
+    if (ids.has(r.id ?? '')) add('повторный id'); ids.add(r.id ?? '');
+    const p = climbPath(r);
+    if (!p.order) { add(p.problem); continue; }
+    for (const h of p.order) {
+      if (!climbFull(h)) add(`выступ ${cellStr(h)} не на полном блоке`, h);
+      if (!climbFree(climbCell(h, r.face))) add(`перед выступом ${cellStr(h)} нет места для куба`, h);
+      const k = cellStr(h) + '|' + r.face;
+      if (used.has(k)) add(`выступ ${cellStr(h)} уже на дорожке ${used.get(k)}`, h); else used.set(k, r.id);
+    }
+    if (p.start.kind === 'Drop' && p.end.kind === 'Drop') add('ни с одного конца не встать — на дорожку не залезть');
+  }
+  return out;
+}
+function editClimbs(fn) { touchMarkup(); fn(); commit(); fixSelection(); renderPanel(); hud(); requestRender(); }
+/** Тап или мазок по грани стены: выступ в дорожку (или стереть). Новая дорожка — если активной нет, грань другая или выступ не рядом. */
+function climbAt(px, py, erase) {
+  const hit = pickBlock(px, py); if (!hit) return;
+  const face = climbFaceOf(hit.normal); if (face < 0) return;
+  const h = hit.cell, k = cellStr(h) + '|' + face;
+  if (stroke) { stroke.cells = stroke.cells || new Set(); if (stroke.cells.has(k)) return; stroke.cells.add(k); }
+  if (erase) {
+    const list = L.climbs.filter(r => r.face === face && r.holds.some(c => cellStr(c) === cellStr(h)));
+    if (!list.length) return;
+    touchMarkup();
+    for (const r of list) r.holds = r.holds.filter(c => cellStr(c) !== cellStr(h));
+    L.climbs = L.climbs.filter(r => r.holds.length);
+    fixSelection(); needMarkers = true; return;
+  }
+  if (L.climbs.some(r => r.face === face && r.holds.some(c => cellStr(c) === cellStr(h)))) return;
+  let r = stroke && stroke.climb ? L.climbs.find(c => c.id === stroke.climb) : null;
+  if (!r) {
+    const a = activeClimb();
+    r = a && a.face === face && (!a.holds.length || a.holds.some(c => climbAdjacent(c, h, face))) ? a : null;
+  }
+  touchMarkup();
+  if (!r) { r = { id: newId('climb_', L.climbs), face, holds: [] }; L.climbs.push(r); }
+  r.holds.push([...h]); st.climb = r.id;
+  if (stroke) stroke.climb = r.id;
+  needMarkers = true;
+}
+/** Наведение: рамка на грани под курсором и чья это клетка. */
+function climbHover(px, py) {
+  if (!isClimbTool(st.tool)) { cursor.visible = false; hoverInfo = ''; hud(); requestRender(); return; }
+  const hit = pickBlock(px, py), face = hit ? climbFaceOf(hit.normal) : -1;
+  if (face < 0) { cursor.visible = false; hoverInfo = hit ? 'наведи на боковую грань стены' : ''; hud(); requestRender(); return; }
+  const [x, y, z] = hit.cell, [nx, nz] = CLIMB_FACES[face];
+  cursor.scale.set(nx ? 0.08 : 1, 1, nz ? 0.08 : 1);
+  cursor.position.set(x + .5 + nx * .52, y + .5, z + .5 + nz * .52); cursor.visible = true;
+  const own = L.climbs.find(r => r.face === face && r.holds.some(c => c[0] === x && c[1] === y && c[2] === z));
+  hoverInfo = `x ${x}, y ${y}, z ${z} · грань ${CLIMB_FACE_NAMES[face]}` + (own ? ` · <b>${own.id}</b>` : '');
+  hud(); requestRender();
+}
+/** На карте: жёлтые плитки выступов; в режиме «Лазание» — линия пути куба и выходы (зелёный — встать, красный — падение). */
+function addClimbMarkers() {
+  const climbMode = st.mode === 'climb';
+  for (const r of L.climbs) {
+    const [nx, nz] = CLIMB_FACES[r.face], active = r.id === st.climb && climbMode;
+    for (const h of r.holds) {
+      const fi = floorIndexOf(h[1]);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.04), new THREE.MeshLambertMaterial({ color: new THREE.Color(CLIMB_HEX), transparent: true, opacity: active ? 0.95 : climbMode ? 0.75 : 0.6, depthWrite: false }));
+      m.position.set(h[0] + .5 + nx * .53, h[1] + .5, h[2] + .5 + nz * .53);
+      m.rotation.y = Math.atan2(nx, nz); m.renderOrder = 3;
+      m.visible = !(fi > activeFloor && st.upper === 'hide');
+      markerGroup.add(m);
+    }
+    if (!climbMode) continue;
+    const p = climbPath(r); if (!p.order) continue;
+    const pts = p.order.map(h => { const c = climbCell(h, r.face); return new THREE.Vector3(c[0] + .5 - nx * .1, c[1] + .5, c[2] + .5 - nz * .1); });
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: active ? 0x8a6a00 : 0xb08a1a, depthTest: false }));
+    line.renderOrder = 5; markerGroup.add(line);
+    const ends = p.order.length > 1 ? [p.start, p.end] : [p.start];
+    for (const e of ends) {
+      const drop = e.kind === 'Drop';
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 20), new THREE.MeshLambertMaterial({ color: new THREE.Color(drop ? '#db4540' : '#5cb847'), transparent: true, opacity: 0.9, depthWrite: false }));
+      m.position.set(e.stand[0] + .5, drop ? e.stand[1] + .5 : e.y + 0.04, e.stand[2] + .5); m.renderOrder = 4;
+      markerGroup.add(m);
+    }
+  }
+}
+function climbExitText(e) { return `${CLIMB_EXIT_NAMES[e.kind]} (${cellStr(e.stand)})`; }
+/** Список дорожек, выходы активной и предупреждения. */
+function climbsPanel() {
+  const probs = climbProblems(), bad = new Set(probs.map(p => p.climb)), r = activeClimb(), out = [];
+  out.push(H3(`Дорожки (${L.climbs.length})`));
+  if (L.climbs.length) out.push(h('div', { class: 'list' }, L.climbs.map(c =>
+    h('button', { class: c.id === st.climb ? 'on' : '', title: c.id, on: { click: () => { st.climb = c.id; focusCell(c.holds[0]); renderPanel(); hud(); needMarkers = true; requestRender(); } } },
+      h('span', { class: 'mk sq', style: `background:${CLIMB_HEX}` }, '⇞'),
+      h('span', {}, c.id + (bad.has(c.id) ? ' ⚠' : ''), h('small', {}, ` грань ${CLIMB_FACE_NAMES[c.face]} · ${c.holds.length} выст.`))))));
+  else out.push(desc('Дорожек нет. Инструментом «Выступы» проведи по боковой грани стены — получится дорожка.'));
+  out.push(h('div', { class: 'chips', style: 'margin-top:6px' },
+    h('button', { title: 'Следующий выступ начнёт новую дорожку', on: { click: () => { st.climb = null; renderPanel(); hud(); needMarkers = true; requestRender(); } } }, '＋ Новая дорожка')));
+  if (r) {
+    const p = climbPath(r);
+    out.push(H3('Дорожка ' + r.id),
+      row('Id', textInput(r.id, v => { if (v && !L.climbs.some(o => o !== r && o.id === v)) editClimbs(() => { r.id = v; st.climb = v; }); else renderPanel(); })),
+      row('Грань', h('span', {}, CLIMB_FACE_NAMES[r.face])),
+      row('Выступов', h('span', {}, String(r.holds.length))));
+    if (p.order) out.push(row('Начало', h('span', {}, climbExitText(p.start))), row('Конец', h('span', {}, climbExitText(p.end))));
+    out.push(h('div', { class: 'chips', style: 'margin-top:8px' },
+      h('button', { on: { click: () => focusCell(r.holds[0]) } }, '⌖ Показать'),
+      h('button', { class: 'danger', on: { click: () => editClimbs(() => { L.climbs = L.climbs.filter(c => c !== r); }) } }, 'Удалить дорожку')));
+  }
+  if (probs.length) out.push(h('div', { class: 'note warn' }, probs.slice(0, 40).map(w =>
+    h('div', { class: 'warn-row', on: { click: () => { st.climb = w.climb; if (w.cell) focusCell(w.cell); renderPanel(); hud(); needMarkers = true; } } }, '⚠ ' + w.text))));
+  out.push(h('div', { class: 'note' }, 'В игре: игрок с кинжалами подходит к концу дорожки (зелёный круг), жмёт F / X — куб сам пролезает дорожку и выходит на другом конце: на землю, вбок на платформу или на уступ (верх стены). С красного конца встать некуда — там куб отпускает стену и падает, залезть с него нельзя. Без кинжалов: «Нечем зацепиться за стену».'));
+  return out;
+}
+/** Настройки инструментов режима «Лазание». */
+function climbToolPanel() {
+  const r = activeClimb();
+  if (st.tool === 'clErase') return [desc('Тап или мазок по выступу — он уйдёт с дорожки. Опустевшая дорожка удаляется.')];
+  return [desc(`Тап или мазок по боковой грани стены ставит выступ ${r ? `в дорожку ${r.id}` : 'новой дорожки'}. Выступы — цепочкой: вверх-вниз или вдоль стены, без развилок. Выступ не рядом с активной дорожкой или на другой грани начинает новую.`),
+    desc('Низ дорожки — на уровне земли (или на клетку выше), верх — у края уступа, тогда куб запрыгнет на него. Горизонтальная дорожка выводит вбок, на платформу рядом с последним выступом.')];
+}
+
 function inSelXZ(x, z, b) { return x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1; }
 function inSel(c, b) { return inSelXZ(c[0], c[2], b) && c[1] >= b.y0 && c[1] <= b.y1; }
 /** Высота рамки: от низа выделения до верха самого высокого блока в нём. */
@@ -4158,6 +4366,12 @@ function transformSelection({ dx = 0, dy = 0, dz = 0, rot = 0, copy = false }) {
   if (!copy) for (const [zn, x, z] of zmoves) zn.cells.delete(colKey(x, z));
   for (const zn of [...L.zones, ...L.cutZones]) for (const k of [...zn.cells]) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, dest)) zn.cells.delete(k); }
   for (const [zn, x, z] of zmoves) { const [nx, nz] = mapXZ(x, z); zn.cells.add(colKey(nx, nz)); }
+  // Дорожки лазания целиком в выделении едут с ним (грань поворачивается вместе с блоками), у копии — новый id.
+  for (const r of L.climbs.filter(r => r.holds.length && r.holds.every(c => inSel(c, b0)))) {
+    const n = copy ? { id: newId('climb_', L.climbs), face: r.face, holds: r.holds.map(c => [...c]) } : r;
+    n.holds = n.holds.map(mapCell); n.face = (n.face + rot) % 4;
+    if (copy) L.climbs.push(n);
+  }
   // чужие объекты на новом месте встают на новую поверхность
   for (const o of [...L.objects, ...L.points, ...L.props]) {
     if (moved.has(o) || !inSelXZ(o.cell[0], o.cell[2], dest)) continue;
@@ -4185,6 +4399,9 @@ function deleteSelection() {
   // столбец, оставшийся совсем без блоков (на всех этажах), уходит из зон
   const cols = blockColumns();
   for (const zn of [...L.zones, ...L.cutZones]) for (const k of [...zn.cells]) { const [x, z] = k.split(',').map(Number); if (inSelXZ(x, z, b) && !cols.has(k)) zn.cells.delete(k); }
+  // выступы дорожек в выделении уходят вместе с блоками; опустевшая дорожка удаляется
+  for (const r of L.climbs) r.holds = r.holds.filter(c => !inSel(c, b));
+  L.climbs = L.climbs.filter(r => r.holds.length);
   computeBounds(); selMeasure(b);
 }
 
@@ -4282,6 +4499,7 @@ function startStroke(px, py) {
     strokeCells(c.xz);
   } else if (t === 'zFill') { const c = pickColumn(px, py); if (c) { const n = zoneFill(c.xz[0], c.xz[1]); if (n > 1) toast('Залито клеток: ' + n); } stroke.once = true; }
   else if (t === 'zTrigger') { zoneTriggerTap(px, py); stroke.once = true; }
+  else if (isClimbTool(t)) { stroke.climb = null; climbAt(px, py, t === 'clErase'); }
   else if (t === 'prPlace') { const p = propTap(px, py); if (p) dragObj = { prop: p, moved: false }; }
   else if (t === 'prLine') {
     const c = pickColumn(px, py); if (!c || !propType(st.lineType)) return;
@@ -4327,6 +4545,7 @@ function continueStroke(px, py) {
   } else if (t === 'rect' || t === 'sRect' || t === 'zRect' || t === 'select') {
     if (!rectDrag) return; const xz = planeHit(px, py, stroke.planeY); if (xz) { rectDrag.b = xz; requestRender(); }
   } else if (t === 'paint') paintAt(px, py);
+  else if (isClimbTool(t)) climbAt(px, py, t === 'clErase');
   else if (t === 'object' && dragObj && dragObj.o) {
     const c = pickColumn(px, py); if (!c) return;
     const cell = standCell(c.xz[0], c.xz[1], activeFloor);
@@ -4383,6 +4602,7 @@ function hover(px, py) {
   if (st.mode === 'props') { propHover(px, py); return; }
   if (st.mode === 'zones') { zoneHover(px, py); return; }
   if (st.mode === 'cut') { cutHover(px, py); return; }
+  if (st.mode === 'climb') { climbHover(px, py); return; }
   if (!['column', 'rect', 'erase', 'paint', 'pick', 'block', 'object', 'select'].includes(st.tool) && !isPaintTool(st.tool)) { cursor.visible = false; hoverInfo = ''; hud(); return; }
   cursor.scale.set(1, 1, 1);
   if (st.tool === 'block' || (st.tool === 'paint' && !st.paintColumn)) {

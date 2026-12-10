@@ -193,6 +193,22 @@ namespace ColorsAction.Unity
             else
                 BuildGeometry(level);
             SpawnEntities(level);
+            if (voxel != null)
+                BuildClimbs(voxel);
+        }
+
+        /// <summary>Дорожки лазания на кинжалах (раздел climbs карты): выступы на стенах и точки «залезть» у концов.</summary>
+        private void BuildClimbs(VoxelLevel source)
+        {
+            foreach (var problem in ClimbRules.Problems(source))
+                Debug.LogWarning("Лазание: " + problem, this);
+            foreach (var route in source.Climbs)
+            {
+                var go = new GameObject($"Climb_{route.Id}");
+                go.transform.SetParent(root, false);
+                go.AddComponent<ClimbWall>().Init(route, source, worldMaterial);
+                bootstrap.Inject(go);
+            }
         }
 
         // ------------------------------------------------------------------ геометрия

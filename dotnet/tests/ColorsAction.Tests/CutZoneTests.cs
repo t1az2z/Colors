@@ -46,7 +46,7 @@ namespace ColorsAction.Tests
             level.PutCutZone(Zone("cut_2", 1, 2, 1, (3, 3), (4, 3), (4, 4)));
             level.PutCutZone(Zone("cut_1", 5, 5, null, (0, 0)));
             var data = VoxelLevelData.From(level);
-            Assert.That(data.Format, Is.EqualTo(6));
+            Assert.That(data.Format, Is.EqualTo(VoxelLevelData.CurrentFormat));
             Assert.That(data.CutZones[0].Cells, Is.EqualTo(new[] { "3,3,2", "4,4,1" }));
             var json = Serializer.Serialize(data);
             var loaded = ((VoxelLevelData)Serializer.Deserialize(json, typeof(VoxelLevelData))).ToLevel();

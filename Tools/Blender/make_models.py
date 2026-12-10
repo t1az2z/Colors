@@ -16,6 +16,7 @@ Material slots are named; Unity maps them by submesh order (ItemPrefabBuilder as
     Player:     0 Body, 1 Eyes
     Sword:      0 Blade (weapon colour), 1 Gold, 2 Grip, 3 Gem
     Shield:     0 Face (weapon colour), 1 Rim, 2 Emblem
+    Daggers:    0 Blade (weapon colour), 1 Gold, 2 Grip, 3 Gem   (one dagger; the player holds two)
     Shotgun:    0 Stock (weapon colour), 1 Metal, 2 Emblem, 3 Bore, 4 Barrel   (the concept's musket)
     Club:       0 Head, 1 Grip, 2 Wrap
     Dummy:      0 Body (red), 1 Base
@@ -423,6 +424,52 @@ def make_sword():
                                 material("Grip", srgb(C_GRIP)), material("Gem", srgb(C_WHITE))], bevel=0.011)
 
 
+# --------------------------------------------------------------------------- daggers
+
+def make_daggers():
+    """
+    One dagger of the yellow pair (the player holds one in each hand): short leaf blade with a ridge, swept gold guard,
+    wrapped grip, gold pommel with a gem. Origin in the middle of the grip; the blade points up (+Z), flat side to -Y.
+    Slots: 0 Blade (weapon colour), 1 Gold, 2 Grip, 3 Gem.
+    """
+    bm = bmesh.new()
+    e, t = 0.012, 0.035
+
+    def blade():
+        # Leaf blade: widest a third of the way up, then a long straight taper to the point.
+        rings = [(0.16, 0.06), (0.3, 0.09), (0.52, 0.07), (0.66, 0.035)]
+        tip = 0.78
+        sections = []
+        for z, w in rings:
+            sections.append([bm.verts.new((x, y, z)) for x, y in [(-w, -e), (-w, e), (0.0, t), (w, e), (w, -e), (0.0, -t)]])
+        apex = bm.verts.new((0.0, 0.0, tip))
+        n = 6
+        for a, b in zip(sections, sections[1:]):
+            for i in range(n):
+                j = (i + 1) % n
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        last = sections[-1]
+        for i in range(n):
+            bm.faces.new((last[i], last[(i + 1) % n], apex))
+        bm.faces.new(list(reversed(sections[0])))
+
+    add_part(bm, 0, blade)
+    # Guard: a short bar with ends swept up toward the blade, a block in the middle with the gem on both sides.
+    obox(bm, (0, 0, 0.12), (0.3, 0.075, 0.06), 1)
+    for s in (-1, 1):
+        obox(bm, (s * 0.15, 0, 0.16), (0.06, 0.08, 0.1), 1, rot=(0, s * 20, 0))
+    obox(bm, (0, 0, 0.125), (0.1, 0.1, 0.1), 1)
+    for s in (-1, 1):
+        obox(bm, (0, s * 0.052, 0.125), (0.045, 0.015, 0.045), 3)
+    # Grip with wraps, pommel.
+    obox(bm, (0, 0, 0.0), (0.06, 0.06, 0.2), 2)
+    for z in (-0.06, 0.0, 0.06):
+        obox(bm, (0, 0, z), (0.072, 0.072, 0.035), 2)
+    obox(bm, (0, 0, -0.125), (0.1, 0.1, 0.07), 1)
+    return finish(bm, "Daggers", [material("Blade", srgb("#F2C230")), material("Gold", srgb(C_GOLD)),
+                                  material("Grip", srgb(C_GRIP)), material("Gem", srgb(C_WHITE))], bevel=0.009)
+
+
 # --------------------------------------------------------------------------- shield
 
 SHIELD_OUTLINE = [(-0.33, 0.52), (0.33, 0.52), (0.43, 0.42), (0.43, 0.06), (0.36, -0.22), (0.2, -0.42),
@@ -794,6 +841,7 @@ BUILDERS = {
     "player": lambda: [make_player()],
     "sword": lambda: [make_sword()],
     "shield": lambda: [make_shield()],
+    "daggers": lambda: [make_daggers()],
     "shotgun": lambda: [make_shotgun()],
     "club": lambda: [make_club()],
     "dummy": lambda: list(make_dummy()),

@@ -49,6 +49,9 @@ namespace ColorsAction.Unity
                 return;
             if (controller == null)
                 controller = GetComponent<PlayerController>();
+            // Пока лезет по стене — подсказок нет.
+            if (controller != null && controller.Climbing)
+                return;
 
             // Ближайшее из тех, чем можно воспользоваться; если таких нет — ближайшее недоступное, ради подсказки
             // (например, дверь с обратной стороны не должна заслонять лежащий рядом предмет).

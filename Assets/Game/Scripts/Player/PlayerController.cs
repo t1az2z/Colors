@@ -49,7 +49,14 @@ namespace ColorsAction.Unity
         private int controlResumedFrame;
 
         /// <summary>Игрок управляет персонажем. Кадр, в котором закрыли инвентарь, пропускается, чтобы B/A не сработали дважды.</summary>
-        public bool HasControl => session != null && session.PlayerControl.Value && !Frozen && !Stunned && Time.frameCount > controlResumedFrame;
+        public bool HasControl => session != null && session.PlayerControl.Value && !Frozen && !Stunned && !Climbing &&
+                                  Time.frameCount > controlResumedFrame;
+
+        /// <summary>
+        /// Лезет по стене на кинжалах (<see cref="PlayerClimb"/>): положением, поворотом и формой куба управляет лазание,
+        /// своё движение, гравитация и ввод выключены.
+        /// </summary>
+        public bool Climbing { get; private set; }
 
         /// <summary>Оглушён статус-эффектом (<see cref="GameSession.PlayerStatus"/>): ни движения, ни атак.</summary>
         public bool Stunned => session != null && session.PlayerStatus.IsStunned;
@@ -145,6 +152,7 @@ namespace ColorsAction.Unity
             if (motor == null)
                 motor = GetComponent<BoxMotor>();
             motor.Teleport(position);
+            Climbing = false;
             if (rolling)
                 FinishRoll();
             dodge?.Reset();
@@ -157,7 +165,7 @@ namespace ColorsAction.Unity
 
         private void Update()
         {
-            if (config == null)
+            if (config == null || Climbing)
                 return;
             var dt = Time.deltaTime;
             var control = HasControl;
@@ -323,6 +331,57 @@ namespace ColorsAction.Unity
         /// персонаж смотрит по движению (<see cref="Forward"/>).
         /// </summary>
         public Vector3? LookAim { get; private set; }
+
+        // ------------------------------------------------------------------ лазание
+
+        /// <summary>Начать лазание: отскок, удар, прыжок и инерция обрываются, дальше куб ведёт <see cref="PlayerClimb"/>.</summary>
+        public void BeginClimb()
+        {
+            if (motor == null)
+                motor = GetComponent<BoxMotor>();
+            if (rolling)
+                FinishRoll();
+            dodge?.Reset();
+            combat?.CancelAttack();
+            horizontalVelocity = Vector3.zero;
+            knockback = Vector3.zero;
+            leaping = false;
+            windupTimer = -1f;
+            jumpBufferTimer = 0f;
+            motor.VerticalVelocity = 0f;
+            groundTilt = Quaternion.identity;
+            if (rollPivot != null)
+            {
+                rollPivot.localRotation = Quaternion.identity;
+                rollPivot.localPosition = new Vector3(0, config.ColliderHeight * 0.5f, 0);
+            }
+            Climbing = true;
+        }
+
+        /// <summary>Поставить лезущий куб: низ куба в <paramref name="bottom"/>, лицом по <paramref name="faceYaw"/>.</summary>
+        public void ClimbPose(Vector3 bottom, float faceYaw)
+        {
+            transform.position = bottom;
+            yaw = faceYaw;
+            body.rotation = Quaternion.Euler(0, yaw, 0);
+        }
+
+        /// <summary>
+        /// Конец лазания: дальше обычное движение. <paramref name="velocity"/> — скорость отрыва (падение с конца без опоры).
+        /// </summary>
+        public void EndClimb(Vector3 velocity)
+        {
+            if (!Climbing)
+                return;
+            Climbing = false;
+            motor.Teleport(transform.position);
+            horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
+            motor.VerticalVelocity = velocity.y;
+            airTime = 0f;
+            coyoteTimer = 0f;
+            // Кадр конца лазания пропускается, как после инвентаря: F / X, которым начали лезть, не сработает ещё раз.
+            controlResumedFrame = Time.frameCount;
+        }
 
         /// <summary>Мгновенно развернуть персонажа по горизонтали (выстрел в сторону прицела).</summary>
         public void FaceNow(Vector3 direction)

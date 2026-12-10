@@ -17,6 +17,7 @@ namespace ColorsAction.Level
         private readonly List<LevelProp> props = new List<LevelProp>();
         private readonly List<RevealZone> zones = new List<RevealZone>();
         private readonly List<CutZone> cutZones = new List<CutZone>();
+        private readonly List<ClimbRoute> climbs = new List<ClimbRoute>();
 
         public string Name { get; set; } = "Новый уровень";
 
@@ -42,6 +43,9 @@ namespace ColorsAction.Level
 
         /// <summary>Зоны среза перекрытий (<see cref="CutZone"/>): вне них срез над игроком не работает.</summary>
         public IReadOnlyList<CutZone> CutZones => cutZones;
+
+        /// <summary>Дорожки лазания на кинжалах (<see cref="ClimbRoute"/>).</summary>
+        public IReadOnlyList<ClimbRoute> Climbs => climbs;
         public int BlockCount => blocks.Count;
 
         public VoxelLevel()
@@ -320,6 +324,34 @@ namespace ColorsAction.Level
             return removed;
         }
 
+        // ------------------------------------------------------------------ дорожки лазания
+
+        public ClimbRoute FindClimb(string id) => climbs.Find(c => c.Id == id);
+
+        /// <summary>Новый id дорожки лазания: "climb_2".</summary>
+        public string NewClimbId() => NewId(ClimbRules.IdPrefix, climbs.Select(c => c.Id));
+
+        /// <summary>Вставляет или заменяет дорожку с тем же Id (место в списке сохраняется).</summary>
+        public void PutClimb(ClimbRoute route)
+        {
+            if (string.IsNullOrEmpty(route.Id))
+                throw new ArgumentException("climb id is required");
+            var i = climbs.FindIndex(c => c.Id == route.Id);
+            if (i >= 0)
+                climbs[i] = route;
+            else
+                climbs.Add(route);
+            Touch();
+        }
+
+        public bool RemoveClimb(string id)
+        {
+            var removed = climbs.RemoveAll(c => c.Id == id) > 0;
+            if (removed)
+                Touch();
+            return removed;
+        }
+
         /// <summary>Барьер или дверь-срезка, закрывающие клетку, или null.</summary>
         public LevelObject BarrierAt(Int3 cell)
         {
@@ -352,7 +384,8 @@ namespace ColorsAction.Level
         /// <summary>Полностью заменяет содержимое (загрузка). Историю правок сбрасывает вызывающий.</summary>
         public void Reset(string name, IEnumerable<KeyValuePair<Int3, Block>> newBlocks, IEnumerable<Floor> newFloors,
             IEnumerable<LevelObject> newObjects, IEnumerable<InteractionPoint> newPoints, IEnumerable<LevelProp> newProps = null,
-            IEnumerable<RevealZone> newZones = null, IEnumerable<CutZone> newCutZones = null)
+            IEnumerable<RevealZone> newZones = null, IEnumerable<CutZone> newCutZones = null,
+            IEnumerable<ClimbRoute> newClimbs = null)
         {
             Name = name;
             blocks.Clear();
@@ -376,6 +409,9 @@ namespace ColorsAction.Level
             cutZones.Clear();
             if (newCutZones != null)
                 cutZones.AddRange(newCutZones);
+            climbs.Clear();
+            if (newClimbs != null)
+                climbs.AddRange(newClimbs);
             Version++;
             BlocksChanged?.Invoke(blocks.Keys.ToList());
             MarkupChanged?.Invoke();

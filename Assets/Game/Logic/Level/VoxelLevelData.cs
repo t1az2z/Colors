@@ -28,12 +28,13 @@ namespace ColorsAction.Level
         /// файлы 1–3 читаются как есть (зон нет — весь мир серый). 5 — у блока материал тела (поле 9, <see cref="Block.Body"/>);
         /// в файлах 3–4 бока задавала поверхность верха, поэтому при чтении блок, под которым лежит блок другой поверхности,
         /// получает её телом (<see cref="InheritBodies"/>): трава на камне — бока каменные. 6 — раздел <see cref="CutZones"/>
-        /// (зоны среза перекрытий); в файлах 1–5 его нет — срез перекрытий не работает нигде. Нет поля в файле — 1.
+        /// (зоны среза перекрытий); в файлах 1–5 его нет — срез перекрытий не работает нигде. 7 — раздел <see cref="Climbs"/>
+        /// (дорожки лазания на кинжалах); в файлах 1–6 их нет. Нет поля в файле — 1.
         /// </summary>
         public int Format { get; set; } = 1;
 
         /// <summary>Версия, которую пишет <see cref="From"/>.</summary>
-        public const int CurrentFormat = 6;
+        public const int CurrentFormat = 7;
         public string Name { get; set; }
         public List<FloorData> Floors { get; set; } = new List<FloorData>();
         public List<string> Blocks { get; set; } = new List<string>();
@@ -49,6 +50,9 @@ namespace ColorsAction.Level
         /// <summary>Зоны среза перекрытий (с формата 6). Пустой раздел не пишется.</summary>
         public List<CutZoneData> CutZones { get; set; } = new List<CutZoneData>();
 
+        /// <summary>Дорожки лазания на кинжалах (с формата 7). Пустой раздел не пишется.</summary>
+        public List<ClimbData> Climbs { get; set; } = new List<ClimbData>();
+
         public void OnConfigLoaded()
         {
             Floors ??= new List<FloorData>();
@@ -58,6 +62,7 @@ namespace ColorsAction.Level
             Props ??= new List<PropData>();
             Zones ??= new List<ZoneData>();
             CutZones ??= new List<CutZoneData>();
+            Climbs ??= new List<ClimbData>();
             foreach (var b in Blocks)
                 ParseBlock(b);
         }
@@ -178,6 +183,35 @@ namespace ColorsAction.Level
         {
             Id = z.Id, FloorFrom = z.FloorFrom, FloorTo = z.FloorTo, HeightAbove = z.HeightAbove, Cells = ColumnRuns.ToRuns(z.Cells)
         };
+
+        /// <summary>
+        /// Дорожка лазания в файле (<see cref="ClimbRoute"/>): <see cref="Face"/> — сторона стены с выступами (0 +Z, 1 +X,
+        /// 2 −Z, 3 −X), <see cref="Cells"/> — блоки стены с выступами "x,y,z" по порядку дорожки (снизу вверх / слева направо).
+        /// </summary>
+        [Preserve]
+        public sealed class ClimbData
+        {
+            public string Id { get; set; }
+            public int Face { get; set; }
+            public List<string> Cells { get; set; } = new List<string>();
+        }
+
+        public static ClimbRoute ReadClimb(ClimbData d)
+        {
+            if (string.IsNullOrEmpty(d.Id))
+                throw new FormatException("climb without id");
+            var route = new ClimbRoute { Id = d.Id, Face = ((d.Face % 4) + 4) % 4 };
+            if (d.Cells != null)
+                route.Holds.AddRange(d.Cells.Select(Int3.Parse));
+            return route;
+        }
+
+        /// <summary>Выступы пишутся по порядку дорожки (<see cref="ClimbRules.Order"/>), если они складываются в цепочку.</summary>
+        public static ClimbData WriteClimb(ClimbRoute r)
+        {
+            var order = ClimbRules.Order(r.Holds, r.Face, out _) ?? r.Holds.ToList();
+            return new ClimbData { Id = r.Id, Face = r.Face, Cells = order.Select(c => c.ToString()).ToList() };
+        }
 
         // ------------------------------------------------------------------ формат блока
 
@@ -310,7 +344,8 @@ namespace ColorsAction.Level
                 }),
                 Props.Select(ReadProp),
                 Zones.Select(ReadZone),
-                CutZones.Select(ReadCutZone));
+                CutZones.Select(ReadCutZone),
+                Climbs.Select(ReadClimb));
         }
 
         /// <summary>
@@ -376,7 +411,8 @@ namespace ColorsAction.Level
                 }).ToList(),
                 Props = level.Props.Count == 0 ? null : level.Props.Select(WriteProp).ToList(),
                 Zones = level.Zones.Count == 0 ? null : level.Zones.Select(WriteZone).ToList(),
-                CutZones = level.CutZones.Count == 0 ? null : level.CutZones.Select(WriteCutZone).ToList()
+                CutZones = level.CutZones.Count == 0 ? null : level.CutZones.Select(WriteCutZone).ToList(),
+                Climbs = level.Climbs.Count == 0 ? null : level.Climbs.Select(WriteClimb).ToList()
             };
         }
 

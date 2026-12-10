@@ -66,6 +66,38 @@ namespace ColorsAction.Configs
         }
     }
 
+    /// <summary>
+    /// Лазание по дорожке выступов (Player.json <c>climb</c>): куб сам и быстро пролезает по дорожке, втыкая кинжалы
+    /// поочерёдно, и выходит на другом конце.
+    /// </summary>
+    [Preserve]
+    public sealed class ClimbConfig
+    {
+        /// <summary>Скорость по дорожке, клеток в секунду (один выступ — один рывок с ударом кинжала).</summary>
+        public float Speed { get; set; } = 7f;
+
+        /// <summary>Скорость подхода к стене и выхода со стены (шаг на землю, на уступ, на платформу), м/с.</summary>
+        public float StepSpeed { get; set; } = 5f;
+
+        /// <summary>Подскок над уступом при подтягивании, м: куб выпрыгивает над краем и встаёт на верх стены.</summary>
+        public float MantleHop { get; set; } = 0.35f;
+
+        /// <summary>Зазор между кубом и стеной, м (центр куба — на половине ширины тела плюс зазор от грани).</summary>
+        public float WallGap { get; set; } = 0.08f;
+
+        /// <summary>Сжатие куба на каждом рывке (отрицательное — сплющивание), как у прыжка.</summary>
+        public float StepSquash { get; set; } = -0.18f;
+
+        /// <summary>Отскок от стены при падении с конца без опоры, м/с.</summary>
+        public float DropPush { get; set; } = 1.5f;
+
+        public void Validate()
+        {
+            if (Speed <= 0f || StepSpeed <= 0f)
+                throw new InvalidOperationException("climb.speed and climb.stepSpeed must be positive");
+        }
+    }
+
     /// <summary>Configs/Player.json — движение, прыжок, отскоки и деформация куба игрока.</summary>
     [Preserve]
     public sealed class PlayerConfig : IConfigPostLoad
@@ -150,6 +182,9 @@ namespace ColorsAction.Configs
 
         public DeformationConfig Deformation { get; set; } = new DeformationConfig();
 
+        /// <summary>Лазание на кинжалах по дорожке выступов (<see cref="ColorsAction.Level.ClimbRoute"/>).</summary>
+        public ClimbConfig Climb { get; set; } = new ClimbConfig();
+
         public void OnConfigLoaded()
         {
             if (WalkSpeed <= 0 || JumpHeight < 0 || Gravity <= 0)
@@ -166,6 +201,8 @@ namespace ColorsAction.Configs
             FallDamage.Validate();
             Dodge ??= new DodgeConfig();
             Dodge.Validate();
+            Climb ??= new ClimbConfig();
+            Climb.Validate();
         }
 
         /// <summary>Начальная скорость прыжка для высоты JumpHeight: v = sqrt(2gh).</summary>

@@ -32,12 +32,14 @@ namespace ColorsAction.Unity.Editor
         {
             var blue = new Color(0.18f, 0.42f, 1f);
             var red = new Color(0.91f, 0.25f, 0.24f);
+            var yellow = new Color(0.95f, 0.76f, 0.19f);
             var green = new Color(0.24f, 0.75f, 0.35f);
             var shots = new List<Shot>
             {
                 new Shot { Name = "Sword", Prefab = "Items/Sword", Euler = new Vector3(0, 0, -35), View = new Vector3(0.5f, 0.45f, 1f), Tint = blue },
                 new Shot { Name = "Shield", Prefab = "Items/Shield", Euler = new Vector3(0, -15, 0), View = new Vector3(0.5f, 0.35f, 1f), Tint = blue },
                 new Shot { Name = "Shotgun", Prefab = "Items/Shotgun", Euler = new Vector3(0, 90, 25), View = new Vector3(0.3f, 0.4f, 1f), Tint = red },
+                new Shot { Name = "Daggers", Prefab = "Items/Daggers", Euler = new Vector3(0, 0, 0), View = new Vector3(0.3f, 0.4f, 1f), Tint = yellow },
                 new Shot { Name = "Club", Prefab = "Items/Club", Euler = new Vector3(0, 0, -25), View = new Vector3(0.5f, 0.45f, 1f) },
                 new Shot { Name = "Key", Prefab = "Items/Key", Euler = new Vector3(0, 0, -45), View = new Vector3(0.5f, 0.45f, 1f) },
                 new Shot { Name = "Flask", Prefab = "Items/Flask", Euler = Vector3.zero, View = new Vector3(0.3f, 0.35f, 1f), Tint = green },
@@ -45,6 +47,7 @@ namespace ColorsAction.Unity.Editor
                 new Shot { Name = "ChestOpen", Prefab = Chest.PrefabPath, Euler = new Vector3(0, -25, 0), View = new Vector3(0.5f, 0.6f, 1f), OpenChest = true },
                 new Shot { Name = "PickupSword", Prefab = "Items/Pickups/Sword", Euler = new Vector3(0, 0, 0), View = new Vector3(0.6f, 0.75f, 1f), Tint = blue },
                 new Shot { Name = "PickupShotgun", Prefab = "Items/Pickups/Shotgun", Euler = new Vector3(0, 0, 0), View = new Vector3(0.6f, 0.75f, 1f), Tint = red },
+                new Shot { Name = "PickupDaggers", Prefab = "Items/Pickups/Daggers", Euler = new Vector3(0, 0, 0), View = new Vector3(0.6f, 0.75f, 1f), Tint = yellow },
                 new Shot { Name = "PickupKey", Prefab = "Items/Pickups/Key", Euler = new Vector3(0, 0, 0), View = new Vector3(0.6f, 0.75f, 1f) },
                 new Shot { Name = "PickupFlask", Prefab = "Items/Pickups/Flask", Euler = new Vector3(0, 0, 0), View = new Vector3(0.6f, 0.75f, 1f), Tint = green },
             };

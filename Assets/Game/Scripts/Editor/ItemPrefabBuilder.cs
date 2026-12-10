@@ -8,7 +8,8 @@ namespace ColorsAction.Unity.Editor
 {
     /// <summary>
     /// Предметы по концепту Art/Concepts/Items.png: материалы, префабы в руках (Resources/Items: Sword, Shield, Shotgun,
-    /// Club, Key, Flask), предметы на земле (Resources/Items/Pickups: меч со щитом, мушкет, ключ, флакон; над ними луч и искры цвета
+    /// Daggers (один кинжал — в каждой руке по такому), Club, Key, Flask), предметы на земле (Resources/Items/Pickups: меч со
+    /// щитом, мушкет, пара кинжалов, ключ, флакон; над ними луч и искры цвета
     /// предмета, под предметами уровня — островок травы LevelBuilder.SpawnItemGrass) и вид сундука (Resources/Props/Chest).
     /// Модели — Art/Models/*.fbx из Tools/Blender/make_models.py (слоты материалов описаны там).
     /// Меню ColorsAction → Items → Rebuild Concept Prefabs перезаписывает все эти префабы (GUID сохраняются).
@@ -46,6 +47,7 @@ namespace ColorsAction.Unity.Editor
             var sword = HeldPrefab("Sword", "Sword", new[] { colored, gold, grip, white }, true);
             var shield = HeldPrefab("Shield", "Shield", new[] { colored, metal, white }, true);
             var shotgun = HeldPrefab("Shotgun", "Shotgun", new[] { colored, metal, white, dark, metalDark }, true);
+            var daggers = HeldPrefab("Daggers", "Daggers", new[] { colored, gold, grip, white }, true);
             HeldPrefab("Club", "Club", new[] { Lit("ClubHead", "#7E6068", 0.15f), Lit("ClubGrip", "#45302F", 0.15f),
                 Lit("ClubWrap", "#E6D0AE", 0.2f) }, false);
             var key = HeldPrefab("Key", "Key", new[] { KeyMetal() }, false);
@@ -75,6 +77,12 @@ namespace ColorsAction.Unity.Editor
             // Мушкет лежит на боку по диагонали, приклад на плитах, ствол чуть приподнят.
             BuildPickup("Shotgun", baseMats, beamMat, sparkleMat, true, 0f, model =>
                 Place(shotgun, model, new Vector3(0f, 0.13f, 0.05f), new Vector3(0f, -55f, -90f)));
+            // Пара кинжалов крест-накрест, клинками вверх.
+            BuildPickup("Daggers", baseMats, beamMat, sparkleMat, true, 0f, model =>
+            {
+                Place(daggers, model, new Vector3(-0.11f, 0.28f, 0f), new Vector3(0f, 0f, -24f));
+                Place(daggers, model, new Vector3(0.11f, 0.28f, 0.03f), new Vector3(0f, 0f, 24f));
+            });
             // Ключ лежит плашмя.
             BuildPickup("Key", baseMats, beamMat, sparkleMat, false, 15f, model =>
                 Place(key, model, new Vector3(0f, 0.1f, 0.05f), new Vector3(-90f, -35f, 0f)));
