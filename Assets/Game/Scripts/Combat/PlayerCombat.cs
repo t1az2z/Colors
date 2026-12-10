@@ -626,10 +626,9 @@ namespace ColorsAction.Unity
                 }
                 case AttackMotion.DownStab:
                 {
-                    // Удар левым сверху: на замахе бок с кинжалом поднят и отклонён назад, в ударе — поклон вперёд-вниз.
-                    var side = attacking != null ? -attacking.Side : -1f;
-                    deformer.TwistTarget = side * d.AttackTwist * 0.5f * (wind - strike);
-                    deformer.PitchTarget = d.ChopPitch * 0.8f * strike - d.ChopPitchBack * 0.7f * wind;
+                    // Удар с подскока: на замахе куб отклоняется назад (кинжалы над головой), на падении — поклон вперёд.
+                    deformer.TwistTarget = 0f;
+                    deformer.PitchTarget = d.ChopPitch * 0.6f * strike - d.ChopPitchBack * wind;
                     break;
                 }
                 case AttackMotion.DoubleStab:
@@ -1021,7 +1020,7 @@ namespace ColorsAction.Unity
         {
             if (!InStep(hand))
                 return false;
-            return (step.Motion != AttackMotion.OffStab && step.Motion != AttackMotion.DownStab) || hand != attacking;
+            return step.Motion != AttackMotion.OffStab || hand != attacking;
         }
 
         private Pose AttackPose(HandState hand, float t)
@@ -1041,7 +1040,11 @@ namespace ColorsAction.Unity
 
             // Удар резкий: быстро набирает ход и жёстко встаёт в финальную позу (её держит Hold).
             if (t <= b)
-                return ArcPose(hand, EaseOutCubic((t - a) / Mathf.Max(0.0001f, b - a)));
+            {
+                var u = (t - a) / Mathf.Max(0.0001f, b - a);
+                // Удар с подскока сверху (DownStab): руки падают вместе с кубом — ход ускоряется к приземлению.
+                return ArcPose(hand, step.Motion == AttackMotion.DownStab ? u * u : EaseOutCubic(u));
+            }
 
             var end = ArcPose(hand, 1f);
             var r = EaseInOut((t - b) / Mathf.Max(0.0001f, 1f - b));
@@ -1172,21 +1175,25 @@ namespace ColorsAction.Unity
                 }
                 case AttackMotion.DownStab:
                 {
-                    // Бьёт вторая рука (левый кинжал) обратным хватом: клинок лезвием вниз поднят над плечом, удар
-                    // сверху вниз перед кубом. Рука серии отходит к груди сбоку, как в уколе левым.
-                    if (hand == attacking)
+                    // Удар с подскока обеими руками: кинжалы обратным хватом подняты над головой остриём вниз; на подъёме
+                    // прыжка руки уходят вперёд над целью (до p = 0.4), на падении клинки почти отвесно втыкаются в
+                    // врага сверху перед кубом. Ход руки ускоряется к земле (u² в AttackPose).
+                    const float apex = 0.4f;
+                    // Над головой рука впереди передней грани и высоко: клинок вниз не проходит сквозь куб.
+                    var high = new Vector3(0.36f * s, 1.72f, 0.45f);
+                    var over = new Vector3(0.3f * s, 1.78f, 0.82f);
+                    var low = new Vector3(0.26f * s, 0.85f, 1.1f);
+                    var near = new Vector3(0.1f * s, -1f, 0.45f).normalized;
+                    var down = new Vector3(-0.04f * s, -1f, 0.1f).normalized;
+                    if (p < apex)
                     {
-                        var aside = new Vector3(0.72f * s, Mathf.Lerp(0.5f, 0.58f, p), Mathf.Lerp(0.1f, -0.12f, p));
-                        var asideDir = new Vector3(-0.1f * s, 0.55f, 0.8f).normalized;
-                        return new Pose(aside, Quaternion.FromToRotation(Vector3.up, asideDir));
+                        var q = EaseOut(p / apex);
+                        return new Pose(Vector3.Lerp(high, over, q), Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(near, down, q * 0.5f)));
                     }
 
-                    var high = new Vector3(0.52f * s, 1.38f, 0.12f);
-                    var low = new Vector3(0.3f * s, 0.6f, 1.0f);
-                    // Дуга: рука идёт вперёд раньше, чем вниз — удар над передней гранью, не сквозь куб.
-                    var pos = new Vector3(Mathf.Lerp(high.x, low.x, p), Mathf.Lerp(high.y, low.y, p * p), Mathf.Lerp(high.z, low.z, Mathf.Sqrt(p)));
-                    var dir = Vector3.Slerp(new Vector3(-0.08f * s, -0.55f, 0.83f).normalized, new Vector3(-0.05f * s, -0.95f, 0.3f).normalized, p);
-                    return new Pose(pos, Quaternion.FromToRotation(Vector3.up, dir));
+                    var k = (p - apex) / (1f - apex);
+                    var drop = Vector3.Lerp(over, low, k);
+                    return new Pose(drop, Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(near, down, 0.5f + 0.5f * k)));
                 }
                 default: // Punch
                 {

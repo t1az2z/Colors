@@ -183,7 +183,7 @@ namespace ColorsAction.Tests
             Assert.That(daggers.Tiers.Select(t => t.Resources), Is.EqualTo(sword.Tiers.Select(t => t.Resources)));
             var vial = configs.LoadTable<ItemConfig>(ConfigKeys.Items).Get("poison_vial");
             Assert.That(vial.Kind, Is.EqualTo(ItemKind.Resource));
-            Assert.That(vial.Color, Is.EqualTo("green"));
+            Assert.That(vial.Color, Is.EqualTo("yellow"), "poison is yellow");
         }
     }
 }

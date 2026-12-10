@@ -184,5 +184,5 @@ if __name__ == '__main__':
     write_png(out + '/Metal.png', metal(hexc('#2F6BFF')).render())
     write_png(out + '/Rivets.png', rivets(hexc('#B07CFF')).render())
     write_png(out + '/Gears.png', gears(hexc('#E8413C')).render())
-    write_png(out + '/Poison_vial.png', poison_vial(hexc('#3DBE5A')).render())
+    write_png(out + '/Poison_vial.png', poison_vial(hexc('#F5C518')).render())
     print('ok')

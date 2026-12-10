@@ -8,7 +8,7 @@ namespace ColorsAction.Unity
     /// <summary>
     /// Эффекты попадания оружием по врагу, кроме урона: оглушение удара (<see cref="AttackStepConfig.Stun"/>, у элитных —
     /// <see cref="AttackStepConfig.EliteStun"/>) и яд оружия (<see cref="ItemConfig.Poison"/>, кинжалы): стаки копятся,
-    /// на пределе яд взрывается зелёным облаком — урон только носителю (<see cref="PoisonRules"/>); после апгрейда яд
+    /// на пределе яд взрывается жёлтым облаком — урон только носителю (<see cref="PoisonRules"/>); после апгрейда яд
     /// тикает — цифры урона и пузырьки ставит <see cref="UpdatePoisonTicks"/>.
     /// </summary>
     public sealed partial class PlayerCombat
@@ -18,7 +18,7 @@ namespace ColorsAction.Unity
         public const string PoisonTickFx = "PoisonBubbles";
 
         /// <summary>Цвет яда: облако, пузырьки, цифры урона.</summary>
-        public static readonly Color PoisonColor = new Color(0.37f, 0.85f, 0.29f, 1f);
+        public static readonly Color PoisonColor = new Color(0.96f, 0.77f, 0.09f, 1f);
 
         /// <summary>Счётчики для автотестов: взрывы яда, урон последнего, тики яда, оглушения ударом.</summary>
         public int PoisonBursts { get; private set; }
@@ -65,7 +65,7 @@ namespace ColorsAction.Unity
                 PoisonBurst(enemy, weapon, hit, color.Effect);
         }
 
-        /// <summary>Яд взорвался: зелёное облако на враге и урон только ему.</summary>
+        /// <summary>Яд взорвался: жёлтое облако на враге и урон только ему.</summary>
         private void PoisonBurst(EnemyController enemy, ItemConfig weapon, PoisonHit hit, ColorEffect effect)
         {
             PoisonBursts++;

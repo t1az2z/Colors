@@ -300,7 +300,7 @@ namespace ColorsAction.Unity.Editor
 
         /// <summary>
         /// Взрыв яда (кинжалы): клубы дыма разлетаются шаром от врага и медленно оседают, в центре — короткая вспышка.
-        /// Цвета белые — красит <see cref="ColorsAction.Unity.ParticleFx.Tint"/> (зелёный яда).
+        /// Цвета белые — красит <see cref="ColorsAction.Unity.ParticleFx.Tint"/> (жёлтый яда).
         /// </summary>
         private static GameObject BuildPoisonCloud(Material smoke, Material soft)
         {
@@ -356,7 +356,7 @@ namespace ColorsAction.Unity.Editor
             return go;
         }
 
-        /// <summary>Тик яда: пара пузырьков поднимается от врага и лопается. Красится в зелёный при запуске.</summary>
+        /// <summary>Тик яда: пара пузырьков поднимается от врага и лопается. Красится в жёлтый при запуске.</summary>
         private static GameObject BuildPoisonBubbles(Material soft)
         {
             var go = new GameObject("PoisonBubbles");

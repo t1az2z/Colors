@@ -204,7 +204,7 @@
     "combo": [
       { "motion": "Stab", "windup": 0.13, "strike": 0.08, "hitFrom": 0.3, "hitTo": 1, "hold": 0.26, "recovery": 0.12, "damageMultiplier": 1, "lunge": 0.35, "range": 1.7, "arc": 60, "knockback": 0.5, "staminaCost": 9, "rollLockTo": 0.4, "fxFrom": 0.15, "fxTo": 0.55, "poise": 0.5 },
       { "motion": "OffStab", "windup": 0.13, "strike": 0.08, "hitFrom": 0.3, "hitTo": 1, "hold": 0.26, "recovery": 0.12, "damageMultiplier": 1, "lunge": 0.35, "range": 1.7, "arc": 60, "knockback": 0.5, "staminaCost": 9, "rollLockTo": 0.4, "fxFrom": 0.15, "fxTo": 0.55, "poise": 0.5 },
-      { "motion": "DownStab", "windup": 0.2, "strike": 0.11, "hitFrom": 0.35, "hitTo": 1, "hold": 0.26, "recovery": 0.18, "damageMultiplier": 1.4, "lunge": 0.5, "range": 1.8, "arc": 70, "knockback": 1, "staminaCost": 12, "rollLockTo": 0.5, "fxFrom": 0.2, "fxTo": 0.65, "poise": 0.8 }
+      { "motion": "DownStab", "windup": 0.18, "strike": 0.26, "hitFrom": 0.75, "hitTo": 1, "hold": 0.26, "recovery": 0.2, "damageMultiplier": 1.4, "lunge": 0.6, "hop": 0.4, "range": 1.8, "arc": 70, "knockback": 1, "staminaCost": 12, "rollLockTo": 0.7, "fxFrom": 0.2, "fxTo": 0.65, "poise": 0.8 }
     ],
     "finisher": {
       "upgrade": 3,
@@ -370,7 +370,7 @@
   "metal": { "name": "Металл", "color": "blue", "kind": "Resource", "maxStack": 99 },
   "poison_vial": {
     "name": "Пузырёк с ядом",
-    "color": "green",
+    "color": "yellow",
     "kind": "Resource",
     "maxStack": 99
   },
