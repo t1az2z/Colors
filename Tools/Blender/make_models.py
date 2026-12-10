@@ -16,7 +16,7 @@ Material slots are named; Unity maps them by submesh order (ItemPrefabBuilder as
     Player:     0 Body, 1 Eyes
     Sword:      0 Blade (weapon colour), 1 Gold, 2 Grip, 3 Gem
     Shield:     0 Face (weapon colour), 1 Rim, 2 Emblem
-    Daggers:    0 Blade (weapon colour), 1 Gold, 2 Grip, 3 Gem   (one dagger; the player holds two)
+    Daggers:    0 Blade (weapon colour), 1 Stone, 2 Grip, 3 Gem, 4 Rune   (one dagger; the player holds two)
     Shotgun:    0 Stock (weapon colour), 1 Metal, 2 Emblem, 3 Bore, 4 Barrel   (the concept's musket)
     Club:       0 Head, 1 Grip, 2 Wrap
     Dummy:      0 Body (red), 1 Base
@@ -428,22 +428,26 @@ def make_sword():
 
 def make_daggers():
     """
-    One dagger of the yellow pair (the player holds one in each hand): short leaf blade with a ridge, swept gold guard,
-    wrapped grip, gold pommel with a gem. Origin in the middle of the grip; the blade points up (+Z), flat side to -Y.
-    Slots: 0 Blade (weapon colour), 1 Gold, 2 Grip, 3 Gem.
+    One dagger of the yellow pair, after Art/Concepts/Daggers.png (the player holds one in each hand).
+    Faceted yellow blade (flat middle band, bevelled edges, waist above the guard, angled point) with a light diamond
+    rune on both faces; dark stone guard with flared, down-curled arms and a yellow diamond in the middle; dark grip with
+    a spiral wrap; hexagonal stone pommel with a yellow diamond. Origin in the middle of the grip; the blade points up
+    (+Z), the flat side faces -Y. Slots: 0 Blade (weapon colour), 1 Stone, 2 Grip, 3 Gem, 4 Rune.
     """
     bm = bmesh.new()
-    e, t = 0.012, 0.035
+    e, t = 0.011, 0.03  # edge and middle-band half-thickness of the blade
+
+    def section(w, z, k=0.6):
+        # Flat middle band of k·w on both faces, bevelled down to the thin edge.
+        pts = [(-w, -e), (-w, e), (-w * k, t), (w * k, t), (w, e), (w, -e), (w * k, -t), (-w * k, -t)]
+        return [bm.verts.new((x, y, z)) for x, y in pts]
 
     def blade():
-        # Leaf blade: widest a third of the way up, then a long straight taper to the point.
-        rings = [(0.16, 0.06), (0.3, 0.09), (0.52, 0.07), (0.66, 0.035)]
-        tip = 0.78
-        sections = []
-        for z, w in rings:
-            sections.append([bm.verts.new((x, y, z)) for x, y in [(-w, -e), (-w, e), (0.0, t), (w, e), (w, -e), (0.0, -t)]])
-        apex = bm.verts.new((0.0, 0.0, tip))
-        n = 6
+        # Waist right above the guard, widest a little past the middle, then a long angled point.
+        rings = [(0.15, 0.04), (0.19, 0.042), (0.25, 0.062), (0.31, 0.08), (0.5, 0.086), (0.58, 0.08)]
+        sections = [section(w, z) for z, w in rings]
+        apex = bm.verts.new((0.0, 0.0, 0.85))
+        n = len(sections[0])
         for a, b in zip(sections, sections[1:]):
             for i in range(n):
                 j = (i + 1) % n
@@ -454,20 +458,53 @@ def make_daggers():
         bm.faces.new(list(reversed(sections[0])))
 
     add_part(bm, 0, blade)
-    # Guard: a short bar with ends swept up toward the blade, a block in the middle with the gem on both sides.
-    obox(bm, (0, 0, 0.12), (0.3, 0.075, 0.06), 1)
-    for s in (-1, 1):
-        obox(bm, (s * 0.15, 0, 0.16), (0.06, 0.08, 0.1), 1, rot=(0, s * 20, 0))
-    obox(bm, (0, 0, 0.125), (0.1, 0.1, 0.1), 1)
-    for s in (-1, 1):
-        obox(bm, (0, s * 0.052, 0.125), (0.045, 0.015, 0.045), 3)
-    # Grip with wraps, pommel.
-    obox(bm, (0, 0, 0.0), (0.06, 0.06, 0.2), 2)
-    for z in (-0.06, 0.0, 0.06):
-        obox(bm, (0, 0, z), (0.072, 0.072, 0.035), 2)
-    obox(bm, (0, 0, -0.125), (0.1, 0.1, 0.07), 1)
-    return finish(bm, "Daggers", [material("Blade", srgb("#F2C230")), material("Gold", srgb(C_GOLD)),
-                                  material("Grip", srgb(C_GRIP)), material("Gem", srgb(C_WHITE))], bevel=0.009)
+
+    def diamond(cx, cz, r, k=0.8):
+        return [(cx, cz + r), (cx + r * k, cz), (cx, cz - r), (cx - r * k, cz)]
+
+    # Rune on both faces: a diamond outline with a dot, and three small rays above it (the concept's sun mark).
+    for side in (-1, 1):
+        m = Matrix.Translation((0.0, -t - 0.0015, 0.36)) @ Euler((0, math.radians(45), 0)).to_matrix().to_4x4()
+        if side > 0:
+            m = Matrix.Diagonal((1.0, -1.0, 1.0, 1.0)) @ m
+        square_frame(bm, 0.07, 0.014, 0.003, 4, m)
+        mm = Matrix.Diagonal((1.0, -1.0, 1.0, 1.0)) if side > 0 else None
+        prism(bm, diamond(0.0, 0.36, 0.01), 0.003, 4, at=-t - 0.0015, matrix=mm)
+        # Rays: thin diamonds fanning out above the mark.
+        for ang in (-50, 0, 50):
+            a = math.radians(ang)
+            ray = [(x * math.cos(a) + (z - 0.36) * math.sin(a), 0.36 - x * math.sin(a) + (z - 0.36) * math.cos(a))
+                   for x, z in diamond(0.0, 0.36 + 0.075, 0.017, 0.35)]
+            prism(bm, ray, 0.003, 4, at=-t - 0.0015, matrix=mm)
+
+    # Guard: flat stone piece, arms flare out and curl down toward the grip, a short tongue under the blade.
+    half = [(0.0, 0.045), (0.05, 0.04), (0.1, 0.035), (0.15, 0.06), (0.185, 0.045), (0.175, 0.0), (0.15, -0.035),
+            (0.155, -0.075), (0.12, -0.08), (0.09, -0.04), (0.055, -0.05), (0.035, -0.085), (0.0, -0.09)]
+    outline = [(x, z + 0.11) for x, z in half] + [(-x, z + 0.11) for x, z in reversed(half[1:-1])]
+    prism(bm, outline, 0.075, 1, at=-0.0375)
+    # Diamond in the middle: stone frame proud of the guard, a yellow gem on both sides.
+    for side in (-1, 1):
+        mm = Matrix.Diagonal((1.0, -1.0, 1.0, 1.0)) if side > 0 else None
+        prism(bm, diamond(0.0, 0.105, 0.052), 0.014, 1, at=-0.0375 - 0.012, matrix=mm)
+        prism(bm, diamond(0.0, 0.105, 0.032), 0.012, 3, at=-0.0375 - 0.022, matrix=mm)
+
+    # Grip: octagonal core with a spiral wrap of tilted bands.
+    lathe(bm, [(-0.17, 0.034), (0.07, 0.034)], 8, 2, offset=math.pi / 8)
+    for z in (-0.13, -0.085, -0.04, 0.005, 0.05):
+        m = Matrix.Translation((0, 0, z)) @ Euler((math.radians(22), 0, 0)).to_matrix().to_4x4()
+        add_part(bm, 2, lambda m=m: bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=0.041, radius2=0.041,
+                                                          depth=0.022, matrix=m))
+
+    # Pommel: hexagonal stone block with a yellow diamond on both faces.
+    hexagon = [(0.065 * math.cos(math.radians(a)), -0.215 + 0.06 * math.sin(math.radians(a))) for a in range(0, 360, 60)]
+    prism(bm, hexagon, 0.07, 1, at=-0.035)
+    for side in (-1, 1):
+        mm = Matrix.Diagonal((1.0, -1.0, 1.0, 1.0)) if side > 0 else None
+        prism(bm, diamond(0.0, -0.215, 0.03), 0.01, 3, at=-0.035 - 0.008, matrix=mm)
+
+    return finish(bm, "Daggers", [material("Blade", srgb("#F2C230")), material("Stone", srgb("#77706A")),
+                                  material("Grip", srgb("#4A3B3D")), material("Gem", srgb("#FFC61F")),
+                                  material("Rune", srgb("#FFE48C"))], bevel=0.006)
 
 
 # --------------------------------------------------------------------------- shield

@@ -511,7 +511,19 @@ namespace ColorsAction.Configs
         Uppercut,
 
         /// <summary>Удар сверху вниз о землю (щит в ударе в прыжке: летит вниз лицом к земле).</summary>
-        DownSmash
+        DownSmash,
+
+        /// <summary>Укол кинжалом руки серии: клинок отведён назад к боку, куб закручивается, прямой выпад вперёд.</summary>
+        Stab,
+
+        /// <summary>Укол второй рукой (левый кинжал), рука серии в это время отведена к груди.</summary>
+        OffStab,
+
+        /// <summary>
+        /// Двойной удар обеими руками: оба клинка отведены назад, рывок вперёд, клинки сходятся крестом (вспышка «X»
+        /// в цвет оружия при попадании) и разрывают цель, расходясь в стороны.
+        /// </summary>
+        DoubleStab
     }
 
     /// <summary>Один удар серии (комбо).</summary>
@@ -784,6 +796,12 @@ namespace ColorsAction.Configs
         public ShieldConfig Shield { get; set; }
 
         /// <summary>
+        /// Блок второй рукой без щита (кинжал): удержание её кнопки — блок оружием, гасит часть урона; парирование —
+        /// как у щита. Такой предмет сам не бьёт (серия может быть пустой). null — нет.
+        /// </summary>
+        public GuardConfig Guard { get; set; }
+
+        /// <summary>
         /// Id предмета, который оружие держит во второй руке, пока она пуста (меч — щит: одно синее оружие «меч и щит»).
         /// Такой предмет не лежит в инвентаре и не подбирается отдельно; его апгрейды — апгрейды этого оружия.
         /// </summary>
@@ -838,8 +856,9 @@ namespace ColorsAction.Configs
             if (Kind == ItemKind.Shield)
                 Shield ??= new ShieldConfig();
             Shield?.Validate(Id);
+            Guard?.Validate(Id);
             Heal?.Validate(Id);
-            if (IsWeapon && Kind != ItemKind.Shield && Ranged == null && Combo.Count == 0)
+            if (IsWeapon && Kind != ItemKind.Shield && Ranged == null && Guard == null && Combo.Count == 0)
                 throw new InvalidOperationException($"weapon '{Id}' needs at least one combo step");
         }
     }
@@ -1111,6 +1130,29 @@ namespace ColorsAction.Configs
             if (Angle <= 0f || Angle > 360f || Absorb < 0f || Absorb > 1f || ParryShotStaminaCost < 0f || ParryShotUpgrade < 0 || ChargedParryUpgrade < 0 || ParryShotDelay < 0f)
                 throw new InvalidOperationException(
                     $"ranged weapon '{id}': block angle in 0..360, absorb in 0..1, parryShotStaminaCost >= 0, parryShotUpgrade and chargedParryUpgrade >= 0");
+        }
+    }
+
+    /// <summary>
+    /// Блок оружием без щита (кинжалы, кнопка второй руки — ПКМ / LT): оружие скрещено перед собой и гасит часть урона
+    /// удара спереди за выносливость. Блок, поставленный в окно парирования, парирует атаку — как щит.
+    /// </summary>
+    [Preserve]
+    public sealed class GuardConfig
+    {
+        /// <summary>Угол блока перед персонажем, градусы.</summary>
+        public float Angle { get; set; } = 120f;
+
+        /// <summary>Доля урона, которую гасит блок (0.2 — игрок получает 80%).</summary>
+        public float Absorb { get; set; } = 0.2f;
+
+        /// <summary>Множитель выносливости на подъём блока и принятый удар.</summary>
+        public float BlockCostMultiplier { get; set; } = 1f;
+
+        public void Validate(string id)
+        {
+            if (Angle <= 0f || Angle > 360f || Absorb < 0f || Absorb > 1f || BlockCostMultiplier < 0f)
+                throw new InvalidOperationException($"item '{id}': guard angle in 0..360, absorb in 0..1, blockCostMultiplier >= 0");
         }
     }
 

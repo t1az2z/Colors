@@ -47,7 +47,11 @@ namespace ColorsAction.Unity.Editor
             var sword = HeldPrefab("Sword", "Sword", new[] { colored, gold, grip, white }, true);
             var shield = HeldPrefab("Shield", "Shield", new[] { colored, metal, white }, true);
             var shotgun = HeldPrefab("Shotgun", "Shotgun", new[] { colored, metal, white, dark, metalDark }, true);
-            var daggers = HeldPrefab("Daggers", "Daggers", new[] { colored, gold, grip, white }, true);
+            var daggers = HeldPrefab("Daggers", "Daggers", new[]
+            {
+                colored, Lit("DaggerStone", "#77706A", 0.15f), Lit("DaggerGrip", "#4A3B3D", 0.15f),
+                Lit("DaggerGem", "#FFC61F", 0.55f), Lit("DaggerRune", "#FFE48C", 0.3f)
+            }, true);
             HeldPrefab("Club", "Club", new[] { Lit("ClubHead", "#7E6068", 0.15f), Lit("ClubGrip", "#45302F", 0.15f),
                 Lit("ClubWrap", "#E6D0AE", 0.2f) }, false);
             var key = HeldPrefab("Key", "Key", new[] { KeyMetal() }, false);
@@ -77,11 +81,11 @@ namespace ColorsAction.Unity.Editor
             // Мушкет лежит на боку по диагонали, приклад на плитах, ствол чуть приподнят.
             BuildPickup("Shotgun", baseMats, beamMat, sparkleMat, true, 0f, model =>
                 Place(shotgun, model, new Vector3(0f, 0.13f, 0.05f), new Vector3(0f, -55f, -90f)));
-            // Пара кинжалов крест-накрест, клинками вверх.
+            // Пара кинжалов крест-накрест, как на концепте: клинки перекрещены посередине, рукояти разведены в стороны.
             BuildPickup("Daggers", baseMats, beamMat, sparkleMat, true, 0f, model =>
             {
-                Place(daggers, model, new Vector3(-0.11f, 0.28f, 0f), new Vector3(0f, 0f, -24f));
-                Place(daggers, model, new Vector3(0.11f, 0.28f, 0.03f), new Vector3(0f, 0f, 24f));
+                Place(daggers, model, new Vector3(-0.19f, 0.3f, 0f), new Vector3(0f, 0f, -28f));
+                Place(daggers, model, new Vector3(0.19f, 0.3f, 0.04f), new Vector3(0f, 0f, 28f));
             });
             // Ключ лежит плашмя.
             BuildPickup("Key", baseMats, beamMat, sparkleMat, false, 15f, model =>

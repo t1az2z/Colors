@@ -202,9 +202,9 @@
     "comboInput": { "buffer": -1, "bufferedAt": 0.7, "recovery": "Restart", "after": 0 },
     "hitReaction": { "interruptChance": 0.25 },
     "combo": [
-      { "motion": "SlashRight", "windup": 0.06, "strike": 0.06, "hold": 0.16, "recovery": 0.08, "damageMultiplier": 1, "lunge": 0.15, "range": 1.5, "arc": 140, "knockback": 0.5, "staminaCost": 9, "rollLockTo": 0.4, "fxFrom": 0.1, "fxTo": 0.5, "poise": 0.5 },
-      { "motion": "SlashLeft", "tilt": 15, "windup": 0.06, "strike": 0.06, "hold": 0.16, "recovery": 0.08, "damageMultiplier": 1, "lunge": 0.2, "range": 1.5, "arc": 140, "knockback": 0.5, "staminaCost": 9, "rollLockTo": 0.4, "fxFrom": 0.1, "fxTo": 0.5, "poise": 0.5 },
-      { "motion": "Thrust", "windup": 0.1, "strike": 0.06, "hitFrom": 0.3, "hitTo": 1, "hold": 0.14, "recovery": 0.12, "damageMultiplier": 1.5, "lunge": 1, "range": 2, "arc": 40, "knockback": 1.2, "staminaCost": 12, "rollLockTo": 0.35, "fxFrom": 0.2, "fxTo": 0.6, "poise": 0.7 }
+      { "motion": "Stab", "windup": 0.1, "strike": 0.05, "hitFrom": 0.3, "hitTo": 1, "hold": 0.14, "recovery": 0.08, "damageMultiplier": 1, "lunge": 0.35, "range": 1.7, "arc": 60, "knockback": 0.5, "staminaCost": 9, "rollLockTo": 0.3, "fxFrom": 0.15, "fxTo": 0.55, "poise": 0.5 },
+      { "motion": "OffStab", "windup": 0.1, "strike": 0.05, "hitFrom": 0.3, "hitTo": 1, "hold": 0.14, "recovery": 0.08, "damageMultiplier": 1, "lunge": 0.35, "range": 1.7, "arc": 60, "knockback": 0.5, "staminaCost": 9, "rollLockTo": 0.3, "fxFrom": 0.15, "fxTo": 0.55, "poise": 0.5 },
+      { "motion": "DoubleStab", "windup": 0.16, "strike": 0.1, "hitFrom": 0.35, "hitTo": 1, "hold": 0.2, "recovery": 0.14, "damageMultiplier": 1.8, "lunge": 0.8, "range": 1.9, "arc": 90, "knockback": 1.3, "staminaCost": 14, "rollLockTo": 0.4, "fxFrom": 0.2, "fxTo": 0.65, "poise": 0.9 }
     ],
     "poise": 0.6
   },
@@ -215,11 +215,7 @@
     "damage": 3,
     "prefab": "Items/Daggers",
     "gripRoll": 80,
-    "comboInput": { "buffer": -1, "bufferedAt": 0.7, "recovery": "Restart", "after": 0 },
-    "combo": [
-      { "motion": "Thrust", "windup": 0.07, "strike": 0.05, "hitFrom": 0.3, "hitTo": 1, "hold": 0.12, "recovery": 0.08, "damageMultiplier": 0.9, "lunge": 0.4, "range": 1.7, "arc": 40, "knockback": 0.4, "staminaCost": 8, "rollLockTo": 0.4, "fxFrom": 0.15, "fxTo": 0.55, "poise": 0.4 },
-      { "motion": "Thrust", "windup": 0.07, "strike": 0.05, "hitFrom": 0.3, "hitTo": 1, "hold": 0.12, "recovery": 0.1, "damageMultiplier": 1.1, "lunge": 0.5, "range": 1.7, "arc": 40, "knockback": 0.6, "staminaCost": 8, "rollLockTo": 0.4, "fxFrom": 0.15, "fxTo": 0.55, "poise": 0.5 }
-    ],
+    "guard": { "angle": 120, "absorb": 0.2, "blockCostMultiplier": 1 },
     "poise": 0.5
   },
   "shield": {

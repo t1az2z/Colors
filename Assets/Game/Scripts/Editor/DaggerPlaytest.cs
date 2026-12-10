@@ -1,0 +1,417 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using ColorsAction.Configs;
+using ColorsAction.Combat;
+using ColorsAction.Inventory;
+using UnityEditor;
+using UnityEngine;
+
+namespace ColorsAction.Unity.Editor
+{
+    /// <summary>
+    /// Кинжалы в бою на стартовой карте (манекен и враги). Звук выключен на время прогона.
+    /// <para>1. Кинжал в каждой руке.</para>
+    /// <para>2. Серия ЛКМ у манекена: укол правым (Stab), укол левым (OffStab), двойной удар (DoubleStab). В уколе вперёд
+    /// уходит своя рука, в двойном — обе; клинки не входят в куб; на попадании двойного удара — вспышка «X»; в конце
+    /// двойного удара кинжалы разведены в стороны. Манекен получил урон.</para>
+    /// <para>3. Удержание ПКМ — блок кинжалами (скрещены перед кубом), удар не начинается; удар спереди в блок снимает
+    /// 80% урона, без блока — 100%.</para>
+    /// <para>4. Блок, поставленный в окно атаки врага, парирует её.</para>
+    /// Кадры фаз — Temp/DaggerShots/&lt;метка&gt;. Меню: ColorsAction → Debug → Run Dagger Playtest (fresh); из CLI —
+    /// <c>RunFresh("метка")</c>. Итог — Logs/dagger_playtest_result.txt.
+    /// </summary>
+    public static class DaggerPlaytest
+    {
+        private static IEnumerator routine;
+        private static float waitUntil;
+        private static int lastFrame;
+        private static string shotDir;
+        private static bool muted, wasMuted;
+        private static readonly PlaytestResultFile result = new PlaytestResultFile("DaggerPlaytest", "dagger_playtest_result.txt");
+
+        public static string LastReport { get; private set; } = "not run";
+
+        [MenuItem("ColorsAction/Debug/Run Dagger Playtest (fresh)")]
+        public static void RunFreshMenu() => RunFresh(System.DateTime.Now.ToString("HHmmss"));
+
+        public static void RunFresh(string label)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("Dagger playtest: Play Mode is already running — stop it first");
+                return;
+            }
+
+            LaunchOptionsStore.NextRunOverride = new LaunchOptions
+            {
+                Enabled = true,
+                SkipMainMenu = true,
+                Weapons = new List<StartWeapon> { new StartWeapon { Item = "daggers" } },
+                SaveFolder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "DaggerPlaytestSave"))
+            };
+            shotDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "DaggerShots", label));
+            LastReport = "starting";
+            muted = true;
+            wasMuted = EditorUtility.audioMasterMute;
+            EditorUtility.audioMasterMute = true;
+            EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void OnPlayModeChanged(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.EnteredPlayMode)
+            {
+                if (!UnityEditorInternal.InternalEditorUtility.isApplicationActive)
+                    PlayModeStepper.Enable();
+                result.Begin();
+                LastReport = "running";
+                routine = Sequence();
+                waitUntil = Time.realtimeSinceStartup + 0.5f;
+                lastFrame = -1;
+                EditorApplication.update -= Tick;
+                EditorApplication.update += Tick;
+            }
+            else if (change == PlayModeStateChange.EnteredEditMode)
+            {
+                EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                LaunchOptionsStore.NextRunOverride = null;
+                if (muted)
+                    EditorUtility.audioMasterMute = wasMuted;
+                muted = false;
+            }
+        }
+
+        private static void Tick()
+        {
+            if (routine == null || !EditorApplication.isPlaying)
+            {
+                if (routine != null)
+                {
+                    result.Abort("play mode exited before the playtest finished");
+                    LastReport = "aborted";
+                }
+
+                EditorApplication.update -= Tick;
+                routine = null;
+                return;
+            }
+
+            if (Time.frameCount == lastFrame || Time.realtimeSinceStartup < waitUntil)
+                return;
+            lastFrame = Time.frameCount;
+            bool more;
+            try
+            {
+                more = routine.MoveNext();
+            }
+            catch (System.Exception e)
+            {
+                result.Add(false, "exception: " + e, null);
+                more = false;
+            }
+
+            if (more)
+            {
+                if (routine.Current is float seconds)
+                    waitUntil = Time.realtimeSinceStartup + seconds;
+                return;
+            }
+
+            EditorApplication.update -= Tick;
+            routine = null;
+            result.Finish();
+            LastReport = (result.Failures == 0 ? "PASS" : "FAIL") + " → " + shotDir;
+            Debug.Log("Dagger playtest: " + LastReport);
+            EditorApplication.ExitPlaymode();
+        }
+
+        private static void Check(bool ok, string what, string expected = null) => result.Add(ok, what, expected);
+
+        private static PlayerController shotPlayer;
+
+        /// <summary>
+        /// Кадр игровой камеры в PNG и крупный кадр сбоку-спереди от игрока (&lt;имя&gt;_close): позы кинжалов видно
+        /// и тогда, когда игровая камера смотрит в спину. Рендер в свою текстуру: ScreenCapture не пишет без фокуса.
+        /// </summary>
+        private static void Shot(string name, bool front = false)
+        {
+            Render(Camera.main, name);
+            if (shotPlayer == null || Camera.main == null)
+                return;
+            var t = shotPlayer.transform;
+            var f = shotPlayer.Forward;
+            var right = Vector3.Cross(Vector3.up, f);
+            var go = new GameObject("DaggerShotCamera");
+            var cam = go.AddComponent<Camera>();
+            cam.CopyFrom(Camera.main);
+            cam.orthographic = false;
+            cam.fieldOfView = 40f;
+            var center = t.position + Vector3.up * 0.55f + f * 0.45f;
+            go.transform.position = front
+                ? center + f * 2.8f + right * 0.4f + Vector3.up * 0.9f
+                : center + right * 2.6f + f * 0.2f + Vector3.up * 1.2f;
+            go.transform.LookAt(center);
+            Render(cam, name + "_close");
+            Object.DestroyImmediate(go);
+        }
+
+        private static void Render(Camera camera, string name)
+        {
+            Directory.CreateDirectory(shotDir);
+            if (camera == null)
+                return;
+            const int width = 1280, height = 720;
+            var rt = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
+            var previousTarget = camera.targetTexture;
+            camera.targetTexture = rt;
+            camera.Render();
+            camera.targetTexture = previousTarget;
+            var previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+            File.WriteAllBytes(Path.Combine(shotDir, name + ".png"), tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+        }
+
+        private static float AttackTime(PlayerCombat combat) =>
+            (float)(typeof(PlayerCombat).GetField("attackTime", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(combat) ?? 0f);
+
+        /// <summary>Поза руки в координатах меша куба (+Z вперёд, +X вправо).</summary>
+        private static Vector3 HandPos(PlayerCombat combat, Hand hand)
+        {
+            var hands = typeof(PlayerCombat).GetField("hands", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(combat) as System.Array;
+            var state = hands?.GetValue((int)hand);
+            var current = state?.GetType().GetField("Current")?.GetValue(state);
+            return current is Pose pose ? pose.position : Vector3.zero;
+        }
+
+        /// <summary>Взгляд на цель правым стиком (скриптовый прицел): в схеме с мышью взгляд ведёт курсор.</summary>
+        private static void AimAt(GameInput input, PlayerController player, Vector3 target)
+        {
+            var to = target - player.transform.position;
+            to.y = 0f;
+            var cam = Camera.main != null ? Camera.main.transform.eulerAngles.y : 0f;
+            var local = Quaternion.Euler(0f, -cam, 0f) * to.normalized;
+            input.ScriptedAim = new Vector2(local.x, local.z);
+        }
+
+        private static IEnumerator Sequence()
+        {
+            var player = Object.FindAnyObjectByType<PlayerController>();
+            var bootstrap = Object.FindAnyObjectByType<GameBootstrap>();
+            var input = Object.FindAnyObjectByType<GameInput>();
+            Check(player != null && bootstrap != null && input != null, "scene has player, bootstrap and input");
+            if (player == null || bootstrap == null || input == null)
+                yield break;
+            bootstrap.SkipMainMenu();
+            yield return 1f;
+            var session = bootstrap.Resolver.Resolve<GameSession>();
+            if (bootstrap.Resolver.TryResolve<ColorsAction.WorldTime.WorldClock>(out var clock))
+                clock.SetHour(12f);
+            var combat = player.GetComponent<PlayerCombat>();
+            shotPlayer = player;
+            var receiver = player.GetComponent<PlayerDamageReceiver>();
+            if (session.Inventory.Active?.Id != "daggers")
+                session.Inventory.SetActive("daggers");
+            yield return 0.2f;
+
+            // 1. Кинжал в каждой руке.
+            Check(combat.HeldId(Hand.Right) == "daggers" && combat.HeldId(Hand.Left) == "dagger_off", "a dagger in each hand",
+                $"right daggers / left dagger_off, actual {combat.HeldId(Hand.Right)} / {combat.HeldId(Hand.Left)}");
+            var daggers = session.Inventory.Active.Config;
+
+            var dummy = Object.FindAnyObjectByType<TrainingDummy>();
+            Check(dummy != null, "training dummy on the level", "TrainingDummy");
+            if (dummy == null)
+                yield break;
+            var dp = dummy.transform.position;
+            player.Teleport(new Vector3(dp.x, dp.y, dp.z - 2.2f), 0f);
+            AimAt(input, player, dp);
+            yield return 0.6f;
+            Shot("0_idle");
+
+            // 2. Серия: каждое следующее нажатие — в фиксации позы прошлого удара. Шаг времени — ровно 1/60 с на кадр,
+            // иначе в редакторе без фокуса кадр длинный и короткий замах проскакивает мимо кадра.
+            Time.captureFramerate = 60;
+            session.Stamina.Restore();
+            var damage0 = dummy.TotalDamage;
+            var motions = new List<string>();
+            var penetration = 0f;
+            var flashSeen = false;
+            var forward = new float[3, 2];
+            Vector3 endRight = Vector3.zero, endLeft = Vector3.zero;
+            for (int i = 0; i < 3; i++)
+            {
+                var st = daggers.Combo[i];
+                input.ScriptPress(GameAction.Primary);
+                yield return null;
+                for (int f = 0; f < 6 && combat.CurrentComboIndex != i; f++)
+                    yield return null;
+                motions.Add(combat.CurrentComboIndex == i ? combat.CurrentMotion?.ToString() : "none");
+                var shotWindup = false;
+                for (int f = 0; f < 90 && combat.CurrentComboIndex == i && !combat.InHold; f++)
+                {
+                    if (!shotWindup && AttackTime(combat) >= st.Windup * 0.85f)
+                    {
+                        shotWindup = true;
+                        Shot($"1_{i + 1}_windup");
+                    }
+
+                    penetration = Mathf.Max(penetration, combat.BladePenetration(Hand.Right), combat.BladePenetration(Hand.Left));
+                    if (!flashSeen && Object.FindObjectsByType<CrossFlash>(FindObjectsSortMode.None).Length > 0)
+                    {
+                        flashSeen = true;
+                        // Крест вырастает за несколько кадров — снимаем на полном размере.
+                        for (int w = 0; w < 4; w++)
+                            yield return null;
+                        Shot($"1_{i + 1}_flash");
+                    }
+
+                    yield return null;
+                }
+
+                // Попадание: вспышка и фриз-кадры приходят в фазе удара.
+                flashSeen |= Object.FindObjectsByType<CrossFlash>(FindObjectsSortMode.None).Length > 0;
+                Shot($"1_{i + 1}_impact");
+                forward[i, 0] = HandPos(combat, Hand.Right).z;
+                forward[i, 1] = HandPos(combat, Hand.Left).z;
+                if (i == 2)
+                {
+                    endRight = HandPos(combat, Hand.Right);
+                    endLeft = HandPos(combat, Hand.Left);
+                }
+
+                penetration = Mathf.Max(penetration, combat.BladePenetration(Hand.Right), combat.BladePenetration(Hand.Left));
+                if (i < 2)
+                    yield return null;
+            }
+
+            // Возврат после серии — тоже без проникновения клинков в куб.
+            for (int f = 0; f < 60 && combat.IsBusy; f++)
+            {
+                penetration = Mathf.Max(penetration, combat.BladePenetration(Hand.Right), combat.BladePenetration(Hand.Left));
+                yield return null;
+            }
+
+            Shot("1_4_recovered");
+            Time.captureFramerate = 0;
+            Check(string.Join(",", motions) == "Stab,OffStab,DoubleStab", $"LMB combo: {string.Join(", ", motions)}",
+                "Stab, OffStab, DoubleStab");
+            Check(forward[0, 0] > 0.9f && forward[0, 1] < 0.6f, $"stab: the right dagger goes forward (z R {forward[0, 0]:F2} / L {forward[0, 1]:F2})",
+                "right z > 0.9, left stays");
+            Check(forward[1, 1] > 0.9f && forward[1, 0] < 0.6f, $"left stab: the left dagger goes forward (z R {forward[1, 0]:F2} / L {forward[1, 1]:F2})",
+                "left z > 0.9, right pulled back");
+            Check(endRight.x > 0.6f && endLeft.x < -0.6f && endRight.z > 0.6f && endLeft.z > 0.6f,
+                $"double stab ends with the daggers torn apart to the sides: R {endRight}, L {endLeft}", "R x > 0.6, L x < -0.6, both in front");
+            Check(flashSeen, "double stab hit shows the X flash", "a CrossFlash spawned");
+            Check(penetration < 0.06f, $"blades never go into the cube: worst {penetration:F3} m", "< 0.06");
+            Check(dummy.TotalDamage > damage0, $"the dummy took damage: {dummy.TotalDamage - damage0:F1}", "> 0");
+
+            // 3. Блок кинжалами — в стороне от манекена, чтобы позу было видно.
+            yield return 0.4f;
+            player.Teleport(new Vector3(dp.x - 3f, dp.y, dp.z - 3f), 0f);
+            AimAt(input, player, new Vector3(dp.x - 3f, dp.y, dp.z + 3f));
+            yield return 0.4f;
+            session.Stamina.Restore();
+            input.ScriptHold(GameAction.Secondary, true);
+            yield return 0.35f;
+            Check(combat.Blocking && combat.GuardBlocking && !combat.IsBusy,
+                $"holding RMB blocks with the daggers: blocking={combat.Blocking}, guard={combat.GuardBlocking}, busy={combat.IsBusy}",
+                "Blocking, GuardBlocking, not busy");
+            var gr = HandPos(combat, Hand.Right);
+            var gl = HandPos(combat, Hand.Left);
+            Check(gr.z > 0.6f && gl.z > 0.6f && gr.x > 0f && gl.x < 0f, $"guard: both daggers in front of the cube, R {gr}, L {gl}",
+                "both z > 0.6, on their own sides");
+            Shot("2_block", true);
+
+            var front = player.transform.position + player.Forward * 2f;
+            var health = session.Vitals.Health;
+            health.Restore();
+            session.Stamina.Restore();
+            var before = health.Current.Value;
+            receiver.ReceiveEnemyHit(10f, front, 0f);
+            var blocked = before - health.Current.Value;
+            Check(Mathf.Abs(blocked - 8f) < 0.05f, $"a blocked 10-damage hit takes {blocked:F2}", "8 (80%)");
+            input.ScriptHold(GameAction.Secondary, false);
+            yield return 0.2f;
+            for (int f = 0; f < 600 && session.Vitals.Invulnerable; f++)
+                yield return null;
+            health.Restore();
+            before = health.Current.Value;
+            receiver.ReceiveEnemyHit(10f, player.transform.position + player.Forward * 2f, 0f);
+            var open = before - health.Current.Value;
+            Check(Mathf.Abs(open - 10f) < 0.05f, $"the same hit without a block takes {open:F2}", "10");
+            health.Restore();
+            for (int f = 0; f < 600 && session.Vitals.Invulnerable; f++)
+                yield return null;
+
+            // 4. Парирование: блок в окно атаки ближайшего обычного врага.
+            EnemyController foe = null;
+            var best = float.MaxValue;
+            foreach (var e in EnemyController.All)
+            {
+                if (e == null || e.Dead || e.Brain.Config.Elite)
+                    continue;
+                var d = Vector3.Distance(e.transform.position, player.transform.position);
+                if (d < best)
+                {
+                    best = d;
+                    foe = e;
+                }
+            }
+
+            Check(foe != null, "found a regular enemy", "enemy on the map");
+            if (foe == null)
+                yield break;
+            var parried = false;
+            var parriesBefore = combat.ParryCount;
+            for (int attempt = 0; attempt < 6 && !parried; attempt++)
+            {
+                if (foe == null || foe.Dead)
+                    break;
+                var fp = foe.transform.position;
+                var toFoe = fp - player.transform.position;
+                toFoe.y = 0f;
+                toFoe = toFoe.sqrMagnitude > 0.01f ? toFoe.normalized : Vector3.forward;
+                player.Teleport(fp - toFoe * 1.6f, Mathf.Atan2(toFoe.x, toFoe.z) * Mathf.Rad2Deg);
+                var start = Time.realtimeSinceStartup;
+                while (!parried && Time.realtimeSinceStartup - start < 6f)
+                {
+                    session.Vitals.Health.Restore();
+                    session.Stamina.Restore();
+                    if (foe != null && !foe.Dead && foe.Brain.InParryWindow)
+                    {
+                        var face = foe.transform.position - player.transform.position;
+                        face.y = 0f;
+                        player.Teleport(player.transform.position, Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg);
+                        input.ScriptHold(GameAction.Secondary, true);
+                        yield return null;
+                        yield return null;
+                        parried = foe.Brain.State == EnemyState.Parried;
+                        if (parried)
+                            Shot("3_parry");
+                        break;
+                    }
+
+                    yield return null;
+                }
+
+                input.ScriptHold(GameAction.Secondary, false);
+                yield return 0.1f;
+            }
+
+            Check(parried && combat.ParryCount > parriesBefore,
+                $"a dagger block in the attack window parries it: {(foe != null ? foe.Brain.State.ToString() : "gone")}, parries {combat.ParryCount - parriesBefore}",
+                "Parried");
+        }
+    }
+}

@@ -44,11 +44,37 @@ namespace ColorsAction.Unity
             }
         }
 
-        /// <summary>Угол блока: щит в руках или стрелковое оружие с блоком (null — блокировать нечем).</summary>
-        public float? BlockAngle => ShieldHand?.Item.BlockAngle ?? GunBlockHand?.Item.Ranged.Block.Angle;
+        /// <summary>Рука, которая блокирует оружием без щита (левый кинжал, <see cref="ItemConfig.Guard"/>); null — нет.</summary>
+        private HandState GuardHand
+        {
+            get
+            {
+                var left = hands[(int)Hand.Left];
+                return left?.Item?.Guard != null && left.Visual != null ? left : null;
+            }
+        }
 
-        /// <summary>Доля урона, которую гасит блок: щит — весь удар, стрелковое оружие — <see cref="GunBlockConfig.Absorb"/>.</summary>
-        public float BlockAbsorb => ShieldHand == null && GunBlockHand != null ? GunBlockHand.Item.Ranged.Block.Absorb : 1f;
+        /// <summary>Блок оружием без щита (кинжалы скрещены перед собой).</summary>
+        public bool GuardBlocking => Blocking && ShieldHand == null && GuardHand != null;
+
+        /// <summary>Угол блока: щит в руках, блок кинжалами или стрелковое оружие с блоком (null — блокировать нечем).</summary>
+        public float? BlockAngle => ShieldHand?.Item.BlockAngle ?? GuardHand?.Item.Guard.Angle ?? GunBlockHand?.Item.Ranged.Block.Angle;
+
+        /// <summary>
+        /// Доля урона, которую гасит блок: щит — весь удар, кинжалы — <see cref="GuardConfig.Absorb"/>, стрелковое оружие —
+        /// <see cref="GunBlockConfig.Absorb"/>.
+        /// </summary>
+        public float BlockAbsorb
+        {
+            get
+            {
+                if (ShieldHand != null)
+                    return 1f;
+                if (GuardHand != null)
+                    return GuardHand.Item.Guard.Absorb;
+                return GunBlockHand != null ? GunBlockHand.Item.Ranged.Block.Absorb : 1f;
+            }
+        }
 
         /// <summary>Открыта ли ступень прокачки щита (0 — никогда); ступень — у владельца щита (меча).</summary>
         private bool HasShieldUpgrade(HandState hand, int tier)
@@ -63,6 +89,8 @@ namespace ColorsAction.Unity
             get
             {
                 var hand = ShieldHand;
+                if (hand == null && GuardHand != null)
+                    return GuardHand.Item.Guard.BlockCostMultiplier;
                 if (hand == null && GunBlockHand != null)
                     return GunCostMultiplier(GunBlockHand.Item);
                 return HasShieldUpgrade(hand, hand?.Item?.Shield?.BlockCostUpgrade ?? 0) ? hand.Item.Shield.BlockCostMultiplier : 1f;

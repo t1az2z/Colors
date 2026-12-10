@@ -284,10 +284,11 @@ namespace ColorsAction.Unity
             UpdateAirPlunge(control);
 
             var wasBlocking = Blocking;
-            // Блок: щит (кнопкой своей руки) или стрелковое оружие с блоком (доп. атака, пока не копится заряд).
+            // Блок: щит (кнопкой своей руки), кинжалы (кнопкой второй руки) или стрелковое оружие с блоком
+            // (доп. атака, пока не копится заряд).
             Blocking = control && attacking == null && !AirShieldAttack &&
                        ((right.Item?.Kind == ItemKind.Shield && right.Holding) || (left.Item?.Kind == ItemKind.Shield && left.Holding) ||
-                        (GunBlockHand != null && left.Holding && !GunCharging));
+                        (GuardHand != null && GuardHand.Holding) || (GunBlockHand != null && left.Holding && !GunCharging));
             session.Stamina.Blocking = Blocking;
             var staminaBefore = session.Stamina.Current.Value;
             if (Blocking && !wasBlocking && !session.Stamina.TrySpend(playerConfig.Stamina.BlockStartCost * BlockCostMultiplier))
@@ -406,10 +407,13 @@ namespace ColorsAction.Unity
             lungeDone = 0f;
             hitThisSwing.Clear();
             swingSounded = false;
+            crossFlashed = false;
             airPlungeHand = null;
             // Замах начинается оттуда, где рука сейчас (например, из финальной позы прошлого удара серии),
-            // а не из стойки — иначе следующий удар делал лишний взмах через стойку.
-            hand.WindupFrom = hand.Current;
+            // а не из стойки — иначе следующий удар делал лишний взмах через стойку. Вторая рука — тоже: её ведут
+            // удары кинжалами (OffStab, DoubleStab).
+            foreach (var h in hands)
+                h.WindupFrom = h.Current;
             controller.Deformer.Impulse(-0.6f, new Vector2(0f, 0.6f));
             OnStepStarted(next);
         }
@@ -505,6 +509,9 @@ namespace ColorsAction.Unity
 
         private bool swingSounded;
 
+        /// <summary>Вспышка «X» двойного удара уже была в этом ударе.</summary>
+        private bool crossFlashed;
+
         /// <summary>Окна ввода продолжения серии для идущего удара.</summary>
         private ComboWindows Windows => ComboWindows.For(attacking?.Item, step);
 
@@ -598,6 +605,22 @@ namespace ColorsAction.Unity
                     deformer.PitchTarget = d.SwingPitchForward * 1.2f * strike - d.SwingPitchBack * wind;
                     break;
                 }
+                case AttackMotion.Stab:
+                case AttackMotion.OffStab:
+                {
+                    // Укол кинжалом: на замахе бок с клинком уходит назад (куб закручен), в уколе — резко вперёд за клинком.
+                    var side = attacking != null ? attacking.Side : 1f;
+                    if (step.Motion == AttackMotion.OffStab)
+                        side = -side;
+                    deformer.TwistTarget = side * d.AttackTwist * 0.85f * (wind - strike);
+                    deformer.PitchTarget = d.SwingPitchForward * 1.3f * strike - d.SwingPitchBack * 0.8f * wind;
+                    break;
+                }
+                case AttackMotion.DoubleStab:
+                    // Двойной удар: на замахе куб отклоняется назад (оба клинка за спиной), в ударе — бросок вперёд.
+                    deformer.TwistTarget = 0f;
+                    deformer.PitchTarget = d.SwingPitchForward * 1.5f * strike - d.SwingPitchBack * 1.3f * wind;
+                    break;
                 case AttackMotion.Uppercut:
                     // Апперкот: в приседе куб подаётся вперёд, в ударе вверх — запрокидывается назад за щитом.
                     deformer.TwistTarget = 0f;
@@ -727,6 +750,13 @@ namespace ColorsAction.Unity
                     GameAudio.Hit(weapon, result.Effect, target.HitPoint);
                 }
 
+                // Двойной удар кинжалами: клинки сошлись крестом — вспышка «X» на цели (одна на удар).
+                if (step.Motion == AttackMotion.DoubleStab && !crossFlashed)
+                {
+                    crossFlashed = true;
+                    CrossFlash.Spawn(Vector3.Lerp(center, target.HitPoint, 0.6f) + Vector3.up * 0.2f, color);
+                }
+
                 // Импакт: толчок камеры по направлению удара и фриз-кадры, у финального удара сильнее.
                 var weight = Mathf.Max(1f, step.Knockback);
                 if (impulse != null && combatConfig.HitShake > 0f)
@@ -841,7 +871,7 @@ namespace ColorsAction.Unity
                 var riposting = TryRipostePose(hand, out var ripostePose);
                 if (riposting)
                     pose = ripostePose;
-                else if (attacking == hand)
+                else if (InStep(hand))
                     pose = AttackPose(hand, StepT);
                 else if (gunHand)
                     pose = GunPose(hand);
@@ -849,13 +879,15 @@ namespace ColorsAction.Unity
                     pose = WeaponAsidePose(hand);
                 else if (Blocking && hand.Item?.Kind == ItemKind.Shield && hand.Holding)
                     pose = BlockPose(hand);
+                else if (GuardBlocking && hand.Visual != null)
+                    pose = GuardPose(hand);
                 else
                     pose = RestPose(hand);
                 if (Cheer > 0f && attacking != hand)
                     pose = Blend(pose, CheerPose(hand), Cheer);
 
                 // Плавный возврат после отмены удара и при смене позы.
-                var k = attacking == hand || gunHand || riposting ? 1f : 1f - Mathf.Exp(-dt * 25f);
+                var k = InStep(hand) || gunHand || riposting ? 1f : 1f - Mathf.Exp(-dt * 25f);
                 if (hand.ResetPose)
                 {
                     k = 1f;
@@ -914,6 +946,35 @@ namespace ColorsAction.Unity
         private static Pose BlockPose(HandState hand)
         {
             return new Pose(new Vector3(0.12f * hand.Side, 0.56f, 0.72f), Quaternion.identity);
+        }
+
+        /// <summary>Блок кинжалами: рукояти перед кубом по бокам, клинки вверх и внутрь — скрещены буквой «X».</summary>
+        private static Pose GuardPose(HandState hand)
+        {
+            var s = hand.Side;
+            var dir = new Vector3(-0.62f * s, 0.78f, 0.08f).normalized;
+            return new Pose(new Vector3(0.36f * s, 0.5f, 0.78f + 0.04f * s), Quaternion.FromToRotation(Vector3.up, dir));
+        }
+
+        /// <summary>
+        /// Рука участвует в идущем ударе: рука серии — всегда, вторая рука — в ударах кинжалами, где она бьёт или
+        /// отводится (<see cref="AttackMotion.OffStab"/>, <see cref="AttackMotion.DoubleStab"/>).
+        /// </summary>
+        private bool InStep(HandState hand)
+        {
+            if (attacking == null || step == null || hand == null)
+                return false;
+            if (hand == attacking)
+                return true;
+            return hand.Visual != null && (step.Motion == AttackMotion.OffStab || step.Motion == AttackMotion.DoubleStab);
+        }
+
+        /// <summary>Рука бьёт в идущем ударе (след клинка): в уколе левым рука серии только отведена.</summary>
+        private bool StrikesWith(HandState hand)
+        {
+            if (!InStep(hand))
+                return false;
+            return step.Motion != AttackMotion.OffStab || hand != attacking;
         }
 
         private Pose AttackPose(HandState hand, float t)
@@ -1036,6 +1097,32 @@ namespace ColorsAction.Unity
                     var dir = new Vector3(-0.1f * s, Mathf.Lerp(0.12f, 0f, p), 1f).normalized;
                     return new Pose(pos, Quaternion.FromToRotation(Vector3.up, dir));
                 }
+                case AttackMotion.Stab:
+                    return StabPose(s, p);
+                case AttackMotion.OffStab:
+                {
+                    // Бьёт вторая рука; рука серии отходит к груди сбоку, клинком вперёд-вверх.
+                    if (hand != attacking)
+                        return StabPose(s, p);
+                    var pos = new Vector3(0.72f * s, Mathf.Lerp(0.5f, 0.6f, p), Mathf.Lerp(0.1f, -0.15f, p));
+                    var dir = new Vector3(-0.1f * s, 0.55f, 0.8f).normalized;
+                    return new Pose(pos, Quaternion.FromToRotation(Vector3.up, dir));
+                }
+                case AttackMotion.DoubleStab:
+                {
+                    // Оба клинка отведены назад у боков → рывок вперёд, клинки сходятся крестом перед кубом (до p = 0.55) →
+                    // разрыв: рукояти расходятся в стороны, клинки смотрят наружу. Пока рука у бока, она снаружи грани.
+                    const float meet = 0.55f;
+                    var q = EaseOut(Mathf.Clamp01(p / meet));
+                    var z = Mathf.Lerp(-0.3f, 1.1f, q);
+                    var inward = Mathf.Clamp01((z - 0.55f) / 0.55f);
+                    var cross = new Vector3(Mathf.Lerp(0.76f, 0.2f, inward) * s, Mathf.Lerp(0.62f, 0.52f, q), z);
+                    var crossDir = Vector3.Slerp(new Vector3(0.05f * s, 0.35f, 1f).normalized, new Vector3(-0.4f * s, 0.05f, 1f).normalized, q);
+                    var r = EaseOut(Mathf.Clamp01((p - meet) / (1f - meet)));
+                    var pos = Vector3.Lerp(cross, new Vector3(0.88f * s, 0.48f, 0.82f), r);
+                    var dir = Vector3.Slerp(crossDir, new Vector3(0.75f * s, -0.05f, 0.65f).normalized, r);
+                    return new Pose(pos, Quaternion.FromToRotation(Vector3.up, dir));
+                }
                 default: // Punch
                 {
                     var back = new Vector3(0.62f * s, 0.4f, -0.12f);
@@ -1043,6 +1130,19 @@ namespace ColorsAction.Unity
                     return new Pose(Vector3.Lerp(back, hit, p), Quaternion.identity);
                 }
             }
+        }
+
+        /// <summary>
+        /// Укол кинжалом (<see cref="AttackMotion.Stab"/>): клинок глубоко отведён назад у бока, затем прямой выпад
+        /// дальше и ниже, чем у меча. Рука снаружи грани, пока у бока (|x| ≥ 0.64), к оси сходится только перед кубом.
+        /// </summary>
+        private static Pose StabPose(float s, float p)
+        {
+            var z = Mathf.Lerp(-0.42f, 1.15f, p);
+            var inward = Mathf.Clamp01((z - 0.55f) / 0.5f);
+            var pos = new Vector3(Mathf.Lerp(0.7f, 0.28f, inward) * s, Mathf.Lerp(0.56f, 0.48f, p), z);
+            var dir = new Vector3(-0.12f * s, Mathf.Lerp(0.25f, -0.02f, p), 1f).normalized;
+            return new Pose(pos, Quaternion.FromToRotation(Vector3.up, dir));
         }
 
         private static float EaseOut(float x) => 1f - (1f - x) * (1f - x);
