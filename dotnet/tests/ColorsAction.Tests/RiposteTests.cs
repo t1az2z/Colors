@@ -350,12 +350,14 @@ namespace ColorsAction.Tests
         }
 
         [Test]
-        public void SwordConfig_UnstunnedBackstabMultiplier()
+        public void UnstunnedBackstab_OnlyDaggers()
         {
             var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
-            var riposte = configs.LoadTable<ItemConfig>(ConfigKeys.Items).Get("sword").Riposte;
-            Assert.That(riposte.UnstunnedDamageMultiplier, Is.EqualTo(3f), "Items.json sword.riposte.unstunnedDamageMultiplier");
-            Assert.That(riposte.UnstunnedDamageMultiplier, Is.LessThan(riposte.DamageMultiplier), "stunned backstab hits harder");
+            var items = configs.LoadTable<ItemConfig>(ConfigKeys.Items);
+            var sword = items.Get("sword").Riposte;
+            Assert.That(sword.UnstunnedDamageMultiplier, Is.EqualTo(0f), "Items.json sword.riposte.unstunnedDamageMultiplier: no backstab with the sword");
+            var daggers = items.Get("daggers").Riposte;
+            Assert.That(daggers.UnstunnedDamageMultiplier, Is.GreaterThan(0f), "Items.json daggers.riposte.unstunnedDamageMultiplier");
         }
 
         [Test]

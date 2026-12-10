@@ -427,10 +427,18 @@ namespace ColorsAction.Combat
 
         /// <summary>
         /// То же с правилами слуха: <paramref name="playerRunning"/> — игрок бежит, <paramref name="speedFraction"/> — его
-        /// фактическая скорость по земле в долях скорости ходьбы.
+        /// фактическая скорость по земле в долях скорости ходьбы, <paramref name="stealth"/> — тихое оружие в руках (кинжалы).
         /// </summary>
-        public bool Perceives(float distance, float height, float angle, bool lineOfSight, bool playerRunning, float speedFraction) =>
-            Perceives(distance, height, angle, lineOfSight, Hearing.Audible(playerRunning, speedFraction));
+        public bool Perceives(float distance, float height, float angle, bool lineOfSight, bool playerRunning, float speedFraction,
+            StealthConfig stealth = null) =>
+            Perceives(distance, height, angle, lineOfSight, Hears(distance, playerRunning, speedFraction, stealth));
+
+        /// <summary>
+        /// Слышит ли враг шаги игрока на расстоянии <paramref name="distance"/>: они слышны (<see cref="HearingConfig.Audible"/>)
+        /// и игрок ближе радиуса слуха (<see cref="HearingConfig.HearingRadius"/>: радиус агро, с тихим оружием — его доля).
+        /// </summary>
+        public bool Hears(float distance, bool playerRunning, float speedFraction, StealthConfig stealth = null) =>
+            Hearing.Audible(playerRunning, speedFraction, stealth) && distance <= Hearing.HearingRadius(AggroRadius, stealth) + 0.01f;
 
         /// <summary>Игрок вплотную (<see cref="TouchRadius"/>): заметит его в любом случае, если не мешают стены и высота.</summary>
         public bool IsTouching(float distance) => TouchRadius > 0f && distance <= TouchRadius;

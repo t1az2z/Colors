@@ -299,10 +299,10 @@ namespace ColorsAction.Unity.Editor
                 yield return 5;
             }
 
-            // --- Бэкстаб: враг спиной к игроку; без стены — берётся, через стену — нет.
-            var riposte = session.Inventory.Active?.Config?.Riposte;
+            // --- Бэкстаб (он только у кинжалов — их правила): враг спиной к игроку; без стены — берётся, через стену — нет.
+            var riposte = bootstrap.Resolver.Resolve<ColorsAction.Inventory.ItemDatabase>().Get("daggers").Riposte;
             var find = typeof(PlayerCombat).GetMethod("FindRiposteTarget", BindingFlags.NonPublic | BindingFlags.Instance);
-            Check(riposte != null && find != null, "sword has a backstab, FindRiposteTarget exists");
+            Check(riposte != null && riposte.AllowsUnstunned && find != null, "daggers have a backstab, FindRiposteTarget exists");
             if (riposte != null && find != null)
             {
                 foreach (var walled in new[] { false, true })

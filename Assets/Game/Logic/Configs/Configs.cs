@@ -762,8 +762,14 @@ namespace ColorsAction.Configs
         /// <summary>Удар в прыжке: падение вниз и удар по площади при приземлении (null — в воздухе обычная серия).</summary>
         public PlungeConfig Plunge { get; set; }
 
-        /// <summary>Бэкстаб после парирования (null — нет; меч и щит).</summary>
+        /// <summary>
+        /// Рипост по ошеломлённому врагу и бэкстаб (null — нет). Бэкстаб по неошеломлённому врагу —
+        /// только у оружия с <see cref="RiposteConfig.UnstunnedDamageMultiplier"/> больше 0 (кинжалы); у меча — только рипост.
+        /// </summary>
         public RiposteConfig Riposte { get; set; }
+
+        /// <summary>Тихое оружие: пока оно в руках, враги хуже слышат игрока (null — обычный слух; кинжалы).</summary>
+        public StealthConfig Stealth { get; set; }
 
         /// <summary>Общие параметры заряда ударов ближнего боя, отмеченных <see cref="AttackStepConfig.Chargeable"/>.</summary>
         public ChargeConfig Charge { get; set; }
@@ -851,6 +857,7 @@ namespace ColorsAction.Configs
             Finisher?.Validate(Id);
             Plunge?.Validate(Id);
             Riposte?.Validate(Id);
+            Stealth?.Validate(Id);
             Ranged?.Validate(Id);
             HitReaction?.Validate(Id);
             if (Kind == ItemKind.Shield)
@@ -1304,13 +1311,45 @@ namespace ColorsAction.Configs
 
         /// <summary>
         /// Слышны ли шаги: игрок бежит (<paramref name="running"/>) или его скорость — доля <paramref name="speedFraction"/>
-        /// скорости ходьбы — больше <see cref="WalkFraction"/>.
+        /// скорости ходьбы — больше <see cref="WalkFraction"/> (с тихим оружием — <see cref="StealthConfig.WalkFraction"/>).
         /// </summary>
-        public bool Audible(bool running, float speedFraction) => running || speedFraction > WalkFraction;
+        public bool Audible(bool running, float speedFraction, StealthConfig stealth = null) =>
+            running || speedFraction > (stealth != null && stealth.WalkFraction > 0f ? stealth.WalkFraction : WalkFraction);
+
+        /// <summary>
+        /// Дальше этого враг не слышит шаги: радиус агро <paramref name="aggroRadius"/>, с тихим оружием — его доля
+        /// <see cref="StealthConfig.HearingRadius"/>, м.
+        /// </summary>
+        public float HearingRadius(float aggroRadius, StealthConfig stealth = null) =>
+            stealth == null ? aggroRadius : aggroRadius * stealth.HearingRadius;
 
         /// <summary>Радиус «вплотную» для врага размера <paramref name="enemySize"/>, м.</summary>
         public float TouchRadiusFor(float enemySize) =>
             TouchRadius <= 0f ? 0f : TouchRadius + Math.Max(0f, enemySize - 1f) * 0.5f;
+    }
+
+    /// <summary>
+    /// Тихое оружие (Items.json <c>stealth</c>, кинжалы): пока оно в руках, враги хуже слышат игрока — обычный шаг
+    /// не слышен, бег слышен только ближе. Правила слуха — <see cref="HearingConfig"/>; «вплотную» и зрение не меняются.
+    /// </summary>
+    [Preserve]
+    public sealed class StealthConfig
+    {
+        /// <summary>
+        /// Шаги слышны быстрее этой доли скорости ходьбы (вместо <see cref="HearingConfig.WalkFraction"/>): больше 1 —
+        /// обычный шаг не слышен, слышен только бег. 0 — как без тихого оружия.
+        /// </summary>
+        public float WalkFraction { get; set; } = 1.05f;
+
+        /// <summary>Доля радиуса агро, в которой враг слышит шаги и бег (1 — весь радиус), 0..1.</summary>
+        public float HearingRadius { get; set; } = 0.5f;
+
+        public void Validate(string id)
+        {
+            if (WalkFraction < 0f)
+                throw new InvalidOperationException($"item '{id}': stealth.walkFraction must be >= 0");
+            HearingRadius = Math.Max(0f, Math.Min(1f, HearingRadius));
+        }
     }
 
     /// <summary>

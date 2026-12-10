@@ -1272,6 +1272,10 @@ const SLAM_FIELDS = [
   { k: 'poise', l: 'Ошеломление', u: U.x, min: 0, max: 10, step: 0.05, def: 1, d: 'Множитель заполнения шкалы выносливости врага ударом о землю (поверх множителя оружия).' },
   { k: 'at', l: 'Момент касания', u: U.frac, min: 0, max: 1, step: 0.05, def: 1, d: 'Доля фазы удара, в которой клинок касается земли: 1 — конец удара.' },
 ];
+const STEALTH_FIELDS = [
+  { k: 'walkFraction', l: 'Шаги слышно с доли ходьбы', u: U.frac, min: 0, max: 2, step: 0.01, def: 1.05, d: 'Пока оружие в руках — вместо «Слышно с доли ходьбы» из Боя. Больше 1 — обычный шаг не слышен, слышен только бег. 0 — как без тихого оружия.' },
+  { k: 'hearingRadius', l: 'Радиус слуха', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.5, d: 'Доля радиуса агро, в которой враг слышит шаги и бег игрока с этим оружием. 1 — весь радиус. Зрение и «вплотную» не меняются.' },
+];
 const RIPOSTE_FIELDS = [
   { k: 'upgrade', l: 'Нужен апгрейд', t: 'int', u: '', min: 0, max: 3, step: 1, def: 0, d: '0 — всегда.' },
   { k: 'damageMultiplier', l: 'Множитель урона', u: U.x, min: 0, max: 30, step: 0.5, def: 8, d: 'К урону удара серии «Основа урона» (меч: 3-й удар, укол). Цвет и уязвимость от парирования — сверху.' },
@@ -1282,7 +1286,7 @@ const RIPOSTE_FIELDS = [
   { k: 'behindAngle', l: 'Сектор за спиной', u: U.deg, min: 5, max: 360, step: 5, def: 30, d: 'Бэкстаб только со спины: игрок должен стоять в этом секторе за спиной врага (30 — по 15° от оси спины). 360 — откуда угодно.' },
   { k: 'frontAngle', l: 'Сектор рипоста спереди', u: U.deg, min: 0, max: 360, step: 5, def: 30, d: 'Рипост: та же сцена по ошеломлённому врагу, но спереди — игрок в этом секторе перед лицом врага (30 — по 15° от оси взгляда). 0 — рипоста нет. Где сектора пересекаются — бэкстаб.' },
   { k: 'frontDamageMultiplier', l: 'Множитель урона рипоста', u: U.x, min: 0, max: 30, step: 0.5, def: 5, d: 'Как «Множитель урона», но для рипоста спереди.' },
-  { k: 'unstunnedDamageMultiplier', l: 'Множитель урона — не ошеломлён', u: U.x, min: 0, max: 30, step: 0.5, def: 3, d: 'Бэкстаб по любому врагу без ошеломления — спокойному или в бою, элитному тоже (боссов — нет): игрок в секторе за спиной. 0 — только по ошеломлённому. Спереди неошеломлённого не взять.' },
+  { k: 'unstunnedDamageMultiplier', l: 'Множитель урона — не ошеломлён', u: U.x, min: 0, max: 30, step: 0.5, def: 0, d: 'Бэкстаб по любому врагу без ошеломления — спокойному или в бою, элитному тоже (боссов — нет): игрок в секторе за спиной. Сейчас только у кинжалов. 0 — только по ошеломлённому (меч). Спереди неошеломлённого не взять.' },
   { k: 'standOff', l: 'Встаёт от врага', u: U.bl, min: 0.6, max: 2.5, step: 0.05, def: 1.2, d: 'Расстояние от центра врага, куда игрок подтягивается. Ближе — клинок уходит глубже.' },
   { k: 'align', l: 'Подтяжка', u: U.s, min: 0, max: 0.5, step: 0.01, def: 0.12, d: 'Подтянуться и развернуться к врагу.' },
   { k: 'windup', l: 'Замах', u: U.s, min: 0, max: 1, step: 0.01, def: 0.35, d: 'Клинок отводится к боку, как у укола.' },
@@ -1767,7 +1771,7 @@ function renderItems(main, f) {
       if (fd.onlyWeapon && it.ranged) continue; // окно комбо, след и поворот клинка стрелковому не нужны
       card.fields.append(fieldRow(f, [id, fd.k], fd, () => { if (fd.k === 'kind' || fd.k === 'color' || fd.k === 'name') renderPage(); }));
     }
-    const leftovers = collectUnknown(it, [...ITEM_FIELDS.map(x => x.k), 'combo', 'comboInput', 'ranged', 'shield', 'guard', 'charge', 'finisher', 'plunge', 'riposte', 'heal']);
+    const leftovers = collectUnknown(it, [...ITEM_FIELDS.map(x => x.k), 'combo', 'comboInput', 'ranged', 'shield', 'guard', 'charge', 'finisher', 'plunge', 'riposte', 'stealth', 'heal']);
     for (const p of leftovers) card.fields.append(genericRow(f, [id, ...p]));
     if (it.kind === 'Consumable') {
       const hs = el(`<div class="subhead">Лечилка ${it.heal ? '<button class="small danger">убрать</button>' : '<button class="small">+ лечит</button>'}</div>`);
@@ -1908,6 +1912,15 @@ function renderItems(main, f) {
         card.fields.append(el(`<div class="desc">Длина бэкстаба: ${total.toFixed(2)} с. Урон — в конце выпада, отброс — в конце удара щитом.</div>`));
         for (const fd of RIPOSTE_FIELDS) card.fields.append(fieldRow(f, [id, 'riposte', fd.k], fd));
         for (const p of collectUnknown(it.riposte, RIPOSTE_FIELDS.map(x => x.k))) card.fields.append(genericRow(f, [id, 'riposte', ...p]));
+      }
+
+      // Тихое оружие: враги хуже слышат игрока.
+      const sth = el(`<div class="subhead">Скрытность: враги хуже слышат ${it.stealth ? '<button class="small danger">убрать</button>' : '<button class="small">+ скрытность</button>'}</div>`);
+      card.fields.append(sth);
+      $('button', sth).onclick = () => { if (it.stealth) { if (confirm('Убрать скрытность?')) delete it.stealth; } else it.stealth = defaultsOf(STEALTH_FIELDS); renderPage(); };
+      if (it.stealth) {
+        for (const fd of STEALTH_FIELDS) card.fields.append(fieldRow(f, [id, 'stealth', fd.k], fd));
+        for (const p of collectUnknown(it.stealth, STEALTH_FIELDS.map(x => x.k))) card.fields.append(genericRow(f, [id, 'stealth', ...p]));
       }
     }
     addViz(card.viz, vizItem, () => ({ id, it: f.data[id] }));

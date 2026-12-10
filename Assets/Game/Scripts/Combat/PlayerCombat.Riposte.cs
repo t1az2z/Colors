@@ -6,9 +6,10 @@ using UnityEngine;
 namespace ColorsAction.Unity
 {
     /// <summary>
-    /// Бэкстаб (<see cref="RiposteConfig"/>, у меча — Items.json <c>sword.riposte</c>): удар оружием из-за спины врага (сектор
-    /// <see cref="RiposteConfig.BehindAngle"/>) — по любому врагу, спокойному или в бою (урон × <see cref="RiposteConfig.UnstunnedDamageMultiplier"/>),
-    /// а по ошеломлённому парированием (или ударами) — × <see cref="RiposteConfig.DamageMultiplier"/>; ошеломлённого можно взять
+    /// Бэкстаб и рипост (<see cref="RiposteConfig"/>, Items.json <c>daggers.riposte</c>, <c>sword.riposte</c>): удар оружием
+    /// из-за спины врага (сектор <see cref="RiposteConfig.BehindAngle"/>) — по любому врагу, спокойному или в бою, только
+    /// у оружия с <see cref="RiposteConfig.UnstunnedDamageMultiplier"/> больше 0 (кинжалы; урон × него), а по ошеломлённому
+    /// парированием (или ударами) — у кинжалов и меча, × <see cref="RiposteConfig.DamageMultiplier"/>; ошеломлённого можно взять
     /// и спереди — рипост (та же сцена лицом к лицу, урон × <see cref="RiposteConfig.FrontDamageMultiplier"/>). Боссы
     /// (<see cref="BossController"/>) — не <see cref="EnemyController"/>, их не взять. Игрок подтягивается к врагу, замахивается, как на уколе (3-й удар меча),
     /// клинок проваливается во врага (урон × <see cref="RiposteConfig.DamageMultiplier"/>), враг висит на мече, щит
@@ -30,6 +31,10 @@ namespace ColorsAction.Unity
         private Vector3 riposteForward;
         private Pose riposteSwordFrom;
         private Pose riposteShieldFrom;
+
+        /// <summary>Вторая рука с клинком (левый кинжал): колет вместе с основной; null — щит или пусто.</summary>
+        private HandState riposteOffHand;
+        private Pose riposteOffFrom;
         private RiposteSide riposteSide;
         private bool riposteStunned;
 
@@ -50,6 +55,9 @@ namespace ColorsAction.Unity
 
         /// <summary>Последний бэкстаб был по ошеломлённому врагу (false — по спокойному или в бою).</summary>
         public bool LastRiposteStunned { get; private set; }
+
+        /// <summary>Тихое оружие в руках (кинжалы, <see cref="ItemConfig.Stealth"/>): враги хуже слышат игрока; null — обычный слух.</summary>
+        public StealthConfig Stealth => session?.Inventory.Active?.Config?.Stealth;
 
         /// <summary>
         /// Нажата атака: рядом перед игроком враг — начать бэкстаб (игрок за спиной врага; любого, кроме боссов) или рипост
@@ -86,6 +94,11 @@ namespace ColorsAction.Unity
             riposteSwordFrom = hand.Current;
             var shield = ShieldHand;
             riposteShieldFrom = shield != null ? shield.Current : default;
+            riposteOffHand = null;
+            foreach (var other in hands)
+                if (other != hand && other.Item != null && other.Item.Kind == ItemKind.Weapon && other.Visual != null)
+                    riposteOffHand = other;
+            riposteOffFrom = riposteOffHand != null ? riposteOffHand.Current : default;
             riposteSide = side;
             riposteStunned = stunned;
             riposte.Start(config);
@@ -244,6 +257,7 @@ namespace ColorsAction.Unity
                 riposteTarget.RiposteLift = 0f;
             riposteTarget = null;
             riposteHand = null;
+            riposteOffHand = null;
             riposteWeapon = null;
         }
 
@@ -329,7 +343,10 @@ namespace ColorsAction.Unity
             }
         }
 
-        /// <summary>Поза руки на бэкстабе: меч — укол во врага и обратно, щит — наготове и толчок вперёд.</summary>
+        /// <summary>
+        /// Поза руки на бэкстабе: меч — укол во врага и обратно, щит — наготове и толчок вперёд; кинжалы колют оба
+        /// (без щита толкает корпус).
+        /// </summary>
         private bool TryRipostePose(HandState hand, out Pose pose)
         {
             pose = default;
@@ -337,7 +354,13 @@ namespace ColorsAction.Unity
                 return false;
             if (hand == riposteHand)
             {
-                pose = RiposteSwordPose(hand);
+                pose = RiposteSwordPose(hand, riposteSwordFrom);
+                return true;
+            }
+
+            if (hand == riposteOffHand)
+            {
+                pose = RiposteSwordPose(hand, riposteOffFrom);
                 return true;
             }
 
@@ -350,7 +373,7 @@ namespace ColorsAction.Unity
             return false;
         }
 
-        private Pose RiposteSwordPose(HandState hand)
+        private Pose RiposteSwordPose(HandState hand, Pose from)
         {
             var c = riposte.Config;
             var s = hand.Side;
@@ -363,7 +386,7 @@ namespace ColorsAction.Unity
                     // Замах, как у укола, но глубже: клинок отведён назад к боку и дрожит в конце.
                     var total = Mathf.Max(0.001f, c.Align + c.Windup);
                     var k = EaseOut(Mathf.Clamp01(riposte.Time / total));
-                    var pose = AroundBody(riposteSwordFrom, ThrustPose(s, -0.12f, 0f), k);
+                    var pose = AroundBody(from, ThrustPose(s, -0.12f, 0f), k);
                     if (k > 0.85f)
                         pose.position += Random.insideUnitSphere * 0.008f;
                     return pose;
@@ -495,7 +518,8 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>След клинка — только на выпаде бэкстаба.</summary>
-        private bool RiposteTrail(HandState hand) => Riposting && hand == riposteHand && riposte.Phase == RipostePhase.Thrust;
+        private bool RiposteTrail(HandState hand) =>
+            Riposting && (hand == riposteHand || hand == riposteOffHand) && riposte.Phase == RipostePhase.Thrust;
 
         private static Vector3 Flat(Vector3 v)
         {

@@ -429,10 +429,13 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>
-        /// Шаги игрока слышны (<see cref="HearingConfig.Audible"/>): бежит или идёт быстрее доли скорости ходьбы — по
-        /// фактической скорости, так что медленный шаг (Ctrl) и неполный наклон стика тихие.
+        /// Шаги игрока слышны (<see cref="EnemyBrain.Hears"/>): бежит или идёт быстрее доли скорости ходьбы — по
+        /// фактической скорости, так что медленный шаг (Ctrl) и неполный наклон стика тихие; с кинжалами
+        /// (<see cref="PlayerCombat.Stealth"/>) не слышен и обычный шаг, а бег — только ближе. Подтяжка и толчок на бэкстабе —
+        /// не шаги: тихий бэкстаб соседей не будит.
         /// </summary>
-        private bool PlayerHeard => player != null && brain.Hearing.Audible(player.RunningNow, player.SpeedFraction);
+        private bool PlayerHeard(float distance) => player != null && (playerCombat == null || !playerCombat.Riposting) &&
+                                                    brain.Hears(distance, player.RunningNow, player.SpeedFraction, playerCombat != null ? playerCombat.Stealth : null);
 
         /// <summary>
         /// Спокойный враг сам видит, слышит или чувствует вплотную игрока (<see cref="EnemyBrain.Perceives"/>): стены — луч
@@ -442,7 +445,7 @@ namespace ColorsAction.Unity
         {
             if (!available || distance > brain.AggroRadius || vertical > config.NoticeHeight + 0.01f)
                 return false;
-            var heard = PlayerHeard;
+            var heard = PlayerHeard(distance);
             var angle = distance > 0.01f ? Vector3.Angle(Forward, toPlayerFlat) : 0f;
             if (!heard && !brain.IsTouching(distance) && !brain.InView(angle))
                 return false;
