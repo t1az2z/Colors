@@ -361,6 +361,8 @@ namespace ColorsAction.Unity.Editor
             while (!stream.Idle && watch.Elapsed.TotalSeconds - t0 < 10)
                 yield return 2;
             Check(stream.Idle, "the queue drains after the run");
+            for (int i = stream.SlowSteps.Count - 1; i >= 0; i--)
+                report.AppendLine($"    slow step {stream.SlowSteps.Keys[i]:F1} ms: {stream.SlowSteps.Values[i]}");
             if (art != null)
                 report.AppendLine($"  after the run: prop areas {art.PropAreas}, scatter areas {art.ScatterAreas}, grass clumps {art.Grass?.Clumps}");
             Check(stream.Streamer.Built(behind) == ChunkRing.None || !total.Contains(behind), $"chunks left far behind are unloaded ({behind}: {stream.Streamer.Built(behind)})");

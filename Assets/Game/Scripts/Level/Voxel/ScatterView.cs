@@ -46,6 +46,23 @@ namespace ColorsAction.Unity.Voxel
         public static GameObject BuildInstances(VoxelLevel level, List<ScatterInstance> instances, Transform parent,
             Dictionary<Column, int> zones, RevealBorders borders, string name = RootName, RevealMeshBatch.Stats stats = null)
         {
+            var batch = Prepare(level, instances, zones, borders);
+            if (batch == null || batch.Empty)
+                return null;
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.isStatic = true;
+            root.hideFlags = parent != null ? parent.gameObject.hideFlags : HideFlags.None;
+            batch.Build(root.transform, "Scatter", stats);
+            if (stats != null)
+                stats.Instances = instances.Count;
+            return root;
+        }
+
+        /// <summary>Пакет штук россыпи без постройки рендереров (мир по кускам строит его по шагам). null — нечего.</summary>
+        public static RevealMeshBatch Prepare(VoxelLevel level, List<ScatterInstance> instances, Dictionary<Column, int> zones,
+            RevealBorders borders)
+        {
             if (instances == null || instances.Count == 0)
                 return null;
 
@@ -65,16 +82,7 @@ namespace ColorsAction.Unity.Voxel
                     GrassField.PackBorder(borders.At(item.Cell, item.X, item.Z)));
             }
 
-            if (batch.Empty)
-                return null;
-            var root = new GameObject(name);
-            root.transform.SetParent(parent, false);
-            root.isStatic = true;
-            root.hideFlags = parent != null ? parent.gameObject.hideFlags : HideFlags.None;
-            batch.Build(root.transform, "Scatter", stats);
-            if (stats != null)
-                stats.Instances = instances.Count;
-            return root;
+            return batch.Empty ? null : batch;
         }
 
         private static Material template;

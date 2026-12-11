@@ -38,6 +38,10 @@ namespace ColorsAction.Unity.Editor
 
         public static string LastReport { get; private set; } = "not run";
 
+        /// <summary>Запуск из меню (fresh): после итога выйти из Play Mode и вернуть звук, как было.</summary>
+        private static bool fresh;
+        private static bool wasMuted;
+
         [MenuItem("ColorsAction/Debug/Run Reveal Playtest (fresh)")]
         public static void RunFresh()
         {
@@ -55,6 +59,9 @@ namespace ColorsAction.Unity.Editor
                 SaveFolder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Temp", "RevealPlaytestSave"))
             };
             LastReport = "starting";
+            fresh = true;
+            wasMuted = EditorUtility.audioMasterMute;
+            EditorUtility.audioMasterMute = true;
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             EditorApplication.EnterPlaymode();
@@ -72,6 +79,11 @@ namespace ColorsAction.Unity.Editor
             {
                 EditorApplication.playModeStateChanged -= OnPlayModeChanged;
                 LaunchOptionsStore.NextRunOverride = null;
+                if (fresh)
+                {
+                    fresh = false;
+                    EditorUtility.audioMasterMute = wasMuted;
+                }
             }
         }
 
@@ -169,6 +181,13 @@ namespace ColorsAction.Unity.Editor
                 Debug.Log(LastReport);
             else
                 Debug.LogError(LastReport);
+            if (fresh)
+            {
+                // не оставлять Play Mode висеть после итога: следующий плейтест иначе откажется стартовать
+                EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                EditorApplication.playModeStateChanged += OnPlayModeChanged;
+                EditorApplication.ExitPlaymode();
+            }
         }
 
         private static void Check(bool ok, string what, string expected = null)

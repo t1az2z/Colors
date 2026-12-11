@@ -72,12 +72,17 @@ namespace ColorsAction.Unity.Voxel
             {
                 if (boxesByChunk.TryGetValue(key, out var boxes))
                 {
-                    var holder = new GameObject($"PropArt_{key}");
-                    holder.transform.SetParent(parent, false);
-                    holder.isStatic = true;
-                    PropArtView.Build(level, catalog, boxes, holder.transform, zones);
-                    propArt[key] = holder;
+                    var batch = PropArtView.Prepare(level, catalog, boxes, zones);
                     yield return 0;
+                    if (batch != null && !batch.Empty)
+                    {
+                        var holder = new GameObject($"PropArt_{key}");
+                        holder.transform.SetParent(parent, false);
+                        holder.isStatic = true;
+                        propArt[key] = holder;
+                        foreach (var step in batch.BuildSteps(holder.transform, "Props"))
+                            yield return step;
+                    }
                 }
             }
             else if (from == ChunkRing.Middle && to == ChunkRing.Full)
@@ -102,10 +107,17 @@ namespace ColorsAction.Unity.Voxel
                 }
 
                 var (scatter, grassClumps) = task.Result;
-                var go = ScatterView.BuildInstances(level, scatter, parent, zones, borders, $"Scatter_{key}");
-                if (go != null)
-                    scatterArt[key] = go;
+                var batch = ScatterView.Prepare(level, scatter, zones, borders);
                 yield return 0;
+                if (batch != null)
+                {
+                    var go = new GameObject($"Scatter_{key}");
+                    go.transform.SetParent(parent, false);
+                    go.isStatic = true;
+                    scatterArt[key] = go;
+                    foreach (var step in batch.BuildSteps(go.transform, "Scatter"))
+                        yield return step;
+                }
                 if (field != null && grassClumps.Count > 0)
                 {
                     field.AddArea(key, grassClumps, zones, borders);

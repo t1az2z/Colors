@@ -65,8 +65,20 @@ namespace ColorsAction.Unity.Voxel
         /// <summary>Строит рендереры под <paramref name="root"/>.</summary>
         public void Build(Transform root, string prefix, Stats stats = null)
         {
+            foreach (var _ in BuildSteps(root, prefix, stats))
+            {
+            }
+        }
+
+        /// <summary>
+        /// То же по шагам: шаг — один рендерер (кусок 16×16, этаж, материал). Стример мира делит шаги по кадрам.
+        /// </summary>
+        public IEnumerable<int> BuildSteps(Transform root, string prefix, Stats stats = null)
+        {
             foreach (var kv in groups)
             {
+                if (root == null)
+                    yield break;
                 var mesh = Combine(kv.Value, $"{prefix}_{kv.Key.cx}_{kv.Key.cz}_f{kv.Key.floor}");
                 var go = new GameObject(mesh.name);
                 go.hideFlags = root.gameObject.hideFlags;
@@ -86,15 +98,32 @@ namespace ColorsAction.Unity.Voxel
                     stats.Triangles += (int)(mesh.GetIndexCount(0) / 3);
                     stats.Instances += kv.Value.Count;
                 }
+
+                yield return 0;
             }
         }
 
         private static int FloorDiv(int a) => a >= 0 ? a / VoxelLevelView.ChunkSize : (a - VoxelLevelView.ChunkSize + 1) / VoxelLevelView.ChunkSize;
 
-        private static readonly List<Vector3> SrcVerts = new List<Vector3>();
-        private static readonly List<Vector3> SrcNormals = new List<Vector3>();
-        private static readonly List<Vector2> SrcUvs = new List<Vector2>();
-        private static readonly List<int> SrcTris = new List<int>();
+        /// <summary>Данные исходного меша (подмеша), прочитанные один раз: раньше каждая штука копировала их заново.</summary>
+        private sealed class SourceData
+        {
+            public Vector3[] Verts;
+            public Vector3[] Normals;
+            public Vector2[] Uvs;
+            public int[] Tris;
+        }
+
+        private static readonly Dictionary<(Mesh, int), SourceData> Sources = new Dictionary<(Mesh, int), SourceData>();
+
+        private static SourceData SourceOf(Mesh mesh, int subMesh)
+        {
+            if (Sources.TryGetValue((mesh, subMesh), out var data))
+                return data;
+            data = new SourceData { Verts = mesh.vertices, Normals = mesh.normals, Uvs = mesh.uv, Tris = mesh.GetTriangles(subMesh) };
+            Sources[(mesh, subMesh)] = data;
+            return data;
+        }
 
         private static Mesh Combine(List<Piece> pieces, string name)
         {
@@ -107,22 +136,18 @@ namespace ColorsAction.Unity.Voxel
             var remap = new Dictionary<int, int>();
             foreach (var piece in pieces)
             {
-                var mesh = piece.Mesh;
-                mesh.GetVertices(SrcVerts);
-                mesh.GetNormals(SrcNormals);
-                mesh.GetUVs(0, SrcUvs);
-                mesh.GetTriangles(SrcTris, piece.SubMesh);
+                var src = SourceOf(piece.Mesh, piece.SubMesh);
                 var normalMatrix = piece.Matrix.inverse.transpose;
                 remap.Clear();
-                foreach (var t in SrcTris)
+                foreach (var t in src.Tris)
                 {
                     if (!remap.TryGetValue(t, out var index))
                     {
                         index = verts.Count;
                         remap[t] = index;
-                        verts.Add(piece.Matrix.MultiplyPoint3x4(SrcVerts[t]));
-                        normals.Add(t < SrcNormals.Count ? normalMatrix.MultiplyVector(SrcNormals[t]).normalized : Vector3.up);
-                        uvs.Add(t < SrcUvs.Count ? SrcUvs[t] : Vector2.zero);
+                        verts.Add(piece.Matrix.MultiplyPoint3x4(src.Verts[t]));
+                        normals.Add(t < src.Normals.Length ? normalMatrix.MultiplyVector(src.Normals[t]).normalized : Vector3.up);
+                        uvs.Add(t < src.Uvs.Length ? src.Uvs[t] : Vector2.zero);
                         pivots.Add(piece.Pivot);
                         borders.Add(piece.Border);
                     }

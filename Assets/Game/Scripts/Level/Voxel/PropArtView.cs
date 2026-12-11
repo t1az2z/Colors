@@ -28,8 +28,26 @@ namespace ColorsAction.Unity.Voxel
             IReadOnlyList<PropBox> boxes, Transform parent, Dictionary<Column, int> zones = null, RevealMeshBatch.Stats stats = null)
         {
             var built = new HashSet<string>();
-            if (catalog == null || boxes == null || boxes.Count == 0)
+            var batch = Prepare(level, catalog, boxes, zones, built);
+            if (batch == null || batch.Empty)
                 return built;
+            var root = new GameObject(RootName);
+            root.transform.SetParent(parent, false);
+            root.isStatic = true;
+            root.hideFlags = parent != null ? parent.gameObject.hideFlags : HideFlags.None;
+            batch.Build(root.transform, "Props", stats);
+            return built;
+        }
+
+        /// <summary>
+        /// Пакет моделей реквизита без постройки рендереров (мир по кускам строит его по шагам:
+        /// <see cref="RevealMeshBatch.BuildSteps"/>). null — нечего. <paramref name="built"/> — куда сложить id с моделью.
+        /// </summary>
+        public static RevealMeshBatch Prepare(VoxelLevel level, IReadOnlyDictionary<string, PropConfig> catalog,
+            IReadOnlyList<PropBox> boxes, Dictionary<Column, int> zones, HashSet<string> built = null)
+        {
+            if (catalog == null || boxes == null || boxes.Count == 0)
+                return null;
             var variants = new Dictionary<string, int>();
             foreach (var p in level.Props)
                 variants[p.Id] = p.Variant;
@@ -39,17 +57,10 @@ namespace ColorsAction.Unity.Voxel
             foreach (var box in boxes)
             {
                 if (Add(batch, catalog, box, variants.TryGetValue(box.Id, out var v) ? v : SpotVariant(box, catalog), sources, zones))
-                    built.Add(box.Id);
+                    built?.Add(box.Id);
             }
 
-            if (batch.Empty)
-                return built;
-            var root = new GameObject(RootName);
-            root.transform.SetParent(parent, false);
-            root.isStatic = true;
-            root.hideFlags = parent != null ? parent.gameObject.hideFlags : HideFlags.None;
-            batch.Build(root.transform, "Props", stats);
-            return built;
+            return batch;
         }
 
         /// <summary>

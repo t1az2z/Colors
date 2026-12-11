@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using ColorsAction.Level;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace ColorsAction.Unity.Voxel
 {
@@ -52,6 +53,23 @@ namespace ColorsAction.Unity.Voxel
 
         /// <summary>Самый долгий кадр постройки с начала, мс (без <see cref="Prime"/>).</summary>
         public float MaxFrameMs { get; private set; }
+
+        /// <summary>Самые долгие шаги слоёв (мс → слой и кусок), для замера рывков; держит 8 худших.</summary>
+        public readonly SortedList<float, string> SlowSteps = new SortedList<float, string>();
+
+        private void NoteStep(float ms)
+        {
+            if (Time.frameCount <= 5 || ms < 4f || current == null)
+                return;
+            if (SlowSteps.Count >= 8 && ms <= SlowSteps.Keys[0])
+                return;
+            var layer = layerIndex < layers.Count ? layers[layerIndex].GetType().Name : "?";
+            while (SlowSteps.ContainsKey(ms))
+                ms += 0.001f;
+            SlowSteps[ms] = $"{layer} {current.Value}";
+            if (SlowSteps.Count > 8)
+                SlowSteps.RemoveAt(0);
+        }
 
         /// <summary>Выполнено шагов (кусок → кольцо) с начала.</summary>
         public int JobsDone { get; private set; }
@@ -121,7 +139,10 @@ namespace ColorsAction.Unity.Voxel
                     steps = null;
                 }
 
-                if (!Advance())
+                var before = watch.Elapsed.TotalMilliseconds;
+                var more = Advance();
+                NoteStep((float)(watch.Elapsed.TotalMilliseconds - before));
+                if (!more)
                 {
                     streamer.Complete(current.Value);
                     JobsDone++;
@@ -166,6 +187,69 @@ namespace ColorsAction.Unity.Voxel
 
             return false;
         }
+
+        // ------------------------------------------------------------------ оверлей (F8, редактор и dev-сборка)
+
+        /// <summary>Показывать карту кусков: кольца, точки фокуса, очередь, время кадра.</summary>
+        public static bool Overlay { get; set; }
+
+        private Texture2D pixel;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void LateUpdate()
+        {
+            if (Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame)
+                Overlay = !Overlay;
+        }
+
+        private void OnGUI()
+        {
+            if (!Overlay || streamer == null)
+                return;
+            if (pixel == null)
+                pixel = Texture2D.whiteTexture;
+            const int cell = 14;
+            const int radius = 6;
+            var center = player != null ? player.position : Vector3.zero;
+            var c = ChunkKey.Of(Mathf.FloorToInt(center.x), Mathf.FloorToInt(center.z));
+            var size = (radius * 2 + 1) * cell;
+            var x0 = 12f;
+            var y0 = 12f;
+            GUI.color = new Color(0f, 0f, 0f, 0.55f);
+            GUI.DrawTexture(new Rect(x0 - 6, y0 - 6, size + 12, size + 92), pixel);
+            for (int dz = -radius; dz <= radius; dz++)
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                var key = new ChunkKey(c.X + dx, c.Z + dz);
+                var ring = streamer.Built(key);
+                var want = streamer.Target(key);
+                GUI.color = ring == ChunkRing.Full ? new Color(0.35f, 0.85f, 0.4f, 0.9f)
+                    : ring == ChunkRing.Middle ? new Color(0.95f, 0.8f, 0.3f, 0.9f)
+                    : want != ChunkRing.None ? new Color(0.5f, 0.6f, 0.95f, 0.6f) : new Color(1f, 1f, 1f, 0.12f);
+                // север вверх: z растёт вверх по экрану
+                GUI.DrawTexture(new Rect(x0 + (dx + radius) * cell + 1, y0 + (radius - dz) * cell + 1, cell - 2, cell - 2), pixel);
+            }
+
+            void Dot(Vector3 p, Color color)
+            {
+                var px = x0 + (p.x / WorldChunks.Size - c.X + radius) * cell;
+                var py = y0 + (radius + 1 - (p.z / WorldChunks.Size - c.Z)) * cell;
+                GUI.color = color;
+                GUI.DrawTexture(new Rect(px - 3, py - 3, 6, 6), pixel);
+            }
+
+            Dot(center, Color.white);
+            if (UrgentFocus.HasValue)
+                Dot(UrgentFocus.Value, Color.red);
+            GUI.color = Color.white;
+            var sleepers = GetComponent<StreamSleepers>();
+            GUI.Label(new Rect(x0, y0 + size + 4, 420, 84),
+                $"куски: построено {streamer.BuiltChunks.Count}, в очереди {streamer.Pending}{(current != null ? $", идёт {current.Value}" : "")}\n" +
+                $"кадр постройки {LastFrameMs:F1} мс (бюджет {streamer.Config.BudgetMs}), худший {MaxFrameMs:F1} мс\n" +
+                $"шагов {JobsDone}, без бюджета {Primes}" + (sleepers != null ? $", враги: спят {sleepers.Sleeping}, живы {sleepers.Awake}" : "") +
+                "\nзелёный — полное кольцо, жёлтый — среднее, синий — ждёт; F8 — скрыть");
+        }
+#endif
 
         private void UpdateFoci()
         {
