@@ -56,6 +56,20 @@ namespace ColorsAction.Unity
         private LevelConfig level;
         private VoxelLevel voxel;
 
+        /// <summary>Мир из регионов: строится кусками вокруг игрока (<see cref="WorldStreamView"/>), конфиг колец.</summary>
+        private StreamingConfig streaming;
+
+        private StreamSleepers sleepers;
+
+        /// <summary>Кого стример усыпляет вне полного кольца: враги и боссы.</summary>
+        private IEnumerable<Component> Sleepers()
+        {
+            foreach (var e in enemies)
+                yield return e;
+            foreach (var b in bosses)
+                yield return b;
+        }
+
         /// <summary>Каталог реквизита (Configs/Props.json) для серых блоков и карты пути врагов (только воксельные уровни).</summary>
         private IReadOnlyDictionary<string, PropConfig> props;
 
@@ -130,6 +144,7 @@ namespace ColorsAction.Unity
                     if (world.Problems.Count > 0)
                         Debug.LogWarning($"Мир {key}: \n" + string.Join("\n", world.Problems), this);
                     voxel = world.Level;
+                    streaming = configs.Exists(StreamingConfig.Key) ? configs.Load<StreamingConfig>(StreamingConfig.Key) : new StreamingConfig();
                 }
                 else
                 {
@@ -201,12 +216,40 @@ namespace ColorsAction.Unity
                 return;
             ClearRoot();
             if (voxel != null)
+            {
                 BuildVoxelGeometry(voxel);
+                StartStreaming();
+            }
             else
                 BuildGeometry(level);
             SpawnEntities(level);
+            // мир по кускам: враги вне полного кольца спят с первого кадра
+            if (sleepers != null)
+                sleepers.Sweep();
             if (voxel != null)
                 BuildClimbs(voxel);
+        }
+
+        /// <summary>
+        /// Мир из регионов: стример кусков 64×64 (Docs/WorldStreaming.html, шаг 3). Сразу строит кольца вокруг точки
+        /// появления, остальное — по кадрам вокруг игрока.
+        /// </summary>
+        private void StartStreaming()
+        {
+            var view = root != null ? root.GetComponentInChildren<VoxelLevelView>() : null;
+            if (streaming == null || view == null || !view.Streamed)
+                return;
+            var keys = new HashSet<ChunkKey>();
+            foreach (var cell in voxel.Blocks.Keys)
+                keys.Add(ChunkKey.Of(cell));
+            var stream = view.gameObject.AddComponent<WorldStreamView>();
+            stream.Init(new WorldStreamer(keys, streaming), new VoxelStreamLayer(view));
+            sleepers = view.gameObject.AddComponent<StreamSleepers>();
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            stream.Prime(PointPosition(level.Spawn));
+            sleepers.Init(stream, Sleepers);
+            Debug.Log($"Стриминг: {keys.Count} кусков мира, у точки появления построено {stream.Streamer.BuiltChunks.Count} " +
+                      $"({view.MeshChunkCount} кусков меша) за {watch.ElapsedMilliseconds} мс", this);
         }
 
         /// <summary>Дорожки лазания на кинжалах (раздел climbs карты): выступы на стенах и точки «залезть» у концов.</summary>
@@ -257,6 +300,8 @@ namespace ColorsAction.Unity
             var view = go.AddComponent<VoxelLevelView>();
             view.BaseMaterial = worldMaterial;
             view.Colliders = true;
+            // мир из регионов — меши и коллайдеры только в кольцах вокруг игрока (шаг 3 стриминга)
+            view.Streamed = streaming != null && Application.isPlaying;
             // скосы верхних рёбер раскрытых блоков (Reveal.json edges.bevel), коллизия остаётся кубической
             VoxelMesher.Bevel = revealConfig?.Edges?.Bevel ?? 0f;
             var boxes = PropBoxes.Build(source, props);
@@ -957,6 +1002,9 @@ namespace ColorsAction.Unity
             enemies.Clear();
             director?.Clear();
             SpawnEnemies(level);
+            // мир по кускам: новые враги вне полного кольца сразу спят (иначе упадут сквозь непостроенный пол)
+            if (sleepers != null)
+                sleepers.Sweep();
         }
 
         /// <summary>Под предметом на земле (кроме ключа и второй руки — щит лежит вместе с мечом) — островок травы, как у точек подсказок, но ниже и с пустой серединой.</summary>

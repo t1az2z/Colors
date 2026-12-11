@@ -172,7 +172,11 @@ namespace ColorsAction.Unity.Editor
                 var expected = view.RadiusOf(zone);
                 var got = shader != null && slot < shader.Length ? shader[slot].z : float.NaN;
                 if (Mathf.Abs(expected - got) > 0.01f && !(expected > 1000f && got > 1000f))
+                {
+                    if (wrong < 3)
+                        report.AppendLine($"    column {c.X},{c.Z}: zone {level.Zones[zone - 1].Id} (#{zone}, slot {slot}) radius {expected:F1}, shader {got:F1}");
                     wrong++;
+                }
             }
 
             return (count, wrong);
@@ -240,6 +244,8 @@ namespace ColorsAction.Unity.Editor
             var farthest = 0f;
             int shotChecks = 0, shotWrong = 0;
             var ringSeen = false;
+            var nearest = float.MaxValue;
+            var maxRing = -1f;
             var farSlot = slots.SlotOf(far);
             while (RevealDirector.Playing && Time.realtimeSinceStartup - t0 < 20f)
             {
@@ -251,6 +257,10 @@ namespace ColorsAction.Unity.Editor
                     shotChecks += n;
                     shotWrong += w;
                     var r = Shader.GetGlobalVectorArray(ZonesId)[farSlot].z;
+                    if (origin.HasValue)
+                        nearest = Mathf.Min(nearest, Vector2.Distance(new Vector2(look.x, look.z), new Vector2(origin.Value.X, origin.Value.Z)));
+                    if (r < 1000f)
+                        maxRing = Mathf.Max(maxRing, r);
                     if (origin.HasValue && Vector2.Distance(new Vector2(look.x, look.z), new Vector2(origin.Value.X, origin.Value.Z)) < 32f && r > 0f && r < 1000f)
                         ringSeen = true;
                 }
@@ -260,7 +270,8 @@ namespace ColorsAction.Unity.Editor
 
             Check(farthest > 100f, $"the camera flew far from the player ({farthest:F0} m)");
             Check(shotChecks > 100 && shotWrong == 0, $"during the fly-out the shader shows the zones at the look point ({shotChecks} column checks, {shotWrong} wrong)");
-            Check(ringSeen, $"the ring of {farZone.Id} grows in the shader slot {farSlot} while the camera is there");
+            Check(ringSeen, $"the ring of {farZone.Id} grows in the shader slot {farSlot} while the camera is there " +
+                            $"(look came within {nearest:F0} m of the origin {origin}, max ring radius {maxRing:F1})");
             var t1 = Time.realtimeSinceStartup;
             while (view.Animating && Time.realtimeSinceStartup - t1 < 10f)
                 yield return 2;
@@ -268,6 +279,75 @@ namespace ColorsAction.Unity.Editor
             yield return 10;
             var (n2, w2) = CheckWindow(view, level, player.transform.position, 30, index, bySlot);
             Check(!rig.ShotActive && n2 > 50 && w2 == 0, $"back at the player the window is right again ({n2} columns, {w2} wrong)");
+
+            yield return Run(player, level, bootstrap);
+        }
+
+        /// <summary>
+        /// Стриминг (шаг 3): пробежка 8 м/с из середины копии c4 через стык в копию c5 и дальше — куски строятся впереди
+        /// по кадрам, под игроком всё время есть полное кольцо, бюджет кадра держится.
+        /// </summary>
+        private static IEnumerator Run(PlayerController player, VoxelLevel level, GameBootstrap bootstrap)
+        {
+            var stream = WorldStreamView.Current;
+            Check(stream != null, "world streams by chunks (WorldStreamView)");
+            if (stream == null)
+                yield break;
+            var voxelView = Object.FindAnyObjectByType<VoxelLevelView>();
+            var builder = Object.FindAnyObjectByType<LevelBuilder>();
+            var session = bootstrap.Resolver.Resolve<GameSession>();
+            var total = new HashSet<ChunkKey>();
+            foreach (var c in level.Blocks.Keys)
+                total.Add(ChunkKey.Of(c));
+            report.AppendLine($"  chunks: {total.Count} in the world, built {stream.Streamer.BuiltChunks.Count}, mesh pieces {voxelView.MeshChunkCount}, " +
+                              $"primes {stream.Primes}, jobs {stream.JobsDone}");
+            Check(stream.Streamer.BuiltChunks.Count < total.Count, "not the whole world is built");
+            var sleepers = Object.FindAnyObjectByType<StreamSleepers>();
+            Check(sleepers != null && sleepers.Sleeping > 0 && sleepers.Awake > 0,
+                $"enemies outside the full ring sleep ({sleepers?.Sleeping} asleep, {sleepers?.Awake} awake)");
+
+            var start = player.transform.position;
+            var primes = stream.Primes;
+            var notReady = 0;
+            var frames = 0;
+            var maxMs = 0f;
+            var dist = 0f;
+            const float speed = 8f;
+            const float length = 170f;
+            var watch = Stopwatch.StartNew();
+            var last = watch.Elapsed.TotalSeconds;
+            while (dist < length && watch.Elapsed.TotalSeconds < 90)
+            {
+                var now = watch.Elapsed.TotalSeconds;
+                dist += speed * (float)Math.Min(0.05, now - last);
+                last = now;
+                var x = start.x + dist;
+                var pos = builder.CellPosition(Mathf.FloorToInt(x), Mathf.FloorToInt(start.z));
+                player.Teleport(new Vector3(x, Mathf.Max(pos.y, start.y - 30f) + 0.05f, start.z), 90f);
+                if (session?.Vitals != null && !session.Vitals.Health.IsDead)
+                    session.Vitals.Health.Restore();
+                frames++;
+                maxMs = Mathf.Max(maxMs, stream.LastFrameMs);
+                if (!stream.Streamer.Ready(x, start.z, 24f, ChunkRing.Full))
+                    notReady++;
+                yield return 1;
+            }
+
+            Check(dist >= length, $"ran {dist:F0} m east across the seam c4 → c5 in {watch.Elapsed.TotalSeconds:F1}s ({frames} frames)");
+            Check(stream.Primes == primes, $"no blocking builds on the run (primes {stream.Primes - primes})");
+            Check(notReady == 0, $"full ring always ready within 24 m of the player ({notReady} frames not)");
+            report.AppendLine($"  streaming frame: max {maxMs:F1} ms (budget {stream.Streamer.Config.BudgetMs} ms, one step can overrun), " +
+                              $"whole run max {stream.MaxFrameMs:F1} ms, jobs {stream.JobsDone}, built {stream.Streamer.BuiltChunks.Count}, mesh pieces {voxelView.MeshChunkCount}");
+            var behind = new ChunkKey(ChunkKey.Of(Mathf.FloorToInt(start.x), Mathf.FloorToInt(start.z)).X - 2, ChunkKey.Of(Mathf.FloorToInt(start.x), Mathf.FloorToInt(start.z)).Z);
+            var t0 = watch.Elapsed.TotalSeconds;
+            while (!stream.Idle && watch.Elapsed.TotalSeconds - t0 < 10)
+                yield return 2;
+            Check(stream.Idle, "the queue drains after the run");
+            Check(stream.Streamer.Built(behind) == ChunkRing.None || !total.Contains(behind), $"chunks left far behind are unloaded ({behind}: {stream.Streamer.Built(behind)})");
+            // стоит на земле: через секунду не провалился
+            var p0 = player.transform.position;
+            yield return 60;
+            Check(player.transform.position.y > p0.y - 2f, $"the player stands on the streamed ground (y {p0.y:F1} → {player.transform.position.y:F1})");
         }
     }
 }

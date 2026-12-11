@@ -69,6 +69,92 @@ namespace ColorsAction.Unity.Voxel
             set => colliders = value;
         }
 
+        // ------------------------------------------------------------------ стриминг (Docs/WorldStreaming.html, шаг 3)
+
+        private bool streamed;
+        private readonly Dictionary<ChunkKey, ChunkRing> areas = new Dictionary<ChunkKey, ChunkRing>();
+        private Dictionary<(int cx, int cz, int floor), List<Int3>> cellsByChunk;
+
+        /// <summary>
+        /// Мир по кускам: меши строятся только для кусков мира 64×64 (<see cref="ChunkKey"/>), поднятых
+        /// <see cref="SetArea"/> (стример <see cref="WorldStreamView"/>), коллайдеры — только в полном кольце. Ставить до
+        /// <see cref="Bind"/>. Карты поверхностей этажей остаются на весь мир (пиксель на столбец — дёшево).
+        /// </summary>
+        public bool Streamed
+        {
+            get => streamed;
+            set => streamed = value;
+        }
+
+        /// <summary>Кольцо куска мира у вида (что построено).</summary>
+        public ChunkRing AreaRing(ChunkKey key) => areas.TryGetValue(key, out var r) ? r : ChunkRing.None;
+
+        /// <summary>Число построенных кусков меша (16×16 по этажам).</summary>
+        public int MeshChunkCount => chunks.Count;
+
+        /// <summary>
+        /// Перевести кусок мира в кольцо <paramref name="ring"/>: построить меши его кусков 16×16 (среднее), добавить
+        /// коллайдеры (полное), убрать коллайдеры или всё. Шаги — по одному куску 16×16, стример делит их по кадрам.
+        /// </summary>
+        public IEnumerable<int> SetArea(ChunkKey key, ChunkRing ring)
+        {
+            if (!streamed || level == null)
+                yield break;
+            if (fullRebuild)
+                Flush();
+            var old = AreaRing(key);
+            if (ring == ChunkRing.None)
+                areas.Remove(key);
+            else
+                areas[key] = ring;
+            if (old == ring)
+                yield break;
+            var per = WorldChunks.Size / ChunkSize;
+            var floors = Math.Max(1, level.Floors.Count);
+            for (int f = 0; f < floors; f++)
+            for (int dz = 0; dz < per; dz++)
+            for (int dx = 0; dx < per; dx++)
+            {
+                var vk = (key.X * per + dx, key.Z * per + dz, f);
+                if (ring == ChunkRing.None)
+                {
+                    if (chunks.TryGetValue(vk, out var go))
+                    {
+                        DestroyMesh(go);
+                        DestroySafe(go);
+                        chunks.Remove(vk);
+                        chunkColors.Remove(vk);
+                    }
+
+                    continue;
+                }
+
+                if (old == ChunkRing.None)
+                {
+                    if (cellsByChunk != null && cellsByChunk.TryGetValue(vk, out var cells))
+                    {
+                        BuildChunk(vk, cells);
+                        yield return 0;
+                    }
+
+                    continue;
+                }
+
+                if (!chunks.TryGetValue(vk, out var built) || !colliders)
+                    continue;
+                var collider = built.GetComponent<MeshCollider>();
+                if (ring == ChunkRing.Full && collider == null)
+                {
+                    built.AddComponent<MeshCollider>().sharedMesh = built.GetComponent<MeshFilter>().sharedMesh;
+                    yield return 0;
+                }
+                else if (ring < ChunkRing.Full && collider != null)
+                    DestroySafe(collider);
+            }
+        }
+
+        private ChunkKey AreaOf((int cx, int cz, int floor) key) => ChunkKey.Of(key.cx * ChunkSize, key.cz * ChunkSize);
+
         /// <summary>
         /// Привязывает уровень; <paramref name="colorOf"/> переводит id цвета палитры в цвет;
         /// <paramref name="surfaceArt"/> — раскраска (null — серый мир).
@@ -140,8 +226,11 @@ namespace ColorsAction.Unity.Voxel
                     list.Add(cell);
                 }
 
+                if (streamed)
+                    cellsByChunk = all;
                 foreach (var kv in all)
-                    BuildChunk(kv.Key, kv.Value);
+                    if (!streamed || AreaRing(AreaOf(kv.Key)) != ChunkRing.None)
+                        BuildChunk(kv.Key, kv.Value);
                 return;
             }
 
@@ -150,7 +239,25 @@ namespace ColorsAction.Unity.Voxel
             var keys = new List<(int, int, int)>(dirty);
             dirty.Clear();
             foreach (var key in keys)
-                BuildChunk(key);
+            {
+                if (!streamed)
+                {
+                    BuildChunk(key);
+                    continue;
+                }
+
+                // по кускам: список клеток куска обновить, меш — только если кусок мира построен
+                var cells = new List<Int3>();
+                var (from, to) = level.FloorRange(key.Item3);
+                int x0 = key.Item1 * ChunkSize, z0 = key.Item2 * ChunkSize;
+                foreach (var cell in level.Blocks.Keys)
+                    if (cell.X >= x0 && cell.X < x0 + ChunkSize && cell.Z >= z0 && cell.Z < z0 + ChunkSize && cell.Y >= from && cell.Y < to)
+                        cells.Add(cell);
+                if (cellsByChunk != null)
+                    cellsByChunk[key] = cells;
+                if (AreaRing(AreaOf(key)) != ChunkRing.None)
+                    BuildChunk(key, cells);
+            }
         }
 
         private void LateUpdate()
@@ -281,7 +388,7 @@ namespace ColorsAction.Unity.Voxel
             go.AddComponent<MeshFilter>().sharedMesh = result.Mesh;
             var r = go.AddComponent<MeshRenderer>();
             r.shadowCastingMode = ShadowCastingMode.On;
-            if (colliders)
+            if (colliders && (!streamed || AreaRing(AreaOf(key)) == ChunkRing.Full))
                 go.AddComponent<MeshCollider>().sharedMesh = result.Mesh;
             chunks[key] = go;
             chunkColors[key] = result.Colors;
