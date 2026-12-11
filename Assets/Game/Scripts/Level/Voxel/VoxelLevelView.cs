@@ -374,12 +374,15 @@ namespace ColorsAction.Unity.Voxel
             return (art.Layers.Of(block).Side, Zones().TryGetValue(Column.Of(cell), out var z) ? z : 0);
         }
 
-        /// <summary>Номер зоны раскрытия по столбцу (в вершинах кусков и в канале A карты этажа).</summary>
+        /// <summary>
+        /// Номер зоны раскрытия для шейдера по столбцу (в вершинах кусков и в канале A карты этажа): в мире больше 63 зон —
+        /// слот <see cref="RevealSlots"/>, иначе номер зоны.
+        /// </summary>
         private Dictionary<Column, int> Zones()
         {
             if (zoneIndex == null || zoneVersion != level.Version)
             {
-                zoneIndex = RevealTriggers.IndexByColumn(level);
+                zoneIndex = RevealSlots.ByColumn(level);
                 zoneVersion = level.Version;
             }
 

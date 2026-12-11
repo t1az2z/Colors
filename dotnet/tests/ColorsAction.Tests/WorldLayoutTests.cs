@@ -174,6 +174,57 @@ namespace ColorsAction.Tests
             Assert.That(checkedBarriers, Is.GreaterThan(0));
         }
 
+        // ------------------------------------------------------------------ слоты зон для шейдера
+
+        [Test]
+        public void RevealSlots_SmallLevel_AreIdentity()
+        {
+            var level = WorldScaleBenchmark.Configs().Load<VoxelLevelData>("VoxelLevels/VerticalSlice3").ToLevel();
+            var slots = RevealSlots.Build(level);
+            Assert.That(slots.Identity, Is.True);
+            Assert.That(slots.SlotOf(5), Is.EqualTo(5));
+            Assert.That(RevealSlots.ByColumn(level), Is.EqualTo(RevealTriggers.IndexByColumn(level)));
+        }
+
+        [Test]
+        public void RevealSlots_World_NeighboursDiffer_AndWindowSeesThem()
+        {
+            var configs = WorldScaleBenchmark.Configs();
+            var one = configs.Load<VoxelLevelData>("VoxelLevels/VerticalSlice3").ToLevel();
+            var (min, max) = one.Bounds();
+            var world = WorldLayout.Build(WorldScaleBenchmark.Copies("VoxelLevels/VerticalSlice3", 9, max.X - min.X + 1, max.Z - min.Z + 1),
+                k => configs.Load<VoxelLevelData>(k)).Level;
+            Assert.That(world.Zones.Count, Is.GreaterThan(RevealSlots.Max));
+
+            var slots = RevealSlots.Build(world);
+            Assert.That(slots.Identity, Is.False);
+            Assert.That(slots.Problems, Is.Empty, string.Join("\n", slots.Problems));
+            var index = RevealTriggers.IndexByColumn(world);
+            var bySlot = RevealSlots.ByColumn(world);
+            var window = new int[RevealSlots.Max + 1];
+            var checkedColumns = 0;
+            // в любой точке мира столбцы в ±32 м видят в окне свою зону под своим слотом
+            foreach (var kv in index)
+            {
+                if ((kv.Key.X * 7 + kv.Key.Z * 13) % 97 != 0)
+                    continue;
+                var fx = kv.Key.X + 0.5f;
+                var fz = kv.Key.Z + 0.5f;
+                slots.Window(fx, fz, window);
+                for (int dz = -30; dz <= 30; dz += 6)
+                for (int dx = -30; dx <= 30; dx += 6)
+                {
+                    var c = new Column(kv.Key.X + dx, kv.Key.Z + dz);
+                    if (!index.TryGetValue(c, out var zone))
+                        continue;
+                    Assert.That(window[bySlot[c]], Is.EqualTo(zone), $"фокус {kv.Key.X},{kv.Key.Z}, столбец {c.X},{c.Z}");
+                    checkedColumns++;
+                }
+            }
+
+            Assert.That(checkedColumns, Is.GreaterThan(1000));
+        }
+
         // ------------------------------------------------------------------ сохранение по регионам
 
         private static readonly List<WorldRegionData> SaveRegions = new List<WorldRegionData>

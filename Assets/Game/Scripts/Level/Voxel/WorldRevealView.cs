@@ -12,9 +12,12 @@ namespace ColorsAction.Unity.Voxel
     /// дальнего угла зоны за <see cref="RevealConfig.DurationFor"/> (по реальному времени: кольцо идёт и во время сцены
     /// подбора). Логика (что раскрыто) — <see cref="WorldReveal"/>; здесь же опрос наборов сессии (<see cref="WorldReveal.Check"/>).
     /// Создаёт <see cref="LevelBuilder"/> на воксельной карте с раскраской.
+    /// В мире больше 63 зон: состояние держится по номерам зон мира, а шейдеру уходят слоты <see cref="RevealSlots"/> —
+    /// какие зоны в слотах, решает окно 2×2 куска вокруг точки взгляда камеры (игрок или отлёт на раскрытие).
     /// </summary>
     public sealed class WorldRevealView : MonoBehaviour
     {
+        /// <summary>Длина массива <c>_RevealZones</c> в шейдере (слоты 0..63).</summary>
         public const int MaxZones = 64;
         private const float Open = 100000f;
         private const float Closed = -1f;
@@ -103,7 +106,7 @@ namespace ColorsAction.Unity.Voxel
         public void OpenHeld()
         {
             foreach (var r in held)
-                zones[r.Index].z = Open;
+                state[r.Index].z = Open;
             held.Clear();
             Push();
         }
@@ -127,7 +130,15 @@ namespace ColorsAction.Unity.Voxel
             return 1f;
         }
 
-        private readonly Vector4[] zones = new Vector4[MaxZones];
+        /// <summary>Состояние зон по номерам мира (0 — вне зон).</summary>
+        private Vector4[] state = new Vector4[MaxZones];
+
+        /// <summary>То, что уходит в шейдер: состояние зоны, стоящей в слоте.</summary>
+        private readonly Vector4[] shaderZones = new Vector4[MaxZones];
+
+        private readonly int[] window = new int[MaxZones];
+        private RevealSlots slots;
+        private CameraRig rig;
         private readonly List<Ring> rings = new List<Ring>();
         private WorldReveal reveal;
         private RevealConfig config;
@@ -138,7 +149,7 @@ namespace ColorsAction.Unity.Voxel
         public bool Animating => rings.Count > 0;
 
         /// <summary>Текущий радиус кольца зоны (для автопрогона), м.</summary>
-        public float RadiusOf(int index) => index >= 0 && index < MaxZones ? zones[index].z : Closed;
+        public float RadiusOf(int index) => index >= 0 && index < state.Length ? state[index].z : Closed;
 
         /// <summary>Вид раскрытия текущего уровня (null — нет: всё раскрыто).</summary>
         public static WorldRevealView Current { get; private set; }
@@ -164,7 +175,7 @@ namespace ColorsAction.Unity.Voxel
             }
 
             var index = columnZones != null && columnZones.TryGetValue(new Column(Mathf.FloorToInt(x), Mathf.FloorToInt(z)), out var i) ? i : 0;
-            var zone = zones[Mathf.Clamp(index, 0, MaxZones - 1)];
+            var zone = state[Mathf.Clamp(index, 0, state.Length - 1)];
             if (zone.z >= Open)
                 return 1f;
             if (zone.z < 0f)
@@ -185,17 +196,19 @@ namespace ColorsAction.Unity.Voxel
                 reveal.Revealed -= OnRevealed;
             reveal = worldReveal;
             config = revealConfig ?? new RevealConfig();
-            if (reveal.Zones.Count >= MaxZones)
-                Debug.LogWarning($"Раскрытие: зон {reveal.Zones.Count}, шейдер знает только {MaxZones - 1}", this);
-            for (int i = 0; i < MaxZones; i++)
-                zones[i] = new Vector4(0f, 0f, reveal.IsRevealed(i) ? Open : Closed, config.Speed);
+            slots = RevealSlots.Of(level);
+            foreach (var problem in slots.Problems)
+                Debug.LogWarning("Раскрытие: " + problem, this);
+            state = new Vector4[Mathf.Max(MaxZones, reveal.Zones.Count + 1)];
+            for (int i = 0; i < state.Length; i++)
+                state[i] = new Vector4(0f, 0f, reveal.IsRevealed(i) ? Open : Closed, config.Speed);
             reveal.Revealed += OnRevealed;
             spots = RevealSpots.Bonfires(level, config.Bonfire);
             columnZones = RevealTriggers.IndexByColumn(level);
             Current = this;
             PushSpots(spots, config.Bonfire);
             PushLight(reveal.AllOpen ? null : config.Light);
-            zoneMap = PushZoneMap(reveal.AllOpen ? null : RevealTriggers.IndexByColumn(level), zoneMap);
+            zoneMap = PushZoneMap(reveal.AllOpen ? null : RevealSlots.ByColumn(level), zoneMap);
             // Триггеры, сработавшие до загрузки (сундук открыт в старом сохранении), — без анимации.
             reveal.Check(false);
             Push();
@@ -213,12 +226,12 @@ namespace ColorsAction.Unity.Voxel
 
         private void OnRevealed(int index, RevealZone zone, bool animate)
         {
-            if (index <= 0 || index >= MaxZones)
+            if (index <= 0 || index >= state.Length)
                 return;
             var origin = reveal.Origin(zone);
             if (!animate || origin == null)
             {
-                zones[index].z = Open;
+                state[index].z = Open;
                 return;
             }
 
@@ -226,7 +239,7 @@ namespace ColorsAction.Unity.Voxel
             var oz = origin.Value.Z + 0.5f;
             var radius = WorldReveal.MaxRadius(zone, ox, oz) + config.EdgeWidth + config.EdgeNoise;
             var duration = config.DurationFor(radius);
-            zones[index] = new Vector4(ox, oz, Closed, radius / Mathf.Max(0.01f, duration));
+            state[index] = new Vector4(ox, oz, Closed, radius / Mathf.Max(0.01f, duration));
             rings.RemoveAll(r => r.Index == index);
             var ring = new Ring { Index = index, Elapsed = -config.Delay, Duration = duration, Radius = radius, OriginX = ox, OriginZ = oz };
             if (Deferred)
@@ -258,10 +271,10 @@ namespace ColorsAction.Unity.Voxel
                 var t = Mathf.Clamp01(r.Elapsed / r.Duration);
                 // Лёгкое замедление к краю: старт резкий, к границам зоны кольцо доползает.
                 var eased = 1f - (1f - t) * (1f - t) * 0.35f - (1f - t) * 0.65f;
-                zones[r.Index].z = Mathf.Max(0.001f, eased * r.Radius);
+                state[r.Index].z = Mathf.Max(0.001f, eased * r.Radius);
                 if (t >= 1f)
                 {
-                    zones[r.Index].z = Open;
+                    state[r.Index].z = Open;
                     rings.RemoveAt(i);
                 }
             }
@@ -271,12 +284,47 @@ namespace ColorsAction.Unity.Voxel
 
         private void Push()
         {
-            Shader.SetGlobalVectorArray(ZonesId, zones);
+            FillShaderZones();
+            Shader.SetGlobalVectorArray(ZonesId, shaderZones);
             Shader.SetGlobalVector(EdgeId, new Vector4(config.EdgeWidth, config.EdgeIntensity, config.EdgeNoise, 0f));
             var color = ColorUtility.TryParseHtmlString(config.EdgeColor, out var c) ? c : Color.white;
             Shader.SetGlobalVector(EdgeColorId, new Vector4(color.r, color.g, color.b, 1f));
             Shader.SetGlobalVector(PunchId, new Vector4(config.PunchDuration, config.PunchOvershoot, 0f, 0f));
             PushBorder(config.Border);
+        }
+
+        /// <summary>
+        /// Слоты шейдера из состояния зон. На карте до 63 зон слот = номер зоны; в мире — зоны окна вокруг точки взгляда
+        /// камеры (<see cref="Focus"/>), свободный слот — закрыт (его столбцы далеко за кадром).
+        /// </summary>
+        private void FillShaderZones()
+        {
+            if (slots == null || slots.Identity)
+            {
+                System.Array.Copy(state, shaderZones, MaxZones);
+                return;
+            }
+
+            var focus = Focus();
+            slots.Window(focus.x, focus.y, window);
+            shaderZones[0] = state[0];
+            for (int s = 1; s < MaxZones; s++)
+                shaderZones[s] = window[s] > 0 ? state[window[s]] : new Vector4(0f, 0f, Closed, config.Speed);
+        }
+
+        /// <summary>Точка взгляда камеры по горизонтали (x, z): кадр сцены (отлёт на раскрытие) или игрок.</summary>
+        private Vector2 Focus()
+        {
+            if (rig == null)
+                rig = FindFirstObjectByType<CameraRig>();
+            Vector3 p;
+            if (rig != null)
+                p = rig.ShotActive ? rig.ShotLook : rig.FollowPoint;
+            else if (Camera.main != null)
+                p = Camera.main.transform.position;
+            else
+                p = Vector3.zero;
+            return new Vector2(p.x, p.z);
         }
 
         /// <summary>Граница раскрытой зоны с закрытой (Reveal.json border) — глобальные шейдеров Terrain, Foliage, Grass.</summary>

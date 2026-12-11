@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "name": "Проверка стриминга: 9 копий VerticalSlice3 сеткой 3×3",
+  "start": "c4",
+  "regions": [
+    {
+      "id": "c0",
+      "level": "VoxelLevels/VerticalSlice3",
+      "offset": "0,0,0"
+    },
+    {
+      "id": "c1",
+      "level": "VoxelLevels/VerticalSlice3",
+      "offset": "111,0,0"
+    },
+    {
+      "id": "c2",
+      "level": "VoxelLevels/VerticalSlice3",
+      "offset": "222,0,0"
+    },
+    {
+      "id": "c3",
+      "level": "VoxelLevels/VerticalSlice3",
+      "offset": "0,0,112"
+    },
+    {
+      "id": "c4",
+      "level": "VoxelLevels/VerticalSlice3",
+      "offset": "111,0,112"
+    },
+    {
+      "id": "c5",
+      "level": "VoxelLevels/VerticalSlice3",
+      "offset": "222,0,112"
+    },
+    {
+      "id": "c6",
+      "level": "VoxelLevels/VerticalSlice3",
+      "offset": "0,0,224"
+    },
+    {
+      "id": "c7",
+      "level": "VoxelLevels/VerticalSlice3",
+      "offset": "111,0,224"
+    },
+    {
+      "id": "c8",
+      "level": "VoxelLevels/VerticalSlice3",
+      "offset": "222,0,224"
+    }
+  ]
+}

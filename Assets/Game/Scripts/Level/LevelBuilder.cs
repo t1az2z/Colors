@@ -272,7 +272,8 @@ namespace ColorsAction.Unity
                 Shader.SetGlobalColor("_WorldGrey", worldMaterial.GetColor("_BaseColor"));
             // палитра листвы (Configs/Foliage.json): плющ кита замка и, если включено, листва кита природы
             FoliagePalette.Apply(foliage);
-            var zones = RevealTriggers.IndexByColumn(source);
+            // номера зон для шейдеров (в мире больше 63 зон — слоты RevealSlots)
+            var zones = RevealSlots.ByColumn(source);
             // Разрушаемый реквизит (бочки, малые ящики) — не в общем запечённом куске: свой объект, модель и коллайдер.
             var whole = new List<PropBox>();
             var breakable = new List<PropBox>();
@@ -366,12 +367,13 @@ namespace ColorsAction.Unity
                 return -1;
             if (voxel.Zones.Count == 0)
                 return 0;
+            // номер для шейдера (_SpecColor.a): в мире больше 63 зон — слот RevealSlots
             for (int i = 0; i < voxel.Zones.Count; i++)
                 if (voxel.Zones[i].Trigger == bridge.Id)
-                    return i + 1;
+                    return RevealSlots.Of(voxel).SlotOf(i + 1);
             var anchor = DrawBridgeShape.AnchorOf(new Int3(bridge.X, 0, bridge.Z), bridge.Yaw);
             var middle = WorldReveal.BridgeMiddle(anchor, bridge.Yaw);
-            return RevealTriggers.IndexByColumn(voxel).TryGetValue(new Column(middle.X, middle.Z), out var index) ? index : 0;
+            return RevealSlots.ByColumn(voxel).TryGetValue(new Column(middle.X, middle.Z), out var index) ? index : 0;
         }
 
         private bool IsBreakable(PropBox box) => props != null && props.TryGetValue(box.Type, out var t) && t.Breakable;
