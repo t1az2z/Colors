@@ -788,16 +788,20 @@ function fileNameFrom(s) {
 const LS_KEY = 'colorsaction.leveleditor.v1';
 function autosave() {
   try {
-    const data = toJSON();
+    const data = toJSON(), s = JSON.stringify(data);
+    try { ghTrack(s); } catch (e) { /* GitHub — не помеха черновику в браузере */ }
     localStorage.setItem(LS_KEY, JSON.stringify({ file: L.file, data, floor: activeFloor }));
-    savedAt = new Date(); dirty = JSON.stringify(data) !== fileSig; renderSaved();
+    savedAt = new Date(); dirty = s !== fileSig; renderSaved();
   } catch (e) { $('#saved').textContent = 'не сохранено в браузере'; }
 }
 function renderSaved() {
   const t = savedAt ? 'черновик ' + savedAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
-  const f = fileHandle ? (dirty ? '● ' : '✓ ') + fileHandle.name : '';
-  $('#saved').textContent = [f, t].filter(Boolean).join(' · ');
-  $('#saved').title = fileHandle ? (dirty ? 'Есть изменения, не записанные в ' : 'Всё записано в ') + fileHandle.name + ' (Ctrl+S — сохранить)' : 'Файл не привязан: «Сохранить» спросит, куда записать';
+  const toGit = ghOn() && !fileHandle;
+  const f = fileHandle ? (dirty ? '● ' : '✓ ') + fileHandle.name : toGit ? (ghDirty ? '● не отправлено' : '✓ GitHub') : '';
+  const cloud = toGit && ghDirty && ghState.draft && ghState.draft.file === L.file && ghState.draft.sig === ghSig ? ' ☁' : '';
+  $('#saved').textContent = [f, t + cloud].filter(Boolean).join(' · ');
+  if (toGit) renderSaveButton();
+  $('#saved').title = toGit ? (ghDirty ? 'Есть правки, не сохранённые в GitHub (Ctrl+S — сохранить)' + (cloud ? '. Черновик уже в GitHub — его можно открыть на другом устройстве' : '') : 'Карта совпадает с версией в GitHub') : fileHandle ? (dirty ? 'Есть изменения, не записанные в ' : 'Всё записано в ') + fileHandle.name + ' (Ctrl+S — сохранить)' : 'Файл не привязан: «Сохранить» спросит, куда записать';
 }
 let restoredDraft = false;
 function restore() {
@@ -852,8 +856,9 @@ function linkFile(h, sig) {
 }
 const unlinkFile = () => { if (fileHandle) linkFile(null); };
 function renderSaveButton() {
-  $('#bSave').textContent = fileHandle || !FSA ? '⤓ Сохранить' : '⤓ Сохранить…';
-  $('#bSave').title = fileHandle ? 'Записать в ' + fileHandle.name + ' (Ctrl+S)' : FSA ? 'Выбрать файл и записать (Ctrl+S)' : 'Скачать ' + L.file + '.json (Ctrl+S)';
+  const toGit = ghOn() && !fileHandle;
+  $('#bSave').textContent = toGit ? '⤒ Сохранить' + (ghDirty ? ' ●' : '') : fileHandle || !FSA ? '⤓ Сохранить' : '⤓ Сохранить…';
+  $('#bSave').title = toGit ? 'Записать ' + L.file + '.json в GitHub (Ctrl+S)' + (ghDirty ? ' — есть несохранённые правки' : '') : fileHandle ? 'Записать в ' + fileHandle.name + ' (Ctrl+S)' : FSA ? 'Выбрать файл и записать (Ctrl+S)' : 'Скачать ' + L.file + '.json (Ctrl+S)';
 }
 // После перезагрузки: черновик тот же, что был привязан к файлу, — вернём привязку (разрешение на запись браузер спросит при первом «Сохранить»).
 async function restoreHandle() {
@@ -874,6 +879,7 @@ async function writeTo(h) {
 }
 let saving = false;
 async function save() {
+  if (!fileHandle && ghOn()) return ghSave();
   if (!FSA) return download();
   if (!fileHandle) return saveAs();
   if (saving) return; saving = true;
@@ -1056,6 +1062,281 @@ async function openSiteLevel(name) {
     if (!r.ok) throw new Error(r.status);
     fromJSON(await r.json(), name); unlinkFile(); toast('Открыт ' + name + ' из репозитория');
   } catch (e) { toast('Не получилось загрузить ' + name, 3000); }
+}
+
+// ============================================================================ GitHub: единое хранилище карт
+// Карты лежат в репозитории (ветка main, папка VoxelLevels). Редактор читает их оттуда напрямую (репозиторий открытый, ключ не нужен),
+// а если на устройстве введён ключ доступа — «Сохранить» записывает карту коммитом. GitHub не примет запись, если карту с момента
+// открытия изменили: тогда редактор спрашивает, какую версию оставить. Незаконченная работа сама уходит черновиком в ветку drafts
+// (LevelDrafts/<файл>.json: { device, savedAt, file, base, data }) — её можно продолжить на другом устройстве; после сохранения
+// в main черновик удаляется. Привязанный локальный файл (ПК, «Открыть файл…») важнее: пока он привязан, «Сохранить» пишет в него.
+const GH = { owner: 't1az2z', repo: 'Colors', branch: 'main', dir: 'Assets/StreamingAssets/Configs/VoxelLevels', draftBranch: 'drafts', draftDir: 'LevelDrafts' };
+const GH_CFG_KEY = 'colorsaction.leveleditor.github', GH_STATE_KEY = 'colorsaction.leveleditor.github.state';
+const DRAFT_DELAY = 90000; // черновик уходит в GitHub не чаще раза в полторы минуты (и сразу, когда вкладку сворачивают)
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* нет места — переживём */ } };
+const guessDevice = () => /Android/i.test(navigator.userAgent) ? 'Android' : /iPad|iPhone/i.test(navigator.userAgent) ? 'iPad' : 'ПК';
+let gh = Object.assign({ token: '', device: guessDevice() }, lsGet(GH_CFG_KEY, {}));
+// link — карта в main, с которой работаем: { file, sha (null — в main её ещё нет), sig (отпечаток содержимого с этим sha; null — неизвестен) }.
+// draft — наш последний черновик в ветке drafts: { file, sha, sig }. seen — чужие черновики, которые уже предлагали: файл → sha.
+// warned — sha версии из main, о которой уже сказали.
+let ghState = Object.assign({ link: null, draft: null, seen: {}, warned: null }, lsGet(GH_STATE_KEY, {}));
+let ghDirty = false, ghSig = null, ghBusy = false, draftBusy = false, draftTimer = null, draftBranchOk = false, lastGhCheck = 0, ghChecking = false;
+const ghOn = () => !!gh.token;
+const ghStore = () => lsSet(GH_STATE_KEY, ghState);
+const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+// Отпечаток текста карты (cyrb53 + длина): сравнивать «то же ли содержимое», не храня сам текст.
+function sigOf(s) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0, c; i < s.length; i++) { c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16) + ':' + s.length;
+}
+const draftNeeded = () => ghOn() && !fileHandle && ghDirty && !!ghSig && !!(ghState.link || undoStack.length)
+  && !(ghState.draft && ghState.draft.file === L.file && ghState.draft.sig === ghSig);
+// Зовётся из автосохранения с текстом карты: изменилась ли она относительно GitHub и пора ли отправить черновик.
+function ghTrack(s) {
+  ghSig = sigOf(s);
+  let touched = false;
+  if (ghState.link && ghState.link.file !== L.file) { ghState.link = null; ghState.warned = null; touched = true; }
+  if (ghState.draft && ghState.draft.file !== L.file) { ghState.draft = null; touched = true; }
+  if (touched) ghStore();
+  ghDirty = !ghState.link || ghState.link.sig !== ghSig;
+  if (!draftTimer && draftNeeded()) draftTimer = setTimeout(() => { draftTimer = null; pushDraft(); }, DRAFT_DELAY);
+}
+
+async function ghApi(path, opt = {}) {
+  const headers = { Accept: opt.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  if (gh.token) headers.Authorization = 'Bearer ' + gh.token;
+  if (opt.body) headers['Content-Type'] = 'application/json';
+  const r = await fetch('https://api.github.com/repos/' + GH.owner + '/' + GH.repo + (path ? '/' + path : ''),
+    { method: opt.method || 'GET', headers, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' });
+  if (!r.ok) { const e = new Error('GitHub ответил ' + r.status); e.status = r.status; throw e; }
+  return opt.raw ? r.text() : r.status === 204 ? null : r.json();
+}
+function ghErr(e) {
+  const s = e && e.status;
+  if (s === 401) return 'ключ не подходит или истёк — проверь его в «Файл → GitHub: ключ и устройство»';
+  if (s === 403 || s === 429) return ghOn() ? 'GitHub отказал: у ключа нет права записи или слишком много запросов' : 'GitHub ограничил запросы без ключа — попробуй через несколько минут или введи ключ';
+  if (s === 404) return 'не найдено (или у ключа нет доступа к репозиторию)';
+  if (s) return 'GitHub ответил ' + s;
+  return e && e.name === 'TypeError' ? 'нет связи с GitHub' : (e && e.message) || 'неизвестная ошибка';
+}
+// Файлы .json папки в ветке: [{ name (без .json), sha, size }]. Нет папки или ветки — пусто.
+async function ghList(dir, ref) {
+  try {
+    const a = await ghApi('contents/' + dir + '?ref=' + encodeURIComponent(ref));
+    return Array.isArray(a) ? a.filter(f => f.type === 'file' && /\.json$/i.test(f.name)).map(f => ({ name: f.name.replace(/\.json$/i, ''), sha: f.sha, size: f.size })) : [];
+  } catch (e) { if (e.status === 404) return []; throw e; }
+}
+const ghBlob = async sha => (await ghApi('git/blobs/' + sha, { raw: true })).replace(/^﻿/, '');
+const ghPath = (dir, file) => 'contents/' + dir + '/' + encodeURIComponent(file) + '.json';
+
+async function ghOpen(name, sha) {
+  try {
+    toast('Загружаю ' + name + ' из GitHub…', 15000);
+    if (!sha) {
+      const f = (await ghList(GH.dir, GH.branch)).find(f => f.name === name);
+      if (!f) throw new Error('в GitHub нет ' + name + '.json');
+      sha = f.sha;
+    }
+    fromJSON(JSON.parse(await ghBlob(sha)), name); unlinkFile();
+    ghState.link = { file: name, sha, sig: sigOf(JSON.stringify(toJSON())) }; ghState.draft = null; ghState.warned = null; ghStore();
+    clearTimeout(saveTimer); autosave(); renderSaveButton();
+    toast('Открыт ' + name + ' из GitHub');
+    ghCheck(true);
+  } catch (e) { toast('Не получилось открыть ' + name + ': ' + ghErr(e), 5000); }
+}
+
+// force — записать поверх того, что сейчас в GitHub (после вопроса о конфликте).
+async function ghSave(force) {
+  if (!ghOn()) return ghSettings(() => ghSave());
+  if (ghBusy) return; ghBusy = true;
+  const file = L.file, data = toJSON(), sig = sigOf(JSON.stringify(data)), text = JSON.stringify(data, null, 2) + '\n';
+  try {
+    toast('Сохраняю ' + file + ' в GitHub…', 20000);
+    let sha = ghState.link && ghState.link.file === file ? ghState.link.sha : null;
+    if (force) sha = ((await ghList(GH.dir, GH.branch)).find(f => f.name === file) || {}).sha || null;
+    const body = { message: 'Уровень ' + file + ': правка из редактора (' + gh.device + ')', content: b64(new TextEncoder().encode(text)), branch: GH.branch };
+    if (sha) body.sha = sha;
+    const r = await ghApi(ghPath(GH.dir, file), { method: 'PUT', body });
+    ghState.link = { file, sha: r.content.sha, sig }; ghState.warned = null; ghStore();
+    if (L.file === file) { ghDirty = (ghSig || sig) !== sig; renderSaved(); renderSaveButton(); }
+    toastSaved('Сохранён в GitHub: ' + file + '.json');
+    dropDraft(file);
+  } catch (e) {
+    if (e.status === 409 || e.status === 422) { toast('В GitHub другая версия ' + file, 2500); ghConflict(file); }
+    else toast('Не получилось сохранить в GitHub: ' + ghErr(e), 6000);
+  } finally { ghBusy = false; }
+}
+function ghConflict(file) {
+  modal((m, close) => {
+    const item = (title, sub, fn) => h('button', { on: { click: () => { close(); fn(); } } }, title, h('small', {}, sub));
+    m.append(h('h2', {}, 'В GitHub другая версия'),
+      h('p', { class: 'desc' }, 'Карту ' + file + '.json изменили в репозитории после того, как ты её открыл (или карта с таким именем там уже есть). Какую версию оставить?'),
+      h('div', { class: 'menu' },
+        item('Открыть версию из GitHub', 'Правки отсюда пропадут — если нужны, сначала «Файл → Скачать»', () => ghOpen(file)),
+        item('Сохранить мою под другим именем…', 'Переименуй карту и нажми «Сохранить» — в GitHub появится вторая карта', () => renameDialog(false)),
+        item('Записать мою версию поверх', 'Версия из GitHub останется только в истории репозитория', () => ghSave(true))),
+      h('div', { class: 'actions' }, h('button', { on: { click: close } }, 'Отмена')));
+  });
+}
+
+// ------------------------------------------------------------------ черновики в ветке drafts
+async function ensureDraftBranch() {
+  if (draftBranchOk) return;
+  try { await ghApi('git/ref/heads/' + GH.draftBranch); }
+  catch (e) {
+    if (e.status !== 404) throw e;
+    const main = await ghApi('git/ref/heads/' + GH.branch);
+    await ghApi('git/refs', { method: 'POST', body: { ref: 'refs/heads/' + GH.draftBranch, sha: main.object.sha } });
+  }
+  draftBranchOk = true;
+}
+// manual — из меню: отправить в любом случае и рассказать, что вышло. Иначе — тихо и только если есть что отправлять.
+async function pushDraft(manual) {
+  if (!ghOn()) { if (manual) ghSettings(); return; }
+  if (draftBusy || ghBusy) { if (manual) toast('Уже отправляю…'); return; }
+  if (!manual && !draftNeeded()) return;
+  draftBusy = true;
+  const file = L.file, data = toJSON(), sig = sigOf(JSON.stringify(data));
+  try {
+    if (manual) toast('Отправляю черновик ' + file + '…', 20000);
+    await ensureDraftBranch();
+    const link = ghState.link && ghState.link.file === file ? ghState.link : null;
+    const wrap = { device: gh.device, savedAt: new Date().toISOString(), file, base: link ? link.sha : null, data };
+    const content = b64(new TextEncoder().encode(JSON.stringify(wrap)));
+    const put = sha => ghApi(ghPath(GH.draftDir, file), { method: 'PUT',
+      body: Object.assign({ message: 'Черновик ' + file + ' (' + gh.device + ')', content, branch: GH.draftBranch }, sha ? { sha } : {}) });
+    const known = ghState.draft && ghState.draft.file === file ? ghState.draft.sha : null;
+    let r;
+    try { r = await put(known); }
+    catch (e) {
+      if (e.status !== 409 && e.status !== 422) throw e;
+      // В ветке лежит черновик этой карты, о котором мы не знаем: свой старый, отклонённый или чужой свежий.
+      const f = (await ghList(GH.draftDir, GH.draftBranch)).find(f => f.name === file);
+      if (!f) r = await put(null);
+      else if (manual || ghState.seen[file] === f.sha) r = await put(f.sha);
+      else { ghCheck(true); return; } // чужой свежий — сначала предложим его, затирать не будем
+    }
+    ghState.draft = { file, sha: r.content.sha, sig }; ghStore(); renderSaved();
+    if (manual) toast('Черновик ' + file + ' в GitHub — на другом устройстве редактор предложит его открыть', 4000);
+  } catch (e) { if (manual) toast('Черновик не отправился: ' + ghErr(e), 6000); }
+  finally { draftBusy = false; }
+}
+async function dropDraft(file) {
+  clearTimeout(draftTimer); draftTimer = null;
+  try {
+    const f = (await ghList(GH.draftDir, GH.draftBranch)).find(f => f.name === file);
+    if (f) await ghApi(ghPath(GH.draftDir, file), { method: 'DELETE', body: { message: 'Черновик ' + file + ' сохранён в ' + GH.branch, sha: f.sha, branch: GH.draftBranch } });
+  } catch (e) { /* останется старый черновик — редактор предложит его, можно отказаться */ }
+  if (ghState.draft && ghState.draft.file === file) { ghState.draft = null; ghStore(); }
+  renderSaved();
+}
+// Черновик из ветки drafts: показать, чей и когда, и открыть по согласию.
+async function offerDraft(file, sha, mainSha) {
+  const w = JSON.parse(await ghBlob(sha));
+  if (!w || !w.data) return;
+  if (file === L.file && sigOf(JSON.stringify(w.data)) === ghSig) { ghState.draft = { file, sha, sig: ghSig }; ghStore(); renderSaved(); return; } // это он и открыт
+  ghState.seen[file] = sha; ghStore();
+  const when = w.savedAt ? new Date(w.savedAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const apply = () => {
+    try {
+      fromJSON(w.data, file); unlinkFile();
+      ghState.link = { file, sha: w.base || null, sig: null }; ghState.draft = { file, sha, sig: sigOf(JSON.stringify(toJSON())) }; ghState.warned = null; ghStore();
+      clearTimeout(saveTimer); autosave(); renderSaveButton();
+      toast('Открыт черновик ' + file + (w.device ? ' с устройства «' + w.device + '»' : ''), 3500);
+    } catch (e) { toast('Черновик не открылся: ' + e.message, 5000); }
+  };
+  modal((m, close) => m.append(h('h2', {}, 'Есть черновик'),
+    h('p', {}, 'Карта «' + file + '»: незаконченная работа' + (w.device ? ' с устройства «' + w.device + '»' + (w.device === gh.device ? ' (это устройство)' : '') : '') + (when ? ' от ' + when : '') + '.'
+      + (w.base && mainSha && w.base !== mainSha ? ' Он начат от более старой версии карты, чем сейчас в GitHub.' : '')),
+    h('p', { class: 'desc' }, 'То, что открыто здесь сейчас («' + L.name + '»), заменится' + (ghDirty ? ' — в нём есть несохранённые правки.' : '.')),
+    h('div', { class: 'actions' }, h('button', { on: { click: close } }, 'Не сейчас'),
+      h('button', { class: 'primary', on: { click: () => { close(); apply(); } } }, 'Открыть черновик'))));
+}
+// Сверка с GitHub: не обновили ли открытую карту и нет ли для неё черновика с другого устройства.
+// Сама — при запуске и при возврате на вкладку (не чаще раза в минуту; без ключа — раз в 10 минут, у GitHub лимит 60 запросов в час).
+async function ghCheck(force) {
+  const now = Date.now();
+  if (ghChecking || fileHandle || !/^https?:$/.test(location.protocol) && !ghOn()) return;
+  if (!force && now - lastGhCheck < (ghOn() ? 60000 : 600000)) return;
+  lastGhCheck = now; ghChecking = true;
+  try {
+    const file = L.file;
+    const [main, drafts] = await Promise.all([ghList(GH.dir, GH.branch), ghList(GH.draftDir, GH.draftBranch)]);
+    if (file !== L.file) return;
+    const m = main.find(f => f.name === file), link = ghState.link && ghState.link.file === file ? ghState.link : null;
+    if (link && link.sha && m && m.sha !== link.sha && ghState.warned !== m.sha) {
+      ghState.warned = m.sha; ghStore();
+      if (!ghDirty) {
+        modal((box, close) => box.append(h('h2', {}, 'Карту обновили'), h('p', {}, 'В GitHub появилась новая версия «' + file + '». Открыть её?'),
+          h('div', { class: 'actions' }, h('button', { on: { click: close } }, 'Не сейчас'),
+            h('button', { class: 'primary', on: { click: () => { close(); ghOpen(file, m.sha); } } }, 'Открыть'))));
+        return;
+      }
+      toast('Карту ' + file + ' изменили в GitHub. При сохранении спрошу, какую версию оставить', 6000);
+    }
+    const d = drafts.find(f => f.name === file), mine = ghState.draft && ghState.draft.file === file ? ghState.draft : null;
+    if (d && !(mine && mine.sha === d.sha) && ghState.seen[file] !== d.sha) await offerDraft(file, d.sha, m ? m.sha : null);
+  } catch (e) { /* нет связи или лимит — проверим в другой раз */ }
+  finally { ghChecking = false; }
+}
+
+// ------------------------------------------------------------------ окна: список карт и ключ
+function ghOpenDialog() {
+  modal((m, close) => {
+    const list = h('div', { class: 'menu' }, h('p', { class: 'desc' }, 'Читаю список карт…'));
+    const item = (title, sub, fn) => h('button', { on: { click: () => { close(); fn(); } } }, title, sub ? h('small', {}, sub) : null);
+    m.append(h('h2', {}, 'Карты в GitHub'), list, h('div', { class: 'actions' }, h('button', { on: { click: close } }, 'Закрыть')));
+    Promise.all([ghList(GH.dir, GH.branch), ghList(GH.draftDir, GH.draftBranch)]).then(([main, drafts]) => {
+      list.innerHTML = '';
+      const dr = new Map(drafts.map(f => [f.name, f.sha])), isTest = n => /Test$/.test(n);
+      const sorted = [...main].sort((a, b) => isTest(a.name) - isTest(b.name) || a.name.localeCompare(b.name));
+      for (const f of sorted) list.append(item(f.name + (dr.has(f.name) ? '  ✎' : ''),
+        Math.ceil(f.size / 1024) + ' КБ' + (dr.has(f.name) ? ' · есть черновик — предложу после открытия' : ''),
+        () => { delete ghState.seen[f.name]; ghOpen(f.name, f.sha); }));
+      const fresh = drafts.filter(f => !main.some(x => x.name === f.name));
+      if (fresh.length) list.append(h('p', { class: 'desc', style: 'margin:6px 2px 0' }, 'Черновики новых карт (в ' + GH.branch + ' их ещё нет):'));
+      for (const f of fresh) list.append(item(f.name + '  ✎', 'черновик', () => offerDraft(f.name, f.sha, null).catch(e => toast('Черновик не открылся: ' + ghErr(e), 5000))));
+      if (!main.length && !fresh.length) list.append(h('p', { class: 'desc' }, 'В репозитории пока нет карт.'));
+    }).catch(e => {
+      list.innerHTML = '';
+      list.append(h('p', { class: 'desc' }, 'Список из GitHub не прочитался: ' + ghErr(e) + '.' + (siteLevels.length ? ' Ниже — копии с сайта редактора, они могут отставать на пару минут.' : '')));
+      for (const n of siteLevels) list.append(item(n, null, () => openSiteLevel(n)));
+    });
+  });
+}
+function ghSettings(after) {
+  let token = gh.token, device = gh.device;
+  modal((m, close) => {
+    const tokInp = h('input', { type: 'password', value: token, placeholder: 'github_pat_…', autocomplete: 'off', style: 'flex:1;min-width:0', on: { input: e => token = e.target.value.trim() } });
+    const devInp = h('input', { type: 'text', value: device, on: { input: e => device = e.target.value } });
+    const state = h('p', { class: 'desc' }, ghOn() ? 'Ключ введён: «Сохранить» пишет карту в GitHub.' : 'Без ключа карты из GitHub только открываются.');
+    const apply = () => { lsSet(GH_CFG_KEY, gh); draftBranchOk = false; close(); clearTimeout(saveTimer); autosave(); renderSaveButton(); };
+    const ok = async () => {
+      device = String(device).trim() || guessDevice();
+      if (!token) { gh = { token: '', device }; apply(); toast('Ключ убран с этого устройства'); return; }
+      state.textContent = 'Проверяю ключ…';
+      const prev = gh; gh = { token, device };
+      try {
+        const r = await ghApi('');
+        apply();
+        toast(r && r.permissions && r.permissions.push === false ? 'Ключ принят, но права записи у него, похоже, нет — проверь Contents: Read and write' : 'GitHub подключён: «Сохранить» пишет карту в репозиторий', 4500);
+        if (after) after();
+      } catch (e) { gh = prev; state.textContent = 'Ключ не принят: ' + ghErr(e) + '.'; }
+    };
+    m.append(h('h2', {}, 'GitHub'),
+      h('p', { class: 'desc' }, 'Карты хранятся в репозитории ' + GH.owner + '/' + GH.repo + '. Чтобы сохранять в него с этого устройства, нужен ключ доступа (fine-grained token): только репозиторий ' + GH.repo + ', право Contents — Read and write.'),
+      h('p', { class: 'desc' }, h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener' }, 'Создать ключ на GitHub ↗')),
+      row('Ключ', tokInp), row('Устройство', devInp),
+      h('p', { class: 'desc' }, 'Ключ хранится только в этом браузере и никуда, кроме GitHub, не отправляется. Именем устройства подписываются коммиты и черновики.'),
+      state,
+      h('div', { class: 'actions' }, h('button', { on: { click: close } }, 'Отмена'),
+        ghOn() ? h('button', { on: { click: () => { token = ''; ok(); } } }, 'Убрать ключ') : null,
+        h('button', { class: 'primary', on: { click: ok } }, 'Сохранить')));
+  });
 }
 
 // ============================================================================ интерфейс: состояние инструментов
@@ -1837,8 +2118,10 @@ function fileMenu() {
     m.append(h('h2', {}, 'Файл'), h('div', { class: 'menu' },
       item('Новый уровень', 'Пустая площадка с землёй', newLevelDialog),
       item('Открыть файл…', 'JSON из папки VoxelLevels' + (FSA ? ' — «Сохранить» потом запишет прямо в него' : ''), openFile),
-      siteLevels.length ? h('div', { class: 'desc', style: 'margin:6px 2px 0' }, 'Уровни из репозитория:') : null,
-      siteLevels.map(n => item(n, null, () => openSiteLevel(n))),
+      item('Открыть из GitHub…', 'Карты из репозитория — всегда свежие, с черновиками с других устройств', ghOpenDialog),
+      ghOn() ? item('Сохранить в GitHub', L.file + '.json → ветка ' + GH.branch + (fileHandle ? '' : ' (Ctrl+S)'), () => ghSave()) : item('Подключить GitHub…', 'Ввести ключ доступа — «Сохранить» будет писать карту прямо в репозиторий', () => ghSettings()),
+      ghOn() ? item('Отправить черновик сейчас', 'Незаконченная работа — в ветку ' + GH.draftBranch + ', чтобы продолжить на другом устройстве (сама уходит раз в полторы минуты)', () => pushDraft(true)) : null,
+      ghOn() ? item('GitHub: ключ и устройство…', 'Сейчас: ' + gh.device, () => ghSettings()) : null,
       FSA ? item(fileHandle ? 'Сохранить в ' + fileHandle.name : 'Сохранить…', fileHandle ? 'Перезаписать открытый файл (Ctrl+S)' : 'Выбрать файл, дальше «Сохранить» пишет в него', save) : null,
       FSA ? item('Сохранить как…', 'В другой файл; дальше «Сохранить» пишет в него', saveAs) : null,
       item('Скачать ' + L.file + '.json', 'Копия в «Загрузки» — положить в Assets/StreamingAssets/Configs/VoxelLevels', download),
@@ -4794,6 +5077,11 @@ function updateTilt() {
 renderModes(); renderTools();
 if (!restore()) newLevel(32, 32, 'Новый уровень');
 renderName(); renderFloors(); renderPanel(); updateUndoButtons(); hud(); renderSaveButton(); restoreHandle();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (ghOn()) { clearTimeout(saveTimer); autosave(); if (draftNeeded()) pushDraft(); } }
+  else ghCheck();
+});
+setTimeout(() => ghCheck(true), 2000);
 resize(); fitView();
 loadSiteData();
 if (/[#&]lvl=/.test(location.hash)) openFromHash();

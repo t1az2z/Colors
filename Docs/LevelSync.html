@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColorsAction — уровни с любого устройства</title>
+<meta name="claude:search" content="Предложение по формату работы с уровнями игры: как править карты в веб-редакторе с планшета, телефона и ПК так, чтобы файлы были одни и те же. Сравнение четырёх вариантов хранения с плюсами и минусами, рекомендация и список вопросов автору. Светлая страница с карточками, схемой и таблицей.">
+<style>
+:root{--bg:#ECECE8;--paper:#FAFAF8;--ink:#24242A;--muted:#6B6B73;--line:#D6D6D0;
+  --red:#E5393B;--orange:#F28A1E;--yellow:#F2C230;--green:#3DAA4F;--blue:#2F6FE4;--violet:#9B3FC0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 24px 80px}
+section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin:0 0 22px}
+h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+h2{font-size:23px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 .n{font-size:13px;color:#fff;background:var(--ink);border-radius:6px;padding:2px 8px}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:6px 0 10px}
+a{color:var(--blue)}
+code{background:#fff;border:1px solid var(--line);border-radius:5px;padding:0 5px;font:13px Consolas,monospace}
+.muted{color:var(--muted)}.small{font-size:12.5px;color:var(--muted)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:0 7px;border-radius:999px;border:1px solid;white-space:nowrap}
+.tag.prop{background:#FFF4CC;color:#7A5A00;border-color:#F0D98A}
+.tag.s{background:#E4F5E8;color:#1E6B33;border-color:#B9E2C3}
+.tag.m{background:#FFF4CC;color:#7A5A00;border-color:#F0D98A}
+.tag.l{background:#FDE3E3;color:#9B1C1E;border-color:#F3B5B6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card b.big{display:block;font-size:26px;letter-spacing:-.5px}
+.opt{background:#fff;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.opt.rec{box-shadow:0 0 0 2px var(--green)}
+.pm{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+@media(max-width:760px){.pm{grid-template-columns:1fr}}
+.pm ul{margin:4px 0 0;padding-left:18px}.pm li{margin-bottom:4px}
+.pm .p b{color:#1E6B33}.pm .m b{color:#9B1C1E}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+ol.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:8px;background:var(--ink);color:#fff;font-weight:700;display:grid;place-items:center}
+ol.steps li>div{flex:1}
+ol.q{padding-left:22px}ol.q li{margin-bottom:8px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;min-width:640px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.flow span{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13.5px}
+.flow i{color:var(--muted);font-style:normal}
+.flow span.hand{border-color:#F3B5B6;background:#FDE3E3}
+.flow span.auto{border-color:#B9E2C3;background:#E4F5E8}
+</style>
+</head>
+<body>
+<main>
+
+<section>
+  <h1>Уровни с любого устройства</h1>
+  <p class="muted">Как править карты в веб-редакторе с планшета, телефона и ПК так, чтобы файлы были одни и те же и не пересылались через Telegram. Статус: <span class="tag s">вариант А сделан</span>, 11.12.2026: запись в GitHub и общие черновики в редакторе. Решения автора: сохраняем прямо в main, черновики сразу, на ПК тоже через GitHub и <code>git pull</code>, планшет на Android, кнопка в Unity не нужна.</p>
+</section>
+
+<section>
+  <h2><span class="n">1</span>Что есть сейчас</h2>
+  <div class="grid">
+    <div class="card"><b class="big">Pages</b>редактор уже в сети<div class="small"><code>t1az2z.github.io/Colors</code>, обновляется после каждого push в main</div></div>
+    <div class="card"><b class="big">Только чтение</b>карты из репозитория<div class="small">редактор открывает карты из снимка main, но вернуть правку в репозиторий сам не может</div></div>
+    <div class="card"><b class="big">Черновик</b>живёт в одном браузере<div class="small">автосохранение в память браузера, на другом устройстве его нет</div></div>
+    <div class="card"><b class="big">13 карт</b>до 680 КБ каждая<div class="small"><code>Configs/VoxelLevels</code>, мир собирается из них по манифесту <code>Configs/World</code></div></div>
+  </div>
+  <p style="margin-top:14px"><b>Путь правки с планшета сегодня:</b></p>
+  <div class="flow"><span>правка в редакторе</span><i>→</i><span class="hand">«Поделиться» в Telegram</span><i>→</i><span class="hand">скачать на ПК</span><i>→</i><span class="hand">импорт в Unity</span><i>→</i><span class="hand">commit и push</span><i>→</i><span>карта в репозитории</span></div>
+  <p><b>Вывод.</b> Единое место для карт уже есть, это репозиторий. Не хватает одного: чтобы редактор умел сам записывать туда. Тогда четыре ручных шага исчезают, а вопрос «какая версия свежая» решает git.</p>
+  <p class="small">На ПК в Chrome редактор уже пишет прямо в файл проекта (File System Access), поэтому там проблемы нет. На iPad и Android такой записи нет, отсюда Telegram.</p>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Варианты</h2>
+
+  <div class="opt rec" style="--c:var(--green)">
+    <h3>А. Редактор сам читает и пишет в GitHub <span class="tag s">рекомендую</span> <span class="tag s">объём S–M</span></h3>
+    <p>Репозиторий становится единственным хранилищем карт. Кнопка «Сохранить» делает коммит файла карты через GitHub API, список карт и сами карты редактор берёт прямо из main, без ожидания пересборки сайта. На ПК карты приходят обычным <code>git pull</code>.</p>
+    <div class="pm">
+      <div class="p"><b>Плюсы</b><ul>
+        <li>Одна правда: то, что видит редактор, то же самое лежит в проекте и в игре.</li>
+        <li>Новых сервисов и серверов нет, всё бесплатно, ПК может быть выключен.</li>
+        <li>История каждой карты и откат к любой версии.</li>
+        <li>Защита от затирания: GitHub не примет запись, если файл с момента открытия изменился.</li>
+        <li>Импорт в Unity больше не нужен, карта сразу на своём месте.</li>
+      </ul></div>
+      <div class="m"><b>Минусы</b><ul>
+        <li>На каждом устройстве один раз вводится ключ доступа GitHub (создаёшь и вводишь ты сам).</li>
+        <li>Каждое сохранение в GitHub это коммит в истории, их станет больше.</li>
+        <li>Незаконченная работа между устройствами не переносится, пока её не сохранили (лечится шагом 2 из раздела 4).</li>
+        <li>На ПК перед правкой нужно забрать свежее (кнопка в Unity).</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="opt" style="--c:var(--blue)">
+    <h3>Б. Маленький сервер на ПК и защищённый туннель <span class="tag m">объём M</span></h3>
+    <p>На ПК работает программа, которая отдаёт редактору папку с картами. Планшет ходит к ней через Tailscale или похожий туннель и пишет прямо в файлы проекта.</p>
+    <div class="pm">
+      <div class="p"><b>Плюсы</b><ul>
+        <li>Правка с планшета мгновенно в проекте, Unity видит её сразу.</li>
+        <li>Никаких коммитов по мелочам, коммитишь когда хочешь.</li>
+      </ul></div>
+      <div class="m"><b>Минусы</b><ul>
+        <li>Работает только при включённом ПК с запущенным сервером.</li>
+        <li>Туннель надо поставить и держать на каждом устройстве.</li>
+        <li>Открытый наружу доступ к папке проекта: больше забот о безопасности.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="opt" style="--c:var(--violet)">
+    <h3>В. Облачная база с живым автосохранением (Supabase, Firebase) <span class="tag l">объём L</span></h3>
+    <p>Карты лежат в облачной базе, редактор сохраняет каждое изменение, все устройства видят одно и то же через секунды. В проект карты выгружаются отдельным шагом.</p>
+    <div class="pm">
+      <div class="p"><b>Плюсы</b><ul>
+        <li>Самый гладкий опыт: закрыл планшет, открыл телефон, продолжил с того же места.</li>
+      </ul></div>
+      <div class="m"><b>Минусы</b><ul>
+        <li>Новый сервис, аккаунт, вход, лимиты бесплатного тарифа.</li>
+        <li>Две правды: база и репозиторий. Нужна выгрузка и правило, кто главнее.</li>
+        <li>Скрипты и тесты проекта правят карты как файлы, их правки в базу сами не попадут.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="opt" style="--c:var(--orange)">
+    <h3>Г. Общая папка в облачном диске (Google Drive, OneDrive) <span class="tag m">объём M</span></h3>
+    <p>Карты лежат в папке диска, которая синхронизируется на ПК. Редактор открывает и сохраняет файлы оттуда.</p>
+    <div class="pm">
+      <div class="p"><b>Плюсы</b><ul>
+        <li>Привычная вещь, на ПК файлы появляются сами.</li>
+      </ul></div>
+      <div class="m"><b>Минусы</b><ul>
+        <li>iPad и Android не дают веб-странице писать в файл диска напрямую. Понадобится вход в Google и работа через его API, это сложнее ключа GitHub.</li>
+        <li>Снова две правды: папка диска и репозиторий.</li>
+        <li>Диск молча создаёт копии «файл (1)» при одновременной правке.</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <div class="tw"><table>
+    <tr><th></th><th>А. GitHub</th><th>Б. Сервер на ПК</th><th>В. Облачная база</th><th>Г. Облачный диск</th></tr>
+    <tr><td>Одно хранилище карт</td><td>да</td><td>да</td><td>нет, два</td><td>нет, два</td></tr>
+    <tr><td>Работает при выключенном ПК</td><td>да</td><td>нет</td><td>да</td><td>да</td></tr>
+    <tr><td>Новые сервисы</td><td>нет</td><td>туннель</td><td>база</td><td>вход Google</td></tr>
+    <tr><td>История и откат</td><td>да</td><td>только после коммита</td><td>надо делать</td><td>частично</td></tr>
+    <tr><td>Незаконченная работа на другом устройстве</td><td>вторым шагом</td><td>да</td><td>да</td><td>да</td></tr>
+    <tr><td>Настройка на устройстве</td><td>ввести ключ</td><td>поставить туннель</td><td>войти</td><td>войти</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Как будет выглядеть вариант А</h2>
+  <div class="flow"><span>правка в редакторе на любом устройстве</span><i>→</i><span class="auto">«Сохранить»: коммит в репозиторий</span><i>→</i><span class="auto">ПК: «Забрать уровни» в Unity</span><i>→</i><span>играть</span></div>
+  <ol class="steps" style="margin-top:12px">
+    <li style="--c:var(--green)"><div><b>Открыть.</b> Список карт редактор берёт прямо из main, поэтому он всегда свежий. Репозиторий открытый, так что читать можно без ключа с любого устройства.</div></li>
+    <li style="--c:var(--green)"><div><b>Править.</b> Как сейчас. Черновик по-прежнему автосохраняется в браузере, поэтому без сети работа не теряется.</div></li>
+    <li style="--c:var(--green)"><div><b>Сохранить.</b> Редактор записывает файл в <code>Assets/StreamingAssets/Configs/VoxelLevels</code> одним коммитом с понятным текстом вроде «Уровень VerticalSlice3: правка из редактора». В шапке видно состояние: «✓ в GitHub» или «● не отправлено».</div></li>
+    <li style="--c:var(--yellow)"><div><b>Если карту успели изменить в другом месте.</b> GitHub отклонит запись, а редактор спросит: открыть свежую версию, сохранить свою под другим именем или перезаписать. Молча ничего не затирается.</div></li>
+    <li style="--c:var(--blue)"><div><b>На ПК.</b> Карты приходят обычным <code>git pull</code> (решение автора, отдельная кнопка в Unity не нужна). Импорт файлов остаётся только для чужих карт.</div></li>
+  </ol>
+
+  <h3 style="margin-top:18px">Ключ доступа</h3>
+  <p>Нужен личный ключ GitHub узкого действия: только репозиторий Colors, только право «Contents: чтение и запись», со сроком жизни. Ты создаёшь его сам и один раз вводишь в настройках редактора на каждом устройстве, он хранится в памяти этого браузера. Я дам пошаговую инструкцию, сам ключ мне не нужен и вводить его за тебя я не буду. Ключ в любой момент отзывается на GitHub. В ссылки и файлы карт он не попадает.</p>
+  <p class="small">Риск: кто получил доступ к разблокированному устройству, может писать в репозиторий, пока ключ не отозван. Для игры на одного автора это приемлемо, но ставить ключ на чужие устройства не стоит.</p>
+
+  <h3 style="margin-top:18px">Мир из регионов</h3>
+  <p>Формат карт не меняется. Регион мира это обычный файл карты, поэтому схема подходит без доработок, и чем мельче регионы, тем меньше коммиты и реже пересечения правок. Редактор сможет читать манифест <code>Configs/World/World.json</code> и показывать карты по мирам: «Мир → регионы», отдельно тестовые. Манифест мира по-прежнему правится на ПК.</p>
+
+  <h3 style="margin-top:18px">О чём стоит знать заранее</h3>
+  <ul>
+    <li>Тесты проекта читают некоторые карты (например VerticalSlice3). Правка с планшета может их сломать, и заметно это станет только на ПК. Позже можно добавить автопроверку карт на GitHub после каждого сохранения.</li>
+    <li>Если на ПК карта изменена и не закоммичена, а с планшета пришла другая её версия, «Забрать» покажет конфликт и предложит выбрать версию. Простое правило: одну карту в один момент правим в одном месте.</li>
+    <li>Сейчас в проекте есть незакоммиченная правка <code>VerticalSlice3.json</code>. Перед включением новой схемы её нужно закоммитить или отменить.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">4</span>План, если выбираем А</h2>
+  <ol class="steps">
+    <li style="--c:var(--green)"><div><b>Шаг 1. Запись в GitHub</b> <span class="tag s">S–M, одна сессия</span><br>Редактор: настройки ключа, список и открытие карт из main, сохранение коммитом, обработка конфликта, индикатор состояния. Unity: кнопка «Забрать с GitHub» и подсказка о свежих картах. Справка в редакторе и документы. Проверка в браузере на ПК и в режиме планшета.</div></li>
+    <li style="--c:var(--yellow)"><div><b>Шаг 2. Общие черновики</b> <span class="tag m">по желанию</span><br>Автосохранение незаконченной работы в отдельную ветку <code>drafts</code>. На другом устройстве редактор предложит: «есть черновик с планшета от 14:05, открыть?». История main при этом не засоряется.</div></li>
+    <li style="--c:var(--blue)"><div><b>Шаг 3. Миры и автопроверка</b> <span class="tag m">по желанию</span><br>Список карт по мирам из манифеста, показ соседних регионов тенью при правке стыков, автопроверка карт тестами на GitHub.</div></li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Вопросы</h2>
+  <ol class="q">
+    <li>Берём вариант А (GitHub как единое хранилище карт)?</li>
+    <li>Куда редактор сохраняет: прямо в main (рекомендую, ты и так пушишь в main) или в отдельную ветку <code>levels</code>, которую потом вливаем?</li>
+    <li>Общие черновики между устройствами (шаг 2) делать сразу или сначала пожить с шагом 1?</li>
+    <li>На ПК редактор тоже сохраняет в GitHub, а Unity забирает кнопкой (рекомендую, один способ везде), или на ПК оставить запись прямо в файл проекта как сейчас?</li>
+    <li>С каких устройств будешь править: iPad, планшет на Android, телефон? От этого зависит, что проверять.</li>
+    <li>Готов создать ключ GitHub и ввести его на каждом устройстве по моей инструкции?</li>
+  </ol>
+</section>
+
+</main>
+</body>
+</html>
