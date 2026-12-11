@@ -53,6 +53,33 @@ namespace ColorsAction.Unity.Voxel
         }
 
         /// <summary>
+        /// id реквизита, у которых есть модель, без постройки мешей (мир по кускам: серый блок такого реквизита невидим,
+        /// хотя сама модель строится только в кольце стримера).
+        /// </summary>
+        public static HashSet<string> WithModels(VoxelLevel level, IReadOnlyDictionary<string, PropConfig> catalog, IReadOnlyList<PropBox> boxes)
+        {
+            var result = new HashSet<string>();
+            if (catalog == null || boxes == null)
+                return result;
+            var variants = new Dictionary<string, int>();
+            foreach (var p in level.Props)
+                variants[p.Id] = p.Variant;
+            var sources = new Dictionary<string, bool>();
+            foreach (var box in boxes)
+            {
+                if (box.Type == null || !catalog.TryGetValue(box.Type, out var type) || string.IsNullOrEmpty(type.Asset))
+                    continue;
+                var key = type.AssetFor(variants.TryGetValue(box.Id, out var v) ? v : SpotVariant(box, catalog));
+                if (!sources.TryGetValue(key, out var has))
+                    sources[key] = has = Resolve(key).Mesh != null;
+                if (has)
+                    result.Add(box.Id);
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// Модель одного реквизита отдельным объектом под <paramref name="parent"/> (разрушаемый: его модель пропадает,
         /// а общий запечённый кусок трогать нельзя). null — модели нет. Меши — <see cref="HideFlags.DontSave"/>,
         /// уничтожать вместе с объектом.

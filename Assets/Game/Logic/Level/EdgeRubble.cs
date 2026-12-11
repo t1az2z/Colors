@@ -26,12 +26,19 @@ namespace ColorsAction.Level
         public static List<ScatterInstance> Build(VoxelLevel level, IReadOnlyList<PropBox> props, ScatterConfig scatter,
             RevealRubbleConfig config)
         {
-            var result = new List<ScatterInstance>();
             if (level == null || config == null || config.Assets == null || config.Assets.Count == 0)
+                return new List<ScatterInstance>();
+            return Build(LayoutContext.Create(level, props, scatter), config, level.Blocks);
+        }
+
+        /// <summary>Осыпь только на клетках <paramref name="cells"/> (кусок мира); реквизит и расчистки — из всего мира.</summary>
+        public static List<ScatterInstance> Build(LayoutContext context, RevealRubbleConfig config, IEnumerable<KeyValuePair<Int3, Block>> cells)
+        {
+            var result = new List<ScatterInstance>();
+            if (context == null || cells == null || config == null || config.Assets == null || config.Assets.Count == 0)
                 return result;
-            scatter ??= new ScatterConfig();
-            var clear = ScatterLayout.Clearings(level, scatter);
-            foreach (var kv in level.Blocks)
+            var level = context.Level;
+            foreach (var kv in cells)
             {
                 var c = kv.Key;
                 if (!CanHold(level, c))
@@ -49,7 +56,7 @@ namespace ColorsAction.Level
                     {
                         var along = 0.1f + 0.8f * ScatterLayout.Next(ref seed);
                         var off = config.Inset * (0.35f + 0.65f * ScatterLayout.Next(ref seed));
-                        Place(result, level, c, d, along, off, floor, ref seed, config, props, scatter, clear);
+                        Place(result, level, c, d, along, off, floor, ref seed, config, context);
                     }
                 }
 
@@ -75,7 +82,7 @@ namespace ColorsAction.Level
                         var oz = config.Inset * (0.3f + 0.9f * ScatterLayout.Next(ref seed));
                         var x = c.X + (da.X > 0 ? 1f - ox : ox);
                         var z = c.Z + (db.Z > 0 ? 1f - oz : oz);
-                        Add(result, c, x, floor, z, ref seed, config, props, scatter, clear);
+                        Add(result, c, x, floor, z, ref seed, config, context);
                     }
                 }
             }
@@ -93,7 +100,7 @@ namespace ColorsAction.Level
         }
 
         private static void Place(List<ScatterInstance> result, VoxelLevel level, Int3 c, Int3 d, float along, float off, float floor,
-            ref uint seed, RevealRubbleConfig config, IReadOnlyList<PropBox> props, ScatterConfig scatter, List<ScatterLayout.Clearing> clear)
+            ref uint seed, RevealRubbleConfig config, LayoutContext context)
         {
             // d — к стене: у стены по d координата клетки 1 − off (или off), вдоль — along
             float x, z;
@@ -108,16 +115,17 @@ namespace ColorsAction.Level
                 x = c.X + along;
             }
 
-            Add(result, c, x, floor, z, ref seed, config, props, scatter, clear);
+            Add(result, c, x, floor, z, ref seed, config, context);
         }
 
         private static void Add(List<ScatterInstance> result, Int3 c, float x, float y, float z, ref uint seed,
-            RevealRubbleConfig config, IReadOnlyList<PropBox> props, ScatterConfig scatter, List<ScatterLayout.Clearing> clear)
+            RevealRubbleConfig config, LayoutContext context)
         {
+            var scatter = context.Scatter;
             var pick = (int)(ScatterLayout.Next(ref seed) * config.Assets.Count);
             var yaw = ScatterLayout.Next(ref seed) * 360f;
             var scale = config.MinScale + (config.MaxScale - config.MinScale) * ScatterLayout.Next(ref seed);
-            if (ScatterLayout.UnderProp(props, x, y, z, scatter.PropPadding) || ScatterLayout.Cleared(clear, x, y, z, scatter.ClearanceHeight))
+            if (context.UnderProp(x, y, z, scatter.PropPadding) || context.Cleared(x, y, z, scatter.ClearanceHeight))
                 return;
             result.Add(new ScatterInstance(config.Assets[Math.Min(pick, config.Assets.Count - 1)], c, x, y, z, yaw, scale));
         }

@@ -60,6 +60,7 @@ namespace ColorsAction.Unity
         private StreamingConfig streaming;
 
         private StreamSleepers sleepers;
+        private ArtStreamLayer artLayer;
 
         /// <summary>Кого стример усыпляет вне полного кольца: враги и боссы.</summary>
         private IEnumerable<Component> Sleepers()
@@ -244,6 +245,8 @@ namespace ColorsAction.Unity
                 keys.Add(ChunkKey.Of(cell));
             var stream = view.gameObject.AddComponent<WorldStreamView>();
             stream.Init(new WorldStreamer(keys, streaming), new VoxelStreamLayer(view));
+            if (artLayer != null)
+                stream.AddLayer(artLayer);
             sleepers = view.gameObject.AddComponent<StreamSleepers>();
             var watch = System.Diagnostics.Stopwatch.StartNew();
             stream.Prime(PointPosition(level.Spawn));
@@ -324,7 +327,18 @@ namespace ColorsAction.Unity
             var breakable = new List<PropBox>();
             foreach (var box in boxes)
                 (IsBreakable(box) ? breakable : whole).Add(box);
-            var withArt = PropArtView.Build(source, props, whole, root, zones);
+            // у границы с закрытой зоной россыпь и трава реже и ниже (Reveal.json border)
+            var border = revealConfig?.Border;
+            HashSet<string> withArt;
+            if (view.Streamed)
+            {
+                // мир по кускам: модели реквизита, россыпь и трава — в кольцах стримера (ArtStreamLayer)
+                artLayer = new ArtStreamLayer(source, props, whole, boxes, surfaces, scatter, grass, border,
+                    revealConfig?.Edges?.Rubble, zones, root);
+                withArt = artLayer.WithArt;
+            }
+            else
+                withArt = PropArtView.Build(source, props, whole, root, zones);
             BuildPropBlocks(source, withArt);
             BuildBreakableProps(source, breakable, zones);
             if (surfaces == null)
@@ -334,12 +348,13 @@ namespace ColorsAction.Unity
                 return;
             }
 
-            // у границы с закрытой зоной россыпь и трава реже и ниже (Reveal.json border)
-            var border = revealConfig?.Border;
-            // и осыпь у подножия стен и углов уступов (Reveal.json edges.rubble) — той же россыпью
-            ScatterView.Build(source, surfaces, boxes, scatter, root, zones, null, border, revealConfig?.Edges?.Rubble);
-            // густая трава (Grass.json): GPU instancing, ветер и расступание в шейдере
-            GrassField.Build(source, grass, boxes, scatter, root, zones, border);
+            if (!view.Streamed)
+            {
+                // и осыпь у подножия стен и углов уступов (Reveal.json edges.rubble) — той же россыпью
+                ScatterView.Build(source, surfaces, boxes, scatter, root, zones, null, border, revealConfig?.Edges?.Rubble);
+                // густая трава (Grass.json): GPU instancing, ветер и расступание в шейдере
+                GrassField.Build(source, grass, boxes, scatter, root, zones, border);
+            }
             if (session != null)
             {
                 reveal = new WorldReveal(source, session);

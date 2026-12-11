@@ -85,6 +85,52 @@ namespace ColorsAction.Unity.Voxel
             return field;
         }
 
+        /// <summary>
+        /// Пустое поле травы для мира по кускам (Docs/WorldStreaming.html, шаг 3): пучки куска мира добавляет
+        /// <see cref="AddArea"/>, убирает <see cref="RemoveArea"/>. null — нет шейдера или вычислительных шейдеров.
+        /// </summary>
+        public static GrassField CreateStreamed(GrassConfig config, Transform parent)
+        {
+            if (config == null || !SystemInfo.supportsComputeShaders)
+                return null;
+            var material = CreateMaterial(config);
+            if (material == null)
+                return null;
+            var go = new GameObject("Grass");
+            go.transform.SetParent(parent, false);
+            var field = go.AddComponent<GrassField>();
+            field.config = config;
+            field.material = material;
+            field.mesh = BuildClumpMesh(config);
+            return field;
+        }
+
+        private readonly Dictionary<ChunkKey, List<Chunk>> areas = new Dictionary<ChunkKey, List<Chunk>>();
+
+        /// <summary>Пучки куска мира <paramref name="key"/> (раскладка — <see cref="GrassLayout.Build(LayoutContext, GrassConfig, IEnumerable{KeyValuePair{Int3, Block}})"/>).</summary>
+        public void AddArea(ChunkKey key, List<GrassClump> clumps, Dictionary<Column, int> zones, RevealBorders borders)
+        {
+            RemoveArea(key);
+            var from = chunks.Count;
+            Fill(clumps, zones, borders);
+            areas[key] = chunks.GetRange(from, chunks.Count - from);
+        }
+
+        /// <summary>Убрать пучки куска мира и освободить их буферы.</summary>
+        public void RemoveArea(ChunkKey key)
+        {
+            if (!areas.TryGetValue(key, out var list))
+                return;
+            areas.Remove(key);
+            foreach (var c in list)
+            {
+                c.Instances?.Release();
+                c.Args?.Release();
+                chunks.Remove(c);
+                Clumps -= c.Count;
+            }
+        }
+
         /// <summary>Граница для шейдера: x — номер зоны + 1 (0 — нет), y — расстояние, м (Reveal.hlsl, RevealBorderFade).</summary>
         public static Vector2 PackBorder(RevealBorder border)
         {

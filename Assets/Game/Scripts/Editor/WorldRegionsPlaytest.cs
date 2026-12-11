@@ -302,6 +302,12 @@ namespace ColorsAction.Unity.Editor
             report.AppendLine($"  chunks: {total.Count} in the world, built {stream.Streamer.BuiltChunks.Count}, mesh pieces {voxelView.MeshChunkCount}, " +
                               $"primes {stream.Primes}, jobs {stream.JobsDone}");
             Check(stream.Streamer.BuiltChunks.Count < total.Count, "not the whole world is built");
+            ArtStreamLayer art = null;
+            foreach (var layer in stream.Layers)
+                art ??= layer as ArtStreamLayer;
+            Check(art != null && art.PropAreas > 0 && art.ScatterAreas > 0 && art.Grass != null && art.Grass.Clumps > 0,
+                $"props, scatter and grass are built by chunks (prop areas {art?.PropAreas}, scatter areas {art?.ScatterAreas}, " +
+                $"grass clumps {art?.Grass?.Clumps}, with models {art?.WithArt.Count})");
             var sleepers = Object.FindAnyObjectByType<StreamSleepers>();
             Check(sleepers != null && sleepers.Sleeping > 0 && sleepers.Awake > 0,
                 $"enemies outside the full ring sleep ({sleepers?.Sleeping} asleep, {sleepers?.Awake} awake)");
@@ -343,6 +349,8 @@ namespace ColorsAction.Unity.Editor
             while (!stream.Idle && watch.Elapsed.TotalSeconds - t0 < 10)
                 yield return 2;
             Check(stream.Idle, "the queue drains after the run");
+            if (art != null)
+                report.AppendLine($"  after the run: prop areas {art.PropAreas}, scatter areas {art.ScatterAreas}, grass clumps {art.Grass?.Clumps}");
             Check(stream.Streamer.Built(behind) == ChunkRing.None || !total.Contains(behind), $"chunks left far behind are unloaded ({behind}: {stream.Streamer.Built(behind)})");
             // стоит на земле: через секунду не провалился
             var p0 = player.transform.position;

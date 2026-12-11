@@ -23,6 +23,9 @@ namespace ColorsAction.Unity.Voxel
     /// </summary>
     public sealed class WorldStreamView : MonoBehaviour
     {
+        /// <summary>Значение шага слоя «жду (фоновую работу) — до следующего кадра», чтобы не жечь бюджет ожиданием.</summary>
+        public const int WaitFrame = 1;
+
         private readonly List<IStreamLayer> layers = new List<IStreamLayer>();
         private readonly List<StreamFocus> foci = new List<StreamFocus>();
         private readonly Stopwatch watch = new Stopwatch();
@@ -38,6 +41,8 @@ namespace ColorsAction.Unity.Voxel
         public static WorldStreamView Current { get; private set; }
 
         public WorldStreamer Streamer => streamer;
+
+        public IReadOnlyList<IStreamLayer> Layers => layers;
 
         /// <summary>Срочная точка фокуса (центр раскрываемой зоны на время отлёта камеры), null — нет.</summary>
         public Vector3? UrgentFocus { get; set; }
@@ -122,6 +127,8 @@ namespace ColorsAction.Unity.Voxel
                     JobsDone++;
                     current = null;
                 }
+                else if (steps != null && steps.Current == WaitFrame)
+                    break;
             }
 
             LastFrameMs = (float)watch.Elapsed.TotalMilliseconds;

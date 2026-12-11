@@ -36,7 +36,17 @@ namespace ColorsAction.Unity.Voxel
             var borders = new RevealBorders(level, zones, (border ?? new RevealBorderConfig()).PlantWidth + 0.5f);
             var instances = ScatterLayout.Build(level, surfaces, props, config);
             instances.AddRange(EdgeRubble.Build(level, props, config, rubble));
-            if (instances.Count == 0)
+            return BuildInstances(level, instances, parent, zones, borders, RootName, stats);
+        }
+
+        /// <summary>
+        /// Запечь готовые штуки россыпи (<see cref="ScatterLayout"/>, <see cref="EdgeRubble"/>) под <paramref name="parent"/>:
+        /// так строится и кусок мира при стриминге (раскладка — в фоне). null — нечего.
+        /// </summary>
+        public static GameObject BuildInstances(VoxelLevel level, List<ScatterInstance> instances, Transform parent,
+            Dictionary<Column, int> zones, RevealBorders borders, string name = RootName, RevealMeshBatch.Stats stats = null)
+        {
+            if (instances == null || instances.Count == 0)
                 return null;
 
             var sources = new Dictionary<string, Source>();
@@ -57,7 +67,7 @@ namespace ColorsAction.Unity.Voxel
 
             if (batch.Empty)
                 return null;
-            var root = new GameObject(RootName);
+            var root = new GameObject(name);
             root.transform.SetParent(parent, false);
             root.isStatic = true;
             root.hideFlags = parent != null ? parent.gameObject.hideFlags : HideFlags.None;
