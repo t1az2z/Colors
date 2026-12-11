@@ -16,6 +16,8 @@ using GameCore.Hosting;
 using GameCore.Ticking;
 using GameCore.UI;
 
+using ColorsAction.Level;
+
 namespace ColorsAction
 {
     /// <summary>
@@ -89,6 +91,9 @@ namespace ColorsAction
                     var saves = new SaveService(file, r.Resolve<GameSession>(), r.Resolve<WorldClock>(), r.Resolve<ItemDatabase>(), level,
                         () => fsm.Current is PlayState || fsm.Current is InventoryState || fsm.Current is BonfireState,
                         r.TryResolve<ILogger>(out var logger) ? logger : null);
+                    // Мир из регионов: состояние карты в сохранении — по регионам (WorldSave).
+                    if (WorldManifest.IsWorldKey(level) && r.Resolve<ConfigService>().Exists(level))
+                        saves.Regions = r.Resolve<ConfigService>().Load<WorldManifest>(level).Regions;
                     r.Resolve<TickScheduler>().Add(saves);
                     return saves;
                 })

@@ -40,14 +40,26 @@ namespace ColorsAction.Level
         public static List<ScatterInstance> Build(VoxelLevel level, IReadOnlyDictionary<string, SurfaceConfig> surfaces,
             IReadOnlyList<PropBox> props, ScatterConfig config)
         {
-            var result = new List<ScatterInstance>();
             if (level == null || surfaces == null)
+                return new List<ScatterInstance>();
+            return Build(LayoutContext.Create(level, props, config), surfaces, level.Blocks);
+        }
+
+        /// <summary>
+        /// Россыпь только на клетках <paramref name="cells"/> (например, блоки одного куска мира, <see cref="WorldChunk.Blocks"/>);
+        /// соседей, реквизит и расчистки берёт из всего мира — по кускам выходит то же, что целиком.
+        /// </summary>
+        public static List<ScatterInstance> Build(LayoutContext context, IReadOnlyDictionary<string, SurfaceConfig> surfaces,
+            IEnumerable<KeyValuePair<Int3, Block>> cells)
+        {
+            var result = new List<ScatterInstance>();
+            if (context == null || surfaces == null || cells == null)
                 return result;
-            config ??= new ScatterConfig();
-            var clear = Clearings(level, config);
+            var level = context.Level;
+            var config = context.Scatter;
             var margin = config.Margin;
 
-            foreach (var kv in level.Blocks)
+            foreach (var kv in cells)
             {
                 var cell = kv.Key;
                 var block = kv.Value;
@@ -83,7 +95,7 @@ namespace ColorsAction.Level
                     var x = cell.X + u;
                     var z = cell.Z + v;
                     var top = smooth ? SurfaceSmoothing.MeshHeightAt(corners, u, v) : cell.Y + BlockShapes.TopAt(block.Shape, block.Rotation, u, v);
-                    if (UnderProp(props, x, top, z, config.PropPadding) || Cleared(clear, x, top, z, config.ClearanceHeight))
+                    if (context.UnderProp(x, top, z, config.PropPadding) || context.Cleared(x, top, z, config.ClearanceHeight))
                         continue;
                     var item = Pick(rule, pick);
                     result.Add(new ScatterInstance(item.Asset, cell, x, top, z, yaw, scale * (item.Scale > 0f ? item.Scale : 1f)));

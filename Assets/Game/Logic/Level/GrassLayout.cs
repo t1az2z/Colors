@@ -65,17 +65,30 @@ namespace ColorsAction.Level
 
         public static List<GrassClump> Build(VoxelLevel level, GrassConfig grass, IReadOnlyList<PropBox> props, ScatterConfig scatter)
         {
+            if (level == null)
+                return new List<GrassClump>();
+            return Build(LayoutContext.Create(level, props, scatter), grass, level.Blocks);
+        }
+
+        /// <summary>
+        /// Трава только на клетках <paramref name="cells"/> (например, блоки одного куска мира, <see cref="WorldChunk.Blocks"/>);
+        /// стены, реквизит и расчистки — из всего мира, поэтому по кускам выходит то же, что целиком.
+        /// </summary>
+        public static List<GrassClump> Build(LayoutContext context, GrassConfig grass, IEnumerable<KeyValuePair<Int3, Block>> cells)
+        {
             var result = new List<GrassClump>();
-            if (level == null || grass == null || grass.Surfaces == null || grass.Surfaces.Count == 0)
+            if (context == null || cells == null || grass == null || grass.Surfaces == null || grass.Surfaces.Count == 0)
                 return result;
-            scatter ??= new ScatterConfig();
+            var level = context.Level;
+            var scatter = context.Scatter;
+            var props = context.PropIndex;
             var surfaces = new HashSet<string>(grass.Surfaces);
-            var clear = ScatterLayout.Clearings(level, scatter);
             var reach = (int)Math.Ceiling(grass.WallRadius);
             var walls = new List<Rect>();
+            var near = new List<List<PropBox>>();
             var margin = grass.Margin;
 
-            foreach (var kv in level.Blocks)
+            foreach (var kv in cells)
             {
                 var cell = kv.Key;
                 var block = kv.Value;
@@ -89,7 +102,7 @@ namespace ColorsAction.Level
 
                 var smooth = SurfaceSmoothing.TryGetCorners(level, cell, out var corners);
                 var cellTop = cell.Y + BlockShapes.TopAt(block.Shape, block.Rotation, 0.5f, 0.5f);
-                CollectWalls(level, cell, reach, props, cellTop, grass.PropWallHeight, walls);
+                CollectWalls(level, cell, reach, props, near, cellTop, grass.PropWallHeight, walls);
 
                 var seed = ScatterLayout.Hash(cell.X * 7 + 3, cell.Y, cell.Z * 13 + 5);
                 var count = (int)Math.Floor(expected);
@@ -113,8 +126,8 @@ namespace ColorsAction.Level
                     var x = cell.X + u;
                     var z = cell.Z + v;
                     var top = smooth ? SurfaceSmoothing.MeshHeightAt(corners, u, v) : cell.Y + BlockShapes.TopAt(block.Shape, block.Rotation, u, v);
-                    if (ScatterLayout.UnderProp(props, x, top, z, scatter.PropPadding) ||
-                        ScatterLayout.Cleared(clear, x, top, z, scatter.ClearanceHeight))
+                    if (context.UnderProp(x, top, z, scatter.PropPadding) ||
+                        context.Cleared(x, top, z, scatter.ClearanceHeight))
                         continue;
                     var wall = float.PositiveInfinity;
                     foreach (var r in walls)
@@ -129,8 +142,8 @@ namespace ColorsAction.Level
         }
 
         /// <summary>Стены вокруг клетки: полные блоки на слое над ней в радиусе и твёрдый реквизит этого уровня.</summary>
-        private static void CollectWalls(VoxelLevel level, Int3 cell, int reach, IReadOnlyList<PropBox> props, float top,
-            float propHeight, List<Rect> walls)
+        private static void CollectWalls(VoxelLevel level, Int3 cell, int reach, PlanarIndex<PropBox> props,
+            List<List<PropBox>> near, float top, float propHeight, List<Rect> walls)
         {
             walls.Clear();
             var y = cell.Y + 1;
@@ -144,11 +157,14 @@ namespace ColorsAction.Level
                     walls.Add(new Rect(c.X, c.X + 1, c.Z, c.Z + 1));
             }
 
-            if (props == null)
+            if (props == null || props.Count == 0)
                 return;
             var cx = cell.X + 0.5f;
             var cz = cell.Z + 0.5f;
-            foreach (var p in props)
+            // Ячейки индекса могут повторить коробку — для расстояния до ближайшей стены это не важно.
+            props.Collect(cx - reach - 1, cz - reach - 1, cx + reach + 1, cz + reach + 1, near);
+            foreach (var list in near)
+            foreach (var p in list)
             {
                 if (!p.Blocking || p.Size.H < propHeight || Math.Abs(p.Base - top) > 0.5f)
                     continue;

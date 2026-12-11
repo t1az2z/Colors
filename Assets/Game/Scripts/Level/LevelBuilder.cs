@@ -120,9 +120,21 @@ namespace ColorsAction.Unity
             var launch = resolver.TryResolve<LaunchOptions>(out var l) ? l : LaunchOptions.None;
             var key = launch.LevelKey(game);
             palette = resolver.Resolve<Palette>();
-            if (LevelKeys.IsVoxel(key))
+            var isWorld = WorldManifest.IsWorldKey(key);
+            if (LevelKeys.IsVoxel(key) || isWorld)
             {
-                voxel = configs.Load<VoxelLevelData>(key).ToLevel();
+                if (isWorld)
+                {
+                    // Мир из регионов манифеста (Docs/WorldStreaming.html, шаг 2): пока строится целиком, без колец.
+                    var world = WorldLayout.Build(configs.Load<WorldManifest>(key), k => configs.Exists(k) ? configs.Load<VoxelLevelData>(k) : null);
+                    if (world.Problems.Count > 0)
+                        Debug.LogWarning($"Мир {key}: \n" + string.Join("\n", world.Problems), this);
+                    voxel = world.Level;
+                }
+                else
+                {
+                    voxel = configs.Load<VoxelLevelData>(key).ToLevel();
+                }
                 if (voxel.Props.Count > 0)
                     props = configs.LoadTable<PropConfig>(ConfigKeys.Props);
                 if (HasSurfaces(voxel))

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ColorsAction.Inventory;
 using ColorsAction.WorldTime;
 using GameCore;
@@ -60,6 +61,12 @@ namespace ColorsAction.Save
         /// <summary>Ключ карты, под которым пишется её состояние.</summary>
         public string Level { get; }
 
+        /// <summary>
+        /// Регионы мира (<see cref="ColorsAction.Level.WorldManifest"/>), если <see cref="Level"/> — мир: состояние карты пишется
+        /// по регионам (<see cref="WorldSave"/>). null — обычная карта, всё под ключом <see cref="Level"/>.
+        /// </summary>
+        public IReadOnlyList<ColorsAction.Level.WorldRegionData> Regions { get; set; }
+
         /// <summary>Секунд от последнего изменения до записи.</summary>
         public float Delay { get; set; } = DefaultDelay;
 
@@ -97,6 +104,9 @@ namespace ColorsAction.Save
                     if (LastRead == SaveReadResult.LoadedBackup)
                         logger.Warning(Tag, $"Основной файл сохранения не прочитан, взята копия ({file.LastError}).");
                     data = read;
+                    // Мир из регионов: состояние лежит по регионам с местными id — собрать в одно с префиксами.
+                    if (Regions != null)
+                        data.Levels[Level] = WorldSave.Merge(data, Level, Regions);
                     SaveSnapshot.Apply(data, session, clock, Level, items);
                     Loaded = true;
                     break;
@@ -141,6 +151,8 @@ namespace ColorsAction.Save
             if (readOnly || file == null)
                 return false;
             data = SaveSnapshot.Capture(session, clock, Level, data);
+            if (Regions != null)
+                WorldSave.Split(data, Level, Regions);
             if (!file.Write(data))
             {
                 logger.Warning(Tag, $"Сохранение не записано: {file.LastError}");

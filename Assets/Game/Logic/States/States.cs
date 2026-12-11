@@ -53,6 +53,8 @@ namespace ColorsAction.States
             var level = launch.LevelKey(game);
             if (LevelKeys.IsVoxel(level))
                 configs.Load<Level.VoxelLevelData>(level);
+            else if (Level.WorldManifest.IsWorldKey(level))
+                configs.Load<Level.WorldManifest>(level);
             else
                 configs.Load<LevelConfig>(level);
             // Сохранение — в сессию до того, как уровень построится: меню уже показывает мир из него.

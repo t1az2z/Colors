@@ -230,6 +230,7 @@ namespace ColorsAction.Level.Navigation
         {
             LevelVersion = level.Version;
             BuildPropIndex(level, s);
+            var barriers = BarrierIndex(level);
 
             // Опоры по столбцам, снизу вверх.
             var solidByColumn = new Dictionary<(int, int), List<int>>();
@@ -287,7 +288,7 @@ namespace ColorsAction.Level.Navigation
                         Ground = ground,
                         Low = low
                     };
-                    node.Barrier = level.BarrierAt(node.Stand)?.Id ?? BreakableOnCell(cell.X, cell.Z, surface);
+                    node.Barrier = BarrierAt(barriers, node.Stand)?.Id ?? BreakableOnCell(cell.X, cell.Z, surface);
                     nodes.Add(node);
                     byBlock[cell] = node.Index;
                     if (!columns.TryGetValue(kv.Key, out var col))
@@ -417,6 +418,33 @@ namespace ColorsAction.Level.Navigation
                     return link;
             }
 
+            return null;
+        }
+
+        // ------------------------------------------------------------------ преграды
+
+        /// <summary>Запас индекса преград: дальше этого от своей клетки преграда не закрывает (мост 8×3 — самая длинная).</summary>
+        private const int BarrierReach = 10;
+
+        /// <summary>
+        /// Преграды карты (<see cref="LevelObject.BlocksPath"/>) в сеточном индексе: раньше каждый узел перебирал все объекты
+        /// мира (<see cref="VoxelLevel.BarrierAt"/>), и граф пути рос быстрее мира. Порядок внутри ячейки — порядок объектов
+        /// карты, поэтому находится та же преграда, что и у <see cref="VoxelLevel.BarrierAt"/>.
+        /// </summary>
+        private static PlanarIndex<LevelObject> BarrierIndex(VoxelLevel level)
+        {
+            var index = new PlanarIndex<LevelObject>();
+            foreach (var o in level.Objects)
+                if (o.BlocksPath)
+                    index.Add(o, o.Cell.X - BarrierReach, o.Cell.Z - BarrierReach, o.Cell.X + BarrierReach + 1, o.Cell.Z + BarrierReach + 1);
+            return index;
+        }
+
+        private static LevelObject BarrierAt(PlanarIndex<LevelObject> index, Int3 cell)
+        {
+            foreach (var o in index.At(cell.X + 0.5f, cell.Z + 0.5f))
+                if (o.Covers(cell))
+                    return o;
             return null;
         }
 
