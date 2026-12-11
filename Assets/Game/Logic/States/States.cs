@@ -17,19 +17,23 @@ namespace ColorsAction.States
     /// Проверяет, что все конфиги читаются, и запускает игру: в главное меню (<see cref="MainMenuState"/>), если платформа
     /// его умеет (<paramref name="mainMenu"/>) и параметры запуска не просят его пропустить, иначе сразу в <see cref="PlayState"/>.
     /// </summary>
-    public sealed class BootState : State
+    public sealed class BootState : State, GameCore.Fsm.ITickableState
     {
         private readonly ConfigService configs;
         private readonly StateMachine fsm;
         private readonly LaunchOptions launch;
         private readonly bool mainMenu;
         private readonly SaveService saves;
+        private readonly LevelLoading loading;
+        private bool waiting;
 
+        /// <param name="loading">Загрузка уровня под экраном загрузки: пока идёт — ждать (null — не ждать).</param>
         public BootState(ConfigService configs, StateMachine fsm, LaunchOptions launch = null, bool mainMenu = false,
-            SaveService saves = null)
+            SaveService saves = null, LevelLoading loading = null)
         {
             this.configs = configs;
             this.saves = saves;
+            this.loading = loading;
             this.fsm = fsm;
             this.launch = launch ?? LaunchOptions.None;
             this.mainMenu = mainMenu && !this.launch.SkipMainMenu;
@@ -59,6 +63,22 @@ namespace ColorsAction.States
                 configs.Load<LevelConfig>(level);
             // Сохранение — в сессию до того, как уровень построится: меню уже показывает мир из него.
             saves?.Load();
+            waiting = loading != null && loading.Active;
+            if (!waiting)
+                Leave();
+        }
+
+        /// <summary>Ждём конца загрузки уровня (экран загрузки), потом — в меню или в игру.</summary>
+        public void Tick(float deltaTime)
+        {
+            if (!waiting || (loading != null && loading.Active))
+                return;
+            waiting = false;
+            Leave();
+        }
+
+        private void Leave()
+        {
             if (mainMenu)
                 fsm.SetState<MainMenuState>();
             else

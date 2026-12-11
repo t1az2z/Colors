@@ -27,6 +27,12 @@ namespace ColorsAction.Unity.Voxel
         /// <summary>Значение шага слоя «жду (фоновую работу) — до следующего кадра», чтобы не жечь бюджет ожиданием.</summary>
         public const int WaitFrame = 1;
 
+        /// <summary>
+        /// Загрузка под экраном загрузки: бюджет кадра больше обычного, а непостроенное под игроком не строится разом
+        /// (<see cref="Prime"/>), — экран загрузки должен жить. null — обычная игра.
+        /// </summary>
+        public float? LoadingBudgetMs { get; set; }
+
         private readonly List<IStreamLayer> layers = new List<IStreamLayer>();
         private readonly List<StreamFocus> foci = new List<StreamFocus>();
         private readonly Stopwatch watch = new Stopwatch();
@@ -125,7 +131,7 @@ namespace ColorsAction.Unity.Voxel
             if (streamer == null)
                 return;
             UpdateFoci();
-            var budget = streamer.Config.BudgetMs;
+            var budget = LoadingBudgetMs ?? streamer.Config.BudgetMs;
             watch.Restart();
             while (watch.Elapsed.TotalMilliseconds < budget)
             {
@@ -264,7 +270,7 @@ namespace ColorsAction.Unity.Voxel
             {
                 var p = player.position;
                 // под игроком не построено полное кольцо (телепорт к костру, загрузка сохранения) — сразу, без бюджета
-                if (!streamer.Ready(p.x, p.z, 8f, ChunkRing.Full))
+                if (!LoadingBudgetMs.HasValue && !streamer.Ready(p.x, p.z, 8f, ChunkRing.Full))
                 {
                     FinishCurrent();
                     Prime(p);

@@ -126,7 +126,18 @@ namespace ColorsAction.Unity
 
         public LevelConfig Level => level;
 
+        /// <summary>Время этапов загрузки уровня (мс): данные, геометрия, стриминг, объекты — для экрана загрузки и замеров.</summary>
+        public static readonly List<(string Stage, long Ms)> LoadTimings = new List<(string, long)>();
+
         protected override void OnConstruct(IResolver resolver)
+        {
+            LoadTimings.Clear();
+            var loadWatch = System.Diagnostics.Stopwatch.StartNew();
+            OnConstructCore(resolver);
+            LoadTimings.Add(("data", loadWatch.ElapsedMilliseconds));
+        }
+
+        private void OnConstructCore(IResolver resolver)
         {
             var configs = resolver.Resolve<ConfigService>();
             resolver.TryResolve(out items);
@@ -145,6 +156,7 @@ namespace ColorsAction.Unity
             var launch = resolver.TryResolve<LaunchOptions>(out var l) ? l : LaunchOptions.None;
             var key = launch.LevelKey(game);
             palette = resolver.Resolve<Palette>();
+            resolver.TryResolve(out loading);
             var isWorld = WorldManifest.IsWorldKey(key);
             if (LevelKeys.IsVoxel(key) || isWorld)
             {
@@ -229,35 +241,129 @@ namespace ColorsAction.Unity
 #endif
         }
 
-        private void Start()
+        /// <summary>Загрузка под экраном загрузки (null или не начата — уровень строится сразу в Start, как раньше).</summary>
+        private ColorsAction.States.LevelLoading loading;
+
+        /// <summary>Бюджет кадра стриминга под экраном загрузки, мс: кадры должны идти, но мир — строиться быстро.</summary>
+        private const float LoadingBudgetMs = 24f;
+
+        private System.Collections.IEnumerator Start()
         {
             if (!Application.isPlaying || level == null)
-                return;
+                yield break;
+            if (loading != null && loading.Active)
+            {
+                yield return LoadUnderScreen();
+                yield break;
+            }
+
+            BuildNow();
+        }
+
+        /// <summary>
+        /// Постройка под экраном загрузки: кадр на показ экрана, геометрия, объекты, затем кольца стриминга вокруг игрока
+        /// с увеличенным бюджетом по кадрам (экран живёт). Время стоит, пока не кончится (<see cref="GameTimeScale.SetLoading"/>).
+        /// </summary>
+        private System.Collections.IEnumerator LoadUnderScreen()
+        {
+            GameTimeScale.SetLoading(true);
+            try
+            {
+                loading.Report(0.05f, "screen");
+                yield return null; // экран загрузки показался
+                ClearRoot();
+                var w = System.Diagnostics.Stopwatch.StartNew();
+                if (voxel != null)
+                    BuildVoxelGeometry(voxel);
+                else
+                    BuildGeometry(level);
+                LoadTimings.Add(("geometry", w.ElapsedMilliseconds));
+                loading.Report(0.2f, "geometry");
+                yield return null;
+                while (reachTask != null && !reachTask.IsCompleted)
+                    yield return null;
+                w.Restart();
+                SpawnEntities(level);
+                LoadTimings.Add(("entities", w.ElapsedMilliseconds));
+                loading.Report(0.3f, "entities");
+                yield return null;
+                w.Restart();
+                var stream = StartStreaming(false);
+                if (sleepers != null)
+                    sleepers.Sweep();
+                if (voxel != null)
+                    BuildClimbs(voxel);
+                if (stream != null)
+                {
+                    stream.LoadingBudgetMs = LoadingBudgetMs;
+                    // стример берёт фокус у игрока (он уже на своём месте: старт карты или костёр из сохранения)
+                    var frames = 0;
+                    while (frames < 2 || !stream.Idle)
+                    {
+                        frames++;
+                        var built = stream.Streamer.BuiltChunks.Count;
+                        var all = built + stream.Streamer.Pending;
+                        loading.Report(0.3f + 0.7f * (all > 0 ? built / (float)all : 0f), "streaming");
+                        if (w.Elapsed.TotalSeconds > 60)
+                        {
+                            Debug.LogWarning("Загрузка: стриминг не успел за 60 с — дальше по ходу игры", this);
+                            break;
+                        }
+
+                        yield return null;
+                    }
+
+                    stream.LoadingBudgetMs = null;
+                    LoadTimings.Add(("streaming", w.ElapsedMilliseconds));
+                }
+
+                Debug.Log("Загрузка уровня (экран загрузки), мс: " + string.Join(", ", LoadTimings.ConvertAll(s => $"{s.Stage} {s.Ms}")), this);
+            }
+            finally
+            {
+                GameTimeScale.SetLoading(false);
+                loading.Complete();
+            }
+        }
+
+        private void BuildNow()
+        {
             ClearRoot();
+            var w = System.Diagnostics.Stopwatch.StartNew();
             if (voxel != null)
             {
                 BuildVoxelGeometry(voxel);
+                LoadTimings.Add(("geometry", w.ElapsedMilliseconds));
+                w.Restart();
                 StartStreaming();
+                LoadTimings.Add(("streaming", w.ElapsedMilliseconds));
             }
             else
+            {
                 BuildGeometry(level);
+                LoadTimings.Add(("geometry", w.ElapsedMilliseconds));
+            }
+
+            w.Restart();
             SpawnEntities(level);
+            LoadTimings.Add(("entities", w.ElapsedMilliseconds));
             // мир по кускам: враги вне полного кольца спят с первого кадра
             if (sleepers != null)
                 sleepers.Sweep();
             if (voxel != null)
                 BuildClimbs(voxel);
+            Debug.Log("Загрузка уровня, мс: " + string.Join(", ", LoadTimings.ConvertAll(s => $"{s.Stage} {s.Ms}")), this);
         }
 
         /// <summary>
         /// Мир из регионов: стример кусков 64×64 (Docs/WorldStreaming.html, шаг 3). Сразу строит кольца вокруг точки
         /// появления, остальное — по кадрам вокруг игрока.
         /// </summary>
-        private void StartStreaming()
+        private WorldStreamView StartStreaming(bool prime = true)
         {
             var view = root != null ? root.GetComponentInChildren<VoxelLevelView>() : null;
             if (streaming == null || view == null || !view.Streamed)
-                return;
+                return null;
             var keys = new HashSet<ChunkKey>();
             foreach (var cell in voxel.Blocks.Keys)
                 keys.Add(ChunkKey.Of(cell));
@@ -275,10 +381,13 @@ namespace ColorsAction.Unity
                 stream.AddLayer(propBlockLayer);
             sleepers = view.gameObject.AddComponent<StreamSleepers>();
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            stream.Prime(PointPosition(level.Spawn));
+            if (prime)
+                stream.Prime(PointPosition(level.Spawn));
             sleepers.Init(stream, Sleepers);
-            Debug.Log($"Стриминг: {keys.Count} кусков мира, у точки появления построено {stream.Streamer.BuiltChunks.Count} " +
-                      $"({view.MeshChunkCount} кусков меша) за {watch.ElapsedMilliseconds} мс", this);
+            if (prime)
+                Debug.Log($"Стриминг: {keys.Count} кусков мира, у точки появления построено {stream.Streamer.BuiltChunks.Count} " +
+                          $"({view.MeshChunkCount} кусков меша) за {watch.ElapsedMilliseconds} мс", this);
+            return stream;
         }
 
         /// <summary>Дорожки лазания на кинжалах (раздел climbs карты): выступы на стенах и точки «залезть» у концов.</summary>

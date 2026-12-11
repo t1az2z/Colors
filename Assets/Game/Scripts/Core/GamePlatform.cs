@@ -44,7 +44,7 @@ namespace ColorsAction.Unity
             {
                 newGameStart = true;
                 if (Launch != null)
-                    LaunchOptionsStore.NextRunOverride = Launch;
+                    LaunchOptionsStore.Restart(Launch);
                 var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
                 UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex >= 0 ? scene.buildIndex : 0);
             });
@@ -59,7 +59,7 @@ namespace ColorsAction.Unity
             {
                 menuReturn = true;
                 if (Launch != null)
-                    LaunchOptionsStore.NextRunOverride = Launch;
+                    LaunchOptionsStore.Restart(Launch);
                 var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
                 UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex >= 0 ? scene.buildIndex : 0);
             });

@@ -21,15 +21,39 @@ namespace ColorsAction.Unity
         /// </summary>
         public static LaunchOptions NextRunOverride { get; set; }
 
+        /// <summary>
+        /// Запуск из автопрогона (разовая подмена не от перезапуска сцены): экран загрузки не показывается, уровень
+        /// строится сразу, как раньше, — плейтесты ждут его с первых кадров. Перезапуск сцены (<see cref="Restart"/>)
+        /// признак сохраняет.
+        /// </summary>
+        public static bool FromPlaytest { get; private set; }
+
+        /// <summary>Показать экран загрузки и в автопрогоне (плейтест самой загрузки, и после перезапуска сцены); снимает плейтест.</summary>
+        public static bool ForceLoadingScreen { get; set; }
+
+        private static bool restart;
+
+        /// <summary>Перезапуск сцены (новая игра, выход в меню) с теми же параметрами.</summary>
+        public static void Restart(LaunchOptions options)
+        {
+            NextRunOverride = options;
+            restart = true;
+        }
+
         public static LaunchOptions Load()
         {
             if (NextRunOverride != null)
             {
                 var once = NextRunOverride;
                 NextRunOverride = null;
+                if (!restart)
+                    FromPlaytest = true;
+                restart = false;
                 return once;
             }
 
+            FromPlaytest = false;
+            restart = false;
             return LoadFile();
         }
 

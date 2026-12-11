@@ -40,6 +40,15 @@ namespace ColorsAction.Unity
 
         public static bool Cinematic => cinematic;
 
+        private static bool loading;
+
+        /// <summary>Идёт загрузка уровня под экраном загрузки: время стоит (персонаж не падает на непостроенную землю).</summary>
+        public static void SetLoading(bool value)
+        {
+            loading = value;
+            Apply();
+        }
+
         /// <summary>Пауза: время идёт со скоростью <paramref name="scale"/> (около нуля). Меньше нуля — снять паузу.</summary>
         public static void SetPaused(float scale)
         {
@@ -56,8 +65,9 @@ namespace ColorsAction.Unity
             frozen = false;
             cinematic = false;
             paused = -1f;
+            loading = false;
         }
 
-        private static void Apply() => Time.timeScale = paused >= 0f ? paused : frozen || cinematic ? 0f : slowMotion;
+        private static void Apply() => Time.timeScale = loading ? 0f : paused >= 0f ? paused : frozen || cinematic ? 0f : slowMotion;
     }
 }

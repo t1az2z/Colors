@@ -104,6 +104,15 @@ namespace ColorsAction.Unity
                 .Register<InventoryScreenViewModel>(vm => InventoryView.Create(inventoryPrefab, parent, vm, host.Container))
                 .Register<BonfireScreenViewModel>(vm => BonfireView.Create(bonfirePrefab, parent, vm, host.Container));
 
+            // Экран загрузки: мир строится по кадрам под ним, BootState ждёт конца загрузки (LevelLoading).
+            // Автопрогоны (разовые параметры плейтеста) строят уровень сразу, как раньше.
+            var loading = host.Container.Resolve<LevelLoading>();
+            if (FindAnyObjectByType<LevelBuilder>() != null && (!LaunchOptionsStore.FromPlaytest || LaunchOptionsStore.ForceLoadingScreen))
+            {
+                loading.Begin();
+                LoadingScreen.Show(loading, parent);
+            }
+
             // BootState читает все конфиги и сохранение и переводит игру в меню или PlayState.
             host.Start<BootState>();
             saves = host.Container.Resolve<SaveService>();

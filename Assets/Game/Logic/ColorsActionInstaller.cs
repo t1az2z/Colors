@@ -50,9 +50,10 @@ namespace ColorsAction
                     return director;
                 })
                 // Главное меню — если платформа зарегистрировала IGamePlatform (Unity); без неё (тесты) — сразу в игру.
+                .Register(r => new LevelLoading())
                 .Register(r => new BootState(r.Resolve<ConfigService>(), r.Resolve<StateMachine>(),
                     r.TryResolve<LaunchOptions>(out var launch) ? launch : LaunchOptions.None,
-                    r.TryResolve<IGamePlatform>(out _), r.Resolve<SaveService>()))
+                    r.TryResolve<IGamePlatform>(out _), r.Resolve<SaveService>(), r.Resolve<LevelLoading>()))
                 .Register(r => new MainMenuState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(), r.Resolve<ScreenStack>(),
                     r.Resolve<IGamePlatform>(), r.Resolve<Strings>(), r.Resolve<SaveService>()))
                 .Register(r => new PauseState(r.Resolve<StateMachine>(), r.Resolve<ScreenStack>(), r.Resolve<IGamePlatform>(), r.Resolve<Strings>(),
