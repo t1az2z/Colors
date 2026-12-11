@@ -1,0 +1,55 @@
+using System.Collections.Generic;
+using System.Linq;
+using ColorsAction.Configs;
+using ColorsAction.Level;
+using GameCore.Config;
+using GameCore.Newtonsoft;
+using NUnit.Framework;
+
+namespace ColorsAction.Tests
+{
+    /// <summary>
+    /// Грейбокс мира (Configs/World/World.json + VoxelLevels/World_*.json, генератор Tools/Level/make_world_greybox.py):
+    /// мир собирается без предупреждений, у каждого региона свой файл, ключ элиты ведёт к двери хаба, раскладка для игры строится.
+    /// Проходимость по оружию проверяет Tools/Level/check_world_greybox.py.
+    /// </summary>
+    public class WorldGreyboxTests
+    {
+        private static ConfigService Configs() =>
+            new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
+
+        private static WorldBuild Build(ConfigService configs) =>
+            WorldLayout.Build(configs.Load<WorldManifest>(WorldManifest.Key), k => configs.Exists(k) ? configs.Load<VoxelLevelData>(k) : null);
+
+        [Test]
+        public void World_BuildsWithoutProblems()
+        {
+            var configs = Configs();
+            var manifest = configs.Load<WorldManifest>(WorldManifest.Key);
+            Assert.That(manifest.Regions.Select(r => r.Id), Is.EquivalentTo(new[]
+                { "hub", "tutor", "river", "oldcastle", "newcastle", "cemetery", "colliseum", "church", "belltower" }));
+            Assert.That(manifest.Regions.All(r => r.Level.StartsWith("VoxelLevels/World_")), "регионы лежат прямо в VoxelLevels — их видит веб-редактор");
+
+            var world = Build(configs);
+            Assert.That(world.Problems, Is.Empty, string.Join("\n", world.Problems));
+            var level = world.Level;
+            Assert.That(level.Objects.Count(o => o.Kind == LevelObjectKind.PlayerSpawn), Is.EqualTo(1));
+            Assert.That(level.Objects.Count(o => o.Kind == LevelObjectKind.Bonfire), Is.EqualTo(14), "10 костров с петлями + 4 у боссов");
+            var keyHolder = level.Objects.Single(o => o.Key != null);
+            Assert.That(keyHolder.Id, Does.StartWith("oldcastle/"));
+            Assert.That(level.FindObject(keyHolder.Key).Kind, Is.EqualTo(LevelObjectKind.KeyDoor));
+            Assert.That(level.Objects.Count(o => o.Kind == LevelObjectKind.WeaponPedestal), Is.EqualTo(4), "меч, щит, кинжалы, дробовик");
+        }
+
+        [Test]
+        public void World_LaysOutForPlay()
+        {
+            var world = Build(Configs()).Level;
+            var skipped = new List<string>();
+            var layout = VoxelPlayLayout.ToLevelConfig(world, skipped);
+            Assert.That(layout.Spawn, Is.Not.Null);
+            foreach (var s in skipped)
+                TestContext.Out.WriteLine(s);
+        }
+    }
+}

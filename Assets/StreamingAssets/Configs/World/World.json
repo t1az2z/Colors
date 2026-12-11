@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "name": "Мир (грейбокс)",
+  "start": "tutor",
+  "regions": [
+    {
+      "id": "hub",
+      "level": "VoxelLevels/World_Hub",
+      "offset": "-70,0,-70"
+    },
+    {
+      "id": "tutor",
+      "level": "VoxelLevels/World_Tutor",
+      "offset": "-255,0,-45"
+    },
+    {
+      "id": "river",
+      "level": "VoxelLevels/World_River",
+      "offset": "-305,0,-300"
+    },
+    {
+      "id": "oldcastle",
+      "level": "VoxelLevels/World_OldCastle",
+      "offset": "71,0,-25"
+    },
+    {
+      "id": "newcastle",
+      "level": "VoxelLevels/World_NewCastle",
+      "offset": "288,0,-25"
+    },
+    {
+      "id": "cemetery",
+      "level": "VoxelLevels/World_Cemetery",
+      "offset": "-61,0,71"
+    },
+    {
+      "id": "colliseum",
+      "level": "VoxelLevels/World_Colliseum",
+      "offset": "-208,0,110"
+    },
+    {
+      "id": "church",
+      "level": "VoxelLevels/World_Church",
+      "offset": "-160,0,-385"
+    },
+    {
+      "id": "belltower",
+      "level": "VoxelLevels/World_BellTower",
+      "offset": "67,0,45"
+    }
+  ]
+}
