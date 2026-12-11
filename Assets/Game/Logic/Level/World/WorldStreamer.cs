@@ -27,10 +27,10 @@ namespace ColorsAction.Level
         public float FullRadius { get; set; } = 48f;
 
         /// <summary>Среднее кольцо, м.</summary>
-        public float MiddleRadius { get; set; } = 96f;
+        public float MiddleRadius { get; set; } = 64f;
 
         /// <summary>Запас при выгрузке, м: кусок опускается в кольцо ниже, только отойдя на столько дальше радиуса.</summary>
-        public float Hysteresis { get; set; } = 16f;
+        public float Hysteresis { get; set; } = 8f;
 
         /// <summary>Сколько метров приближения даёт кусок по ходу движения в очереди (куски впереди строятся первыми).</summary>
         public float ForwardBias { get; set; } = 24f;

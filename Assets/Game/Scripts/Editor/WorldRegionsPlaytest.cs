@@ -299,6 +299,21 @@ namespace ColorsAction.Unity.Editor
         /// Стриминг (шаг 3): пробежка 8 м/с из середины копии c4 через стык в копию c5 и дальше — куски строятся впереди
         /// по кадрам, под игроком всё время есть полное кольцо, бюджет кадра держится.
         /// </summary>
+        /// <summary>Верх ближайшего коллайдера под точкой (не игрок, не триггер); null — пусто.</summary>
+        private static float? Ground(PlayerController player, float x, float z)
+        {
+            float? best = null;
+            foreach (var h in Physics.RaycastAll(new Vector3(x, 40f, z), Vector3.down, 80f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (h.collider.transform.IsChildOf(player.transform))
+                    continue;
+                if (best == null || h.point.y > best.Value)
+                    best = h.point.y;
+            }
+
+            return best;
+        }
+
         private static IEnumerator Run(PlayerController player, VoxelLevel level, GameBootstrap bootstrap)
         {
             var stream = WorldStreamView.Current;
@@ -334,14 +349,20 @@ namespace ColorsAction.Unity.Editor
             const float length = 170f;
             var watch = Stopwatch.StartNew();
             var last = watch.Elapsed.TotalSeconds;
+            // последняя точка пробежки над землёй: конец пробежки может прийтись на пустоту между копиями среза
+            var lastGround = start;
             while (dist < length && watch.Elapsed.TotalSeconds < 90)
             {
                 var now = watch.Elapsed.TotalSeconds;
                 dist += speed * (float)Math.Min(0.05, now - last);
                 last = now;
                 var x = start.x + dist;
-                var pos = builder.CellPosition(Mathf.FloorToInt(x), Mathf.FloorToInt(start.z));
-                player.Teleport(new Vector3(x, Mathf.Max(pos.y, start.y - 30f) + 0.05f, start.z), 90f);
+                // высота земли — лучом по коллайдерам (полное кольцо), а не по данным: так проверяется и сам вид
+                var ground = Ground(player, x, start.z);
+                var y = ground ?? (player.transform.position.y - 0.05f);
+                player.Teleport(new Vector3(x, y + 0.05f, start.z), 90f);
+                if (ground.HasValue)
+                    lastGround = new Vector3(x, ground.Value + 0.05f, start.z);
                 if (session?.Vitals != null && !session.Vitals.Health.IsDead)
                     session.Vitals.Health.Restore();
                 frames++;
@@ -366,8 +387,15 @@ namespace ColorsAction.Unity.Editor
             if (art != null)
                 report.AppendLine($"  after the run: prop areas {art.PropAreas}, scatter areas {art.ScatterAreas}, grass clumps {art.Grass?.Clumps}");
             Check(stream.Streamer.Built(behind) == ChunkRing.None || !total.Contains(behind), $"chunks left far behind are unloaded ({behind}: {stream.Streamer.Built(behind)})");
-            // стоит на земле: через секунду не провалился
+            // стоит на земле: через секунду не провалился (на последней точке пробежки, где под ногами есть блоки)
+            player.Teleport(lastGround, 90f);
+            yield return 2;
             var p0 = player.transform.position;
+            var here = ChunkKey.Of(Mathf.FloorToInt(p0.x), Mathf.FloorToInt(p0.z));
+            var cellTop = builder.CellPosition(Mathf.FloorToInt(p0.x), Mathf.FloorToInt(p0.z));
+            var hit = false; var rh = default(RaycastHit); foreach (var h in Physics.RaycastAll(p0 + Vector3.up * 5f, Vector3.down, 40f, ~0, QueryTriggerInteraction.Ignore)) if (!h.collider.transform.IsChildOf(player.transform) && (!hit || h.distance < rh.distance)) { hit = true; rh = h; }
+            report.AppendLine($"  at the end: {p0}, chunk {here} built {stream.Streamer.Built(here)} view {voxelView.AreaRing(here)}, cell top y {cellTop.y:F1}, " +
+                              $"ray down {(hit ? rh.collider.name + " y " + rh.point.y.ToString("F1") : "nothing")}");
             yield return 60;
             Check(player.transform.position.y > p0.y - 2f, $"the player stands on the streamed ground (y {p0.y:F1} → {player.transform.position.y:F1})");
         }
