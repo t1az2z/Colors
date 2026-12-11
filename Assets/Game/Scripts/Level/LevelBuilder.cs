@@ -61,6 +61,10 @@ namespace ColorsAction.Unity
 
         private StreamSleepers sleepers;
         private ArtStreamLayer artLayer;
+        private PropBlockStreamLayer propBlockLayer;
+
+        /// <summary>Мир по кускам: вид строит стример (ключ мира и Play Mode).</summary>
+        private bool Streamed => streaming != null && Application.isPlaying;
 
         /// <summary>Кого стример усыпляет вне полного кольца: враги и боссы.</summary>
         private IEnumerable<Component> Sleepers()
@@ -261,6 +265,8 @@ namespace ColorsAction.Unity
             stream.Init(new WorldStreamer(keys, streaming), new VoxelStreamLayer(view));
             if (artLayer != null)
                 stream.AddLayer(artLayer);
+            if (propBlockLayer != null)
+                stream.AddLayer(propBlockLayer);
             sleepers = view.gameObject.AddComponent<StreamSleepers>();
             var watch = System.Diagnostics.Stopwatch.StartNew();
             stream.Prime(PointPosition(level.Spawn));
@@ -417,6 +423,12 @@ namespace ColorsAction.Unity
             if (material.HasProperty("_BaseColor"))
                 material.SetColor("_BaseColor", color);
             material.color = color;
+            if (Streamed)
+            {
+                propBlockLayer = StreamedPropBlocks(source, withArt, parent, material);
+                return;
+            }
+
             var parts = new List<PropBox>();
             foreach (var whole in PropBoxes.Build(source, props))
             {
@@ -450,6 +462,65 @@ namespace ColorsAction.Unity
             return RevealSlots.ByColumn(voxel).TryGetValue(new Column(middle.X, middle.Z), out var index) ? index : 0;
         }
 
+        /// <summary>
+        /// Мир по кускам: серые блоки и разрушаемый реквизит строит стример (<see cref="PropBlockStreamLayer"/>):
+        /// видимые блоки и разрушаемое — в среднем кольце, коллайдеры — только в полном.
+        /// </summary>
+        private PropBlockStreamLayer StreamedPropBlocks(VoxelLevel source, HashSet<string> withArt, Transform parent, Material material)
+        {
+            var blockParts = new List<PropBlockStreamLayer.Part>();
+            var breakableBoxes = new List<PropBox>();
+            var parts = new List<PropBox>();
+            foreach (var whole in PropBoxes.Build(source, props))
+            {
+                if (IsBreakable(whole))
+                {
+                    breakableBoxes.Add(whole);
+                    continue;
+                }
+
+                var art = withArt != null && withArt.Contains(whole.Id);
+                parts.Clear();
+                PropBoxes.AddSolids(whole, props, parts);
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    // у реквизита с моделью блок невидим: нужен только как коллайдер, и только блокирующий
+                    if (art && !parts[i].Blocking)
+                        continue;
+                    blockParts.Add(new PropBlockStreamLayer.Part(parts[i],
+                        parts.Count > 1 ? $"Prop_{whole.Id}_{i}" : $"Prop_{whole.Id}", !art));
+                }
+            }
+
+            Transform breakableParent = null;
+            var variants = new Dictionary<string, int>();
+            foreach (var p in source.Props)
+                variants[p.Id] = p.Variant;
+            var zones = RevealSlots.ByColumn(source);
+            return new PropBlockStreamLayer(blockParts, breakableBoxes,
+                (part, colliderOnly) =>
+                {
+                    var go = BuildPropBlock(part.Box, part.Name, parent, material, null);
+                    if (go == null)
+                        return null;
+                    if (colliderOnly)
+                        go.GetComponent<MeshRenderer>().enabled = false;
+                    else if (go.TryGetComponent<Collider>(out var c))
+                        c.enabled = false; // коллайдер включит полное кольцо
+                    return go;
+                },
+                box =>
+                {
+                    if (breakableParent == null)
+                    {
+                        breakableParent = new GameObject("BreakableProps").transform;
+                        breakableParent.SetParent(root, false);
+                    }
+
+                    return BuildBreakable(source, box, variants, breakableParent, zones);
+                });
+        }
+
         private bool IsBreakable(PropBox box) => props != null && props.TryGetValue(box.Type, out var t) && t.Breakable;
 
         /// <summary>
@@ -460,36 +531,47 @@ namespace ColorsAction.Unity
         {
             if (boxes.Count == 0)
                 return;
+            if (Streamed)
+                return; // мир по кускам: строит PropBlockStreamLayer
             var parent = new GameObject("BreakableProps").transform;
             parent.SetParent(root, false);
-            Material greybox = null;
             var variants = new Dictionary<string, int>();
             foreach (var p in source.Props)
                 variants[p.Id] = p.Variant;
             foreach (var box in boxes)
+                BuildBreakable(source, box, variants, parent, zones);
+        }
+
+        private Material breakableGreybox;
+
+        /// <summary>Один разрушаемый реквизит; null — разбит раньше.</summary>
+        private GameObject BuildBreakable(VoxelLevel source, PropBox box, Dictionary<string, int> variants, Transform parent,
+            Dictionary<Column, int> zones)
+        {
             {
                 if (Application.isPlaying && session != null && session.BrokenCrates.Contains(box.Id))
-                    continue;
+                    return null;
                 var go = new GameObject($"Breakable_{box.Id}");
                 go.transform.SetParent(parent, false);
                 var model = PropArtView.BuildOne(source, props, box, variants.TryGetValue(box.Id, out var v) ? v : 0, go.transform, zones);
-                if (model == null && greybox == null)
+                if (model == null && breakableGreybox == null)
                 {
-                    greybox = new Material(CurvedWorld.FindLit()) { name = "PropGreybox (runtime)" };
-                    greybox.EnableKeyword(RevealLightKeyword);
+                    breakableGreybox = new Material(CurvedWorld.FindLit()) { name = "PropGreybox (runtime)" };
+                    breakableGreybox.EnableKeyword(RevealLightKeyword);
                     var grey = palette != null ? palette.Get("none") : new Color(0.62f, 0.63f, 0.65f);
-                    if (greybox.HasProperty("_BaseColor"))
-                        greybox.SetColor("_BaseColor", grey);
+                    if (breakableGreybox.HasProperty("_BaseColor"))
+                        breakableGreybox.SetColor("_BaseColor", grey);
                 }
 
                 var type = props[box.Type];
-                go.AddComponent<BreakableProp>().Init(box, Palette.Parse(type.Icon), model, greybox);
+                go.AddComponent<BreakableProp>().Init(box, Palette.Parse(type.Icon), model, breakableGreybox);
                 if (Application.isPlaying && bootstrap != null)
                     bootstrap.Inject(go);
+                return go;
             }
         }
 
-        private static void BuildPropBlock(PropBox box, string name, Transform parent, Material material, HashSet<string> withArt)
+        private static GameObject BuildPropBlock(PropBox box, string name, Transform parent, Material material, HashSet<string> withArt)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -509,7 +591,7 @@ namespace ColorsAction.Unity
                     Destroy(go);
                 else
                     DestroyImmediate(go);
-                return;
+                return null;
             }
 
             if (!box.Blocking)
@@ -520,6 +602,8 @@ namespace ColorsAction.Unity
                 else
                     DestroyImmediate(collider);
             }
+
+            return go;
         }
 
         private void BuildGeometry(LevelConfig config)

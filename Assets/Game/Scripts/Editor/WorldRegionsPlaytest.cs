@@ -335,6 +335,13 @@ namespace ColorsAction.Unity.Editor
             Check(art != null && art.PropAreas > 0 && art.ScatterAreas > 0 && art.Grass != null && art.Grass.Clumps > 0,
                 $"props, scatter and grass are built by chunks (prop areas {art?.PropAreas}, scatter areas {art?.ScatterAreas}, " +
                 $"grass clumps {art?.Grass?.Clumps}, with models {art?.WithArt.Count})");
+            PropBlockStreamLayer blocks = null;
+            foreach (var layer in stream.Layers)
+                blocks ??= layer as PropBlockStreamLayer;
+            var allProps = GameObject.Find("Props");
+            Check(blocks != null && blocks.Colliders > 0 && blocks.Blocks + blocks.Colliders < blocks.TotalParts,
+                $"grey prop blocks are built by chunks (visible {blocks?.Blocks}, colliders {blocks?.Colliders}, breakables {blocks?.Breakables} " +
+                $"of {blocks?.TotalParts} parts; objects under Props {(allProps != null ? allProps.transform.childCount : 0)})");
             var sleepers = Object.FindAnyObjectByType<StreamSleepers>();
             Check(sleepers != null && sleepers.Sleeping > 0 && sleepers.Awake > 0,
                 $"enemies outside the full ring sleep ({sleepers?.Sleeping} asleep, {sleepers?.Awake} awake)");
@@ -385,7 +392,8 @@ namespace ColorsAction.Unity.Editor
             for (int i = stream.SlowSteps.Count - 1; i >= 0; i--)
                 report.AppendLine($"    slow step {stream.SlowSteps.Keys[i]:F1} ms: {stream.SlowSteps.Values[i]}");
             if (art != null)
-                report.AppendLine($"  after the run: prop areas {art.PropAreas}, scatter areas {art.ScatterAreas}, grass clumps {art.Grass?.Clumps}");
+                report.AppendLine($"  after the run: prop areas {art.PropAreas}, scatter areas {art.ScatterAreas}, grass clumps {art.Grass?.Clumps}" +
+                                  (blocks != null ? $", prop blocks {blocks.Blocks}, colliders {blocks.Colliders}, breakables {blocks.Breakables}" : ""));
             Check(stream.Streamer.Built(behind) == ChunkRing.None || !total.Contains(behind), $"chunks left far behind are unloaded ({behind}: {stream.Streamer.Built(behind)})");
             // стоит на земле: через секунду не провалился (на последней точке пробежки, где под ногами есть блоки)
             player.Teleport(lastGround, 90f);
