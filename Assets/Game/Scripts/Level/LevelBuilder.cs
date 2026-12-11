@@ -91,6 +91,12 @@ namespace ColorsAction.Unity
 
         /// <summary>Может ли враг дойти до игрока (только воксельные уровни).</summary>
         private EnemyReach reach;
+
+        /// <summary>
+        /// Мир из регионов: карта пути врагов — данные всего мира (запросы достижимости идут через весь граф), поэтому не
+        /// по кускам, а целиком, но в фоновом потоке, пока строится остальное (рост линейный: ≈55 мс на карту среза).
+        /// </summary>
+        private System.Threading.Tasks.Task<EnemyReach> reachTask;
         private Palette palette;
         private GameConfig game;
         private WaterConfig water;
@@ -181,6 +187,14 @@ namespace ColorsAction.Unity
             subscriptions.Add(events.Subscribe<BonfireRested>(RespawnEnemies));
             // Первый отдых у костра раскрывает его зоны мира (повторный ничего не меняет).
             subscriptions.Add(events.Subscribe<BonfireRested>(e => reveal?.Fire(e.BonfireId)));
+            if (streaming != null && voxel != null && Application.isPlaying)
+            {
+                var source = voxel;
+                var catalog = props;
+                reachTask = System.Threading.Tasks.Task.Run(() => new EnemyReach(source, IsOpenForEnemies,
+                    () => session.OpenedShortcuts.Count + session.BrokenCrates.Count + session.OpenedBridges.Count +
+                          session.OpenedKeyDoors.Count, catalog));
+            }
             subscriptions.Add(events.Subscribe<PlayerRespawned>(() =>
             {
                 if (game.RespawnEnemiesOnDeath)
@@ -938,6 +952,11 @@ namespace ColorsAction.Unity
             var materials = playerMesh != null ? playerMesh.GetComponent<Renderer>().sharedMaterials : null;
             if (mesh == null)
                 return;
+            if (reach == null && reachTask != null)
+            {
+                reach = reachTask.Result;
+                reachTask = null;
+            }
             if (voxel != null && reach == null)
                 reach = new EnemyReach(voxel, IsOpenForEnemies,
                     () => session.OpenedShortcuts.Count + session.BrokenCrates.Count + session.OpenedBridges.Count +

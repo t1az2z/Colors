@@ -245,6 +245,8 @@ namespace ColorsAction.Unity.Editor
             int shotChecks = 0, shotWrong = 0;
             var ringSeen = false;
             var nearest = float.MaxValue;
+            var builtThere = true;
+            var lookedThere = false;
             var maxRing = -1f;
             var farSlot = slots.SlotOf(far);
             while (RevealDirector.Playing && Time.realtimeSinceStartup - t0 < 20f)
@@ -261,6 +263,14 @@ namespace ColorsAction.Unity.Editor
                         nearest = Mathf.Min(nearest, Vector2.Distance(new Vector2(look.x, look.z), new Vector2(origin.Value.X, origin.Value.Z)));
                     if (r < 1000f)
                         maxRing = Mathf.Max(maxRing, r);
+                    // мир по кускам: когда камера над зоной, вид вокруг уже построен
+                    var stream = WorldStreamView.Current;
+                    if (stream != null && origin.HasValue &&
+                        Vector2.Distance(new Vector2(look.x, look.z), new Vector2(origin.Value.X, origin.Value.Z)) < 16f)
+                    {
+                        lookedThere = true;
+                        builtThere &= stream.Streamer.Ready(look.x, look.z, 32f, ChunkRing.Middle);
+                    }
                     if (origin.HasValue && Vector2.Distance(new Vector2(look.x, look.z), new Vector2(origin.Value.X, origin.Value.Z)) < 32f && r > 0f && r < 1000f)
                         ringSeen = true;
                 }
@@ -269,6 +279,8 @@ namespace ColorsAction.Unity.Editor
             }
 
             Check(farthest > 100f, $"the camera flew far from the player ({farthest:F0} m)");
+            if (WorldStreamView.Current != null)
+                Check(lookedThere && builtThere, $"chunks around the far zone are built while the camera looks at it (looked {lookedThere}, built {builtThere})");
             Check(shotChecks > 100 && shotWrong == 0, $"during the fly-out the shader shows the zones at the look point ({shotChecks} column checks, {shotWrong} wrong)");
             Check(ringSeen, $"the ring of {farZone.Id} grows in the shader slot {farSlot} while the camera is there " +
                             $"(look came within {nearest:F0} m of the origin {origin}, max ring radius {maxRing:F1})");

@@ -217,10 +217,18 @@ namespace ColorsAction.Unity
             view.RingHeld += OnHeld;
         }
 
+        /// <summary>Сколько отлёт ждёт готовности кусков у зоны (мир по кускам), не дольше, с.</summary>
+        private const float StreamWaitMax = 3f;
+
+        /// <summary>Радиус вокруг точки кольца, где куски должны быть построены до отлёта, м (кадр отлёта ≈ ±25 м).</summary>
+        private const float StreamReadyRadius = 40f;
+
         private void OnHeld(int index)
         {
             if (pendingSince < 0f)
                 pendingSince = Time.unscaledTime;
+            // Мир по кускам: куски у раскрываемой зоны — в очередь первыми, отлёт подождёт их (TryStart).
+            SetStreamFocus();
             // Сразу, в кадре срабатывания: костёр не должен успеть открыть меню.
             if (gate != null)
                 gate.Busy = true;
@@ -243,6 +251,7 @@ namespace ColorsAction.Unity
             {
                 view.OpenHeld();
                 pendingSince = -1f;
+                ClearStreamFocus();
                 return;
             }
 
@@ -277,6 +286,9 @@ namespace ColorsAction.Unity
                 return;
             }
 
+            // Мир по кускам: у зоны ещё не построен вид — подождать (не дольше StreamWaitMax).
+            if (!StreamReady() && now - pendingSince < StreamWaitMax + config.StartDelay)
+                return;
             Begin(false);
         }
 
@@ -425,9 +437,43 @@ namespace ColorsAction.Unity
             Enter(Phase.FlyBack, config.SkipFlyBack);
         }
 
+        /// <summary>Срочная точка стримера — середина ждущих колец (WorldStreamView.UrgentFocus).</summary>
+        private void SetStreamFocus()
+        {
+            var stream = WorldStreamView.Current;
+            if (stream == null || view == null || view.HeldCount == 0)
+                return;
+            float x = 0f, z = 0f;
+            for (int i = 0; i < view.HeldCount; i++)
+            {
+                var h = view.Held(i);
+                x += h.OriginX;
+                z += h.OriginZ;
+            }
+
+            stream.UrgentFocus = new Vector3(x / view.HeldCount, 0f, z / view.HeldCount);
+        }
+
+        private static void ClearStreamFocus()
+        {
+            if (WorldStreamView.Current != null)
+                WorldStreamView.Current.UrgentFocus = null;
+        }
+
+        /// <summary>Построен ли средний вид у срочной точки (мира не по кускам — всегда да).</summary>
+        private static bool StreamReady()
+        {
+            var stream = WorldStreamView.Current;
+            if (stream == null || stream.Streamer == null || !stream.UrgentFocus.HasValue)
+                return true;
+            var f = stream.UrgentFocus.Value;
+            return stream.Streamer.Ready(f.x, f.z, StreamReadyRadius, ChunkRing.Middle);
+        }
+
         private void End()
         {
             phase = Phase.Idle;
+            ClearStreamFocus();
             endFrame = Time.frameCount;
             if (rig != null)
                 rig.ClearShot();
