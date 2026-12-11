@@ -1,0 +1,7 @@
+{
+  "fullRadius": 48,
+  "middleRadius": 96,
+  "hysteresis": 16,
+  "forwardBias": 24,
+  "budgetMs": 2.5
+}
