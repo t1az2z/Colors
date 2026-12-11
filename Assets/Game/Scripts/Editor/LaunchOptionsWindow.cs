@@ -51,6 +51,11 @@ namespace ColorsAction.Unity.Editor
             // Только воксельные карты (папка VoxelLevels); карты высот (Levels) здесь не показываются.
             levels = LevelImporter.ListLevels().Where(LevelKeys.IsVoxel)
                 .OrderBy(IsTestLevel).ThenBy(LevelLabel, System.StringComparer.OrdinalIgnoreCase).ToList();
+            // Миры из регионов (Configs/World/*.json, стриминг по кускам) — в конце списка.
+            var worldDir = System.IO.Path.Combine(LevelImporter.ConfigsRoot, "World");
+            if (System.IO.Directory.Exists(worldDir))
+                levels.AddRange(System.IO.Directory.GetFiles(worldDir, "*.json")
+                    .Select(f => "World/" + System.IO.Path.GetFileNameWithoutExtension(f)).OrderBy(k => k));
             bonfiresLevel = null;
             weapons.Clear();
             try
@@ -192,6 +197,8 @@ namespace ColorsAction.Unity.Editor
         /// <summary>Подпись в меню: «Тест Boss» для BossTest, «Тест» для Test, остальные — имя файла.</summary>
         private static string LevelLabel(string key)
         {
+            if (ColorsAction.Level.WorldManifest.IsWorldKey(key))
+                return "Мир " + LevelName(key);
             var name = LevelName(key);
             if (!IsTestLevel(key))
                 return name;
@@ -227,7 +234,7 @@ namespace ColorsAction.Unity.Editor
         {
             bonfiresLevel = level;
             bonfires = new List<string>();
-            if (string.IsNullOrEmpty(level))
+            if (string.IsNullOrEmpty(level) || ColorsAction.Level.WorldManifest.IsWorldKey(level))
                 return;
             try
             {
