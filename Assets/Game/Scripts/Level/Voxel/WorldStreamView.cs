@@ -270,6 +270,8 @@ namespace ColorsAction.Unity.Voxel
                     Prime(p);
                     foci.Clear();
                     velocity = Vector3.zero;
+                    // скачок телепорта — не скорость: иначе куски «по ходу» несколько кадров считались бы в его сторону
+                    hasLast = false;
                 }
 
                 if (hasLast && Time.deltaTime > 0f)

@@ -210,13 +210,16 @@ namespace ColorsAction.Unity
             autoRiposteTimer = config.AutoDelay;
         }
 
-        /// <summary>Пауза авто-рипоста вышла — начать его. true — рипост начался.</summary>
-        private bool UpdateAutoRiposte(float dt)
+        /// <summary>
+        /// Пауза авто-рипоста вышла — начать его. true — рипост начался. Без управления (оглушён, перекат, колесо оружия,
+        /// сцена) рипост ждёт его возвращения; враг к тому времени может выйти из ошеломления — тогда рипоста не будет.
+        /// </summary>
+        private bool UpdateAutoRiposte(float dt, bool control)
         {
             if (autoRiposteTarget == null)
                 return false;
             autoRiposteTimer -= dt;
-            if (autoRiposteTimer > 0f)
+            if (autoRiposteTimer > 0f || !control)
                 return false;
             var target = autoRiposteTarget;
             autoRiposteTarget = null;

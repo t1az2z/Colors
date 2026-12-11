@@ -201,6 +201,7 @@ namespace ColorsAction.Unity
             var go = new GameObject(partName);
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            ownMeshes.Add(mesh);
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = material != null ? material : new Material(CurvedWorld.FindLit());
             r.shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -208,6 +209,17 @@ namespace ColorsAction.Unity
             block.SetColor("_BaseColor", color);
             block.SetColor("_Color", color);
             r.SetPropertyBlock(block);
+        }
+
+        /// <summary>Свои меши выступов и царапин: уничтожаются вместе со стеной (пересборка уровня).</summary>
+        private readonly List<Mesh> ownMeshes = new List<Mesh>();
+
+        private void OnDestroy()
+        {
+            foreach (var m in ownMeshes)
+                if (m != null)
+                    Destroy(m);
+            ownMeshes.Clear();
         }
 
         private static Mesh cubeMesh;

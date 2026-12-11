@@ -53,13 +53,14 @@ namespace ColorsAction.Save
             }
 
             var bonfireRegion = WorldIds.Region(world.LastBonfire);
+            var keys = SaveKeys(regions);
             foreach (var r in regions)
             {
-                if (r?.Id == null || r.Level == null)
+                if (r?.Id == null || r.Level == null || !keys.TryGetValue(r.Id, out var saveKey))
                     continue;
                 var part = parts.TryGetValue(r.Id, out var p) ? p : new SavedLevel();
                 part.LastBonfire = bonfireRegion == r.Id ? WorldIds.Local(world.LastBonfire) : null;
-                data.Levels[r.Level] = part;
+                data.Levels[saveKey] = part;
             }
 
             data.Levels[worldKey] = rest;
@@ -82,11 +83,12 @@ namespace ColorsAction.Save
 
             if (regions == null)
                 return merged;
+            var keys = SaveKeys(regions);
             foreach (var r in regions)
             {
-                if (r?.Id == null || r.Level == null)
+                if (r?.Id == null || r.Level == null || !keys.TryGetValue(r.Id, out var saveKey))
                     continue;
-                var part = data.LevelOf(r.Level, false);
+                var part = data.LevelOf(saveKey, false);
                 if (part == null)
                     continue;
                 ForEachList(list =>
@@ -118,6 +120,24 @@ namespace ColorsAction.Save
             action(l => l.PickedItems ??= new List<string>());
             action(l => l.Bosses ??= new List<string>());
             action(l => l.DroppedKeys ??= new List<string>());
+        }
+
+        /// <summary>
+        /// Ключ записи региона в сохранении: ключ его файла карты; если тот же файл стоит в мире ещё раз (копии одного
+        /// региона), у повторов — <c>файл#id</c>, иначе копии затирали бы состояние друг друга.
+        /// </summary>
+        private static Dictionary<string, string> SaveKeys(IReadOnlyList<WorldRegionData> regions)
+        {
+            var keys = new Dictionary<string, string>();
+            var usedFiles = new HashSet<string>();
+            foreach (var r in regions)
+            {
+                if (r?.Id == null || r.Level == null || keys.ContainsKey(r.Id))
+                    continue;
+                keys[r.Id] = usedFiles.Add(r.Level) ? r.Level : r.Level + "#" + r.Id;
+            }
+
+            return keys;
         }
 
         private static Dictionary<string, WorldRegionData> Index(IReadOnlyList<WorldRegionData> regions)

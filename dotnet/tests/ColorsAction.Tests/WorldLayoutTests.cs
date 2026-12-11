@@ -273,5 +273,24 @@ namespace ColorsAction.Tests
             Assert.That(merged.LastBonfire, Is.EqualTo("slice/bonfire_1"));
             Assert.That(merged.Shortcuts, Is.EqualTo(new[] { "slice/door_3" }));
         }
+
+        [Test]
+        public void Save_RegionsSharingOneFile_KeepSeparateState()
+        {
+            var regions = new List<WorldRegionData>
+            {
+                new WorldRegionData { Id = "c0", Level = "VoxelLevels/VerticalSlice3", Offset = "0,0,0" },
+                new WorldRegionData { Id = "c1", Level = "VoxelLevels/VerticalSlice3", Offset = "111,0,0" }
+            };
+            var data = new SaveData();
+            var world = data.LevelOf(WorldManifest.Key, true);
+            world.Crates = new List<string> { "c0/crate_1", "c1/crate_2" };
+
+            WorldSave.Split(data, WorldManifest.Key, regions);
+
+            Assert.That(data.LevelOf("VoxelLevels/VerticalSlice3", false).Crates, Is.EqualTo(new[] { "crate_1" }));
+            var merged = WorldSave.Merge(data, WorldManifest.Key, regions);
+            Assert.That(merged.Crates, Is.EquivalentTo(new[] { "c0/crate_1", "c1/crate_2" }));
+        }
     }
 }

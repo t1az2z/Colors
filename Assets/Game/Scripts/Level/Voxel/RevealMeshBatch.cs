@@ -116,6 +116,13 @@ namespace ColorsAction.Unity.Voxel
 
         private static readonly Dictionary<(Mesh, int), SourceData> Sources = new Dictionary<(Mesh, int), SourceData>();
 
+        /// <summary>
+        /// Забыть прочитанные исходные меши. Вызывается редактором после импорта моделей: Unity переиспользует тот же
+        /// объект Mesh при реимпорте, а перезагрузка домена при входе в Play Mode выключена, поэтому без очистки батчи
+        /// собирались бы из старой геометрии до следующей перекомпиляции.
+        /// </summary>
+        public static void ClearSourceCache() => Sources.Clear();
+
         private static SourceData SourceOf(Mesh mesh, int subMesh)
         {
             if (Sources.TryGetValue((mesh, subMesh), out var data))

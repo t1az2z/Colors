@@ -142,14 +142,18 @@ namespace ColorsAction.Unity.Voxel
 
                 if (!chunks.TryGetValue(vk, out var built) || !colliders)
                     continue;
+                // Коллайдер выключается, а не уничтожается: Destroy отложен до конца кадра, и подъём обратно в том же
+                // кадре (Prime без срочной точки, затем обычный шаг с ней) нашёл бы ещё живой коллайдер и не добавил новый.
                 var collider = built.GetComponent<MeshCollider>();
                 if (ring == ChunkRing.Full && collider == null)
                 {
                     built.AddComponent<MeshCollider>().sharedMesh = built.GetComponent<MeshFilter>().sharedMesh;
                     yield return 0;
                 }
+                else if (ring == ChunkRing.Full && !collider.enabled)
+                    collider.enabled = true;
                 else if (ring < ChunkRing.Full && collider != null)
-                    DestroySafe(collider);
+                    collider.enabled = false;
             }
         }
 
@@ -238,21 +242,23 @@ namespace ColorsAction.Unity.Voxel
                 return;
             var keys = new List<(int, int, int)>(dirty);
             dirty.Clear();
+            if (!streamed)
+            {
+                foreach (var key in keys)
+                    BuildChunk(key);
+                return;
+            }
+
+            // по кускам: списки клеток изменённых кусков обновить одним проходом по миру, меш — только если кусок мира построен
+            var fresh = new Dictionary<(int, int, int), List<Int3>>();
+            foreach (var key in keys)
+                fresh[key] = new List<Int3>();
+            foreach (var cell in level.Blocks.Keys)
+                if (fresh.TryGetValue(ChunkOf(cell), out var list))
+                    list.Add(cell);
             foreach (var key in keys)
             {
-                if (!streamed)
-                {
-                    BuildChunk(key);
-                    continue;
-                }
-
-                // по кускам: список клеток куска обновить, меш — только если кусок мира построен
-                var cells = new List<Int3>();
-                var (from, to) = level.FloorRange(key.Item3);
-                int x0 = key.Item1 * ChunkSize, z0 = key.Item2 * ChunkSize;
-                foreach (var cell in level.Blocks.Keys)
-                    if (cell.X >= x0 && cell.X < x0 + ChunkSize && cell.Z >= z0 && cell.Z < z0 + ChunkSize && cell.Y >= from && cell.Y < to)
-                        cells.Add(cell);
+                var cells = fresh[key];
                 if (cellsByChunk != null)
                     cellsByChunk[key] = cells;
                 if (AreaRing(AreaOf(key)) != ChunkRing.None)

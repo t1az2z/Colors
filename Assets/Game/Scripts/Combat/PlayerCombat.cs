@@ -286,7 +286,7 @@ namespace ColorsAction.Unity
             UpdateHand(left, control, input.Pressed(GameAction.Secondary), input.Held(GameAction.Secondary));
             UpdateGun(control, dt);
             // Кинжалы: рипост сам после парирования — с этого кадра его ведёт ветка бэкстаба выше.
-            if (UpdateAutoRiposte(dt))
+            if (UpdateAutoRiposte(dt, control))
             {
                 UpdateBodyTwist();
                 return;

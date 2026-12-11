@@ -26,5 +26,14 @@ namespace ColorsAction.Unity.Editor
             importer.weldVertices = false;
             importer.importNormals = ModelImporterNormals.Import;
         }
+
+        /// <summary>
+        /// Любая переимпортированная модель (из любой папки) сбрасывает кэш исходных мешей арт-слоя,
+        /// иначе в той же сессии редактора батчи собирались бы из старой геометрии.
+        /// </summary>
+        private void OnPostprocessModel(UnityEngine.GameObject root)
+        {
+            ColorsAction.Unity.Voxel.RevealMeshBatch.ClearSourceCache();
+        }
     }
 }

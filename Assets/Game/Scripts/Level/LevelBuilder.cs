@@ -261,6 +261,12 @@ namespace ColorsAction.Unity
             var keys = new HashSet<ChunkKey>();
             foreach (var cell in voxel.Blocks.Keys)
                 keys.Add(ChunkKey.Of(cell));
+            // куски без блоков, но с объектами (враги, боссы) или центром реквизита (слои реквизита ключуют по нему):
+            // иначе стример их не поднимет — реквизит не появится, враги там не проснутся
+            foreach (var o in voxel.Objects)
+                keys.Add(ChunkKey.Of(o.Cell));
+            foreach (var box in PropBoxes.Build(voxel, props))
+                keys.Add(ChunkKey.Of(Mathf.FloorToInt(box.CenterX), Mathf.FloorToInt(box.CenterZ)));
             var stream = view.gameObject.AddComponent<WorldStreamView>();
             stream.Init(new WorldStreamer(keys, streaming), new VoxelStreamLayer(view));
             if (artLayer != null)
