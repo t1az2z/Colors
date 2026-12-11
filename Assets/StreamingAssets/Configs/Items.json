@@ -199,6 +199,7 @@
     "damage": 3,
     "prefab": "Items/Daggers",
     "gripRoll": 80,
+    "glow": { "tint": "#FFE41A", "base": 0.35, "emission": 1.8, "comboFlash": 1.5, "comboFlashFade": 0.3, "finisherFlash": 3 },
     "comboInput": { "buffer": -1, "bufferedAt": 0.5, "recovery": "ContinueNow", "after": 0.3 },
     "hitReaction": { "interruptChance": 0.25 },
     "combo": [
@@ -268,6 +269,7 @@
     "damage": 3,
     "prefab": "Items/Daggers",
     "gripRoll": 80,
+    "glow": { "tint": "#FFE41A", "base": 0.35, "emission": 1.8, "comboFlash": 1.5, "comboFlashFade": 0.3, "finisherFlash": 3 },
     "guard": { "angle": 120, "absorb": 0.2, "blockCostMultiplier": 1 },
     "poise": 0.5
   },

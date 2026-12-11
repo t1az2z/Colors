@@ -207,7 +207,7 @@ namespace ColorsAction.Unity
                 hand.Trail = null;
                 if (hand.Visual != null && !held.IsRanged && held.Kind == ItemKind.Weapon)
                     hand.Trail = WeaponTrail.Attach(hand.Visual, hand.Socket.parent != null ? hand.Socket.parent.parent : transform,
-                        palette.Get(held.Color));
+                        palette.ItemColor(held));
             }
         }
 
@@ -243,7 +243,10 @@ namespace ColorsAction.Unity
             go.transform.localRotation = Quaternion.Euler(0f, config.GripRoll, 0f);
             if (go.TryGetComponent<ItemVisual>(out var visual))
             {
-                visual.SetColor(palette.Get(config.Color), combatConfig.HeldWeaponGlow);
+                if (config.Glow != null)
+                    visual.SetGlow(palette.ItemColor(config), config.Glow);
+                else
+                    visual.SetColor(palette.Get(config.Color), combatConfig.HeldWeaponGlow);
                 visual.StripColliders();
             }
 
@@ -260,6 +263,7 @@ namespace ColorsAction.Unity
             var dt = Time.deltaTime;
             comboTimer -= dt;
             UpdatePoisonTicks();
+            UpdateFinisherCue();
             // Пока открыто колесо оружия, атаки и блок не начинаются.
             var control = controller.HasControl && !controller.Rolling && !WeaponWheel.IsOpen;
 
@@ -479,6 +483,9 @@ namespace ColorsAction.Unity
                 {
                     holdAccented = true;
                     controller.Deformer.Impulse(-1.4f);
+                    // Светящиеся клинки вспыхивают: окно продолжения серии открыто (у последнего удара — нет).
+                    if (!specialStep && comboIndex >= 0 && comboIndex < LastUnlockedStep(attacking.Item))
+                        FlashBlades(false);
                 }
 
                 // Буферизованное нажатие срабатывает, дав акценту прочитаться (доля фиксации — comboInput.bufferedAt).

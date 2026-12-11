@@ -185,5 +185,23 @@ namespace ColorsAction.Tests
             Assert.That(vial.Kind, Is.EqualTo(ItemKind.Resource));
             Assert.That(vial.Color, Is.EqualTo("yellow"), "poison is yellow");
         }
+
+        [Test]
+        public void Daggers_GlowLikeBossShots_BothHands()
+        {
+            using var host = Host();
+            var items = host.Container.Resolve<ConfigService>().LoadTable<ItemConfig>(ConfigKeys.Items);
+            foreach (var id in new[] { "daggers", "dagger_off" })
+            {
+                var glow = items.Get(id).Glow;
+                Assert.That(glow, Is.Not.Null, id);
+                Assert.That(glow.Tint, Is.Not.Empty, id);
+                Assert.That(glow.Base, Is.InRange(0.1f, 0.6f), "dark base, like the boss shots");
+                Assert.That(glow.Emission, Is.GreaterThan(1f), "HDR glow");
+                Assert.That(glow.FinisherFlash, Is.GreaterThan(glow.ComboFlash), "the 4th-hit window flashes brighter");
+            }
+
+            Assert.That(items.Get("sword").Glow, Is.Null, "other weapons keep the palette colour");
+        }
     }
 }

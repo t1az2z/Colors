@@ -738,6 +738,34 @@ namespace ColorsAction.Configs
 
     /// <summary>Configs/Items.json — предметы и оружие.</summary>
     [Preserve]
+    /// <summary>
+    /// Светящийся клинок (<see cref="ItemConfig.Glow"/>): материал как у снарядов босса — основа приглушена, свет
+    /// чистым цветом ловит bloom. Вспышки подсказывают окна ввода: продолжение серии и добивающий удар.
+    /// </summary>
+    public sealed class ItemGlowConfig
+    {
+        /// <summary>Цвет клинка (#RRGGBB) вместо цвета палитры; пусто — цвет предмета.</summary>
+        public string Tint { get; set; }
+
+        /// <summary>Яркость основы, доля цвета: тёмная основа — клинок светится сам, а не белеет от света сцены (у снарядов босса 0.35).</summary>
+        public float Base { get; set; } = 0.35f;
+
+        /// <summary>Свечение чистым цветом, HDR (у снарядов босса 1.8).</summary>
+        public float Emission { get; set; } = 1.8f;
+
+        /// <summary>Вспышка, когда открылось окно продолжения серии: доля добавки к свечению на пике (0 — без вспышки).</summary>
+        public float ComboFlash { get; set; } = 1.5f;
+
+        /// <summary>За сколько секунд гаснет вспышка окна серии.</summary>
+        public float ComboFlashFade { get; set; } = 0.3f;
+
+        /// <summary>
+        /// Вспышка, когда открылось окно добивающего удара (4-й удар кинжалов): ярче, гаснет ровно к концу окна.
+        /// Вместе с ней — звук и вибрация «weapon.finisher_ready».
+        /// </summary>
+        public float FinisherFlash { get; set; } = 3f;
+    }
+
     public sealed class ItemConfig : IIdentified, IConfigPostLoad
     {
         public string Id { get; set; }
@@ -790,6 +818,12 @@ namespace ColorsAction.Configs
 
         /// <summary>Тихое оружие: пока оно в руках, враги хуже слышат игрока (null — обычный слух; кинжалы).</summary>
         public StealthConfig Stealth { get; set; }
+
+        /// <summary>
+        /// Своё свечение клинка, как у снарядов босса: тёмная основа и яркий свет чистым цветом, вспышки в окнах серии
+        /// (null — обычный цвет палитры; кинжалы).
+        /// </summary>
+        public ItemGlowConfig Glow { get; set; }
 
         /// <summary>Яд: попадания копят стаки на враге, на пределе — взрыв, после апгрейда — урон за тик (null — нет; кинжалы).</summary>
         public PoisonConfig Poison { get; set; }

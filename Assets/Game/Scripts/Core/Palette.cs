@@ -28,6 +28,14 @@ namespace ColorsAction.Unity
             return color;
         }
 
+        /// <summary>Цвет предмета в мире: свой цвет свечения клинка (<see cref="ItemGlowConfig.Tint"/>), иначе цвет палитры.</summary>
+        public Color ItemColor(ItemConfig item)
+        {
+            if (item == null)
+                return Color.gray;
+            return !string.IsNullOrEmpty(item.Glow?.Tint) ? Parse(item.Glow.Tint) : Get(item.Color);
+        }
+
         public static Color Parse(string hex)
         {
             return ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;

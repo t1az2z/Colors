@@ -45,6 +45,16 @@ namespace ColorsAction.Unity
 
         /// <summary>Счётчики для автотестов: добивающие, удары в прыжке (приземления), полные заряды.</summary>
         public int FinisherCount { get; private set; }
+
+        /// <summary>Сколько раз открылось окно добивающего с подсказкой (вспышка, звук, вибрация) и вспышек окна серии.</summary>
+        public int FinisherCueCount { get; private set; }
+        public int ComboFlashCount { get; private set; }
+
+        /// <summary>Звук и вибрация (Rumble.json, тот же id) открытого окна добивающего удара.</summary>
+        public const string FinisherReadySound = "weapon.finisher_ready";
+
+        /// <summary>Подсказка окна добивающего уже дана в этом окне.</summary>
+        private bool finisherCued;
         public int PlungeCount { get; private set; }
         public int ChargeCount { get; private set; }
         public int PerfectChargeCount { get; private set; }
@@ -297,6 +307,55 @@ namespace ColorsAction.Unity
             specialStep = true;
             FinisherCount++;
             return true;
+        }
+
+        /// <summary>
+        /// Окно добивающего открылось (пауза после серии дошла до <see cref="FinisherConfig.DelayMin"/>): у оружия со
+        /// светящимся клинком (<see cref="ItemConfig.Glow"/>) — вспышка, гаснущая к концу окна, звук и вибрация.
+        /// </summary>
+        private void UpdateFinisherCue()
+        {
+            var item = lastHand?.Item;
+            var config = item?.Finisher;
+            var ready = config != null && item.Glow != null && !specialStep && HasUpgrade(item, config.Upgrade) &&
+                        finisher.Ready(config, Time.time) && (!config.AfterLastStep || comboIndex == LastUnlockedStep(item));
+            if (!ready)
+            {
+                finisherCued = false;
+                return;
+            }
+
+            if (finisherCued)
+                return;
+            finisherCued = true;
+            FinisherCueCount++;
+            FlashBlades(true);
+            GameAudio.Play(FinisherReadySound);
+        }
+
+        /// <summary>
+        /// Вспышка светящихся клинков в руках: окно серии (<see cref="ItemGlowConfig.ComboFlash"/>) или окно добивающего
+        /// (<see cref="ItemGlowConfig.FinisherFlash"/>, гаснет к концу окна).
+        /// </summary>
+        private void FlashBlades(bool finisherWindow)
+        {
+            var flashed = false;
+            foreach (var hand in hands)
+            {
+                var held = hand.Hand == Hand.Right ? session.Inventory.Active?.Config : hand.Item;
+                var glow = held?.Glow;
+                if (glow == null || hand.Visual == null || !hand.Visual.TryGetComponent<ItemVisual>(out var visual))
+                    continue;
+                var window = lastHand?.Item?.Finisher;
+                if (finisherWindow)
+                    visual.Flash(glow.FinisherFlash, window != null ? Mathf.Max(0.1f, window.DelayMax - window.DelayMin) : 0.5f);
+                else
+                    visual.Flash(glow.ComboFlash, glow.ComboFlashFade);
+                flashed = true;
+            }
+
+            if (flashed && !finisherWindow)
+                ComboFlashCount++;
         }
 
         /// <summary>Индекс последнего открытого удара серии (-1 — нет).</summary>

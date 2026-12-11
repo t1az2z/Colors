@@ -21,6 +21,7 @@
     "shotgun.fire": { "low": 0.7, "high": 0.5, "duration": 0.14, "fade": 1 },
     "shotgun.counter_fire": { "low": 0.9, "high": 0.65, "duration": 0.2, "fade": 1 },
     "sword.charge_ready": { "low": 0.08, "high": 0.35, "duration": 0.08 },
+    "weapon.finisher_ready": { "low": 0.3, "high": 0.7, "duration": 0.12, "fade": 0.4 },
     "shield.block": { "low": 0.35, "high": 0.3, "duration": 0.1, "fade": 0.5 },
     "shield.parry": { "low": 0.5, "high": 0.95, "duration": 0.14, "fade": 0.5 },
     "shield.guard_break": { "low": 0.85, "high": 0.6, "duration": 0.3, "fade": 0.8 },

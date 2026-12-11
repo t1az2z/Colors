@@ -1,3 +1,4 @@
+using ColorsAction.Configs;
 using UnityEngine;
 
 namespace ColorsAction.Unity
@@ -24,11 +25,80 @@ namespace ColorsAction.Unity
         private float blinkGlow;
         private bool colored;
 
+        /// <summary>Свой свет клинка (<see cref="SetGlow"/>), иначе свет = цвет × emission.</summary>
+        private Color? glowColor;
+
+        private float pulse;
+        private float pulseFall;
+
+        /// <summary>Вспышка свечения сейчас: доля добавки к свету (для автотестов).</summary>
+        public float Pulse => pulse;
+
+        /// <summary>Свет цветной части без вспышки (HDR; для автотестов).</summary>
+        public Color GlowColor => glowColor ?? color * emission;
+
+        /// <summary>У цветных материалов включён _EMISSION — свет действительно виден (для автотестов).</summary>
+        public bool EmissionVisible
+        {
+            get
+            {
+                foreach (var r in Renderers())
+                {
+                    if (r == null)
+                        continue;
+                    var materials = r.sharedMaterials;
+                    foreach (var index in coloredMaterialIndices)
+                        if (index >= 0 && index < materials.Length && (materials[index] == null || !materials[index].IsKeywordEnabled("_EMISSION")))
+                            return false;
+                }
+
+                return true;
+            }
+        }
+
         public void SetColor(Color color, float emission = 0f)
         {
             this.color = color;
             this.emission = emission;
+            glowColor = null;
             colored = true;
+            Apply();
+        }
+
+        /// <summary>
+        /// Светящийся клинок как у снарядов босса (<see cref="ItemGlowConfig"/>): основа — <paramref name="tint"/> ×
+        /// Base, свет — чистый тон tint × Emission.
+        /// </summary>
+        public void SetGlow(Color tint, ItemGlowConfig glow)
+        {
+            var dim = tint * glow.Base;
+            dim.a = 1f;
+            Color.RGBToHSV(tint, out var h, out _, out _);
+            color = dim;
+            glowColor = Color.HSVToRGB(h, 1f, 1f) * glow.Emission;
+            colored = true;
+            // Свет блоком свойств виден, только если у материала включён _EMISSION: у общего WeaponColored он выключен,
+            // и новая модель (после смены оружия) иначе не светилась.
+            foreach (var r in Renderers())
+                GlowMaterials.EnsureEmission(r);
+            Apply();
+        }
+
+        /// <summary>Вспышка свечения: свет × (1 + <paramref name="amount"/>), гаснет за <paramref name="fade"/> с.</summary>
+        public void Flash(float amount, float fade)
+        {
+            if (amount <= 0f)
+                return;
+            pulse = Mathf.Max(pulse, amount);
+            pulseFall = pulse / Mathf.Max(0.02f, fade);
+            Apply();
+        }
+
+        private void Update()
+        {
+            if (pulse <= 0f)
+                return;
+            pulse = Mathf.Max(0f, pulse - pulseFall * Time.deltaTime);
             Apply();
         }
 
@@ -78,7 +148,9 @@ namespace ColorsAction.Unity
                     var baseColor = tinted ? color
                         : material != null && material.HasProperty(BaseColorId) ? material.GetColor(BaseColorId) : Color.white;
                     // Нетонированные материалы сохраняют своё свечение (если оно включено в материале).
-                    var glow = tinted ? color * emission : OwnEmission(material);
+                    var glow = !tinted ? OwnEmission(material)
+                        : glowColor.HasValue ? glowColor.Value * (1f + pulse)
+                        : color * (emission * (1f + pulse));
                     r.GetPropertyBlock(block, index);
                     block.SetColor(BaseColorId, Color.Lerp(baseColor, Color.white, blink));
                     block.SetColor(EmissionColorId, glow + flash);

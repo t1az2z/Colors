@@ -265,6 +265,29 @@ namespace ColorsAction.Unity.Editor
             Check(combat.HeldId(Hand.Right) == "daggers" && combat.HeldId(Hand.Left) == "dagger_off", "a dagger in each hand",
                 $"right daggers / left dagger_off, actual {combat.HeldId(Hand.Right)} / {combat.HeldId(Hand.Left)}");
             var daggers = session.Inventory.Active.Config;
+            // Смена оружия туда и обратно: новые модели кинжалов тоже светятся.
+            string other = null;
+            foreach (var w in session.Inventory.Weapons)
+                if (w.Id != "daggers")
+                    other = w.Id;
+            if (other != null)
+            {
+                session.Inventory.SetActive(other);
+                yield return 0.2f;
+                session.Inventory.SetActive("daggers");
+                yield return 0.2f;
+            }
+
+            var bladeVisuals = player.GetComponentsInChildren<ItemVisual>();
+            var bladeGlow = bladeVisuals.Length > 0 ? bladeVisuals[0].GlowColor : Color.black;
+            var emissionOn = bladeVisuals.Length > 0;
+            foreach (var v in bladeVisuals)
+                emissionOn &= v.EmissionVisible;
+            Color.RGBToHSV(bladeGlow, out var glowHue, out _, out _);
+            Check(bladeVisuals.Length == 2 && emissionOn && bladeGlow.maxColorComponent > 1f && glowHue * 360f > 48f && glowHue * 360f < 62f,
+                $"both daggers glow yellow like the boss shots after switching weapons ({other ?? "no other weapon"} and back): {bladeVisuals.Length} blades, " +
+                $"emission on {emissionOn}, glow {bladeGlow}, hue {glowHue * 360f:F0}°",
+                "2 blades, _EMISSION on, HDR glow > 1, hue 48–62°");
 
             var dummy = Object.FindAnyObjectByType<TrainingDummy>();
             Check(dummy != null, "training dummy on the level", "TrainingDummy");
@@ -290,6 +313,8 @@ namespace ColorsAction.Unity.Editor
             var hopStart = 0f;
             var hopPeak = float.MinValue;
             Vector3 endDirR = Vector3.zero, endDirL = Vector3.zero;
+            var comboFlashes = combat.ComboFlashCount;
+            var flashPeak = 0f;
             for (int i = 0; i < 3; i++)
             {
                 var st = daggers.Combo[i];
@@ -330,6 +355,8 @@ namespace ColorsAction.Unity.Editor
 
                 // Попадание: вспышка и фриз-кадры приходят в фазе удара.
                 flashSeen |= Object.FindObjectsByType<CrossFlash>(FindObjectsSortMode.None).Length > 0;
+                foreach (var v in bladeVisuals)
+                    flashPeak = Mathf.Max(flashPeak, v.Pulse);
                 Shot($"1_{i + 1}_impact");
                 forward[i, 0] = HandPos(combat, Hand.Right).z;
                 forward[i, 1] = HandPos(combat, Hand.Left).z;
@@ -346,6 +373,8 @@ namespace ColorsAction.Unity.Editor
                 if (i < 2)
                     yield return null;
             }
+
+            var comboFlashCount = combat.ComboFlashCount - comboFlashes;
 
             // Возврат после серии — тоже без проникновения клинков в куб.
             for (int f = 0; f < 60 && combat.IsBusy; f++)
@@ -443,6 +472,9 @@ namespace ColorsAction.Unity.Editor
             Check(endDirR.y < -0.85f && endDirL.y < -0.85f, $"3rd hit: blades point down almost vertically: R {endDirR}, L {endDirL}", "dir.y < -0.85");
             Check(hopPeak - hopStart > 0.2f, $"3rd hit is done from a small hop: rose {hopPeak - hopStart:F2} m", "> 0.2 m");
             Check(!flashSeen, "no X flash on the single-dagger combo", "no CrossFlash");
+            Check(comboFlashCount == 2 && flashPeak > 1f,
+                $"blades flash when the next combo hit's window opens: {comboFlashCount} flashes, peak +{flashPeak:F2}",
+                "2 (after the 1st and 2nd hits), peak > 1");
             Check(penetration < 0.06f, $"blades never go into the cube: worst {penetration:F3} m", "< 0.06");
             Check(dummy.TotalDamage > damage0, $"the dummy took damage: {dummy.TotalDamage - damage0:F1}", "> 0");
 
@@ -732,10 +764,26 @@ namespace ColorsAction.Unity.Editor
             var comboStacks = PoisonRules.Current(target.Status, poison);
             var diag = $"target dead {target.Dead}, state {target.Brain.State}, hp {target.Brain.Health.Current.Value:F0}, dist {Vector3.Distance(target.transform.position, player.transform.position):F2}, " +
                        $"dy {target.transform.position.y - player.transform.position.y:F2}, motion {combat.CurrentMotion}; {steps}";
+            var bladeVisuals = player.GetComponentsInChildren<ItemVisual>();
+            var cues = combat.FinisherCueCount;
+            var cuePulse = 0f;
+            var cueShot = false;
             for (int f = 0; f < 60 && combat.InHold; f++)
                 yield return null;
             for (int f = 0; f < 15; f++)
+            {
+                foreach (var v in bladeVisuals)
+                    cuePulse = Mathf.Max(cuePulse, v.Pulse);
+                if (!cueShot && combat.FinisherCueCount > cues)
+                {
+                    cueShot = true;
+                    Shot("7_finisher_cue");
+                }
+
                 yield return null;
+            }
+
+            var cueCount = combat.FinisherCueCount - cues;
             target.Brain.Poise.Reset();
             TurnTo(player, target);
             input.ScriptPress(GameAction.Primary);
@@ -780,6 +828,9 @@ namespace ColorsAction.Unity.Editor
             Check(Mathf.Abs(r.x) < 0.5f && Mathf.Abs(l.x) < 0.5f && r.z > 0.9f && l.z > 0.9f && r.x > 0f && l.x < 0f,
                 $"double stab: blades in the target from both sides, not spread: R {r}, L {l}", "|x| < 0.5, z > 0.9");
             Check(flash, "double stab hit shows the X flash", "a CrossFlash spawned");
+            Check(cueCount == 1 && cuePulse > daggers.Glow.ComboFlash,
+                $"the 4th-hit window is signalled (flash, sound {PlayerCombat.FinisherReadySound}, rumble): cues {cueCount}, flash +{cuePulse:F2}",
+                $"1 cue, flash brighter than the combo flash (+{daggers.Glow.ComboFlash})");
             for (int f = 0; f < 120 && combat.IsBusy; f++)
                 yield return null;
             Time.captureFramerate = 0;

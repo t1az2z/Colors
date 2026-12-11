@@ -89,7 +89,7 @@ namespace ColorsAction.Unity
             }
 
             var config = itemsDb.Get(itemId);
-            var color = palette.Get(config.Color);
+            var color = palette.ItemColor(config);
 
             // Свой префаб "на земле" (Resources/Items/Pickups/<имя префаба оружия>), иначе — модель из рук со светом.
             var pickupPrefab = string.IsNullOrEmpty(config.Prefab) ? null : Resources.Load<PickupVisual>(PickupPath(config.Prefab));
@@ -107,7 +107,7 @@ namespace ColorsAction.Unity
                 }
             }
 
-            visual.Setup(color);
+            visual.Setup(color, config.Glow);
         }
 
         /// <summary>Путь префаба предмета на земле: "Items/Sword" → "Items/Pickups/Sword".</summary>

@@ -1276,6 +1276,14 @@ const SLAM_FIELDS = [
   { k: 'poise', l: 'Ошеломление', u: U.x, min: 0, max: 10, step: 0.05, def: 1, d: 'Множитель заполнения шкалы выносливости врага ударом о землю (поверх множителя оружия).' },
   { k: 'at', l: 'Момент касания', u: U.frac, min: 0, max: 1, step: 0.05, def: 1, d: 'Доля фазы удара, в которой клинок касается земли: 1 — конец удара.' },
 ];
+const GLOW_FIELDS = [
+  { k: 'tint', l: 'Цвет клинка (hex)', t: 'color', def: '#FFE41A', d: 'Вместо цвета палитры. Пусто — цвет предмета.' },
+  { k: 'base', l: 'Яркость основы', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.35, d: 'Доля цвета в основе клинка. Тёмная основа — клинок светится сам, а не белеет от света сцены (у снарядов босса 0.35).' },
+  { k: 'emission', l: 'Свечение', u: U.x, min: 0, max: 6, step: 0.1, def: 1.8, d: 'Свет чистым цветом (ловит bloom). У снарядов босса 1.8.' },
+  { k: 'comboFlash', l: 'Вспышка окна серии', u: U.x, min: 0, max: 6, step: 0.1, def: 1.5, d: 'Когда открылось окно следующего удара серии, свет на миг ярче в (1 + это) раз. 0 — без вспышки.' },
+  { k: 'comboFlashFade', l: 'Вспышка серии гаснет за', u: U.s, min: 0.05, max: 1, step: 0.05, def: 0.3, d: '' },
+  { k: 'finisherFlash', l: 'Вспышка окна добивающего', u: U.x, min: 0, max: 8, step: 0.1, def: 3, d: 'Окно 4-го удара: вспышка ярче, гаснет ровно к концу окна. Вместе с ней звук и вибрация weapon.finisher_ready.' },
+];
 const STEALTH_FIELDS = [
   { k: 'walkFraction', l: 'Шаги слышно с доли ходьбы', u: U.frac, min: 0, max: 2, step: 0.01, def: 1.05, d: 'Пока оружие в руках — вместо «Слышно с доли ходьбы» из Боя. Больше 1 — обычный шаг не слышен, слышен только бег. 0 — как без тихого оружия.' },
   { k: 'hearingRadius', l: 'Радиус слуха', u: U.frac, min: 0, max: 1, step: 0.05, def: 0.5, d: 'Доля радиуса агро, в которой враг слышит шаги и бег игрока с этим оружием. 1 — весь радиус. Зрение и «вплотную» не меняются.' },
@@ -1787,7 +1795,7 @@ function renderItems(main, f) {
       if (fd.onlyWeapon && it.ranged) continue; // окно комбо, след и поворот клинка стрелковому не нужны
       card.fields.append(fieldRow(f, [id, fd.k], fd, () => { if (fd.k === 'kind' || fd.k === 'color' || fd.k === 'name') renderPage(); }));
     }
-    const leftovers = collectUnknown(it, [...ITEM_FIELDS.map(x => x.k), 'combo', 'comboInput', 'ranged', 'shield', 'guard', 'charge', 'finisher', 'plunge', 'riposte', 'stealth', 'poison', 'heal']);
+    const leftovers = collectUnknown(it, [...ITEM_FIELDS.map(x => x.k), 'combo', 'comboInput', 'ranged', 'shield', 'guard', 'charge', 'finisher', 'plunge', 'riposte', 'stealth', 'poison', 'glow', 'heal']);
     for (const p of leftovers) card.fields.append(genericRow(f, [id, ...p]));
     if (it.kind === 'Consumable') {
       const hs = el(`<div class="subhead">Лечилка ${it.heal ? '<button class="small danger">убрать</button>' : '<button class="small">+ лечит</button>'}</div>`);
@@ -1937,6 +1945,15 @@ function renderItems(main, f) {
       if (it.poison) {
         for (const fd of POISON_FIELDS) card.fields.append(fieldRow(f, [id, 'poison', fd.k], fd));
         for (const p of collectUnknown(it.poison, POISON_FIELDS.map(x => x.k))) card.fields.append(genericRow(f, [id, 'poison', ...p]));
+      }
+
+      // Светящийся клинок: материал как у снарядов босса, вспышки в окнах серии и добивающего.
+      const glw = el(`<div class="subhead">Светящийся клинок ${it.glow ? '<button class="small danger">убрать</button>' : '<button class="small">+ свечение</button>'}</div>`);
+      card.fields.append(glw);
+      $('button', glw).onclick = () => { if (it.glow) { if (confirm('Убрать свечение?')) delete it.glow; } else it.glow = defaultsOf(GLOW_FIELDS); renderPage(); };
+      if (it.glow) {
+        for (const fd of GLOW_FIELDS) card.fields.append(fieldRow(f, [id, 'glow', fd.k], fd));
+        for (const p of collectUnknown(it.glow, GLOW_FIELDS.map(x => x.k))) card.fields.append(genericRow(f, [id, 'glow', ...p]));
       }
 
       // Тихое оружие: враги хуже слышат игрока.
@@ -2161,6 +2178,7 @@ const AUDIO_EVENTS = {
   'sword.swing': ['Взмах', 'Удар серии: вариант по номеру удара в комбо.'],
   'sword.charge': ['Заряд: начало', 'Начал заряжать удар.'],
   'sword.charge_ready': ['Заряд: готов', 'Заряд накоплен полностью.'],
+  'weapon.finisher_ready': ['Окно добивающего', 'Открылось окно 4-го удара кинжалов (пауза после серии). Пока звук-заглушка: звуки кинжалов будут позже.'],
   'sword.charge_hold': ['Заряд: удержание', 'Луп, пока держат полный заряд.'],
   'shield.block': ['Блок', 'Удар врага пришёлся в щит.'],
   'shield.parry': ['Парирование', ''],

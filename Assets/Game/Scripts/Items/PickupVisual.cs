@@ -1,3 +1,4 @@
+using ColorsAction.Configs;
 using UnityEngine;
 
 namespace ColorsAction.Unity
@@ -55,11 +56,14 @@ namespace ColorsAction.Unity
         }
 
         /// <summary>Покрасить в цвет предмета и подготовить анимацию.</summary>
-        public void Setup(Color color)
+        public void Setup(Color color, ItemGlowConfig itemGlow = null)
         {
             foreach (var iv in GetComponentsInChildren<ItemVisual>(true))
             {
-                iv.SetColor(color, emission);
+                if (itemGlow != null)
+                    iv.SetGlow(color, itemGlow);
+                else
+                    iv.SetColor(color, emission);
                 iv.StripColliders();
             }
 

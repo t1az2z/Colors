@@ -248,6 +248,15 @@
       "priority": 70,
       "category": "World"
     },
+    "weapon.finisher_ready": {
+      "clips": [
+        "SwordShield/sword_charge_ready"
+      ],
+      "volume": 0.9,
+      "pitch": 0.01,
+      "priority": 75,
+      "category": "World"
+    },
     "sword.charge_hold": {
       "clips": [
         "SwordShield/sword_charge_hold_loop"
