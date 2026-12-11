@@ -201,8 +201,15 @@ namespace ColorsAction.Unity.Editor
                     session.OpenedShortcuts.Add(Door);
                     session.LastBonfire = BonfireId;
                     clock.Restore(22f, 2);
-                    yield return 2f;
-                    Check(saves.Writes >= 2, $"autosave wrote the changes ({saves.Writes} writes)");
+                    // меч раскрывает зону: на отлёт камеры время стоит (он начинается не сразу), автосейв пишет после него
+                    var cinematicSeen = false;
+                    for (var w = 0; w < 100 && saves.Writes < 2; w++)
+                    {
+                        cinematicSeen |= GameTimeScale.Cinematic;
+                        yield return 0.2f;
+                    }
+
+                    Check(saves.Writes >= 2, $"autosave wrote the changes ({saves.Writes} writes, fly-out {cinematicSeen}, cinematic now {GameTimeScale.Cinematic}, paused {GameTimeScale.Paused}, scale {Time.timeScale}, state {fsm.Current?.GetType().Name})");
                     saves.SaveNow();
                     savedHour = clock.Hour;
                     break;
