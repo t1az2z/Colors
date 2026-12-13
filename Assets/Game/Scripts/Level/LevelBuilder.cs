@@ -56,6 +56,11 @@ namespace ColorsAction.Unity
         private LevelConfig level;
         private VoxelLevel voxel;
 
+        /// <summary>Мир из регионов (ключ <c>World/…</c>) или null — для отладки локаций и карты (<see cref="WorldDebugView"/>).</summary>
+        private WorldBuild worldBuild;
+        private WorldNames worldNames;
+        private WorldDebugView worldDebug;
+
         /// <summary>Мир из регионов: строится кусками вокруг игрока (<see cref="WorldStreamView"/>), конфиг колец.</summary>
         private StreamingConfig streaming;
 
@@ -167,6 +172,9 @@ namespace ColorsAction.Unity
                     if (world.Problems.Count > 0)
                         Debug.LogWarning($"Мир {key}: \n" + string.Join("\n", world.Problems), this);
                     voxel = world.Level;
+                    worldBuild = world;
+                    if (configs.Exists(WorldNames.Key))
+                        worldNames = configs.Load<WorldNames>(WorldNames.Key);
                     streaming = configs.Exists(StreamingConfig.Key) ? configs.Load<StreamingConfig>(StreamingConfig.Key) : new StreamingConfig();
                 }
                 else
@@ -1025,6 +1033,10 @@ namespace ColorsAction.Unity
 
             SpawnBossBonfireZones(config);
             BuildEdgeWalls(config);
+
+            // Отладка мира: имя локации, имена костров, карта на M (только редактор и dev-сборка).
+            if (worldBuild != null && worldDebug == null)
+                worldDebug = WorldDebugView.Create(transform, worldBuild, worldNames, palette);
         }
 
         /// <summary>Боссы карты (Configs/Bosses.json). Побеждённый не появляется — на его месте лежит невзятая награда.</summary>

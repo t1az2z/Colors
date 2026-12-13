@@ -1,0 +1,29 @@
+{
+  "regions": {
+    "hub": "Хаб",
+    "tutor": "Tutor",
+    "river": "Река",
+    "oldcastle": "Старый замок",
+    "newcastle": "Новый замок",
+    "cemetery": "Кладбище",
+    "colliseum": "Колизей",
+    "church": "Церковь",
+    "belltower": "Колокольня"
+  },
+  "bonfires": {
+    "tutor/bonfire_1": "К1 · Зал меча",
+    "tutor/bonfire_2": "КБ · Перед стражем Tutor",
+    "hub/bonfire_1": "К2 · Белая башня",
+    "river/bonfire_1": "К3 · Плёс у запруды",
+    "river/bonfire_2": "КБ · Тропа к мысу",
+    "oldcastle/bonfire_1": "К4 · Кузница",
+    "cemetery/bonfire_2": "К5 · Часовня",
+    "cemetery/bonfire_1": "КБ · Преддверие оссуария",
+    "colliseum/bonfire_1": "К6 · Ворота арены",
+    "church/bonfire_1": "К7 · Двери нефа",
+    "belltower/bonfire_1": "К8 · Подножие колокольни",
+    "belltower/bonfire_2": "КБ · Под площадкой колокола",
+    "newcastle/bonfire_1": "К9 · Мост в крепость",
+    "newcastle/bonfire_2": "К10 · Перед тронным залом"
+  }
+}

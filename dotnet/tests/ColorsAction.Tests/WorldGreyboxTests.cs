@@ -42,6 +42,32 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Names_CoverEveryRegionAndBonfireUniquely()
+        {
+            var configs = Configs();
+            var names = configs.Load<WorldNames>(WorldNames.Key);
+            var world = Build(configs);
+            foreach (var r in world.Regions)
+                Assert.That(names.Regions.ContainsKey(r.Id), $"нет имени локации {r.Id}");
+            var bonfires = world.Level.Objects.Where(o => o.Kind == LevelObjectKind.Bonfire).Select(o => o.Id).ToList();
+            foreach (var id in bonfires)
+                Assert.That(names.Bonfires.ContainsKey(id), $"нет имени костра {id}");
+            var shown = bonfires.Select(names.Bonfire).ToList();
+            Assert.That(shown.Distinct().Count(), Is.EqualTo(shown.Count), "имена костров повторяются: " + string.Join(", ", shown));
+            Assert.That(names.Bonfires.Keys, Is.SubsetOf(bonfires), "имя у костра, которого нет в мире");
+        }
+
+        [Test]
+        public void Map_FindsBonfireRegionUnderIt()
+        {
+            var world = Build(Configs());
+            var map = world.Map;
+            Assert.That(map.Width, Is.GreaterThan(0));
+            foreach (var b in world.Level.Objects.Where(o => o.Kind == LevelObjectKind.Bonfire))
+                Assert.That(map.RegionNear(b.Cell.X + 0.5f, b.Cell.Z + 0.5f), Is.EqualTo(WorldIds.Region(b.Id)), b.Id);
+        }
+
+        [Test]
         public void World_LaysOutForPlay()
         {
             var world = Build(Configs()).Level;

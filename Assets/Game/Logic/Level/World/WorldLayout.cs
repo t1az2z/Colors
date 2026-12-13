@@ -61,6 +61,9 @@ namespace ColorsAction.Level
         public List<WorldRegion> Regions { get; } = new List<WorldRegion>();
         public List<string> Problems { get; } = new List<string>();
 
+        /// <summary>Карта сверху: высота, регион и цвет верха каждого столбца (имя локации и карта отладки).</summary>
+        public WorldMap Map { get; set; }
+
         public WorldRegion Region(string id) => Regions.Find(r => r.Id == id);
 
         /// <summary>Регион, которому принадлежит мировой id объекта, или null.</summary>
@@ -273,6 +276,7 @@ namespace ColorsAction.Level
             var world = new VoxelLevel();
             world.Reset(string.IsNullOrEmpty(manifest.Name) ? "Мир" : manifest.Name, blocks, floors, objects, points, props, zones, cutZones, climbs);
             result.Level = world;
+            result.Map = WorldMap.Build(blocks, owner);
             return result;
         }
 
