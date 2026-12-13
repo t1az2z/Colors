@@ -138,7 +138,7 @@ def main():
             for o2 in objs:
                 if o2["kind"] == "PlayerSpawn" and o2["region"] == "church":
                     links.append(((x, z), (o2["cell"][0], o2["cell"][2]), "stick", True))
-            links.append(((x, z), (-280, -283), "stick", True))   # тайник 2 (остров ниже по течению)
+            links.append(((x, z), ISLAND, "stick", True))   # тайник 2 (остров ниже по течению)
 
     def reach(items, opened, start):
         lowered = {b for b in bridges if "shotgun" in items and b in opened}
@@ -263,17 +263,19 @@ def main():
 
 # Проверки плана (мировые клетки x, z): место, предмет, без которого туда не попасть, и что у игрока уже есть.
 BASE = ["sword", "shield"]
+ISLAND = (-223, -177)   # тайник 2: остров в плёсе у мыса Реки
 EXPECT = [
     ("хаб из Tutor", (0, 20), "sword", ["shield"]),
     ("галерея Old castle", (140, 28), "daggers", BASE),
-    ("конец реки", (-104, -250), "daggers", BASE),
-    ("тоннель за дверью-срезкой хаба (дверь открывается только с реки)", (-4, -75), "daggers", BASE),
+    ("конец реки", (-130, -65), "daggers", BASE),
+    ("ход за дверью-срезкой хаба (дверь открывается только с реки)", (-80, -58), "daggers", BASE),
     ("ворота кладбища", (0, 80), "key", BASE + ["daggers"]),
     ("Colliseum", (-140, 150), "daggers", BASE + ["key"]),
-    ("церковь", (-110, -310), "shuanggou", BASE + ["daggers"]),
-    ("церковь на плоту", (-110, -310), "stick", BASE + ["daggers"]),
+    ("церковь", (-315, -130), "shuanggou", BASE + ["daggers"]),
+    ("церковь на плоту", (-315, -130), "stick", BASE + ["daggers"]),
+    ("тропа задней двери церкви от реки", (-250, -61), "censer", BASE + ["daggers"]),
     ("тайник 1", (-218, 95), "shuanggou", BASE),
-    ("тайник 2", (-280, -283), "stick", BASE + ["daggers"]),
+    ("тайник 2", ISLAND, "stick", BASE + ["daggers"]),
     ("тайник 3", (-25, 285), "shotgun", BASE + ["daggers", "key", "shuanggou", "censer"]),
     ("колокольня", (150, 220), "censer", BASE + ["daggers", "key", "shuanggou", "stick"]),
     ("New castle", (300, 0), "shotgun", BASE + ["daggers", "key", "shuanggou", "stick", "censer"]),

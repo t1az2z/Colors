@@ -16,7 +16,7 @@
     {
       "id": "river",
       "level": "VoxelLevels/World_River",
-      "offset": "-305,0,-300"
+      "offset": "-239,0,-281"
     },
     {
       "id": "oldcastle",
@@ -41,7 +41,7 @@
     {
       "id": "church",
       "level": "VoxelLevels/World_Church",
-      "offset": "-160,0,-385"
+      "offset": "-360,0,-150"
     },
     {
       "id": "belltower",
