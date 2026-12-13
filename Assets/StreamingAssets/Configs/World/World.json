@@ -21,12 +21,12 @@
     {
       "id": "oldcastle",
       "level": "VoxelLevels/World_OldCastle",
-      "offset": "71,0,-25"
+      "offset": "71,0,-26"
     },
     {
       "id": "newcastle",
       "level": "VoxelLevels/World_NewCastle",
-      "offset": "288,0,-25"
+      "offset": "288,0,-26"
     },
     {
       "id": "cemetery",
@@ -41,12 +41,12 @@
     {
       "id": "church",
       "level": "VoxelLevels/World_Church",
-      "offset": "-360,0,-150"
+      "offset": "-360,0,-155"
     },
     {
       "id": "belltower",
       "level": "VoxelLevels/World_BellTower",
-      "offset": "67,0,45"
+      "offset": "51,0,47"
     }
   ]
 }
