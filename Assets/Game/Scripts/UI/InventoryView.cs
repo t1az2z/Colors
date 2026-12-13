@@ -60,6 +60,14 @@ namespace ColorsAction.Unity
         private Vector2 navHeld;
         private float navRepeat;
 
+        // Вкладки «Инвентарь | Карта» (карта — отладочная карта мира, есть только в мире в редакторе/dev-сборке).
+        private Canvas tabsCanvas;
+        private TextMeshProUGUI[] tabLabels;
+        private bool mapTab;
+
+        /// <summary>Открыта вкладка карты (для автотестов).</summary>
+        public bool MapTab => mapTab;
+
         /// <summary>Создать экран из префаба и привязать к модели.</summary>
         public static GameObject Create(InventoryView prefab, Transform parent, InventoryScreenViewModel vm, IResolver resolver)
         {
@@ -129,6 +137,7 @@ namespace ColorsAction.Unity
                     description.text = t;
             }).DisposeWith(gameObject);
             BuildCrossDpad();
+            BuildTabs();
             vm.WeaponCaption.Subscribe(t => weaponCaption.text = t).DisposeWith(gameObject);
 
             // Звуки: открытие, курсор, взятие предмета, перенос (в слот 1–4 — «надеть»).
@@ -174,6 +183,87 @@ namespace ColorsAction.Unity
         {
             if (vm != null)
                 GameAudio.Play("ui.inventory_close");
+            if (mapTab)
+                WorldDebugView.Current?.SetMapOpen(false);
+            if (tabsCanvas != null)
+                Destroy(tabsCanvas.gameObject);
+        }
+
+        /// <summary>
+        /// Полоса вкладок над экраном: «Инвентарь» и «Карта», смена — LB/RB (Q/E). Свой канвас поверх карты мира
+        /// (<see cref="WorldDebugView"/>), чтобы полоса была видна на обеих вкладках. Без карты мира вкладок нет.
+        /// </summary>
+        private void BuildTabs()
+        {
+            if (WorldDebugView.Current == null)
+                return;
+            var go = new GameObject("InventoryTabs", typeof(RectTransform));
+            tabsCanvas = go.AddComponent<Canvas>();
+            tabsCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            tabsCanvas.sortingOrder = WorldDebugView.MapSortingOrder + 1;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            var bar = UiFactory.Rect(go.transform, "Bar", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(700f, 56f));
+            var names = new[] { "Инвентарь", "Карта" };
+            tabLabels = new TextMeshProUGUI[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                var label = UiFactory.Text(bar, "Tab_" + names[i], names[i], 32, TextAnchor.MiddleCenter, UiFactory.TextColor);
+                UiFactory.Bold(label);
+                UiFactory.Outline(label);
+                var r = label.rectTransform;
+                r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+                r.anchoredPosition = new Vector2((i - 0.5f) * 220f, 0f);
+                r.sizeDelta = new Vector2(210f, 50f);
+                var index = i;
+                label.raycastTarget = true;
+                var button = label.gameObject.AddComponent<Button>();
+                button.transition = Selectable.Transition.None;
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                button.onClick.AddListener(() => SetMapTab(index == 1));
+                tabLabels[i] = label;
+            }
+
+            if (glyphs != null)
+                foreach (var (key, x) in new[] { ("{action:tabLeft}", -270f), ("{action:tabRight}", 270f) })
+                {
+                    // Имена разные: PromptLine.Replace ищет готовую строку по имени.
+                    var t = UiFactory.Text(bar, "TabKey" + key, string.Empty, 28, TextAnchor.MiddleCenter, UiFactory.MutedText);
+                    var r = t.rectTransform;
+                    r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
+                    r.anchoredPosition = new Vector2(x, 0f);
+                    r.sizeDelta = new Vector2(90f, 44f);
+                    PromptLine.Replace(t, glyphs).SetText(key);
+                }
+
+            // Карта уже открыта по M — экран открывается сразу на её вкладке.
+            if (WorldDebugView.MapOpen)
+            {
+                mapTab = true;
+                WorldDebugView.Current.SetMapOpen(true, true);
+            }
+
+            RefreshTabs();
+        }
+
+        public void SetMapTab(bool map)
+        {
+            if (tabsCanvas == null || mapTab == map)
+                return;
+            mapTab = map;
+            WorldDebugView.Current?.SetMapOpen(map, true);
+            GameAudio.Play("ui.inventory_cursor");
+            RefreshTabs();
+        }
+
+        private void RefreshTabs()
+        {
+            if (tabLabels == null)
+                return;
+            for (int i = 0; i < tabLabels.Length; i++)
+                tabLabels[i].color = (i == 1) == mapTab ? UiFactory.Highlight : UiFactory.MutedText;
         }
 
         /// <summary>Превью и подпись оружия; от старого префаба прячутся портрет, слоты рук и строка статов.</summary>
@@ -267,6 +357,16 @@ namespace ColorsAction.Unity
                 helpLine = PromptLine.Replace(help, glyphs);
             helpLine?.SetText(glyphs.Strings.Get(input.UsingGamepad ? "inventory.help.gamepad" : "inventory.help.keyboard"));
             UpdateCrossMode();
+
+            if (tabsCanvas != null && (input.Pressed(GameAction.TabLeft) || input.Pressed(GameAction.TabRight)))
+                SetMapTab(!mapTab);
+            if (mapTab)
+            {
+                // На карте инвентарь не управляется; B / Esc закрывают экран целиком.
+                if (input.Pressed(GameAction.Cancel))
+                    vm.Cancel();
+                return;
+            }
 
             if (preview != null)
                 preview.Rotate(input.PreviewStick.x, Time.unscaledDeltaTime);

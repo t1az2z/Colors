@@ -45,6 +45,7 @@ namespace ColorsAction.Unity
         private Canvas mapCanvas;
         private RectTransform mapFrame;
         private RawImage mapImage;
+        private Image mapDim;
         private Texture2D mapTexture;
         private RectTransform playerMarker;
         private TextMeshProUGUI mapInfo;
@@ -52,6 +53,15 @@ namespace ColorsAction.Unity
         private float zoom = 1f;
 
         public static bool MapOpen { get; private set; }
+
+        /// <summary>Отладка текущего мира или null (вкладка «Карта» в инвентаре смотрит сюда).</summary>
+        public static WorldDebugView Current { get; private set; }
+
+        /// <summary>Порядок канваса карты: поверх HUD и экрана инвентаря.</summary>
+        public const int MapSortingOrder = 40;
+
+        /// <summary>Карта открыта вкладкой инвентаря (M не закрывает, подсказка про LB/RB).</summary>
+        private bool tabMode;
 
         /// <summary>Текст имени локации вверху экрана (плейтест).</summary>
         public string LocationText => locationLabel != null ? locationLabel.text : null;
@@ -76,6 +86,7 @@ namespace ColorsAction.Unity
             view.map = world.Map;
             view.names = names ?? new WorldNames();
             view.palette = palette;
+            Current = view;
             foreach (var o in world.Level.Objects)
                 if (o.Kind == LevelObjectKind.Bonfire)
                     view.bonfires.Add((o.Id, new Vector3(o.Cell.X + 0.5f, o.Cell.Y, o.Cell.Z + 0.5f)));
@@ -85,6 +96,8 @@ namespace ColorsAction.Unity
         private void OnDestroy()
         {
             MapOpen = false;
+            if (Current == this)
+                Current = null;
             if (mapTexture != null)
                 Destroy(mapTexture);
             if (mapCanvas != null)
@@ -113,7 +126,7 @@ namespace ColorsAction.Unity
             UpdateLocationLabel();
             UpdateBonfireLabels(p);
 
-            if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
+            if (!tabMode && Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
                 SetMapOpen(!MapOpen);
             if (MapOpen)
                 UpdateMap(p);
@@ -178,13 +191,18 @@ namespace ColorsAction.Unity
 
         // ------------------------------------------------------------------ карта (M)
 
-        public void SetMapOpen(bool open)
+        /// <param name="tab">Открыта вкладкой экрана инвентаря.</param>
+        public void SetMapOpen(bool open, bool tab = false)
         {
             MapOpen = open;
+            tabMode = open && tab;
             if (open && mapCanvas == null)
                 BuildMap();
             if (mapCanvas != null)
                 mapCanvas.gameObject.SetActive(open);
+            // Вкладкой инвентаря — подложка плотнее: сетка предметов за картой не мешает.
+            if (mapDim != null)
+                mapDim.color = new Color(0f, 0f, 0f, tabMode ? 0.97f : 0.82f);
         }
 
         private void BuildMap()
@@ -192,7 +210,7 @@ namespace ColorsAction.Unity
             var go = new GameObject("DebugWorldMap", typeof(RectTransform));
             mapCanvas = go.AddComponent<Canvas>();
             mapCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            mapCanvas.sortingOrder = 40;
+            mapCanvas.sortingOrder = MapSortingOrder;
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
@@ -201,6 +219,7 @@ namespace ColorsAction.Unity
             var dim = UiFactory.Image(go.transform, "Dim", new Color(0f, 0f, 0f, 0.82f), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
             UiFactory.Stretch(dim.rectTransform);
             dim.raycastTarget = false;
+            mapDim = dim;
 
             // Рамка карты: по высоте 960 единиц, ширина — по пропорции мира (север вверху).
             var height = 960f;
@@ -329,6 +348,10 @@ namespace ColorsAction.Unity
                 zoom = Mathf.Min(MaxZoom, zoom * 1.25f);
             else if (scroll < -0.01f)
                 zoom = Mathf.Max(1f, zoom / 1.25f);
+            // Геймпад: правый стик вверх/вниз — плавный масштаб.
+            var stick = Gamepad.current != null ? Gamepad.current.rightStick.ReadValue().y : 0f;
+            if (Mathf.Abs(stick) > 0.3f)
+                zoom = Mathf.Clamp(zoom * Mathf.Pow(3f, stick * Time.unscaledDeltaTime), 1f, MaxZoom);
 
             // Видимая часть карты: при приближении — вокруг игрока, не выходя за края.
             var uw = 1f / zoom;
@@ -363,7 +386,9 @@ namespace ColorsAction.Unity
                 }
             }
 
-            line += $"\nM — закрыть, колесо — масштаб ×{zoom:0.#}";
+            line += tabMode
+                ? $"\nLB/RB (Q/E) — вкладки, B/Esc — закрыть, колесо или правый стик — масштаб ×{zoom:0.#}"
+                : $"\nM — закрыть, колесо или правый стик — масштаб ×{zoom:0.#}";
             if (mapInfo.text != line)
                 mapInfo.text = line;
         }

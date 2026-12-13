@@ -225,6 +225,31 @@ namespace ColorsAction.Unity.Editor
                 File.WriteAllBytes(Path.Combine(ShotDir, "map_texture.png"), view.MapTexture.EncodeToPNG());
             view.SetMapOpen(false);
             Check(!WorldDebugView.MapOpen, "map closes");
+
+            // Вкладка «Карта» в экране инвентаря (геймпад: Select → RB).
+            var events = bootstrap.Resolver.Resolve<GameCore.Events.IEventBus>();
+            events.Publish(new InventoryToggleRequested());
+            yield return 20;
+            var inventory = Object.FindAnyObjectByType<InventoryView>();
+            Check(inventory != null, "inventory opens");
+            if (inventory != null)
+            {
+                inventory.SetMapTab(true);
+                yield return 10;
+                Check(inventory.MapTab && WorldDebugView.MapOpen && view.MapInfo.Contains("LB/RB"), "inventory map tab shows the map");
+                Shot("inventory_map_tab");
+                yield return 3;
+                inventory.SetMapTab(false);
+                yield return 5;
+                Check(!WorldDebugView.MapOpen, "back to the inventory tab hides the map");
+                Shot("inventory_tab");
+                yield return 3;
+                inventory.SetMapTab(true);
+                yield return 5;
+                events.Publish(new InventoryToggleRequested());
+                yield return 20;
+                Check(Object.FindAnyObjectByType<InventoryView>() == null && !WorldDebugView.MapOpen, "closing the inventory closes the map tab");
+            }
             report.AppendLine($"  shots: {ShotDir}");
         }
     }
