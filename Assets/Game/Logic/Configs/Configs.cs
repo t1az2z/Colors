@@ -773,6 +773,12 @@ namespace ColorsAction.Configs
         public string Color { get; set; }
         public ItemKind Kind { get; set; }
 
+        /// <summary>
+        /// Заглушка оружия (грейбокс): атак нет, в руках и на земле — цветной брусок из кода. Нужна, чтобы подобрать
+        /// оружие и проходить им преграды (барьер его цвета, кольца, плот), пока настоящего оружия нет.
+        /// </summary>
+        public bool Placeholder { get; set; }
+
         public float Damage { get; set; }
 
         /// <summary>
@@ -923,7 +929,7 @@ namespace ColorsAction.Configs
             Shield?.Validate(Id);
             Guard?.Validate(Id);
             Heal?.Validate(Id);
-            if (IsWeapon && Kind != ItemKind.Shield && Ranged == null && Guard == null && Combo.Count == 0)
+            if (IsWeapon && !Placeholder && Kind != ItemKind.Shield && Ranged == null && Guard == null && Combo.Count == 0)
                 throw new InvalidOperationException($"weapon '{Id}' needs at least one combo step");
         }
     }

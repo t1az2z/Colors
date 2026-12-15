@@ -32590,7 +32590,7 @@
   {
    "id": "bonfire_2",
    "kind": "Bonfire",
-   "cell": "103,3,126",
+   "cell": "103,4,126",
    "height": 2,
    "beforeBoss": true
   },
@@ -32629,6 +32629,25 @@
    "cell": "38,8,181",
    "targetPoint": "grappleanchor_1",
    "twoWay": true
+  },
+  {
+   "id": "raft_church",
+   "action": "Raft",
+   "cell": "42,3,213",
+   "targetPoint": "church/raft_dock",
+   "twoWay": true
+  },
+  {
+   "id": "raft_to_island",
+   "action": "Raft",
+   "cell": "40,3,215",
+   "targetPoint": "raft_island",
+   "twoWay": true
+  },
+  {
+   "id": "raft_island",
+   "action": "Raft",
+   "cell": "16,3,104"
   }
  ],
  "props": [],

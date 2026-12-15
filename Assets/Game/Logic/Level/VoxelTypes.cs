@@ -377,7 +377,10 @@ namespace ColorsAction.Level
         ShortcutDoor,
 
         /// <summary>Переход между этажами (лестница, люк): связь A ↔ B.</summary>
-        FloorTransition
+        FloorTransition,
+
+        /// <summary>Плот: перевоз от причала A к берегу B, нужна палка.</summary>
+        Raft
     }
 
     /// <summary>Условие точки или связи: нужный предмет и/или открытый барьер.</summary>
@@ -439,6 +442,24 @@ namespace ColorsAction.Level
         /// <summary>Создаёт ли действие связь на карте пути (при заданной точке B).</summary>
         public static bool CreatesLink(InteractionAction action) => action != InteractionAction.Lever;
 
+        /// <summary>Предмет, без которого действие не работает, если в точке условие не задано (кольца — шуангоу, плот — палка).</summary>
+        public static string DefaultRequiredItem(InteractionAction action)
+        {
+            switch (action)
+            {
+                case InteractionAction.GrappleAnchor:
+                    return "shuanggou";
+                case InteractionAction.Raft:
+                    return "stick";
+                case InteractionAction.FlailRing:
+                    return "flail";
+                case InteractionAction.ShieldSlide:
+                    return "sword";
+                default:
+                    return null;
+            }
+        }
+
         /// <summary>Значения по умолчанию для нового действия: условие и двусторонность.</summary>
         public static InteractionPoint Create(string id, InteractionAction action, Int3 cell)
         {
@@ -449,7 +470,9 @@ namespace ColorsAction.Level
                     p.Condition.RequiredItem = "sword"; // синий «меч и щит»
                     break;
                 case InteractionAction.GrappleAnchor:
-                    p.Condition.RequiredItem = "hook";
+                case InteractionAction.Raft:
+                    p.Condition.RequiredItem = DefaultRequiredItem(action);
+                    p.TwoWay = true;
                     break;
                 case InteractionAction.FlailRing:
                     p.Condition.RequiredItem = "flail";

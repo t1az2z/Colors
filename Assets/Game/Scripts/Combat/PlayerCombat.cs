@@ -229,6 +229,15 @@ namespace ColorsAction.Unity
         private GameObject SpawnItem(ItemConfig config, Transform socket)
         {
             var prefab = string.IsNullOrEmpty(config.Prefab) ? null : Resources.Load<GameObject>(config.Prefab);
+            if (prefab == null && config.Placeholder)
+            {
+                // Оружие-заглушка: брусок цвета оружия из кода.
+                var stub = PlaceholderWeaponModel.Build(socket, palette.Get(config.Color));
+                foreach (var t in stub.GetComponentsInChildren<Transform>(true))
+                    t.gameObject.layer = gameObject.layer;
+                return stub;
+            }
+
             if (prefab == null)
             {
                 Debug.LogWarning($"No prefab '{config.Prefab}' for item '{config.Id}'");

@@ -81,6 +81,13 @@
     "prompt.climb.down": "спуститься",
     "prompt.climb.across": "перелезть",
     "prompt.climb.locked": "Нечем зацепиться за стену",
+    "prompt.barrier": "убрать преграду",
+    "prompt.barrier.locked": "Нужно оружие цвета: {0}",
+    "prompt.lift": "лифт",
+    "prompt.lift.locked": "Лифт не вызвать отсюда",
+    "prompt.grapple": "перелететь по кольцам",
+    "prompt.raft": "переплыть на плоту",
+    "prompt.link.locked": "Нужно: {0}",
 
     "bonfire.help.gamepad": "{action:navigate} выбор   ·   {action:submit} изучить   ·   {action:cancel} уйти от костра",
     "bonfire.help.keyboard": "{action:navigate} / мышь — выбор   ·   {action:submit} / щелчок — изучить   ·   {action:cancel} уйти от костра",

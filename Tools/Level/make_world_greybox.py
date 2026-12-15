@@ -184,6 +184,10 @@ def pillar(r, x, z, h, color="green"):
 
 # ---------- объекты ----------
 
+# объекты, которые стоят на полу своей клетки (их высота сверяется с колонкой при записи)
+STANDING = {"Bonfire", "WeaponPedestal", "Item", "Hint", "PlayerSpawn", "EnemySpawn", "ShortcutDoor", "KeyDoor", "Chest"}
+
+
 def obj(r, kind, cell, **kw):
     o = {"id": kw.pop("id", None) or nid(r, kind.lower()), "kind": kind, "cell": "%d,%d,%d" % (cell[0], cell[1] + DY, cell[2])}
     for k, v in kw.items():
@@ -384,6 +388,11 @@ def river():
     arc(r, 166, 184, 40, 80, 3)
     floor(r, -205, -150, -71, -65, 3)               # причал к воде (вода начинается за x −205)
     hint(r, (-196, 3, -68), "gbRaft")
+    # плот (палка): с причала к причалу церкви и к острову тайника 2, в обе стороны
+    point(r, "Raft", (-197, 3, -68), target="church/raft_dock", two_way=True, pid="raft_church")
+    point(r, "Raft", (-199, 3, -66), target="raft_island", two_way=True, pid="raft_to_island")
+    ix, iz = at(215, 187)
+    point(r, "Raft", (ix, 3, iz), pid="raft_island")
     floor(r, -205, -202, -71, -69, 3, rim=False, color="lilac")       # плот у причала (заглушка)
     # срезка в хаб: ход на восток с подъёмом 3 → 14, дверь в хаб открывается с этой стороны
     floor(r, -112, -100, -62, -55, 3)
@@ -422,6 +431,7 @@ def church():
     arc(r, 187, 197, 157, 224, 3)                   # причал на западном берегу реки
     px, pz = at(192, 162)
     obj(r, "PlayerSpawn", (px, 3, pz), id="spawn", yaw=270, height=2)
+    point(r, "Raft", (px, 3, pz + 2), pid="raft_dock")  # сюда приплывает плот с причала конца реки
     blob(r, -318, -131, 22, 23, 7, seed=0.7, amp=0.08)  # скруглённые края двора
     floor(r, -335, -296, -150, -111, 7)             # церковный двор 40×40 — арена элиты
     floor(r, -287, -284, -134, -122, 3)
@@ -431,16 +441,17 @@ def church():
     bonfire(r, (-318, 7, -103), before_boss=True)
     floor(r, -337, -294, -95, -52, 8)               # неф 44×44 — арена босса, кадило
     hint(r, (-315, 8, -74), "gbBoss")
-    hint(r, (-330, 8, -56), "gbCenser")
+    pedestal(r, (-330, 8, -56), "censer")           # заглушка: сжигает терновник (оранжевые барьеры)
     # петля 1: боковая капелла на западе → дверь к К7
     floor(r, -360, -336, -140, -120, 7)
     floor(r, -360, -353, -119, -103, 7)
     floor(r, -352, -325, -108, -103, 7)
     row(r, "ShortcutDoor", [-325], range(-107, -103), 7, yaw=270, height=3)
-    # петля 2: крипта у восточной стены двора → дверь к К7
-    floor(r, -302, -296, -110, -105, 7)
-    floor(r, -310, -303, -110, -105, 7)
-    row(r, "ShortcutDoor", [-303], range(-109, -105), 7, yaw=90, height=3)
+    # петля 2: крипта у восточной стены двора (вход из угла двора) → дверь к К7; от двора отделена стеной
+    floor(r, -300, -296, -110, -109, 7)             # вход в крипту из двора
+    floor(r, -302, -296, -108, -103, 7)
+    floor(r, -310, -303, -108, -103, 7)
+    row(r, "ShortcutDoor", [-303], range(-107, -103), 7, yaw=90, height=3)
     # задняя дверь нефа: терновник, тропа на восток над водопадом, спуск 8 → 3 к причалу (там терновник ещё раз)
     thorns(r, [-293], range(-64, -57), 8)
     floor(r, -293, -216, -64, -58, 8)
@@ -470,7 +481,9 @@ def oldcastle():
     floor(r, 204, 241, 25, 30, 22)
     floor(r, 212, 219, 31, 39, 22)
     floor(r, 200, 233, 40, 73, 22)
-    obj(r, "EnemySpawn", (216, 22, 60), item="elite_sword", key="hub/keydoor_1", yaw=180, aggroRadius=10.5)
+    obj(r, "EnemySpawn", (216, 22, 60), item="elite_sword", yaw=180, aggroRadius=10.5)
+    # ключ от кладбища лежит на арене элиты — с неё он будет выпадать
+    obj(r, "Item", (216, 22, 56), item="key", key="hub/keydoor_1", height=1)
     # петля 2: из донжона во внутренний двор и дверью в кузницу
     floor(r, 151, 199, 50, 55, 22)
     ramp(r, 147, 150, 50, 55, 20, "E")
@@ -530,7 +543,7 @@ def newcastle():
     hint(r, (465, 48, 50), "gbBoss")
     solid(r, 484, 489, 70, 75, 48, 69)              # шпиль — самая высокая точка мира
     floor(r, 462, 469, 76, 91, 48)                  # закрытый ход к секретному боссу
-    row(r, "ShortcutDoor", range(463, 469), [78], 48, yaw=0, height=3)
+    row(r, "ShortcutDoor", range(463, 469), [78], 48, yaw=180, height=3)   # открывается из тронного зала
     hint(r, (465, 48, 86), "gbSecretBoss")
 
 
@@ -558,7 +571,7 @@ def cemetery():
     floor(r, 25, 58, 210, 243, 24)                  # часовня 34×34
     floor(r, 25, 58, 210, 210, 24, rim=False)
     bonfire(r, (45, 24, 230))                       # К5
-    hint(r, (35, 24, 236), "gbShuanggou")
+    pedestal(r, (35, 24, 236), "shuanggou")         # заглушка: атак нет, проходит кольца и зелёные барьеры
     # провал рухнувшего склепа 10 клеток, по кольцам к калитке-срезке у ворот (Ш3), спуск 24 → 18
     rings(r, (40, 24, 210), (40, 24, 199), [(37, 205, 27)])
     floor(r, 30, 47, 185, 199, 24, rim=False)
@@ -599,7 +612,7 @@ def colliseum():
     bonfire(r, (-140, 34, 140))                     # К6
     blob(r, -175, 186, 27, 27, 34, seed=1.1, amp=0.05)   # арена — овал
     floor(r, -200, -151, 161, 210, 34)              # арена 50×50: волны, приз — палка
-    hint(r, (-175, 34, 185), "gbStick")
+    pedestal(r, (-175, 34, 185), "stick")           # заглушка: плот на реке
     hint(r, (-160, 34, 168), "gbMerchant")
     # трибуны по кругу: подъём с арены и калитка к К6
     ramp(r, -208, -201, 161, 168, 34, "N")
@@ -723,6 +736,13 @@ def main():
         objs = []
         for o in objects[r]:
             o = dict(o)
+            if o["kind"] in STANDING:
+                # стоит на полу своей клетки: высота — по колонке (пол мог подняться пятном или ступенями)
+                x, y, z = (int(v) for v in o["cell"].split(","))
+                c = cols.get((x, z))
+                if c and c["h"] != y:
+                    print(f"  {r}/{o['id']}: высота {y} → {c['h']} (по полу)")
+                    o["cell"] = "%d,%d,%d" % (x, c["h"], z)
             o["cell"] = shift(o["cell"], off)
             objs.append(o)
         pts = []

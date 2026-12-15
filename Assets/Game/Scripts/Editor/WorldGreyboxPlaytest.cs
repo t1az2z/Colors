@@ -231,7 +231,9 @@ namespace ColorsAction.Unity.Editor
             {
                 index++;
                 // рядом с костром, на клетку в сторону, чтобы не стоять в нём
-                var at = new Vector3(b.Cell.X + 0.5f + 2f, b.Cell.Y + 0.05f, b.Cell.Z + 0.5f);
+                // пол клетки рядом с костром (может быть на ступень ниже/выше самого костра)
+                var floor = VoxelPlayLayout.TryStandNear(level, b.Cell.X + 2, b.Cell.Z, b.Cell.Y, 1.01f, out var near) ? near : b.Cell.Y;
+                var at = new Vector3(b.Cell.X + 0.5f + 2f, floor + 0.05f, b.Cell.Z + 0.5f);
                 player.Teleport(at, 0f);
                 var t0 = Time.realtimeSinceStartup;
                 var ready = stream == null;
@@ -250,9 +252,9 @@ namespace ColorsAction.Unity.Editor
                 yield return 30;
                 var p = player.transform.position;
                 var stays = Mathf.Abs(p.y - at.y) < 0.6f && Vector2.Distance(new Vector2(p.x, p.z), new Vector2(at.x, at.z)) < 1.5f;
-                Check(ready && ground.HasValue && Mathf.Abs(ground.Value - b.Cell.Y) < 0.6f && stays,
+                Check(ready && ground.HasValue && Mathf.Abs(ground.Value - floor) < 0.6f && stays,
                     $"{b.Id}: chunks ready {ready} in {Time.realtimeSinceStartup - t0:F1}s, ground {(ground.HasValue ? ground.Value.ToString("F2") : "none")} " +
-                    $"(floor {b.Cell.Y}), player at {p.x:F1},{p.y:F2},{p.z:F1}");
+                    $"(floor {floor}), player at {p.x:F1},{p.y:F2},{p.z:F1}");
                 if (Array.IndexOf(ShotsAt, b.Id) >= 0)
                 {
                     yield return 20;

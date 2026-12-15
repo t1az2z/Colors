@@ -385,5 +385,26 @@
     "maxStack": 9,
     "prefab": "Items/GreenShard",
     "pickupScene": true
+  },
+  "shuanggou": {
+    "name": "Шуангоу (заглушка)",
+    "color": "green",
+    "kind": "Weapon",
+    "placeholder": true,
+    "damage": 0
+  },
+  "stick": {
+    "name": "Палка (заглушка)",
+    "color": "lilac",
+    "kind": "Weapon",
+    "placeholder": true,
+    "damage": 0
+  },
+  "censer": {
+    "name": "Кадило (заглушка)",
+    "color": "orange",
+    "kind": "Weapon",
+    "placeholder": true,
+    "damage": 0
   }
 }

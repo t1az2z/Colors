@@ -38489,9 +38489,16 @@
    "kind": "EnemySpawn",
    "cell": "145,22,86",
    "item": "elite_sword",
-   "key": "hub/keydoor_1",
    "yaw": 180,
    "aggroRadius": 10.5
+  },
+  {
+   "id": "item_1",
+   "kind": "Item",
+   "cell": "145,22,82",
+   "item": "key",
+   "key": "hub/keydoor_1",
+   "height": 1
   },
   {
    "id": "shortcutdoor_1",

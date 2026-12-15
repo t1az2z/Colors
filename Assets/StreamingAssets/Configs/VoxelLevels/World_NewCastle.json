@@ -37360,42 +37360,42 @@
    "id": "shortcutdoor_7",
    "kind": "ShortcutDoor",
    "cell": "175,48,104",
-   "yaw": 0,
+   "yaw": 180,
    "height": 3
   },
   {
    "id": "shortcutdoor_8",
    "kind": "ShortcutDoor",
    "cell": "176,48,104",
-   "yaw": 0,
+   "yaw": 180,
    "height": 3
   },
   {
    "id": "shortcutdoor_9",
    "kind": "ShortcutDoor",
    "cell": "177,48,104",
-   "yaw": 0,
+   "yaw": 180,
    "height": 3
   },
   {
    "id": "shortcutdoor_10",
    "kind": "ShortcutDoor",
    "cell": "178,48,104",
-   "yaw": 0,
+   "yaw": 180,
    "height": 3
   },
   {
    "id": "shortcutdoor_11",
    "kind": "ShortcutDoor",
    "cell": "179,48,104",
-   "yaw": 0,
+   "yaw": 180,
    "height": 3
   },
   {
    "id": "shortcutdoor_12",
    "kind": "ShortcutDoor",
    "cell": "180,48,104",
-   "yaw": 0,
+   "yaw": 180,
    "height": 3
   },
   {

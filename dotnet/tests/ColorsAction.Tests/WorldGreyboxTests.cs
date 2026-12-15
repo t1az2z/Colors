@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using ColorsAction.Configs;
 using ColorsAction.Level;
@@ -10,8 +12,9 @@ namespace ColorsAction.Tests
 {
     /// <summary>
     /// Грейбокс мира (Configs/World/World.json + VoxelLevels/World_*.json, генератор Tools/Level/make_world_greybox.py):
-    /// мир собирается без предупреждений, у каждого региона свой файл, ключ элиты ведёт к двери хаба, раскладка для игры строится.
-    /// Проходимость по оружию проверяет Tools/Level/check_world_greybox.py.
+    /// мир собирается без предупреждений, у каждого региона свой файл, ключ на арене элиты ведёт к двери хаба, раскладка для
+    /// игры строится без пропусков (игра умеет все объекты и точки), объекты стоят на полу. Проходимость по оружию —
+    /// Tools/Level/check_world_greybox.py (строгий: код выхода 1 при любом расхождении), его запускает тест ниже.
     /// </summary>
     public class WorldGreyboxTests
     {
@@ -37,8 +40,14 @@ namespace ColorsAction.Tests
             Assert.That(level.Objects.Count(o => o.Kind == LevelObjectKind.Bonfire), Is.EqualTo(14), "10 костров с петлями + 4 у боссов");
             var keyHolder = level.Objects.Single(o => o.Key != null);
             Assert.That(keyHolder.Id, Does.StartWith("oldcastle/"));
+            Assert.That(keyHolder.Kind, Is.EqualTo(LevelObjectKind.Item), "ключ лежит на арене врага, с которого будет падать");
+            Assert.That(keyHolder.Item, Is.EqualTo("key"));
             Assert.That(level.FindObject(keyHolder.Key).Kind, Is.EqualTo(LevelObjectKind.KeyDoor));
-            Assert.That(level.Objects.Count(o => o.Kind == LevelObjectKind.WeaponPedestal), Is.EqualTo(4), "меч, щит, кинжалы, дробовик");
+            var weapons = level.Objects.Where(o => o.Kind == LevelObjectKind.WeaponPedestal).Select(o => o.Item).ToList();
+            Assert.That(weapons, Is.EquivalentTo(new[] { "sword", "shield", "daggers", "shuanggou", "stick", "censer", "shotgun" }));
+            var items = configs.LoadTable<ItemConfig>(ConfigKeys.Items);
+            foreach (var w in weapons)
+                Assert.That(items.TryGet(w, out var item) && item.IsWeapon, $"оружия {w} нет в Items.json");
         }
 
         [Test]
@@ -74,8 +83,53 @@ namespace ColorsAction.Tests
             var skipped = new List<string>();
             var layout = VoxelPlayLayout.ToLevelConfig(world, skipped);
             Assert.That(layout.Spawn, Is.Not.Null);
-            foreach (var s in skipped)
-                TestContext.Out.WriteLine(s);
+            Assert.That(skipped, Is.Empty, "игра не умеет: " + string.Join("\n", skipped));
+            Assert.That(layout.Barriers.Count, Is.GreaterThan(0), "цветные барьеры уходят в игру");
+            Assert.That(layout.Links.Select(l => l.Action).Distinct(), Is.EquivalentTo(new[] { "Lift", "GrappleAnchor", "Raft" }));
+            foreach (var l in layout.Links.Where(l => l.Action != "Lift"))
+                Assert.That(l.RequiredItem, Is.EqualTo(l.Action == "Raft" ? "stick" : "shuanggou"), l.Id);
+        }
+
+        /// <summary>Костры, постаменты, предметы, двери стоят на полу своей клетки: не в блоке и не в воздухе.</summary>
+        [Test]
+        public void StandingObjects_SitOnTheFloor()
+        {
+            var level = Build(Configs()).Level;
+            var kinds = new[]
+            {
+                LevelObjectKind.Bonfire, LevelObjectKind.WeaponPedestal, LevelObjectKind.Item, LevelObjectKind.PlayerSpawn,
+                LevelObjectKind.ShortcutDoor, LevelObjectKind.KeyDoor, LevelObjectKind.Chest
+            };
+            var wrong = new List<string>();
+            foreach (var o in level.Objects.Where(o => kinds.Contains(o.Kind)))
+            {
+                var y = VoxelPlayLayout.StandHeight(level, o.Cell);
+                if (level.IsSolid(o.Cell) || System.Math.Abs(y - o.Cell.Y) > 0.01f)
+                    wrong.Add($"{o.Id} {o.Cell}: опора {y}");
+            }
+
+            Assert.That(wrong, Is.Empty, string.Join("\n", wrong));
+        }
+
+        /// <summary>Проходимость мира по оружию: Tools/Level/check_world_greybox.py должен пройти без расхождений.</summary>
+        [Test]
+        public void Passability_CheckerFindsNoProblems()
+        {
+            var root = Path.GetFullPath(Path.Combine(TestPaths.ConfigsRoot(), "..", "..", ".."));
+            var script = Path.Combine(root, "Tools", "Level", "check_world_greybox.py");
+            var info = new ProcessStartInfo("python", $"\"{script}\"")
+            {
+                RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+                StandardOutputEncoding = System.Text.Encoding.UTF8
+            };
+            info.Environment["PYTHONIOENCODING"] = "utf-8";
+            using var process = Process.Start(info);
+            Assert.That(process, Is.Not.Null, "python не запустился");
+            var output = process!.StandardOutput.ReadToEnd();
+            var errors = process.StandardError.ReadToEnd();
+            process.WaitForExit();
+            TestContext.Out.WriteLine(output);
+            Assert.That(process.ExitCode, Is.EqualTo(0), "проверка проходимости нашла расхождения:\n" + output + errors);
         }
     }
 }

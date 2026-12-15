@@ -127,7 +127,8 @@ namespace ColorsAction.Unity
         {
             var prefab = string.IsNullOrEmpty(heldPrefab) ? null : Resources.Load<GameObject>(heldPrefab);
             var consumable = itemsDb.Get(itemId).Kind == ItemKind.Consumable;
-            if (prefab == null && !consumable)
+            var placeholder = itemsDb.Get(itemId).Placeholder;
+            if (prefab == null && !consumable && !placeholder)
                 return null;
             var root = new GameObject("Visual");
             root.transform.SetParent(transform, false);
@@ -136,6 +137,12 @@ namespace ColorsAction.Unity
             {
                 model = Instantiate(prefab, root.transform, false).transform;
                 model.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                model.localPosition = Vector3.up * 0.2f;
+            }
+            else if (placeholder)
+            {
+                // Оружие-заглушка: брусок цвета оружия лежит на боку (ось вращения подбора — локальная Z).
+                model = PlaceholderWeaponModel.Build(root.transform, palette.Get(itemsDb.Get(itemId).Color)).transform;
                 model.localPosition = Vector3.up * 0.2f;
             }
             else

@@ -922,6 +922,9 @@ namespace ColorsAction.Unity
                 go.transform.SetPositionAndRotation(PointPosition(item), Quaternion.Euler(0, item.Yaw, 0));
                 pickups[i] = go.AddComponent<Pickup>();
                 pickups[i].Init(item.Item, item.SaveId);
+                // Ключ на земле (на арене врага, с которого он будет падать): открывает свою дверь.
+                if (!string.IsNullOrEmpty(item.Key))
+                    pickups[i].InitKey(item.Key);
                 bootstrap.Inject(go);
             }
 
@@ -1001,6 +1004,31 @@ namespace ColorsAction.Unity
                 // Створка легла на берег — раскрыть зоны, у которых мост триггер (кольцо от середины моста).
                 drawBridge.Lowered += lowered => reveal?.Fire(lowered.Id);
                 bootstrap.Inject(go);
+            }
+
+            // Цветные барьеры (заглушка): убираются на E / X, если есть оружие их цвета; соседние одного цвета — вместе.
+            var barriers = new List<ColorBarrier>();
+            foreach (var b in config.Barriers)
+            {
+                var go = new GameObject($"Barrier_{b.Id}");
+                go.transform.SetParent(root, false);
+                go.transform.SetPositionAndRotation(PointPosition(b), Quaternion.identity);
+                var barrier = go.AddComponent<ColorBarrier>();
+                barrier.Init(b.Id, b.Color, b.Height, worldMaterial);
+                barriers.Add(barrier);
+                bootstrap.Inject(go);
+            }
+
+            ColorBarrier.BuildGroups(barriers);
+
+            // Переходы по точкам (заглушка): лифт, кольца шуангоу, плот — по объекту на каждый рабочий конец.
+            foreach (var l in config.Links)
+            {
+                var a = PointPosition(l.A);
+                var bEnd = PointPosition(l.B);
+                SpawnLinkEnd(l, true, a, bEnd);
+                if (l.TwoWay)
+                    SpawnLinkEnd(l, false, bEnd, a);
             }
 
             // Сундуки с ресурсами: открываются на E / X, ресурс летит к игроку. Открытые стоят открытыми.
@@ -1127,6 +1155,15 @@ namespace ColorsAction.Unity
 
         /// <summary>Костёр, у которого игрок проснулся (из сохранения), null — сохранения нет или костра нет на карте.</summary>
         public Vector3? LastBonfirePosition { get; private set; }
+
+        private void SpawnLinkEnd(LevelLink link, bool endA, Vector3 at, Vector3 other)
+        {
+            var go = new GameObject($"Link_{link.Id}_{(endA ? "A" : "B")}");
+            go.transform.SetParent(root, false);
+            go.transform.SetPositionAndRotation(at, Quaternion.identity);
+            go.AddComponent<PassageLink>().Init(link, endA, other, worldMaterial);
+            bootstrap.Inject(go);
+        }
 
         /// <summary>
         /// Ключи, которые лежали на земле при сохранении (<see cref="GameSession.GroundKeys"/>): кладутся на те же места.

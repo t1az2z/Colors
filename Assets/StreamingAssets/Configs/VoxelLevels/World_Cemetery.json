@@ -55832,10 +55832,10 @@
    "height": 2
   },
   {
-   "id": "hint_3",
-   "kind": "Hint",
+   "id": "weaponpedestal_1",
+   "kind": "WeaponPedestal",
    "cell": "96,24,165",
-   "item": "gbShuanggou",
+   "item": "shuanggou",
    "height": 2
   },
   {
@@ -55923,7 +55923,7 @@
    "height": 3
   },
   {
-   "id": "hint_4",
+   "id": "hint_3",
    "kind": "Hint",
    "cell": "137,24,153",
    "item": "gbDarkness",

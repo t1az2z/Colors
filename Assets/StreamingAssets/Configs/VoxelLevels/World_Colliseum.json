@@ -27970,14 +27970,14 @@
    "height": 2
   },
   {
-   "id": "hint_1",
-   "kind": "Hint",
+   "id": "weaponpedestal_1",
+   "kind": "WeaponPedestal",
    "cell": "33,34,75",
-   "item": "gbStick",
+   "item": "stick",
    "height": 2
   },
   {
-   "id": "hint_2",
+   "id": "hint_1",
    "kind": "Hint",
    "cell": "48,34,58",
    "item": "gbMerchant",

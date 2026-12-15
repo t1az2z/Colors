@@ -4,21 +4,31 @@
 шаг вверх до 1 куба, спуск до 4 (с 5 уже больно, с 6 — смерть), прыжок через пустоту до 5 клеток на ту же или
 меньшую высоту (до 3 — на куб выше). Преграды: синие ящики (меч), оранжевый барьер-терновник (кадило), двери-срезки
 (открываются с лица), дверь на ключ (ключ у врага), красные мосты (дробовик), дорожки кинжалов, кольца (шуангоу),
-лифты. Плот (палка) берётся из подсказок gbRaft: соединяет причал с ближайшими берегами (тайник 2 и причал церкви).
+лифты, плот (палка) — точки Raft. Оружие лежит на постаментах (заглушки шуангоу, палки, кадила — тоже), ключ — предметом
+на арене врага, с которого он будет падать.
 
 Печатает, в каком порядке находятся предметы, какие костры доступны на каждом шаге, и чего достичь нельзя.
+Строгая: код выхода 1, если что-то не сходится — замок обходится или не открывается и с предметом, оружия нет в
+Items.json или в мире, барьер неизвестного цвета, дверь-срезку можно обойти рядом с ней или не открыть (лицо недостижимо),
+объект стоит не на полу своей клетки, недоступен костёр или предмет.
 
     python Tools/Level/check_world_greybox.py
 """
 import json
 import os
+import sys
 from collections import deque
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CONFIGS = os.path.join(ROOT, "Assets", "StreamingAssets", "Configs")
 TOP = {"F": 1.0, "H": 0.5, "S": 0.25, "L": 0.25, "T": 0.75, "X": 0.5, "Q": 0.75}
-# Где лежит оружие, которого ещё нет в Items.json: подсказка-заглушка
-PLACEHOLDER = {"gbShuanggou": "shuanggou", "gbStick": "stick", "gbCenser": "censer"}
+BARRIER_ITEM = {"orange": "censer", "yellow": "daggers", "green": "shuanggou", "red": "shotgun", "blue": "sword",
+                "lilac": "stick"}
+LINK_ITEM = {"GrappleAnchor": "shuanggou", "FlailRing": "shuanggou", "Raft": "stick"}
+# объекты, которые стоят на полу своей клетки
+STANDING = {"Bonfire", "WeaponPedestal", "Item", "PlayerSpawn", "ShortcutDoor", "KeyDoor", "Chest"}
+# обход двери: от обратной стороны до лицевой не дальше стольких шагов при закрытой двери
+BYPASS_STEPS = 24
 STEP_UP, SAFE_DROP, GAP, GAP_UP = 1.0, 4.0, 5, 3
 
 
@@ -87,8 +97,7 @@ def main():
             for i in range(2):
                 blocked[(x + dx * i, z + dz * i)] = ("item", "sword")
         elif k == "Barrier":
-            blocked[(x, z)] = ("item", {"orange": "censer", "yellow": "daggers", "green": "shuanggou",
-                                        "red": "shotgun", "blue": "sword", "lilac": "stick"}.get(o.get("color"), "never"))
+            blocked[(x, z)] = ("item", BARRIER_ITEM.get(o.get("color"), "never"))
         elif k == "ShortcutDoor":
             blocked[(x, z)] = ("door", o["id"])
             fx, fz = {0: (0, 1), 90: (1, 0), 180: (0, -1), 270: (-1, 0)}[snap(o.get("yaw"))]
@@ -102,10 +111,8 @@ def main():
             cells = [(x - ax * 8 + ax * i + cx * j, z - az * 8 + az * i + cz * j) for i in range(8) for j in range(3)]
             near = [(x - ax * 9 + cx * j, z - az * 9 + cz * j) for j in range(3)] + [(x + cx * j, z + cz * j) for j in range(3)]
             bridges[o["id"]] = (y, cells, near)
-        elif k == "WeaponPedestal":
+        elif k in ("WeaponPedestal", "Item"):
             pickups.append((o["item"], (x, z)))
-        elif k == "Hint" and o.get("item") in PLACEHOLDER:
-            pickups.append((PLACEHOLDER[o["item"]], (x, z)))
         elif k == "EnemySpawn" and o.get("key"):
             pickups.append(("key", (x, z)))
         elif k == "Bonfire":
@@ -114,7 +121,7 @@ def main():
     byid = {p["id"]: p for p in pts}
     for p in pts:
         if p.get("targetPoint") and p["targetPoint"] in byid:
-            item = {"GrappleAnchor": "shuanggou", "FlailRing": "shuanggou"}.get(p["action"])
+            item = LINK_ITEM.get(p["action"])
             if p["action"] == "Lift":
                 item = "lift:" + p["id"]      # лифт-срезка: работает, когда игрок побывал у точки A (наверху)
             q = byid[p["targetPoint"]]
@@ -132,15 +139,8 @@ def main():
             links.append((ends[0], ends[1], "daggers", True))
         else:
             print("дорожка без двух выходов:", c["id"])
-    for o in objs:
-        if o["kind"] == "Hint" and o.get("item") == "gbRaft":
-            x, _, z = o["cell"]
-            for o2 in objs:
-                if o2["kind"] == "PlayerSpawn" and o2["region"] == "church":
-                    links.append(((x, z), (o2["cell"][0], o2["cell"][2]), "stick", True))
-            links.append(((x, z), ISLAND, "stick", True))   # тайник 2 (остров ниже по течению)
 
-    def reach(items, opened, start):
+    def reach(items, opened, start, limit=None, closed=()):
         lowered = {b for b in bridges if "shotgun" in items and b in opened}
         bridge_cells = {}
         for b in lowered:
@@ -152,6 +152,8 @@ def main():
                 return bridge_cells[c]
             return surface.get(c)
         def passable(c):
+            if c in closed:
+                return False
             g = blocked.get(c)
             if not g:
                 return True
@@ -161,6 +163,7 @@ def main():
                 return g[1] in opened
             return False
         seen = {start}
+        depth = {start: 0}
         q = deque([start])
         adj = {}
         for a, b, item, two in links:
@@ -170,6 +173,8 @@ def main():
                     adj.setdefault(b, []).append(a)
         while q:
             c = q.popleft()
+            if limit is not None and depth[c] >= limit:
+                continue
             s = surf(c)
             nxt = list(adj.get(c, []))
             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -190,6 +195,7 @@ def main():
             for n in nxt:
                 if n not in seen and surf(n) is not None and passable(n):
                     seen.add(n)
+                    depth[n] = depth[c] + 1
                     q.append(n)
         return seen
 
@@ -257,8 +263,83 @@ def main():
         status = "ок" if (not got and got_with) else ("ОБХОД" if got else "НЕ ДОЙТИ И С ПРЕДМЕТОМ")
         ok &= status == "ок"
         print(f"  {status:22s} {name} — нужен {need}")
+
+    problems = []
+    if missing:
+        problems.append("недоступны костры: " + ", ".join(missing))
+    lost = sorted({it for it, _ in pickups} - items)
+    if lost:
+        problems.append("не найдены предметы: " + ", ".join(lost))
+
+    # оружие и предметы: есть в Items.json и лежат в мире
+    known = json.load(open(os.path.join(CONFIGS, "Items.json"), encoding="utf-8-sig"))
+    placed = {it for it, _ in pickups}
+    needed = {need for _, _, need, _ in EXPECT} | set(BARRIER_ITEM.values()) | set(LINK_ITEM.values()) - {"never"}
+    needed |= {g[1] for g in blocked.values() if g[0] == "item"}
+    needed |= {it for _, _, it, _ in links if it and not it.startswith("lift:")}
+    for it in sorted(needed | placed):
+        if it == "never":
+            problems.append("барьер неизвестного цвета (нечем открыть)")
+        elif it not in known:
+            problems.append(f"предмета {it} нет в Items.json")
+        elif it not in placed and it != "shield":
+            problems.append(f"{it} нигде не лежит в мире")
+    for o in objs:
+        if o["kind"] == "Barrier" and o.get("color") not in BARRIER_ITEM:
+            problems.append(f"{o['id']}: барьер цвета {o.get('color')} — нечем открыть")
+
+    # объекты на полу своей клетки (не в блоке и не в воздухе)
+    for o in objs:
+        if o["kind"] in STANDING:
+            x, y, z = o["cell"]
+            if surface.get((x, z)) != y:
+                problems.append(f"{o['id']}: стоит на высоте {y}, а пол клетки — {surface.get((x, z))}")
+
+    # двери-срезки: лицо достижимо, и обойти дверь рядом с ней нельзя (дверь закрыта, всё остальное открыто)
+    full = reach_with(items)
+    all_open = set(doors) | set(bridges) | {it for _, _, it, _ in links if it and it.startswith("lift:")}
+    groups, done = [], set()
+    for d in sorted(doors):
+        if d in done:
+            continue
+        grp, stack = [], [d]
+        done.add(d)
+        while stack:
+            g = stack.pop()
+            grp.append(g)
+            gx, gz = doors[g][1]
+            for e in doors:
+                ex, ez = doors[e][1]
+                if e not in done and abs(ex - gx) + abs(ez - gz) == 1 and \
+                        (doors[e][0][0] - ex, doors[e][0][1] - ez) == (doors[g][0][0] - gx, doors[g][0][1] - gz):
+                    done.add(e)
+                    stack.append(e)
+        groups.append(sorted(grp))
+    print("Двери-срезки:")
+    for grp in groups:
+        cells = {doors[g][1] for g in grp}
+        fronts = {doors[g][0] for g in grp}
+        backs = {(2 * doors[g][1][0] - doors[g][0][0], 2 * doors[g][1][1] - doors[g][0][1]) for g in grp}
+        name = grp[0] + (f" (×{len(grp)})" if len(grp) > 1 else "")
+        status = "ок"
+        if not any(f in full for f in fronts):
+            status = "лицо недостижимо — дверь не открыть"
+        else:
+            back = next((b for b in sorted(backs) if b in surface), None)
+            near = reach(items, all_open - set(grp), back, limit=BYPASS_STEPS, closed=cells) if back else set()
+            if fronts & near:
+                status = f"обходится рядом (до {BYPASS_STEPS} шагов) — дверь ничего не закрывает"
+        if status != "ок":
+            problems.append(f"{name}: {status}")
+        print(f"  {status:30s} {name}")
+
+    ok &= not problems
+    if problems:
+        print("Ошибки:")
+        for p in problems:
+            print("  " + p)
     print("Итог:", "всё сходится" if ok else "есть расхождения")
-    return items, seen, reach, opened, start, pickups, bonfires
+    return ok
 
 
 # Проверки плана (мировые клетки x, z): место, предмет, без которого туда не попасть, и что у игрока уже есть.
@@ -288,4 +369,4 @@ EXPECT = [
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(0 if main() else 1)

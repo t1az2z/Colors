@@ -46,6 +46,12 @@ namespace ColorsAction.Configs
         /// <summary>Боссы (Configs/Bosses.json): только в воксельных картах (<see cref="ColorsAction.Level.LevelObjectKind.Boss"/>).</summary>
         public List<LevelBoss> Bosses { get; set; } = new List<LevelBoss>();
 
+        /// <summary>Цветные барьеры (терновник и др.): только в воксельных картах (<see cref="ColorsAction.Level.LevelObjectKind.Barrier"/>).</summary>
+        public List<LevelBarrier> Barriers { get; set; } = new List<LevelBarrier>();
+
+        /// <summary>Переходы по точкам взаимодействия (лифт, кольца, плот): только в воксельных картах.</summary>
+        public List<LevelLink> Links { get; set; } = new List<LevelLink>();
+
         public int Width { get; private set; }
         public int Length { get; private set; }
 
@@ -233,6 +239,9 @@ namespace ColorsAction.Configs
 
         public string Item { get; set; }
 
+        /// <summary>Ключ на земле (<see cref="Item"/> — ключ): id двери на ключ, которую он открывает.</summary>
+        public string Key { get; set; }
+
         /// <summary>Под каким id подбор запоминается в сохранении (<see cref="GameSession.PickedItems"/>).</summary>
         public string SaveId => !string.IsNullOrEmpty(Id) ? Id : $"{Item}@{X},{Z}";
     }
@@ -408,5 +417,39 @@ namespace ColorsAction.Configs
 
         /// <summary>Высота двери в метрах (кубах).</summary>
         public float Height { get; set; } = 3f;
+    }
+
+    /// <summary>
+    /// Цветной барьер в клетке (терновник — оранжевый): стена высотой <see cref="Height"/>. Убирается на E / X, если у игрока
+    /// есть оружие цвета <see cref="Color"/>; убранный не возвращается (<see cref="GameSession.OpenedShortcuts"/>).
+    /// Соседние барьеры одного цвета на одной высоте открываются вместе.
+    /// </summary>
+    [Preserve]
+    public sealed class LevelBarrier : LevelPoint
+    {
+        public string Id { get; set; }
+        public string Color { get; set; }
+        public int Height { get; set; } = 3;
+    }
+
+    /// <summary>
+    /// Переход между точками A и B (<see cref="ColorsAction.Level.InteractionAction"/>: лифт, кольца шуангоу, плот):
+    /// на E / X у точки игрок переносится в другую. Обратно (B → A) — только <see cref="TwoWay"/>; у лифта обратный ход
+    /// работает после первого хода сверху (<see cref="GameSession.OpenedShortcuts"/> с id связи).
+    /// </summary>
+    [Preserve]
+    public sealed class LevelLink
+    {
+        public string Id { get; set; }
+        public string Action { get; set; }
+        public LevelPoint A { get; set; } = new LevelPoint();
+        public LevelPoint B { get; set; } = new LevelPoint();
+        public bool TwoWay { get; set; }
+
+        /// <summary>Нужный предмет (id из Items.json); пусто — без предмета.</summary>
+        public string RequiredItem { get; set; }
+
+        /// <summary>Обратный ход открывается первым ходом A → B (лифт-срезка).</summary>
+        public bool BackAfterFirstUse { get; set; }
     }
 }

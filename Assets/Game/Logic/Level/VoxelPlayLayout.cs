@@ -6,8 +6,9 @@ namespace ColorsAction.Level
 {
     /// <summary>
     /// Воксельный уровень (формат веб-редактора, Configs/VoxelLevels) для игры: объекты переводятся в списки
-    /// <see cref="LevelConfig"/> (точка появления, оружие, враги с ключами, манекены, подсказки, двери-срезки, двери на ключ, костры, ящики, сундуки, мосты) с высотой опоры
-    /// <see cref="LevelPoint.Y"/>. Геометрию строит сам воксельный уровень. Барьеры и NPC игра пока не умеет — пропускаются.
+    /// <see cref="LevelConfig"/> (точка появления, оружие, враги с ключами, манекены, подсказки, двери-срезки, двери на ключ, костры, ящики, сундуки, мосты, цветные барьеры) с высотой опоры
+    /// <see cref="LevelPoint.Y"/>, точки взаимодействия со связью (лифт, кольца, плот) — в <see cref="LevelConfig.Links"/>.
+    /// Геометрию строит сам воксельный уровень. NPC игра пока не умеет — пропускаются.
     /// </summary>
     public static class VoxelPlayLayout
     {
@@ -33,7 +34,7 @@ namespace ColorsAction.Level
                         if (string.IsNullOrEmpty(o.Item))
                             skipped?.Add(o.Kind == LevelObjectKind.Item ? $"{o.Id}: предмет не выбран" : $"{o.Id}: оружие не выбрано");
                         else
-                            config.Items.Add(Point(new LevelItem { Id = o.Id, Item = o.Item }, o, y));
+                            config.Items.Add(Point(new LevelItem { Id = o.Id, Item = o.Item, Key = string.IsNullOrEmpty(o.Key) ? null : o.Key }, o, y));
                         break;
                     case LevelObjectKind.EnemySpawn:
                         if (string.IsNullOrEmpty(o.Item) || o.Item == DummyType)
@@ -87,10 +88,38 @@ namespace ColorsAction.Level
                         config.Bridges.Add(bridge);
                         break;
                     }
+                    case LevelObjectKind.Barrier:
+                        config.Barriers.Add(Point(new LevelBarrier { Id = o.Id, Color = o.Color, Height = Math.Max(1, o.Height) }, o, y));
+                        break;
                     default:
                         skipped?.Add($"{o.Id}: {o.Kind} пока не поддерживается в игре");
                         break;
                 }
+            }
+
+            foreach (var p in level.Points)
+            {
+                if (!Moves(p.Action))
+                    continue;
+                var target = string.IsNullOrEmpty(p.TargetPoint) ? null : level.FindPoint(p.TargetPoint);
+                if (target == null)
+                {
+                    // Конец связи без своей цели — точка B другой связи; одиночная точка без цели — ошибка карты.
+                    if (!IsTarget(level, p.Id))
+                        skipped?.Add($"{p.Id}: {p.Action} без точки B");
+                    continue;
+                }
+
+                var required = p.Condition?.RequiredItem;
+                if (string.IsNullOrEmpty(required))
+                    required = InteractionPoint.DefaultRequiredItem(p.Action);
+                config.Links.Add(new LevelLink
+                {
+                    Id = p.Id, Action = p.Action.ToString(), TwoWay = p.TwoWay, RequiredItem = required,
+                    BackAfterFirstUse = p.Action == InteractionAction.Lift,
+                    A = new LevelPoint { X = p.Cell.X, Z = p.Cell.Z, Y = StandHeight(level, p.Cell) },
+                    B = new LevelPoint { X = target.Cell.X, Z = target.Cell.Z, Y = StandHeight(level, target.Cell) }
+                });
             }
 
             if (!hasSpawn)
@@ -100,6 +129,18 @@ namespace ColorsAction.Level
             }
 
             return config;
+        }
+
+        /// <summary>Действия, которые переносят игрока из A в B (рычаг и дверь-срезка — нет: у них свои объекты).</summary>
+        public static bool Moves(InteractionAction action) =>
+            action == InteractionAction.Lift || action == InteractionAction.GrappleAnchor || action == InteractionAction.Raft;
+
+        private static bool IsTarget(VoxelLevel level, string id)
+        {
+            foreach (var q in level.Points)
+                if (q.TargetPoint == id)
+                    return true;
+            return false;
         }
 
         private static T Point<T>(T p, LevelObject o, float y) where T : LevelPoint
