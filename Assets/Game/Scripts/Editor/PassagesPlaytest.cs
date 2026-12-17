@@ -348,7 +348,7 @@ namespace ColorsAction.Unity.Editor
         private static IEnumerator Bonfires()
         {
             var bonfires = Object.FindObjectsByType<Bonfire>(FindObjectsSortMode.None).OrderBy(b => b.name).ToList();
-            Check(bonfires.Count == 14, $"14 bonfires ({bonfires.Count})");
+            Check(bonfires.Count == 12, $"12 bonfires ({bonfires.Count})");
             foreach (var b in bonfires)
             {
                 var p = b.transform.position;

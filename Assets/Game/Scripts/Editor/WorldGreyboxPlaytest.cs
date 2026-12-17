@@ -24,7 +24,7 @@ namespace ColorsAction.Unity.Editor
     {
         private const string Level = "World/World";
         private const string ResultFile = "world_greybox_result.txt";
-        private static readonly string[] ShotsAt = { "tutor/bonfire_1", "hub/bonfire_1", "river/bonfire_2", "oldcastle/bonfire_1", "belltower/bonfire_2", "newcastle/bonfire_2" };
+        private static readonly string[] ShotsAt = { "tutor/bonfire_1", "hub/bonfire_1", "river/bonfire_1", "oldcastle/bonfire_1", "belltower/bonfire_2", "newcastle/bonfire_2" };
 
         private static IEnumerator routine;
         private static int waitUntil;
@@ -213,7 +213,7 @@ namespace ColorsAction.Unity.Editor
             var stream = WorldStreamView.Current;
             report.AppendLine($"  blocks {level.BlockCount}, objects {level.Objects.Count}, points {level.Points.Count}, " +
                               $"streaming {(stream != null ? "on" : "off")}, {Time.realtimeSinceStartup:F1}s since start");
-            Check(level.FindObject("tutor/bonfire_1") != null && level.FindObject("hub/keydoor_1") != null, "region ids are prefixed (tutor/bonfire_1, hub/keydoor_1)");
+            Check(level.FindObject("tutor/bonfire_1") != null && level.FindObject("cemetery/keydoor_1") != null, "region ids are prefixed (tutor/bonfire_1, cemetery/keydoor_1)");
             var p0 = player.transform.position;
             Check(p0.x < -200f && p0.x > -260f && p0.z > -50f && p0.z < -20f, $"player starts in the Tutor cave ({p0})");
             Check(player.Grounded, "player stands on the ground at the start");
@@ -224,7 +224,7 @@ namespace ColorsAction.Unity.Editor
             foreach (var o in level.Objects)
                 if (o.Kind == LevelObjectKind.Bonfire)
                     bonfires.Add(o);
-            Check(bonfires.Count == 14, $"14 bonfires in the world ({bonfires.Count})");
+            Check(bonfires.Count == 12, $"12 bonfires in the world ({bonfires.Count})");
             var maxFrame = 0f;
             var index = 0;
             foreach (var b in bonfires)

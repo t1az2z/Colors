@@ -21,6 +21,7 @@ from collections import deque
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CONFIGS = os.path.join(ROOT, "Assets", "StreamingAssets", "Configs")
+OUTSIDE = os.path.join(ROOT, "Temp", "world_outside.json")   # пишет make_world_greybox.py; нет файла — проверка пропускается
 TOP = {"F": 1.0, "H": 0.5, "S": 0.25, "L": 0.25, "T": 0.75, "X": 0.5, "Q": 0.75}
 BARRIER_ITEM = {"orange": "censer", "yellow": "daggers", "green": "shuanggou", "red": "shotgun", "blue": "sword",
                 "lilac": "stick"}
@@ -89,6 +90,16 @@ def main():
     doors, bridges = {}, {}
     pickups = []     # (item, (x, z))
     bonfires = []
+    keyline = {}     # id клетки двери на ключ -> id первой клетки её линии
+    kd = {o["id"]: o["cell"] for o in objs if o["kind"] == "KeyDoor"}
+    for i in kd:
+        if i in keyline:
+            continue
+        stack = [i]
+        while stack:
+            a = stack.pop()
+            keyline[a] = i
+            stack += [b for b in kd if b not in keyline and abs(kd[a][0] - kd[b][0]) + abs(kd[a][2] - kd[b][2]) == 1]
     for o in objs:
         x, y, z = o["cell"]
         k = o["kind"]
@@ -103,7 +114,7 @@ def main():
             fx, fz = {0: (0, 1), 90: (1, 0), 180: (0, -1), 270: (-1, 0)}[snap(o.get("yaw"))]
             doors[o["id"]] = ((x + fx, z + fz), (x, z))
         elif k == "KeyDoor":
-            blocked[(x, z)] = ("item", "key")   # широкая дверь — одна, ключ от любой её клетки
+            blocked[(x, z)] = ("item", "key:" + keyline[o["id"]])   # широкая дверь — одна, ключ от любой её клетки
         elif k == "DrawBridge":
             yaw = snap(o.get("yaw"))
             ax, az = STEP[yaw]
@@ -112,12 +123,23 @@ def main():
             near = [(x - ax * 9 + cx * j, z - az * 9 + cz * j) for j in range(3)] + [(x + cx * j, z + cz * j) for j in range(3)]
             bridges[o["id"]] = (y, cells, near)
         elif k in ("WeaponPedestal", "Item"):
-            pickups.append((o["item"], (x, z)))
+            pickups.append(("key:" + keyline[o["key"]] if o.get("key") else o["item"], (x, z)))
         elif k == "EnemySpawn" and o.get("key"):
-            pickups.append(("key", (x, z)))
+            pickups.append(("key:" + keyline[o["key"]], (x, z)))
         elif k == "Bonfire":
             bonfires.append((o["id"], (x, z), o.get("beforeBoss", False)))
     links = []       # (a, b, item, two_way)
+    broken = []
+    came = {}        # откуда пришли в клетку при последнем обходе
+
+    def trail(c):
+        """Как игрок попал в клетку: точки пути через каждые 6 шагов и каждый прыжок или переход."""
+        way = [c]
+        while way[-1] in came:
+            way.append(came[way[-1]])
+        way = way[::-1]
+        keep = [k for k in range(len(way)) if k % 8 == 0 or k and abs(way[k][0] - way[k - 1][0]) + abs(way[k][1] - way[k - 1][1]) > 1]
+        return " ".join(f"{way[k]}@{surface.get(way[k], 0):g}" for k in keep[-22:])
     byid = {p["id"]: p for p in pts}
     for p in pts:
         if p.get("targetPoint") and p["targetPoint"] in byid:
@@ -129,7 +151,13 @@ def main():
     for c in climbs:
         fx, fz = FACE[c["face"]]
         ends = []
-        for (x, y, z) in (c["cells"][0], c["cells"][-1]):
+        cs = c["cells"]
+        for (x, y, z), prev in ((cs[0], cs[1]), (cs[-1], cs[-2])):
+            if prev[1] == y:        # горизонтальная дорожка: выход вбок, на клетку за последним выступом
+                side = (2 * x - prev[0] + fx, 2 * z - prev[2] + fz)
+                if surface.get(side) == y:
+                    ends.append(side)
+                continue
             front = (x + fx, z + fz)
             if abs(surface.get(front, -99) - y) <= 1.01:
                 ends.append(front)
@@ -138,7 +166,7 @@ def main():
         if len(ends) == 2:
             links.append((ends[0], ends[1], "daggers", True))
         else:
-            print("дорожка без двух выходов:", c["id"])
+            broken.append("дорожка без двух выходов: " + c["id"])
 
     def reach(items, opened, start, limit=None, closed=()):
         lowered = {b for b in bridges if "shotgun" in items and b in opened}
@@ -164,6 +192,7 @@ def main():
             return False
         seen = {start}
         depth = {start: 0}
+        came.clear()
         q = deque([start])
         adj = {}
         for a, b, item, two in links:
@@ -196,6 +225,7 @@ def main():
                 if n not in seen and surf(n) is not None and passable(n):
                     seen.add(n)
                     depth[n] = depth[c] + 1
+                    came[n] = c
                     q.append(n)
         return seen
 
@@ -257,14 +287,40 @@ def main():
 
     print("Замки раньше ключа (точка не должна быть доступна без предмета):")
     ok = True
-    for name, spot, need, have in EXPECT:
+    gate = next(v for k, v in keyline.items() if k.startswith("cemetery/"))
+    fix = lambda i: i.replace("@cemetery", gate)
+    secret = [k for k in sorted(set(keyline.values())) if not k.startswith("cemetery/")]
+    full_set = [fix(i) for i in ALL]
+    expect = [(n, p, fix(need), [fix(i) for i in have]) for n, p, need, have in EXPECT]
+    keys3 = ["key:" + k for k in secret]
+    expect += [(f"секретный босс без ключа {k + 1}", (190, 46), q, full_set + [i for i in keys3 if i != q]) for k, q in enumerate(keys3)]
+    for tool in ("daggers", "shuanggou", "censer", "stick"):     # путь к секретному боссу требует всех способов прохода
+        expect.append(("путь к секретному боссу от трона", (190, 46), tool, None))
+    for name, spot, need, have in expect:
+        if have is None:
+            have = [i for i in full_set + keys3 if i != need]
         got = spot in reach_with(set(have))
         got_with = spot in reach_with(set(have) | {need})
         status = "ок" if (not got and got_with) else ("ОБХОД" if got else "НЕ ДОЙТИ И С ПРЕДМЕТОМ")
         ok &= status == "ок"
         print(f"  {status:22s} {name} — нужен {need}")
+        if got:
+            reach_with(set(have))
+            print("      путь:", trail(spot))
 
-    problems = []
+    problems = broken
+    for p in pts:
+        x, y, z = p["cell"]
+        if surface.get((x, z)) != y:
+            problems.append(f"{p['id']}: переход на высоте {y}, а пол клетки — {surface.get((x, z))}")
+    # за бортик не выйти: лес вокруг (его отметил генератор) недостижим с любым набором предметов
+    if os.path.exists(OUTSIDE):
+        outside = set(map(tuple, json.load(open(OUTSIDE))))
+        leak = sorted(reach_with(items) & outside)
+        if leak:
+            print("      путь за бортик:", trail(leak[0]))
+            problems.append(f"можно выйти за бортик: {len(leak)} клеток, например {leak[:: max(1, len(leak) // 6)]}")
+        print("Клеток окружения, куда можно попасть:", len(leak))
     if missing:
         problems.append("недоступны костры: " + ", ".join(missing))
     lost = sorted({it for it, _ in pickups} - items)
@@ -274,13 +330,13 @@ def main():
     # оружие и предметы: есть в Items.json и лежат в мире
     known = json.load(open(os.path.join(CONFIGS, "Items.json"), encoding="utf-8-sig"))
     placed = {it for it, _ in pickups}
-    needed = {need for _, _, need, _ in EXPECT} | set(BARRIER_ITEM.values()) | set(LINK_ITEM.values()) - {"never"}
+    needed = {need for _, _, need, _ in expect} | set(BARRIER_ITEM.values()) | set(LINK_ITEM.values()) - {"never"}
     needed |= {g[1] for g in blocked.values() if g[0] == "item"}
     needed |= {it for _, _, it, _ in links if it and not it.startswith("lift:")}
     for it in sorted(needed | placed):
         if it == "never":
             problems.append("барьер неизвестного цвета (нечем открыть)")
-        elif it not in known:
+        elif it.split(":")[0] not in known:
             problems.append(f"предмета {it} нет в Items.json")
         elif it not in placed and it != "shield":
             problems.append(f"{it} нигде не лежит в мире")
@@ -325,9 +381,11 @@ def main():
         if not any(f in full for f in fronts):
             status = "лицо недостижимо — дверь не открыть"
         else:
-            back = next((b for b in sorted(backs) if b in surface), None)
+            lvl = surface.get(doors[grp[0]][1], 0)
+            back = next((b for b in sorted(backs) if abs(surface.get(b, -99) - lvl) <= 1.01), None)
             near = reach(items, all_open - set(grp), back, limit=BYPASS_STEPS, closed=cells) if back else set()
             if fronts & near:
+                print("      обход:", trail(sorted(fronts & near)[0]))
                 status = f"обходится рядом (до {BYPASS_STEPS} шагов) — дверь ничего не закрывает"
         if status != "ок":
             problems.append(f"{name}: {status}")
@@ -344,27 +402,26 @@ def main():
 
 # Проверки плана (мировые клетки x, z): место, предмет, без которого туда не попасть, и что у игрока уже есть.
 BASE = ["sword", "shield"]
-ISLAND = (-223, -177)   # тайник 2: остров в плёсе у мыса Реки
+CEM = "key:@cemetery"           # ключ от ворот кладбища
+ALL = BASE + ["daggers", CEM, "shuanggou", "censer", "shotgun", "stick"]
+no = lambda *x: [i for i in ALL if i not in x]
 EXPECT = [
     ("хаб из Tutor", (0, 20), "sword", ["shield"]),
-    ("галерея Old castle", (140, 28), "daggers", BASE),
-    ("конец реки", (-130, -65), "daggers", BASE),
-    ("ход за дверью-срезкой хаба (дверь открывается только с реки)", (-80, -58), "daggers", BASE),
-    ("ворота кладбища", (0, 80), "key", BASE + ["daggers"]),
-    ("Colliseum", (-140, 150), "daggers", BASE + ["key"]),
-    ("церковь", (-315, -130), "shuanggou", BASE + ["daggers"]),
-    ("церковь на плоту", (-315, -130), "stick", BASE + ["daggers"]),
-    ("тропа задней двери церкви от реки", (-250, -61), "censer", BASE + ["daggers"]),
-    ("тайник 1", (-218, 95), "shuanggou", BASE),
-    ("тайник 2", ISLAND, "stick", BASE + ["daggers"]),
-    ("тайник 3", (-25, 285), "shotgun", BASE + ["daggers", "key", "shuanggou", "censer"]),
-    ("колокольня", (150, 220), "censer", BASE + ["daggers", "key", "shuanggou", "stick"]),
-    ("New castle", (300, 0), "shotgun", BASE + ["daggers", "key", "shuanggou", "stick", "censer"]),
-    ("К10 (экзамен: кинжалы)", (462, 0), "daggers", BASE + ["key", "shuanggou", "stick", "censer", "shotgun"]),
-    ("К10 (экзамен: кольца)", (462, 0), "shuanggou", BASE + ["daggers", "key", "stick", "censer", "shotgun"]),
-    ("К10 (экзамен: терновник)", (462, 0), "censer", BASE + ["daggers", "key", "shuanggou", "stick", "shotgun"]),
-    ("северный уступ Old castle по кольцам с колокольни (второй путь)", (240, 100), "shuanggou",
-     ["sword", "censer", "key"]),
+    ("К3 из хаба", (-20, -62), "sword", ["shield"]),
+    ("К4", (50, 10), "daggers", BASE),
+    ("ключ от кладбища", (128, -14), "daggers", BASE),
+    ("тропа за ущельем", (-88, -30), "daggers", BASE),
+    ("ворота кладбища", (4, 43), CEM, BASE + ["daggers"]),
+    ("К6, Колизей", (-78, 126), "daggers", BASE + [CEM]),
+    ("К5", (104, 70), "shuanggou", BASE + ["daggers", CEM]),
+    ("церковь по кольцам", (-195, -38), "shuanggou", BASE + ["daggers"]),
+    ("церковь на плоту", (-195, -38), "stick", BASE + ["daggers"]),
+    ("от кадила в Tutor", (-195, -38), "censer", BASE),
+    ("тайник 1", (-162, 104), "shuanggou", BASE),
+    ("тайник 2", (-164, -80), "stick", no("stick")),
+    ("тайник 3", (117, 111), "shotgun", no("shotgun")),
+    ("К8", (106, 34), "censer", no("censer", "shotgun")),
+    ("К9", (168, -12), "shotgun", no("shotgun")),
 ]
 
 

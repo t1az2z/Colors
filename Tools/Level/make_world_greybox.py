@@ -1,780 +1,722 @@
-"""Грейбокс всего мира по плану Docs/WorldGreybox.html (v13): 9 регионов + манифест мира.
+"""Драфт всего мира по карте автора: 9 регионов + манифест мира.
+
+Раскладка — world_plan.py (Docs/WorldPlan.html), вода, путь игрока и зоны раскрытия — world_draft.py.
+Здесь план превращается в уровень: ступени по 0.25, бортики, преграды, срезки, мосты, дорожки кинжалов, лес и горы вокруг
+проходов, море по краям, раскраска, реквизит, зоны.
 
 Пишет:
   Assets/StreamingAssets/Configs/VoxelLevels/World_<Регион>.json  — карты регионов (формат 7), каждая в своих координатах;
-  Assets/StreamingAssets/Configs/World/World.json                  — манифест: сдвиг каждого региона в мировых клетках.
+  Assets/StreamingAssets/Configs/World/World.json                  — манифест: сдвиг каждого региона в мировых клетках;
+  Docs/WorldPlan/built.png                                         — собранный мир сверху.
 
-Раскладка задаётся ниже в мировых клетках (хаб в (0, 0), север = +Z). Высота площадки h — уровень пола: стоят в клетке
-y = h, верхний блок — y = h − 1. Под полом блоки идут вниз только до соседнего пола (до 0 у края), поэтому карта
-полая снизу, как остров над водой: вода в игре — плоскость у дна мира (y 0), всё, что не пол, — море.
+x — восток, z — север; высота h — уровень пола (верхний блок y = h − 1). Вода в игре — плоскость у дна мира (y 0): всё, что
+не блок, — вода, падение в неё смертельно. После ручной правки регионов в редакторе генератор не запускать: он их перепишет.
 
-Генератор — для первой сборки. После ручной правки регионов в веб-редакторе его больше не запускают: он перепишет файлы.
-
-    python Tools/Level/make_world_greybox.py
+    python Tools/Level/make_world_greybox.py && python Tools/Level/check_world_greybox.py
 """
 import json
 import math
 import os
+import sys
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+import numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+
+import world_draft as W
+import world_plan as P
+
+ROOT = P.ROOT
 LEVELS = os.path.join(ROOT, "Assets", "StreamingAssets", "Configs", "VoxelLevels")
 WORLD = os.path.join(ROOT, "Assets", "StreamingAssets", "Configs", "World", "World.json")
-
-# id региона → имя файла (World_<Name>.json) и подпись
-REGIONS = {
-    "hub": ("Hub", "Хаб"),
-    "tutor": ("Tutor", "Tutor"),
-    "river": ("River", "River"),
-    "oldcastle": ("OldCastle", "Old castle"),
-    "newcastle": ("NewCastle", "New castle"),
-    "cemetery": ("Cemetery", "Cemetery"),
-    "colliseum": ("Colliseum", "Colliseum"),
-    "church": ("Church", "Church"),
-    "belltower": ("BellTower", "Bell Tower"),
-}
+REGIONS = {"hub": "Hub", "tutor": "Tutor", "river": "River", "oldcastle": "OldCastle", "newcastle": "NewCastle",
+           "cemetery": "Cemetery", "colliseum": "Colliseum", "church": "Church", "belltower": "BellTower"}
 START = "tutor"
-RIM = 3          # высота бортика по краю площадки над пустотой
-DIRS = {"N": (0, 1, 0), "E": (1, 0, 1), "S": (0, -1, 2), "W": (-1, 0, 3)}  # dx, dz, rot слопа (куда поднимается)
-
-cols = {}       # (x, z) -> {"h", "top", "region", "rim", "color"}
-extra = []      # (x, y, z, shape, rot, color, region) — блоки поверх столбцов (стены, столбы, башни)
-objects = {r: [] for r in REGIONS}
-points = {r: [] for r in REGIONS}
-climbs = {r: [] for r in REGIONS}
-counters = {}
-DY = 0          # подъём всего региона (Tutor: +8, чуть ниже хаба)
-overlaps = {}   # (регион, регион) -> клеток: площадка одного региона перезаписала другой
-
-
-def nid(region, prefix):
-    k = (region, prefix)
-    counters[k] = counters.get(k, 0) + 1
-    return f"{prefix}_{counters[k]}"
-
-
-def rng(a, b):
-    return range(min(a, b), max(a, b) + 1)
-
-
-# ---------- геометрия ----------
-
-def put(x, z, r):
-    old = cols.get((x, z))
-    if old and old["region"] != r:
-        k = (old["region"], r)
-        overlaps[k] = overlaps.get(k, 0) + 1
-
-
-def floor(r, x0, x1, z0, z1, h, rim=True, color=None):
-    """Площадка: прямоугольник x0..x1 × z0..z1 (включительно) на уровне h."""
-    for x in rng(x0, x1):
-        for z in rng(z0, z1):
-            put(x, z, r)
-            cols[(x, z)] = {"h": h + DY, "top": None, "region": r, "rim": rim, "color": color}
-
-
-def ramp(r, x0, x1, z0, z1, h0, d, rim=True):
-    """Пандус: поднимается на 1 куб за 2 клетки в сторону d (N/E/S/W) от уровня h0. Длина вдоль d должна быть чётной."""
-    dx, dz, rot = DIRS[d]
-    xs, zs = list(rng(x0, x1)), list(rng(z0, z1))
-    for x in xs:
-        for z in zs:
-            if dx:
-                i = (x - xs[0]) if dx > 0 else (xs[-1] - x)
-            else:
-                i = (z - zs[0]) if dz > 0 else (zs[-1] - z)
-            put(x, z, r)
-            cols[(x, z)] = {"h": h0 + DY + i // 2, "top": ("L" if i % 2 == 0 else "T", rot), "region": r, "rim": rim, "color": None}
-
-
-def steps(r, x0, x1, z0, z1, h0, d, every, rim=True):
-    """Уступы по 1 кубу (запрыгнуть можно) каждые `every` клеток в сторону d."""
-    dx, dz, _ = DIRS[d]
-    xs, zs = list(rng(x0, x1)), list(rng(z0, z1))
-    for x in xs:
-        for z in zs:
-            if dx:
-                i = (x - xs[0]) if dx > 0 else (xs[-1] - x)
-            else:
-                i = (z - zs[0]) if dz > 0 else (zs[-1] - z)
-            cols[(x, z)] = {"h": h0 + DY + i // every, "top": None, "region": r, "rim": rim, "color": None}
-
-
-# Дуги: центр излучины Реки — юго-западный угол хаба. Угол θ в градусах от +X против часовой (180 — запад, 270 — юг).
-RIVER_C = (-70, -70)
-
-
-def at(th, rad, c=RIVER_C):
-    a = math.radians(th)
-    return int(round(c[0] + rad * math.cos(a))), int(round(c[1] + rad * math.sin(a)))
-
-
-def polar(x, z, c=RIVER_C):
-    dx, dz = x - c[0], z - c[1]
-    return math.degrees(math.atan2(dz, dx)) % 360, math.hypot(dx, dz)
-
-
-def arc_cells(t0, t1, r0, r1, c=RIVER_C):
-    """Клетки сектора кольца: угол t0..t1, радиус r0..r1."""
-    out = []
-    for x in range(int(c[0] - r1) - 1, int(c[0] + r1) + 2):
-        for z in range(int(c[1] - r1) - 1, int(c[1] + r1) + 2):
-            th, rad = polar(x, z, c)
-            if r0 <= rad <= r1 and t0 <= th <= t1:
-                out.append((x, z, th, rad))
-    return out
-
-
-def arc(r, t0, t1, r0, r1, h, rim=True, color=None):
-    """Площадка-сектор кольца на уровне h (h может быть функцией (θ, радиус) → уровень)."""
-    for x, z, th, rad in arc_cells(t0, t1, r0, r1):
-        put(x, z, r)
-        cols[(x, z)] = {"h": h(th, rad) if callable(h) else h, "top": None, "region": r, "rim": rim, "color": color}
-
-
-def blob(r, cx, cz, rx, rz, h, seed=0, amp=0.14, rim=True, color=None):
-    """Пятно неправильной формы: эллипс rx×rz, край колышется на ±amp (синусы по углу, seed — свой рисунок)."""
-    for x in range(int(cx - rx * (1 + amp)) - 1, int(cx + rx * (1 + amp)) + 2):
-        for z in range(int(cz - rz * (1 + amp)) - 1, int(cz + rz * (1 + amp)) + 2):
-            dx, dz = (x - cx) / rx, (z - cz) / rz
-            a = math.atan2(dz, dx)
-            edge = 1 + amp * (0.6 * math.sin(3 * a + seed) + 0.4 * math.sin(5 * a + 2.3 * seed + 1))
-            if dx * dx + dz * dz <= edge * edge:
-                put(x, z, r)
-                cols[(x, z)] = {"h": h + DY, "top": None, "region": r, "rim": rim, "color": color}
-
-
-def curve(r, pts, w, h, rim=True):
-    """Изогнутая тропа шириной w на уровне h по сглаженной ломаной pts [(x, z), …]."""
-    for _ in range(3):      # сглаживание Чайкина, концы на месте
-        sm = [pts[0]]
-        for (ax, az), (bx, bz) in zip(pts, pts[1:]):
-            sm += [(0.75 * ax + 0.25 * bx, 0.75 * az + 0.25 * bz), (0.25 * ax + 0.75 * bx, 0.25 * az + 0.75 * bz)]
-        pts = sm + [pts[-1]]
-    half = w / 2.0
-    for (ax, az), (bx, bz) in zip(pts, pts[1:]):
-        for x in range(int(min(ax, bx) - half) - 1, int(max(ax, bx) + half) + 2):
-            for z in range(int(min(az, bz) - half) - 1, int(max(az, bz) + half) + 2):
-                vx, vz = bx - ax, bz - az
-                L = vx * vx + vz * vz
-                k = 0 if L == 0 else max(0, min(1, ((x - ax) * vx + (z - az) * vz) / L))
-                if math.hypot(x - ax - k * vx, z - az - k * vz) <= half:
-                    put(x, z, r)
-                    cols[(x, z)] = {"h": h + DY, "top": None, "region": r, "rim": rim, "color": None}
-
-
-def hole(x0, x1, z0, z1):
-    for x in rng(x0, x1):
-        for z in rng(z0, z1):
-            cols.pop((x, z), None)
-
-
-def solid(r, x0, x1, z0, z1, y0, y1, color=None):
-    """Сплошной объём поверх пола (стены, склепы, башни): блоки y0..y1."""
-    for x in rng(x0, x1):
-        for z in rng(z0, z1):
-            for y in range(y0, y1 + 1):
-                extra.append((x, y + DY, z, "F", 0, color, r))
-
-
-def pillar(r, x, z, h, color="green"):
-    """Цветной столб из воды (заглушка кольца шуангоу)."""
-    solid(r, x, x, z, z, 0, h - 1, color)
-
-
-# ---------- объекты ----------
-
-# объекты, которые стоят на полу своей клетки (их высота сверяется с колонкой при записи)
-STANDING = {"Bonfire", "WeaponPedestal", "Item", "Hint", "PlayerSpawn", "EnemySpawn", "ShortcutDoor", "KeyDoor", "Chest"}
-
-
-def obj(r, kind, cell, **kw):
-    o = {"id": kw.pop("id", None) or nid(r, kind.lower()), "kind": kind, "cell": "%d,%d,%d" % (cell[0], cell[1] + DY, cell[2])}
-    for k, v in kw.items():
-        if v is not None:
-            o[k] = v
-    objects[r].append(o)
-    return o["id"]
-
-
-def bonfire(r, cell, before_boss=False):
-    return obj(r, "Bonfire", cell, height=2, beforeBoss=True if before_boss else None)
-
-
-def hint(r, cell, item, yaw=0):
-    return obj(r, "Hint", cell, item=item, height=2, yaw=yaw or None)
-
-
-def pedestal(r, cell, item, yaw=0):
-    return obj(r, "WeaponPedestal", cell, item=item, height=2, yaw=yaw or None)
-
-
-def crates(r, x, y, z, yaw, count):
-    """Ряд стопок синих ящиков (каждая — 2 клетки в сторону yaw), высота 2 ящика."""
-    sx, sz = {0: (1, 0), 90: (0, -1), 180: (-1, 0), 270: (0, 1)}[yaw]
-    for i in range(count):
-        obj(r, "CrateStack", (x + sx * 2 * i, y, z + sz * 2 * i), height=2, yaw=yaw or None)
-
-
-def row(r, kind, xs, zs, y, **kw):
-    for x in xs:
-        for z in zs:
-            obj(r, kind, (x, y, z), **kw)
-
-
-def thorns(r, xs, zs, y):
-    """Терновник: оранжевый барьер (заглушка, сжигает кадило)."""
-    row(r, "Barrier", xs, zs, y, color="orange", height=3)
-
-
-def point(r, action, cell, target=None, two_way=None, pid=None):
-    p = {"id": pid or nid(r, action.lower()), "action": action, "cell": "%d,%d,%d" % (cell[0], cell[1] + DY, cell[2])}
-    if target:
-        p["targetPoint"] = target
-    if two_way:
-        p["twoWay"] = True
-    points[r].append(p)
-    return p["id"]
-
-
-def link(r, action, a, b, two_way=False):
-    pb = nid(r, action.lower())
-    pa = nid(r, action.lower())
-    point(r, action, b, pid=pb)
-    point(r, action, a, target=pb, two_way=two_way, pid=pa)
-
-
-def rings(r, a, b, pillars, two_way=True):
-    """Кольца шуангоу: связь крюка A → B (обычно в обе стороны) и зелёные столбы в провале."""
-    link(r, "GrappleAnchor", a, b, two_way=two_way)
-    for (x, z, h) in pillars:
-        pillar(r, x, z, h)
-
-
-def climb(r, face, cells):
-    climbs[r].append({"id": nid(r, "climb"), "face": face, "cells": ["%d,%d,%d" % (c[0], c[1] + DY, c[2]) for c in cells]})
-
-
-def vclimb(r, face, x, z, y0, y1):
-    climb(r, face, [(x, y, z) for y in range(y0, y1 + 1)])
-
-
-# =====================================================================================================================
-# Раскладка. Проходы 8 клеток с бортиками (внутри 6), узкие места 5–6.
-# =====================================================================================================================
-
-def hub():
-    r = "hub"
-    blob(r, 0, 0, 54, 52, 14, seed=1.3, amp=0.12)  # плато хаба неправильной формы, y 14
-    solid(r, -5, 4, -5, 4, 14, 43)                  # Белая башня до y 44 (ниже шпиля New castle)
-    bonfire(r, (12, 14, -12))                       # К2
-    hint(r, (14, 14, -6), "gbAlchemist")
-    obj(r, "PlayerSpawn", (10, 14, -16), id="spawn", yaw=0, height=2)
-    floor(r, -70, -25, -4, 3, 14)                   # запад → Tutor
-    floor(r, -48, -41, -70, -25, 14)                # юг → River
-    crates(r, -48, 14, -60, 0, 4)                   # синие ящики хаба к реке
-    floor(r, -70, -40, -62, -55, 14)                # запад, у юго-западного угла: срезка из конца реки
-    row(r, "ShortcutDoor", [-70], range(-61, -55), 14, yaw=270, height=3)   # открывается с реки (лицо −X)
-    floor(r, 25, 70, -4, 3, 14)                     # восток → Old castle
-    floor(r, -4, 3, 25, 70, 14)                     # север → Cemetery
-    row(r, "KeyDoor", range(-3, 3), [60], 14, height=3)
-
-
-def tutor():
-    """Tutor — планировка прежняя, весь регион поднят на 8: чуть ниже хаба (y 10–12). Форма — в конце, с туториалом."""
-    global DY
-    r = "tutor"
-    DY = 8
-    floor(r, -255, -236, -45, -26, 2)               # пещера пробуждения
-    obj(r, "PlayerSpawn", (-246, 2, -36), id="spawn", yaw=0, height=2)
-    # уступы: по 1 кубу, одна дыра 2 клетки
-    floor(r, -250, -243, -25, -6, 2)
-    floor(r, -250, -243, -5, 9, 3)
-    floor(r, -250, -243, 10, 24, 4)
-    floor(r, -250, -243, 27, 54, 4)
-    floor(r, -249, -244, 24, 24, 4, rim=False)      # края дыры без бортика
-    floor(r, -249, -244, 27, 27, 4, rim=False)
-    hint(r, (-246, 2, -12), "jump")
-    hint(r, (-246, 4, 20), "run")
-    # край пропасти, пропасть 10 клеток на север, тайник 1 за ней
-    floor(r, -250, -243, 55, 70, 4)
-    floor(r, -242, -202, 55, 70, 4, rim=False)
-    floor(r, -230, -205, 81, 105, 4)                # тайник 1 (секрет)
-    floor(r, -230, -205, 81, 81, 4, rim=False)
-    rings(r, (-218, 4, 70), (-218, 4, 81), [(-221, 74, 9), (-215, 77, 9)])
-    # зал меча 32×32, К1
-    floor(r, -205, -198, 52, 54, 4)
-    floor(r, -200, -169, 20, 51, 4)
-    bonfire(r, (-180, 4, 40))                       # К1
-    pedestal(r, (-185, 4, 30), "sword")
-    pedestal(r, (-189, 4, 30), "shield")
-    floor(r, -188, -181, 0, 19, 4)                  # выход из зала на юг, ящики сразу за постаментом
-    crates(r, -187, 4, 15, 0, 3)
-    # руины 32×40 — арена элиты
-    floor(r, -200, -169, -40, -1, 4)
-    hint(r, (-185, 4, -20), "gbElite")
-    # петля 1: подъём на уступ над залом и спрыгнуть к К1 (4 куба)
-    floor(r, -168, -156, -36, -29, 4)
-    ramp(r, -168, -161, -28, -21, 4, "N")
-    floor(r, -168, -161, -20, 45, 8)
-    # петля 2: ход из руин к уступам, дверь-срезка открывается со стороны руин
-    floor(r, -222, -201, -20, -13, 4)
-    floor(r, -222, -215, -12, 9, 3)
-    floor(r, -242, -223, 2, 9, 3)
-    row(r, "ShortcutDoor", [-242], range(3, 9), 3, yaw=90, height=3)
-    # арена босса 44×44 перед выходом, КБ у входа
-    floor(r, -155, -112, -36, 13, 4)
-    bonfire(r, (-158, 4, -33), before_boss=True)
-    hint(r, (-133, 4, -8), "gbBoss")
-    # выход в хаб: пандус 12 → 14, синие ящики поперёк
-    ramp(r, -111, -108, -4, 3, 4, "E")
-    floor(r, -107, -71, -4, 3, 6)
-    crates(r, -90, 6, -3, 270, 3)
-    DY = 0
-
-
-def river():
-    """Река — подкова вокруг юго-западного угла хаба (Docs/RiverRedesign.html v2): вход с юга хаба, путь по часовой
-    стрелке на запад и на север, конец — срезка в западную стену хаба. Вода — всё, что не пол, между внутренним
-    берегом (до радиуса ~140) и внешним (от ~157)."""
-    r = "river"
-    obj(r, "PlayerSpawn", (-44, 14, -74), id="spawn", yaw=180, height=2)
-    # вход с юга хаба: длинный спуск в низину 14 → 3
-    floor(r, -48, -41, -80, -71, 14)
-    ramp(r, -48, -41, -102, -81, 3, "N")
-    floor(r, -48, -41, -125, -103, 3)
-    # плёс и К3 — первый зал под хабом
-    arc(r, 254, 300, 59, 125, 3)
-    k3x, k3z = at(268, 95)
-    bonfire(r, (k3x, 3, k3z))                       # К3
-    # ручей с камнем, дальше запруда — арена элиты
-    sx, sz = at(252, 108)
-    floor(r, sx - 1, sx + 1, sz - 1, sz + 1, 3, rim=False)
-    arc(r, 234, 250, 80, 140, 3)
-    arc(r, 248, 250, 102, 114, 3, rim=False)       # берега у камня без бортика
-    arc(r, 254, 256, 102, 114, 3, rim=False)
-    ex, ez = at(242, 112)
-    hint(r, (ex, 3, ez), "gbElite")
-    # петля 2: ступени вверх у внутреннего края → верхний уступ (7) назад на восток → спрыгнуть к К3 (4 куба)
-    arc(r, 236, 242, 59, 80, lambda th, rad: 3 + min(4, int((80 - rad) // 5)))
-    arc(r, 236, 270, 44, 59, 7)
-    # петля 1: плотина на южный берег (4) → вдоль воды назад → бревно к К3, дверь открывается с юга
-    arc(r, 241, 245, 140, 170, 3)
-    arc(r, 234, 266, 170, 212, 4)
-    floor(r, -96, -90, -246, -186, 4)
-    row(r, "ShortcutDoor", range(-95, -90), [-232], 4, yaw=180, height=3)
-    # КБ и подъём уступами 3 → 11 к мысу
-    arc(r, 222, 234, 95, 125, lambda th, rad: 3 + min(8, int((234 - th) / 1.45)))
-    kx, kz = at(232, 108)
-    bonfire(r, (kx, 3, kz), before_boss=True)
-    # мыс — арена босса на уровне 11, кинжалы у края ущелья
-    arc(r, 206, 222, 95, 163, 11)
-    bx, bz = at(214, 128)
-    hint(r, (bx, 11, bz), "gbBoss")
-    dx_, dz_ = at(208, 130)
-    pedestal(r, (dx_, 11, dz_), "daggers", yaw=270)
-    # ущелье поперёк всей суши: дно на уровне 1 (с 10 кубов — смерть), шире 8 клеток везде
-    arc(r, 198.5, 206, 62, 150, 1)
-    # скальная тропа на уровне 8 вдоль внутреннего края, уступ к воде с кольцами на западный берег
-    arc(r, 186, 198.5, 62, 96, 8)
-    arc(r, 191, 195, 96, 136, 8)
-    ax, az = at(193, 134)
-    cx, cz = at(193, 162)
-    p1, p2 = at(193, 145), at(193, 153)
-    rings(r, (ax, 8, az), (cx, 3, cz), [(p1[0], p1[1], 9), (p2[0], p2[1], 9)])
-    # спуск уступами 8 → 3 к концу реки
-    arc(r, 178, 186, 62, 80, lambda th, rad: 3 + min(5, int((th - 178) / 1.5)))
-    # конец реки у юго-западного угла хаба, под Tutor; причал с плотом
-    arc(r, 166, 184, 40, 80, 3)
-    floor(r, -205, -150, -71, -65, 3)               # причал к воде (вода начинается за x −205)
-    hint(r, (-196, 3, -68), "gbRaft")
-    # плот (палка): с причала к причалу церкви и к острову тайника 2, в обе стороны
-    point(r, "Raft", (-197, 3, -68), target="church/raft_dock", two_way=True, pid="raft_church")
-    point(r, "Raft", (-199, 3, -66), target="raft_island", two_way=True, pid="raft_to_island")
-    ix, iz = at(215, 187)
-    point(r, "Raft", (ix, 3, iz), pid="raft_island")
-    floor(r, -205, -202, -71, -69, 3, rim=False, color="lilac")       # плот у причала (заглушка)
-    # срезка в хаб: ход на восток с подъёмом 3 → 14, дверь в хаб открывается с этой стороны
-    floor(r, -112, -100, -62, -55, 3)
-    ramp(r, -99, -78, -62, -55, 3, "E")
-    floor(r, -77, -71, -62, -55, 14)
-    # тайник 2: остров в широком плёсе у мыса, только на плоту вниз по течению
-    arc(r, 210, 220, 178, 196, 3)
-    # дорожки кинжалов: вниз по стене мыса у постамента и вверх из ущелья на скальную тропу
-    gorge_track(r, 11, 128)
-    gorge_track(r, 8, 80)
-
-
-def gorge_track(r, wall_h, near):
-    """Дорожка кинжалов на стене высотой wall_h над дном ущелья (уровень 1): клетка стены у дна, ближе к радиусу near."""
+STONE = {"oldcastle", "newcastle", "cemetery", "colliseum", "church", "belltower"}     # каменные бортики, остальное — природа
+YAW = {(0, 1): 0, (1, 0): 90, (0, -1): 180, (-1, 0): 270}        # сторона лица двери
+FACE = {(0, 1): 0, (1, 0): 1, (0, -1): 2, (-1, 0): 3}            # грань стены для дорожки кинжалов
+SOLID_RIM = 2      # бортик выше пола: прыжок 1.5
+OPEN_R = 9         # вокруг проёмов без бортика на столько клеток нет леса — только вода
+rnd = np.random.default_rng(11)
+
+P.layout()
+P.raster()
+H = P.hgt                    # уровень пола, nan — не пол
+walls = P.walls.copy()
+for s in P.DECOR:            # склепы и башни внутри площадок — стены
+    if s.get("t") != "wall":
+        a = math.radians(s["rot"])
+        dx, dz = P.gx - s["x"], P.gz - s["z"]
+        walls |= (np.abs(dx * math.cos(a) + dz * math.sin(a)) <= s["w"] / 2) & \
+                 (np.abs(-dx * math.sin(a) + dz * math.cos(a)) <= s["d"] / 2) & ~np.isnan(H)
+water, bridge, zone, routes, events = W.build()
+pinned = np.zeros_like(walls)
+opening = np.zeros_like(walls)     # проёмы: бортика нет
+void = np.zeros_like(walls)        # здесь не растёт лес
+objects, points, climbs, pillars = [], [], [], []
+report = []
+
+
+def ij(x, z):
+    return int(round(z)) - P.Z0, int(round(x)) - P.X0
+
+
+def box(x0, x1, z0, z1):
+    return (P.gx >= x0) & (P.gx <= x1) & (P.gz >= z0) & (P.gz <= z1)
+
+
+def floor_at(x, z):
+    i, j = ij(x, z)
+    return 0 <= i < P.H and 0 <= j < P.W and not np.isnan(H[i, j]) and not walls[i, j]
+
+
+def near_floor(p, edge=2):
+    """Ближайшая клетка пола, от которой до края не меньше edge клеток."""
+    ok = nd.distance_transform_edt(~np.isnan(H) & ~walls) >= edge
+    d = np.hypot(P.gx - p[0], P.gz - p[1])
+    i, j = np.unravel_index(np.where(ok, d, 1e9).argmin(), d.shape)
+    return j + P.X0, i + P.Z0
+
+
+def capsule(a, b, r):
+    ax, az, bx, bz = *a, *b
+    vx, vz = bx - ax, bz - az
+    t = np.clip(((P.gx - ax) * vx + (P.gz - az) * vz) / max(1e-6, vx * vx + vz * vz), 0, 1)
+    return np.hypot(P.gx - ax - t * vx, P.gz - az - t * vz) <= r
+
+
+def flat(x, z, r=2.3, h=None):
+    """Ровная площадка с целым уровнем под объектом."""
+    i, j = ij(x, z)
+    h = round(H[i, j]) if h is None else h
+    m = (np.hypot(P.gx - x, P.gz - z) <= r) & ~np.isnan(H) & ~walls & (np.abs(H - h) <= 1.5)
+    H[m], pinned[m] = h, True
+    return int(h)
+
+
+def set_floor(m, h, loc):
+    H[m], walls[m], pinned[m], P.loc[m] = h, False, True, P.LOCS.index(loc)
+
+
+def obj(kind, x, z, y=None, **kw):
+    o = {"kind": kind, "cell": (int(x), int(H[ij(x, z)] if y is None else y), int(z))}
+    o.update({k: v for k, v in kw.items() if v is not None})
+    objects.append(o)
+    return o
+
+
+# --- переходы ---------------------------------------------------------------------------------------------------------
+def red_bridges():
+    """Разводной мост: пролёт 8 клеток, 3 ряда; обе стороны на одном уровне."""
+    for lane, gap, shores, anchor, yaw, h, locs in (
+            (None, box(151, 158, -28, -4), (box(144, 150, -18, -14), box(159, 163, -18, -14)), (159, -17), 0, 22, ("oldcastle", "newcastle")),
+            (None, box(85, 92, 24, 43), (box(78, 84, 31, 35), box(93, 97, 31, 35)), (93, 32), 0, 24, ("belltower", "belltower")),
+            (None, box(98, 126, 91, 98), (box(109, 113, 85, 90), box(109, 113, 99, 103)), (112, 99), 270, 24, ("cemetery", "cemetery"))):
+        H[gap], walls[gap] = np.nan, False
+        for m, l in zip(shores, locs):
+            set_floor(m, h, l)
+        x, z = anchor
+        deck = box(x - 9, x, z, z + 2) if yaw == 0 else box(x - 2, x, z - 9, z)
+        void[:] |= nd.binary_dilation(deck, iterations=OPEN_R) & np.isnan(H)
+        opening[:] |= deck
+        objects.append({"kind": "DrawBridge", "cell": (x, h, z), "yaw": yaw or None, "height": 4})
+
+
+def climb_wall(a, b):
+    """Дорожка кинжалов вверх-вниз: стена поперёк главной оси, у подножия — ровный пол."""
+    pa, pb = P.snap(a), P.snap(b)
+    if H[pa] < H[pb]:
+        a, b, pa, pb = b, a, pb, pa
+    hi, lo = round(H[pa]), round(H[pb])
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    d = (int(np.sign(dx)), 0) if abs(dx) >= abs(dz) else (0, int(np.sign(dz)))
+    x, z = pa[1] + P.X0, pa[0] + P.Z0
+    n = 0
+    while floor_at(x + d[0], z + d[1]) and abs(H[ij(x + d[0], z + d[1])] - hi) < 0.6:
+        x, z, n = x + d[0], z + d[1], n + 1
+        assert n < 40, (a, b)
+    side = (abs(d[1]), abs(d[0]))
+    for k in range(-3, 4):
+        for s in range(1, 30):     # от стены до нижней площадки — пол внизу
+            cx, cz = x + d[0] * s + side[0] * k, z + d[1] * s + side[1] * k
+            i, j = ij(cx, cz)
+            if not np.isnan(H[i, j]) and abs(H[i, j] - lo) < 0.6 and s > 3:
+                break
+            H[i, j], walls[i, j], pinned[i, j], P.loc[i, j] = lo, False, True, P.loc[pb]
+        i, j = ij(x + side[0] * k, z + side[1] * k)
+        H[i, j], walls[i, j], pinned[i, j], P.loc[i, j] = hi, False, True, P.loc[pa]
+    climbs.append({"face": FACE[d], "cells": [(x, y, z) for y in range(lo, hi)]})
+    report.append(f"дорожка {lo}→{hi} у ({x}, {z})")
+
+
+def traverse(a, b):
+    """Горизонтальная дорожка над обрывом вдоль стены к северу от неё."""
     best = None
-    for (x, z), c in cols.items():
-        if c["region"] != r or c["h"] != wall_h:
+    sx = 1 if b[0] > a[0] else -1
+    h = round(H[P.snap(a)])
+    for z in range(int(min(a[1], b[1])) - 1, int(max(a[1], b[1])) + 2):
+        xs = [x for x in range(int(min(a[0], b[0])) - 4, int(max(a[0], b[0])) + 5)]
+        gap = [x for x in xs if not floor_at(x, z)]
+        if gap and gap == list(range(gap[0], gap[-1] + 1)) and gap[0] > xs[0] and gap[-1] < xs[-1]:
+            if best is None or len(gap) < len(best[1]):
+                best = (z, gap)
+    z, gap = best
+    if sx < 0:
+        gap = gap[::-1]
+    for x in gap:
+        i, j = ij(x, z + 1)
+        H[i, j], walls[i, j] = h + 3, True
+        P.loc[i, j] = P.loc[P.snap(a)]
+    for x in (gap[0] - sx, gap[-1] + sx):
+        flat(x, z, 1.6, h)
+    lane = box(min(gap), max(gap), z, z)
+    opening[:] |= box(min(gap) - 1, max(gap) + 1, z, z)
+    void[:] |= nd.binary_dilation(lane, iterations=OPEN_R) & np.isnan(H)
+    climbs.append({"face": 2, "cells": [(x, h, z + 1) for x in gap]})
+    report.append(f"горизонтальная дорожка: {len(gap)} клеток на высоте {h} у ({gap[0]}, {z})")
+
+
+def point_links():
+    action = {"rings": "GrappleAnchor", "raft": "Raft", "lift": "Lift"}
+    for l in P.LINKS:
+        if l["kind"] not in action:
             continue
-        for face, (fx, fz) in {0: (0, 1), 1: (1, 0), 2: (0, -1), 3: (-1, 0)}.items():
-            n = cols.get((x + fx, z + fz))
-            # обе клетки без бортика: у стены и у дна все соседи — пол
-            inner = all((x + ax + bx, z + az + bz) in cols for (ax, az) in ((0, 0), (fx, fz))
-                        for (bx, bz) in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            if n and n["region"] == r and n["h"] == 1 and inner:
-                d = abs(polar(x, z)[1] - near)
-                if best is None or d < best[0]:
-                    best = (d, face, x, z)
-    _, face, x, z = best
-    vclimb(r, face, x, z, 1, wall_h - 1)
+        a, b = near_floor(l["a"]), near_floor(l["b"])
+        ha, hb = flat(*a), flat(*b)
+        if l["kind"] != "lift":
+            way = [a, *l["via"], b]
+            for p, q in zip(way, way[1:]):
+                opening[:] |= capsule(p, q, 2.5)
+                void[:] |= capsule(p, q, OPEN_R) & np.isnan(H)
+        if l["kind"] == "rings":
+            n = math.dist(a, b)
+            ux, uz = (b[0] - a[0]) / n, (b[1] - a[1]) / n
+            for k, t in enumerate((0.36, 0.64)):
+                s = 3 if k else -3
+                pillars.append((round(a[0] + ux * n * t - uz * s), round(a[1] + uz * n * t + ux * s), max(ha, hb) + 3))
+        points.append((action[l["kind"]], (a[0], ha, a[1]), (b[0], hb, b[1]), l["item"] != "босс"))
 
 
-def church():
-    """Church — на холме западнее реки (7–8). Причал с колец/плота на востоке (3), подъём к двору, притвор с К7,
-    неф на севере; задняя дверь нефа — тропа на восток над водопадом и спуск к причалу конца реки."""
-    r = "church"
-    arc(r, 187, 197, 157, 224, 3)                   # причал на западном берегу реки
-    px, pz = at(192, 162)
-    obj(r, "PlayerSpawn", (px, 3, pz), id="spawn", yaw=270, height=2)
-    point(r, "Raft", (px, 3, pz + 2), pid="raft_dock")  # сюда приплывает плот с причала конца реки
-    blob(r, -318, -131, 22, 23, 7, seed=0.7, amp=0.08)  # скруглённые края двора
-    floor(r, -335, -296, -150, -111, 7)             # церковный двор 40×40 — арена элиты
-    floor(r, -287, -284, -134, -122, 3)
-    ramp(r, -295, -288, -134, -122, 3, "W")         # подъём 3 → 7 к двору
-    hint(r, (-315, 7, -130), "gbElite")
-    floor(r, -324, -311, -110, -96, 7)              # притвор, К7 у двери босса
-    bonfire(r, (-318, 7, -103), before_boss=True)
-    floor(r, -337, -294, -95, -52, 8)               # неф 44×44 — арена босса, кадило
-    hint(r, (-315, 8, -74), "gbBoss")
-    pedestal(r, (-330, 8, -56), "censer")           # заглушка: сжигает терновник (оранжевые барьеры)
-    # петля 1: боковая капелла на западе → дверь к К7
-    floor(r, -360, -336, -140, -120, 7)
-    floor(r, -360, -353, -119, -103, 7)
-    floor(r, -352, -325, -108, -103, 7)
-    row(r, "ShortcutDoor", [-325], range(-107, -103), 7, yaw=270, height=3)
-    # петля 2: крипта у восточной стены двора (вход из угла двора) → дверь к К7; от двора отделена стеной
-    floor(r, -300, -296, -110, -109, 7)             # вход в крипту из двора
-    floor(r, -302, -296, -108, -103, 7)
-    floor(r, -310, -303, -108, -103, 7)
-    row(r, "ShortcutDoor", [-303], range(-107, -103), 7, yaw=90, height=3)
-    # задняя дверь нефа: терновник, тропа на восток над водопадом, спуск 8 → 3 к причалу (там терновник ещё раз)
-    thorns(r, [-293], range(-64, -57), 8)
-    floor(r, -293, -216, -64, -58, 8)
-    ramp(r, -215, -206, -64, -58, 3, "W")
-    floor(r, -205, -199, -64, -58, 3)
-    thorns(r, [-205], range(-64, -57), 3)
+# --- преграды ----------------------------------------------------------------------------------------------------------
+OPENER = {"срезка: К1 → вход к боссу Tutor": (-87, 10), "срезка: К3 → комната у мыса": (-72, -70), "срезка: К3 → конец реки": (-62, -30),
+          "срезка: хаб → конец реки": (-62, -30), "срезка: К7 → дверь главного зала": (-174, 6), "срезка: К4 → вершина замка": (92, 8),
+          "срезка: К11 → средний двор": (8, 62), "срезка: К11 → шуангоу": (24, 40), "срезка: К5 → К11 и хаб": (84, 56),
+          "срезка: К6 → выход к плоту": (-104, 101), "ворота: К9 → двор": (206, -20)}
 
 
-def oldcastle():
-    """Old castle — холм чуть выше хаба: двор на склоне (16), галерея и кузница (20), донжон и предмостная башня (22)."""
-    r = "oldcastle"
-    obj(r, "PlayerSpawn", (95, 16, 0), id="spawn", yaw=90, height=2)
-    ramp(r, 71, 74, -4, 3, 14, "E")                 # из хаба: пологий подъём 14 → 16
-    floor(r, 75, 89, -4, 3, 16)
-    blob(r, 125, 0, 38, 27, 16, seed=2.1, amp=0.1)  # двор на склоне — округлый
-    floor(r, 90, 159, -25, 24, 16)                  # двор 70×50
-    # стена кинжалов 4 куба на галерею
-    floor(r, 90, 199, 25, 30, 20)                   # галерея на стене
-    vclimb(r, 2, 125, 25, 16, 19)
-    # кузница 26×26, К4; лифт-срезка во двор у выхода в хаб (Ш2)
-    floor(r, 90, 115, 31, 56, 20)
-    bonfire(r, (104, 20, 44))                       # К4
-    hint(r, (108, 20, 50), "gbSmith")
-    link(r, "Lift", (93, 20, 28), (93, 16, 20), two_way=True)
-    # донжон 34×34 на вершине — элита с ключом от кладбища
-    ramp(r, 200, 203, 25, 30, 20, "E")
-    floor(r, 204, 241, 25, 30, 22)
-    floor(r, 212, 219, 31, 39, 22)
-    floor(r, 200, 233, 40, 73, 22)
-    obj(r, "EnemySpawn", (216, 22, 60), item="elite_sword", yaw=180, aggroRadius=10.5)
-    # ключ от кладбища лежит на арене элиты — с неё он будет выпадать
-    obj(r, "Item", (216, 22, 56), item="key", key="hub/keydoor_1", height=1)
-    # петля 2: из донжона во внутренний двор и дверью в кузницу
-    floor(r, 151, 199, 50, 55, 22)
-    ramp(r, 147, 150, 50, 55, 20, "E")
-    floor(r, 120, 146, 40, 64, 20)
-    floor(r, 116, 119, 45, 50, 20)
-    row(r, "ShortcutDoor", [116], range(46, 50), 20, yaw=90, height=3)
-    # большой зал за кузницей — арена босса
-    floor(r, 98, 105, 57, 69, 20)
-    blob(r, 115, 88, 26, 19, 20, seed=0.4, amp=0.08)
-    floor(r, 90, 139, 70, 105, 20)
-    hint(r, (115, 20, 88), "gbBoss")
-    # предмостная башня на вершине: красный мост на восток в New castle (пропасть x 280…287)
-    floor(r, 234, 241, -4, 24, 22)
-    floor(r, 242, 279, -10, 9, 22)
-    floor(r, 279, 279, -2, 2, 22, rim=False)
-    obj(r, "DrawBridge", (288, 22, -1), id="drawbridge_newcastle", height=4)
-    # северный уступ: сюда прилетают кольца с колокольни
-    floor(r, 226, 233, 74, 89, 22)
-    floor(r, 226, 249, 90, 103, 22)
-    floor(r, 226, 249, 103, 103, 22, rim=False)
+def span(x, z, d):
+    """Сколько клеток пола подряд через точку вдоль оси d: список клеток."""
+    out = [(x, z)]
+    for s in (1, -1):
+        k = 1
+        while floor_at(x + d[0] * s * k, z + d[1] * s * k) and k < 25 and \
+                abs(H[ij(x + d[0] * s * k, z + d[1] * s * k)] - H[ij(x + d[0] * s * (k - 1), z + d[1] * s * (k - 1))]) <= 1.01:
+            out.append((x + d[0] * s * k, z + d[1] * s * k))
+            k += 1
+    return sorted(out)
 
 
-def newcastle():
-    """New castle — гора и вершина мира: мост (22) → двор (24) → «экзамен» вверх → К10 (40) → тронный зал (48), шпиль до 70."""
-    r = "newcastle"
-    obj(r, "PlayerSpawn", (296, 22, 0), id="spawn", yaw=90, height=2)
-    floor(r, 288, 309, -10, 9, 22)                  # конец моста, К9
-    floor(r, 288, 288, -2, 2, 22, rim=False)
-    bonfire(r, (298, 22, 6))                        # К9
-    floor(r, 310, 315, -4, 3, 22)                   # ворота: решётка открывается со двора (срезка к К9)
-    row(r, "ShortcutDoor", [312], range(-3, 3), 22, yaw=90, height=3)
-    ramp(r, 316, 319, -4, 3, 22, "E")
-    blob(r, 343, 0, 25, 27, 24, seed=3.3, amp=0.1)  # двор — арена элиты
-    floor(r, 320, 365, -25, 24, 24)
-    hint(r, (342, 24, 0), "gbElite")
-    # петля К9: стены → спрыгнуть во двор (2 куба, назад не забраться)
-    ramp(r, 302, 309, 10, 17, 22, "N")
-    floor(r, 302, 315, 18, 32, 26)
-    floor(r, 316, 365, 25, 32, 26)
-    # «экзамен»: ящики → стена кинжалов → кольца → терновник → подъём
-    floor(r, 366, 385, -4, 3, 24)
-    crates(r, 375, 24, -3, 270, 3)
-    floor(r, 386, 405, -4, 3, 29)
-    floor(r, 405, 405, -2, 2, 29, rim=False)
-    vclimb(r, 3, 386, 0, 24, 28)
-    rings(r, (405, 29, 0), (414, 29, 0), [(409, 0, 33)])
-    floor(r, 414, 433, -4, 3, 29)
-    floor(r, 414, 414, -2, 2, 29, rim=False)
-    thorns(r, [425], range(-3, 3), 29)
-    ramp(r, 434, 455, -4, 3, 29, "E")               # длинный подъём 29 → 40
-    floor(r, 456, 475, -10, 9, 40)                  # К10 перед троном
-    bonfire(r, (466, 40, 0))                        # К10
-    link(r, "Lift", (472, 40, -8), (300, 22, -8), two_way=True)   # Ш7: лифт к К9
-    ramp(r, 462, 469, 10, 25, 40, "N")              # к трону 40 → 48
-    blob(r, 466, 51, 26, 26, 48, seed=1.9, amp=0.07)
-    floor(r, 441, 490, 26, 75, 48)                  # тронный зал 50×50 на вершине — финальный босс
-    hint(r, (465, 48, 50), "gbBoss")
-    solid(r, 484, 489, 70, 75, 48, 69)              # шпиль — самая высокая точка мира
-    floor(r, 462, 469, 76, 91, 48)                  # закрытый ход к секретному боссу
-    row(r, "ShortcutDoor", range(463, 469), [78], 48, yaw=180, height=3)   # открывается из тронного зала
-    hint(r, (465, 48, 86), "gbSecretBoss")
+def gate_line(x, z, ang, most=6):
+    """Клетки преграды поперёк прохода (по самой узкой оси) и ось; лишняя ширина застраивается стеной."""
+    x, z = near_floor((x, z), 1)
+    a = math.radians(ang)
+    pref = (1, 0) if abs(math.cos(a)) >= abs(math.sin(a)) else (0, 1)
+    d = min(((1, 0), (0, 1)), key=lambda q: len(span(x, z, q)) + (0 if q == pref else 3))
+    line = span(x, z, d)
+    h = round(H[ij(x, z)])
+    n = (d[1], d[0])
+    for cx, cz in line:
+        for k in (-1, 0, 1):
+            if floor_at(cx + n[0] * k, cz + n[1] * k):
+                i, j = ij(cx + n[0] * k, cz + n[1] * k)
+                H[i, j], pinned[i, j] = h, True
+    c = line.index((x, z))
+    i0 = min(max(0, c - most // 2), max(0, len(line) - most))
+    door = line[i0:i0 + most]
+    for q in line:
+        if q not in door:
+            H[ij(*q)], walls[ij(*q)] = h + 4, True
+    for (cx, cz), k in ((line[0], -1), (line[-1], 1)):     # рядом уступ: стена заходит на него, чтобы по склону преграду не обойти
+        for n in (1, 2, 3):
+            q = (cx + d[0] * k * n, cz + d[1] * k * n)
+            if not floor_at(*q):
+                break
+            H[ij(*q)], walls[ij(*q)] = max(h + 4, math.ceil(H[ij(*q)]) + 2), True
+    return door, d, h
 
 
-def cemetery():
-    """Cemetery — плато наверху, на 8 выше хаба: серпантин 14 → 18 (ворота) → 22 (аллеи, площадь) → 24 (оссуарий, часовня)."""
-    r = "cemetery"
-    ramp(r, -4, 3, 71, 78, 14, "N")                 # от двери на ключ вверх
-    blob(r, -6, 85, 20, 8, 18, seed=0.9, amp=0.12)
-    floor(r, -25, 12, 79, 92, 18)                   # ворота — терраса
-    obj(r, "PlayerSpawn", (0, 18, 84), id="spawn", yaw=0, height=2)
-    ramp(r, -25, -18, 93, 100, 18, "N")             # поворот серпантина на запад и вверх
-    blob(r, 0, 130, 37, 32, 22, seed=2.7, amp=0.09)
-    floor(r, -35, 34, 101, 160, 22)                 # аллеи склепов
-    for cx in (-28, -12, 4, 20):
-        for cz in (106, 120, 134, 150):
-            solid(r, cx, cx + 5, cz, cz + 7, 22, 25)  # склепы 6×8, высота 4
-    blob(r, 0, 180, 22, 21, 22, seed=0.3, amp=0.08)
-    floor(r, -20, 19, 161, 200, 22)                 # площадь — арена элиты
-    hint(r, (0, 22, 180), "gbElite")
-    # оссуарий — арена босса, КБ в преддверии; часовня с К5 за ним
-    ramp(r, -4, 3, 197, 200, 22, "N")
-    bonfire(r, (8, 22, 196), before_boss=True)
-    floor(r, -25, 24, 201, 249, 24)
-    hint(r, (0, 24, 225), "gbBoss")
-    floor(r, 25, 58, 210, 243, 24)                  # часовня 34×34
-    floor(r, 25, 58, 210, 210, 24, rim=False)
-    bonfire(r, (45, 24, 230))                       # К5
-    pedestal(r, (35, 24, 236), "shuanggou")         # заглушка: атак нет, проходит кольца и зелёные барьеры
-    # провал рухнувшего склепа 10 клеток, по кольцам к калитке-срезке у ворот (Ш3), спуск 24 → 18
-    rings(r, (40, 24, 210), (40, 24, 199), [(37, 205, 27)])
-    floor(r, 30, 47, 185, 199, 24, rim=False)
-    floor(r, 40, 47, 101, 184, 24)
-    ramp(r, 40, 47, 89, 100, 18, "N")
-    floor(r, 40, 47, 79, 88, 18)
-    floor(r, 13, 39, 79, 86, 18)
-    row(r, "ShortcutDoor", [13], range(80, 86), 18, yaw=90, height=3)
-    # петля 2: из часовни на террасу за оссуарием и спрыгнуть на площадь (2 куба, назад не забраться)
-    floor(r, 40, 47, 244, 251, 24)
-    floor(r, -42, 58, 251, 258, 24)
-    floor(r, -42, -36, 193, 250, 24)
-    floor(r, -42, -21, 193, 200, 24)
-    floor(r, -21, -21, 193, 200, 24, rim=False)
-    # западный край аллей: стена кинжалов 8 кубов к Colliseum
-    floor(r, -61, -36, 120, 127, 22)
-    # тьма с терновником на северо-восток (к колокольне)
-    floor(r, 59, 80, 220, 227, 24)
-    thorns(r, [70], range(221, 227), 24)
-    hint(r, (76, 24, 224), "gbDarkness")
-    # северный обрыв: красный мост через пропасть 8 к тайнику 3
-    floor(r, -24, -18, 258, 258, 24, rim=False)
-    obj(r, "DrawBridge", (-20, 24, 267), id="drawbridge_secret3", yaw=270, height=4)
-    floor(r, -50, -1, 267, 302, 24)                 # тайник 3 (секрет)
-    floor(r, -24, -18, 267, 267, 24, rim=False)
+def gates():
+    for g in P.GATES:
+        t = g["title"]
+        if g["item"] == "ключи":
+            for k, x in enumerate((212, 210, 208)):
+                door, d, h = gate_line(x, 93.2 + k * 0.4, 90)
+                for q in door:
+                    obj("KeyDoor", *q, y=h, height=3, tag=f"тайник {k + 1}")
+            continue
+        door, d, h = gate_line(g["x"], g["z"], g["ang"])
+        if g["item"] == "меч" and len(door) % 2:
+            q = door.pop()
+            H[ij(*q)], walls[ij(*q)] = h + 4, True
+        report.append(f"{t}: {len(door)} клеток по оси {'x' if d[0] else 'z'} на высоте {h}")
+        if g["item"] == "меч":
+            for q in (door[::2] if d[0] else door[1::2]):
+                obj("CrateStack", *q, y=h, height=2, yaw=None if d[0] else 90)
+        elif g["item"] == "кадило":
+            for q in door:
+                obj("Barrier", *q, y=h, color="orange", height=3)
+        elif g["item"] == "ключ":
+            for q in door:
+                obj("KeyDoor", *q, y=h, height=3, tag="кладбище")
+        else:
+            o = OPENER[t]
+            s = 1 if (o[0] - g["x"]) * d[1] + (o[1] - g["z"]) * d[0] > 0 else -1
+            for q in door:
+                obj("ShortcutDoor", *q, y=h, height=3, yaw=YAW[(d[1] * s, d[0] * s)] or None)
 
 
-def colliseum():
-    """Colliseum — овальная арена на скале над западным краем кладбища (30–38)."""
-    r = "colliseum"
-    floor(r, -90, -62, 110, 140, 30)                # площадка подъёма
-    vclimb(r, 1, -62, 124, 22, 29)                  # стена кинжалов с кладбища (грань +X)
-    obj(r, "PlayerSpawn", (-80, 30, 125), id="spawn", yaw=270, height=2)
-    link(r, "Lift", (-66, 30, 116), (-58, 22, 123), two_way=True)   # Ш4: лифт вниз на кладбище
-    ramp(r, -98, -91, 130, 137, 30, "W")
-    floor(r, -130, -99, 130, 137, 34)
-    floor(r, -150, -131, 130, 170, 34)              # ворота, К6
-    bonfire(r, (-140, 34, 140))                     # К6
-    blob(r, -175, 186, 27, 27, 34, seed=1.1, amp=0.05)   # арена — овал
-    floor(r, -200, -151, 161, 210, 34)              # арена 50×50: волны, приз — палка
-    pedestal(r, (-175, 34, 185), "stick")           # заглушка: плот на реке
-    hint(r, (-160, 34, 168), "gbMerchant")
-    # трибуны по кругу: подъём с арены и калитка к К6
-    ramp(r, -208, -201, 161, 168, 34, "N")
-    floor(r, -208, -201, 169, 217, 38)
-    floor(r, -200, -135, 211, 217, 38)
-    ramp(r, -142, -135, 203, 210, 34, "N")
-    floor(r, -142, -135, 171, 202, 34)
-    row(r, "ShortcutDoor", range(-141, -135), [172], 34, yaw=0, height=3)
+def standing():
+    for k, (x, z, name) in P.FIRES.items():
+        x, z = near_floor((x, z), 3)
+        flat(x, z, 3.2)
+        obj("Bonfire", x, z, height=2, beforeBoss=True if k == "КБ колокольни" else None, tag=k)
+    weapon = {"М": "sword", "Щ": "shield", "К": "daggers", "Ш": "shuanggou", "П": "stick", "Кд": "censer", "Д": "shotgun"}
+    for x, z, k, name in P.ITEMS:
+        x, z = near_floor((x, z), 3)
+        flat(x, z)
+        if k == "кл":
+            obj("Item", x, z, item="key", height=1, key="кладбище")
+        else:
+            obj("WeaponPedestal", x, z, item=weapon[k], height=2)
+    for k in (1, 2, 3):
+        x, z = near_floor(P.POI[f"тайник {k}"], 3)
+        flat(x, z)
+        obj("Item", x, z, item="key", height=1, key=f"тайник {k}")
+    for (x, z), key in (((-60, 9), "gbBoss"), ((-118, -76), "gbBoss"), ((46, 47), "gbBoss"), ((-172, 4), "gbBoss"), ((236, 74), "gbBoss"),
+                        ((190, 46), "gbSecretBoss"), ((14, -2), "gbAlchemist"), ((56, 8), "gbSmith"), ((-84, 124), "gbMerchant")):
+        x, z = near_floor((x, z), 2)
+        flat(x, z, 1.5)
+        obj("Hint", x, z, item=key, height=2)
 
 
-def belltower():
-    """Bell Tower — тёмный северо-восточный угол кладбища (24), башня до 40. Красный мост — прямо у подножия,
-    виден с площадки К8; за ним виадук спускается к хабу (24 → 14)."""
-    r = "belltower"
-    floor(r, 81, 130, 200, 249, 24)                 # тёмная аллея — арена элиты
-    hint(r, (84, 24, 224), "gbDarkness")
-    hint(r, (105, 24, 225), "gbElite")
-    blob(r, 150, 220, 19, 19, 24, seed=2.4, amp=0.06)
-    floor(r, 131, 170, 200, 239, 24)                # подножие, К8
-    bonfire(r, (150, 24, 222))                      # К8
-    obj(r, "PlayerSpawn", (145, 24, 215), id="spawn", yaw=90, height=2)
-    # башня: ядро 24×24 до 40, вокруг кольцо-пандус шириной 6 (юг → восток → север → запад)
-    x0, z0 = 171, 203
-    floor(r, x0 + 6, x0 + 29, z0 + 6, z0 + 29, 40)  # верх: площадка колокола (арена босса)
-    hint(r, (x0 + 18, 40, z0 + 18), "gbBoss")
-    pedestal(r, (x0 + 18, 40, z0 + 24), "shotgun")
-    floor(r, x0, x0 + 5, z0, z0 + 5, 24)
-    ramp(r, x0 + 6, x0 + 13, z0, z0 + 5, 24, "E")
-    floor(r, x0 + 14, x0 + 35, z0, z0 + 5, 28)
-    ramp(r, x0 + 30, x0 + 35, z0 + 6, z0 + 13, 28, "N")
-    floor(r, x0 + 30, x0 + 35, z0 + 14, z0 + 35, 32)
-    ramp(r, x0 + 22, x0 + 29, z0 + 30, z0 + 35, 32, "W")
-    floor(r, x0 + 6, x0 + 21, z0 + 30, z0 + 35, 36)
-    floor(r, x0, x0 + 5, z0 + 18, z0 + 35, 36)
-    ramp(r, x0, x0 + 5, z0 + 10, z0 + 17, 36, "S")  # 36 → 40 к югу, с верха пандуса — шаг на ядро
-    floor(r, x0, x0 + 5, z0 + 6, z0 + 9, 40)
-    bonfire(r, (x0 + 2, 36, z0 + 24), before_boss=True)
-    # балкон: цепочка колец на юг вниз к северному уступу Old castle
-    floor(r, x0 + 36, x0 + 45, z0 + 18, z0 + 27, 32, rim=False)
-    rings(r, (x0 + 40, 32, z0 + 18), (240, 22, 103), [(216, 183, 34), (221, 160, 31), (226, 125, 28)], two_way=False)
-    # красный мост у подножия (Ш6): поднят с этой стороны, дробовик роняет его через пропасть на юг
-    floor(r, 150, 152, 200, 200, 24, rim=False)
-    obj(r, "DrawBridge", (152, 24, 200), id="drawbridge_hub", yaw=270, height=4)
-    floor(r, 140, 158, 180, 191, 24)
-    floor(r, 150, 152, 191, 191, 24, rim=False)
-    # виадук к хабу: на запад и пандусом вниз 24 → 14, затем изогнутый спуск по долине между кладбищем и замком
-    floor(r, 95, 139, 180, 187, 24)
-    ramp(r, 75, 94, 180, 187, 14, "E")
-    floor(r, 64, 74, 180, 187, 14)
-    curve(r, [(69, 183), (64, 145), (72, 105), (63, 70), (54, 50)], 7, 14)
+def linked():
+    """Соседние клетки одного склона: (сдвиг, маска). Обрывы и уступы (больше блока) склоном не считаются."""
+    ok = ~np.isnan(H) & ~walls
+    h = np.where(ok, H, 0.0)
+    for s in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        gap = np.abs(np.roll(h, s, (0, 1)) - h)
+        near = pinned | np.roll(pinned, s, (0, 1))
+        yield s, ok & np.roll(ok, s, (0, 1)) & ((gap <= 1.01) | near & (gap <= 1.8))
 
 
-# =====================================================================================================================
+def spread(h, links, sign):
+    """Самая высокая (sign 1) или низкая (−1) поверхность с шагом не больше 0.25, прижатая к h."""
+    h = h * sign
+    for _ in range(400):
+        new = h
+        for s, m in links:
+            new = np.where(m, np.minimum(new, np.roll(h, s, (0, 1)) + 0.25), new)
+        if (new == h).all():
+            break
+        h = new
+    return h * sign
 
-def build_blocks():
-    blocks = {r: [] for r in REGIONS}
 
-    def nh(x, z):
-        c = cols.get((x, z))
-        return c["h"] if c else 0
+def relax():
+    """Склоны не круче 0.25 на клетку: по ним игрок идёт, не прыгая. Крутой подъём забирает часть площадок сверху и снизу."""
+    ok = ~np.isnan(H) & ~walls
+    links = list(linked())
+    h = np.where(ok, H, 0.0)
+    h = (spread(h, links, 1) + spread(h, links, -1)) / 2
+    top = spread(np.where(pinned & ok, H, 999), links, 1)         # закреплённые площадки остаются на своём уровне
+    low = spread(np.where(pinned & ok, H, -999), links, -1)
+    h = np.where(top < low, (top + low) / 2, np.clip(h, low, top))
+    m = ok & ~pinned
+    H[m] = np.floor(h[m] * 4 + 0.5) / 4
 
-    for (x, z), c in cols.items():
-        h, r = c["h"], c["region"]
-        if h <= 0:
-            h = c["h"] = 1
-        bottom = min(min(nh(x + 1, z), nh(x - 1, z), nh(x, z + 1), nh(x, z - 1)), h - 1)
-        color = c["color"] or ""
-        for y in range(max(0, bottom), h):
-            blocks[r].append((x, y, z, "F", 0, color if y == h - 1 else ""))
-        top_y = h
-        if c["top"]:
-            shape, rot = c["top"]
-            blocks[r].append((x, h, z, shape, rot, ""))
-            top_y = h + 1
-        if c["rim"] and any((x + dx, z + dz) not in cols for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-            for y in range(top_y, top_y + RIM):
-                blocks[r].append((x, y, z, "F", 0, ""))
-    for (x, y, z, s, rot, color, r) in extra:
-        blocks[r].append((x, y, z, s, rot, color or ""))
-    # дубли (поздний перекрывает ранний)
-    out = {}
-    for r, bl in blocks.items():
-        d = {}
-        for b in bl:
-            d[(b[0], b[1], b[2])] = b
-        out[r] = list(d.values())
+
+def soften():
+    """Где между соседними ровными площадками не хватило места на склон — площадки сужаются до клеток самих объектов."""
+    core = np.zeros_like(walls)
+    for o in objects:
+        core[ij(o["cell"][0], o["cell"][2])] = True
+    for _, a, b, _ in points:
+        core[ij(a[0], a[2])] = core[ij(b[0], b[2])] = True
+    for c in climbs:
+        for x, _, z in c["cells"]:
+            i, j = ij(x, z)
+            core[i - 1:i + 2, j - 1:j + 2] = True
+    core |= nd.binary_dilation(opening, iterations=2)
+    for _ in range(3):
+        ok = ~np.isnan(H) & ~walls
+        steep = np.zeros_like(ok)
+        for s, m in linked():
+            steep |= m & (np.abs(np.roll(np.nan_to_num(H), s, (0, 1)) - np.nan_to_num(H)) > 0.3)
+        free = nd.binary_dilation(steep, iterations=3) & pinned & ~core
+        if not free.any():
+            break
+        pinned[free] = False
+        relax()
+
+
+# --- окружение ---------------------------------------------------------------------------------------------------------
+def scenery():
+    """Бортики, лес, горы, море. Возвращает (высота столбца, вид столбца: 0 нет, 1 пол, 2 стена, 3 бортик, 4 земля вокруг)."""
+    floor = ~np.isnan(H)
+    top = np.where(floor, H, np.nan)
+    kind = np.where(floor, np.where(walls, 2, 1), 0)
+    walk = floor & ~walls
+    rim = nd.binary_dilation(walk, np.ones((3, 3), bool)) & ~floor & ~opening
+    nb = nd.maximum_filter(np.where(walk, np.ceil(H), -99), 3)
+    top[rim], kind[rim] = nb[rim] + SOLID_RIM, 3
+    idx = nd.distance_transform_edt(~floor, return_distances=False, return_indices=True)
+    loc = P.loc[tuple(idx)]
+    stone = np.isin(loc, [P.LOCS.index(l) for l in STONE])
+    xz = (P.gx + P.gz).astype(int)
+    top[rim & stone] += (xz % 2 == 0)[rim & stone]                # зубцы
+    tall = np.isin(loc, [P.LOCS.index(l) for l in ("church", "colliseum", "newcastle")]) & P_big(loc)
+    top[rim & tall & (xz % 6 == 0)] += 5                          # опоры разрушенных стен
+    d = nd.distance_transform_edt(~floor)
+    n1 = nd.gaussian_filter(rnd.standard_normal(H.shape), 13)
+    n1 = np.clip(0.5 + n1 / n1.std() / 3.2, 0, 1)
+    n2 = nd.gaussian_filter(rnd.standard_normal(H.shape), 3)
+    n2 /= n2.std()
+    disk = np.hypot(*np.mgrid[-13:14, -13:14]) <= 13
+    pad = 14
+    closed = nd.binary_erosion(nd.binary_dilation(np.pad(floor, pad), disk), disk)[pad:-pad, pad:-pad]
+    dw = nd.distance_transform_edt(~W.stroke(W.RIVERS, W.RIVER_W))     # берега русел: река читается как река, а не как залив
+    bank = (dw <= 7 + 9 * n1) & (d <= 46) & (P.gx < 60)
+    land = (closed | bank | (d <= 5 + 20 * n1)) & ~floor & ~rim & ~void & ~water
+    land &= nd.binary_opening(land, np.ones((3, 3), bool))
+    base = nd.gaussian_filter(np.where(floor, np.nan_to_num(H), 0)[tuple(idx)], 5) - 4 + n2 * 0.7
+    # горы — восток и юго-восток, растут от проходов вдаль
+    m = np.clip((P.gx - 95) / 60, 0, 1)
+    ridge = 1 - np.abs(nd.gaussian_filter(rnd.standard_normal(H.shape), 6) / 0.047)
+    base += m * np.clip((d - 4) / 14, 0, 1) * np.clip(6 + 9 * ridge, 0, 17)
+    dw = nd.distance_transform_edt(~water)
+    base = np.minimum(base, 1 + dw * 0.9 + n2 * 0.3)
+    top[land], kind[land] = np.maximum(1, np.rint(base))[land], 4
+    for x, z, h in pillars:
+        i, j = ij(x, z)
+        if kind[i, j] in (0, 4):
+            top[i, j], kind[i, j] = h, 5
+    return top, kind, loc, d
+
+
+def P_big(loc):
+    """Опоры стен ставим только у больших залов, не вдоль троп."""
+    rooms = np.isin(P.sid, [n for n, s in enumerate(P.SHAPES) if s["t"] == "rect" or (s["t"] == "blob" and s["loc"] == "colliseum" and s["rx"] > 20)])
+    return nd.binary_dilation(rooms, np.ones((3, 3), bool))
+
+
+def surfaces(top, kind, loc):
+    """Поверхность верха, россыпь и тело для каждого столбца."""
+    L = P.LOCS.index
+    road = np.zeros_like(walls)
+    for way in routes:
+        for r in way:
+            for c in r:
+                road[c] = True
+    dr = nd.distance_transform_edt(~road)
+    n = nd.gaussian_filter(rnd.standard_normal(H.shape), 2.2)
+    n /= n.std()
+    path = dr < 1.9 + n * 0.5
+    su = np.full(H.shape, "grass", object)
+    sc = np.full(H.shape, "", object)
+    body = np.full(H.shape, "stone", object)
+    fl = kind == 1
+    rule = {"hub": ("stone", "ruins", "grass", 0.2, 1.1), "tutor": ("dirt", "ruins", "grass", 0.9, 9), "river": ("dirt", "grass", "grass", 9, 9),
+            "church": ("stone", "cobble", "grass", -0.2, 0.7), "oldcastle": ("stone", "ruins", "grass", 0.1, 0.9),
+            "newcastle": ("stone", "stone", "cobble", 9, 9), "cemetery": ("cobble", "dirt", "grass", -0.1, 0.5),
+            "colliseum": ("dirt", "cobble", "grass", 0.4, 1.0), "belltower": ("cobble", "dirt", "stone", 0.2, 1.0)}
+    for l, (p, a, b, t0, t1) in rule.items():
+        m = fl & (loc == L(l))
+        su[m & (n < t0)] = b if l in ("tutor",) else a
+        su[m & (n >= t0)] = b if l not in ("tutor",) else a
+        if l in ("hub", "church", "oldcastle"):
+            su[m & (n < t0) & (np.abs(n) > 0.9)] = p
+        su[m & path] = p
+    rooms = {("rect", "church"): "stone", ("rect", "newcastle"): "stone", ("rect", "belltower"): "stone"}
+    for k, s in enumerate(P.SHAPES):
+        if (s["t"], s["loc"]) in rooms:
+            su[fl & (P.sid == k)] = rooms[(s["t"], s["loc"])]
+        if s["t"] == "blob" and s["loc"] == "colliseum" and s["h"] == 34 and s["rx"] > 20:
+            su[fl & (P.sid == k)] = "sand"
+        if s["t"] == "blob" and s["loc"] == "colliseum" and s["h"] == 38:
+            su[fl & (P.sid == k)] = "stone"
+    su[bridge & fl] = "stone"
+    st = np.isin(loc, [L(l) for l in STONE])
+    su[(kind == 2) | ((kind == 3) & st)] = "stone"
+    su[(kind == 2) & (loc == L("cemetery")) & (n > 0.6)] = "grass"
+    m = kind == 4
+    sc[m] = "0"
+    su[m & np.isin(loc, [L("cemetery"), L("belltower")]) & (n > 0.2)] = "dirt"
+    su[m & (P.gx > 95) & ((top > 26) | (n > 0.9) | (np.abs(top - nd.uniform_filter(np.nan_to_num(top), 3)) > 1.2))] = "stone"
+    su[m & (top <= 1) & (n > 0)] = "sand"
+    return su, sc, body
+
+
+def make_props(top, kind, loc, d):
+    """Лес и горы вокруг, немного реквизита у стен внутри. Основной путь и объекты остаются чистыми."""
+    out = []
+    busy = np.zeros_like(walls)
+    for o in objects:
+        x, _, z = o["cell"]
+        busy |= np.hypot(P.gx - x, P.gz - z) < (4 if o["kind"] in ("Bonfire", "WeaponPedestal", "Item", "Hint") else 3)
+    for _, a, b, _ in points:
+        for x, _, z in (a, b):
+            busy |= np.hypot(P.gx - x, P.gz - z) < 4
+    for c in climbs:
+        for x, _, z in c["cells"]:
+            busy |= np.hypot(P.gx - x, P.gz - z) < 4
+    for way in routes:
+        for r in way:
+            m = np.zeros_like(walls)
+            for c in r:
+                m[c] = True
+            busy |= nd.binary_dilation(m, iterations=3)
+
+    def add(t, i, j, size=None, yaw=0, variants=1):
+        p = {"type": t, "cell": (j + P.X0, int(top[i, j]), i + P.Z0)}
+        if size:
+            p["size"] = size
+        if yaw:
+            p["yaw"] = int(yaw)
+        v = int(rnd.integers(variants))
+        if v:
+            p["variant"] = v
+        out.append(p)
+
+    name = lambda i, j: P.LOCS[loc[i, j]]
+    taken = np.zeros_like(walls)
+    cells = np.argwhere((kind == 4) & (d <= 20))
+    rnd.shuffle(cells)
+    trees = {"cemetery": ("dead_tree", "dead_tree", "twisted_tree", "pine"), "belltower": ("dead_tree", "pine", "dead_tree"),
+             "newcastle": ("pine", "pine", "rock_big"), "oldcastle": ("tree", "tree", "pine", "rock_big"), "hub": ("tree", "tree", "bush"),
+             "colliseum": ("pine", "tree", "rock_big")}
+    for i, j in cells:
+        gap = 2 if d[i, j] < 9 else 3
+        if d[i, j] < 2.2 or taken[max(0, i - gap):i + gap + 1, max(0, j - gap):j + gap + 1].any():
+            continue
+        if rnd.random() < 0.35 or not 0 < i < P.H - 1 or not 0 < j < P.W - 1:
+            continue
+        around = top[i - 1:i + 2, j - 1:j + 2]
+        if np.isnan(around).any() or around.max() - around.min() > 2:
+            continue
+        t = rnd.choice(trees.get(name(i, j), ("tree", "tree", "tree", "pine", "bush")))
+        taken[i, j] = True
+        if t in ("rock_big", "twisted_tree"):
+            if around.max() != around.min():
+                continue
+            add(t, i, j, None, rnd.integers(4) * 90, 3 if t == "rock_big" else 5)
+        elif t == "bush":
+            add(t, i, j, None, rnd.integers(24) * 15, 2)
+        else:
+            add(t, i, j, "1,1,%g" % (3.5 + rnd.integers(9) * 0.25), rnd.integers(4) * 90, 5)
+    ground = kind == 1
+    di = nd.distance_transform_edt(ground)
+    whole = H == np.floor(np.nan_to_num(H, nan=0.5))
+    flatm = nd.maximum_filter(np.nan_to_num(H), 3) == nd.minimum_filter(np.nan_to_num(H, nan=99), 3)
+    edge = np.argwhere(ground & ~busy & whole & (di >= 1) & (di < 3))
+    rnd.shuffle(edge)
+    wallside = {"oldcastle": (("castle_column", None, 2), ("castle_column_broken", None, 2), ("castle_barrel", None, 2), ("castle_crate_small", None, 1), ("bush", None, 2), ("flowers", None, 2)),
+                "church": (("castle_column", None, 2), ("castle_column_broken", None, 2), ("fern", None, 1)),
+                "colliseum": (("castle_column_broken", None, 2), ("castle_barrel", None, 2), ("bush", None, 2)),
+                "newcastle": (("castle_column", "1,1,4", 2), ("castle_pedestal", None, 1)),
+                "hub": (("bush", None, 2), ("flowers", None, 2), ("castle_crate_small", None, 1)),
+                "belltower": (("castle_column_broken", None, 2), ("rock_small", None, 1), ("bush", None, 2)),
+                "cemetery": (("castle_wall", "0.75,0.25,1", 2), ("mushroom", None, 2), ("fern", None, 1))}
+    nature = (("bush", None, 2), ("fern", None, 1), ("flowers", None, 2), ("plant", None, 3), ("bush", None, 2), ("tree", "1,1,4", 5))
+    for i, j in edge:
+        if taken[max(0, i - 2):i + 3, max(0, j - 2):j + 3].any() or rnd.random() < 0.45 or not flatm[i, j] and di[i, j] > 1.5:
+            continue
+        t, size, v = (lambda s: s[int(rnd.integers(len(s)))])(wallside.get(name(i, j), nature))
+        if t == "rock_small":
+            continue
+        taken[i, j] = True
+        soft = t in ("bush", "fern", "flowers", "plant", "mushroom")
+        add(t, i, j, size, rnd.integers(24) * 15 if soft else rnd.integers(4) * 90, v)
+    # надгробия рядами по всему кладбищу
+    for i, j in np.argwhere(ground & ~busy & whole & flatm & (di >= 2.5) & (loc == P.LOCS.index("cemetery"))):
+        if (i % 5 == 0) and (j % 4 == 0) and not taken[i - 1:i + 2, j - 1:j + 2].any() and rnd.random() < 0.6:
+            taken[i, j] = True
+            add("castle_wall", i, j, "0.75,0.25,%g" % (0.75 + rnd.integers(3) * 0.25), 0, 2)
     return out
 
 
-def shift(cell, off):
-    x, y, z = map(int, cell.split(","))
-    return "%d,%d,%d" % (x - off[0], y, z - off[1])
+def blocks_of(top, kind, loc, su, sc, body):
+    """Блоки столбцов: только видимая толща — до нижнего соседа, без соседа — до воды."""
+    SH = {0.25: "S", 0.5: "H", 0.75: "Q"}
+    thin = bridge & (kind == 1) | ((kind == 3) & water & nd.binary_dilation(bridge, np.ones((3, 3), bool)))
+    base = np.where(np.isnan(top) | thin, 0, np.floor(np.nan_to_num(top)))
+    low = np.minimum.reduce([np.roll(base, s, (0, 1)) for s in ((0, 1), (0, -1), (1, 0), (-1, 0))])
+    out = {r: [] for r in P.LOCS}
+    for i, j in np.argwhere(kind > 0):
+        h = top[i, j]
+        y1 = int(math.floor(h))
+        f = round(h - y1, 2)
+        b = max(0, int(min(low[i, j], y1 - 1)))
+        if thin[i, j]:
+            b = y1 - (1 if kind[i, j] == 1 else SOLID_RIM + 1)
+        x, z, r = int(j + P.X0), int(i + P.Z0), P.LOCS[loc[i, j]]
+        s, c, t = su[i, j], sc[i, j], body[i, j]
+        cap = ["", s, c, t if t != s else ""]
+        green = kind[i, j] == 5
+        n = y1 if f else y1 - 1
+        for y in range(b, n + 1):
+            shape = SH[f] if y == n and f else "F"
+            tail = ["green"] if green and y > n - 2 else (cap if y == n else ["", "", "", t])
+            while tail and not tail[-1]:
+                tail = tail[:-1]
+            out[r].append((x, y, z, shape, ",".join(tail)))
+    return out
+
+
+def runs(cells):
+    """Столбцы → отрезки "x,z,длина"."""
+    out, rows = [], {}
+    for x, z in cells:
+        rows.setdefault(z, []).append(x)
+    for z in sorted(rows):
+        xs = sorted(rows[z])
+        a = p = xs[0]
+        for x in xs[1:] + [None]:
+            if x != p + 1 if x is not None else True:
+                out.append((a, z, p - a + 1))
+                a = x
+            p = x
+    return out
+
+
+def picture(top, kind, su, props):
+    col = {"grass": (122, 158, 84), "dirt": (150, 118, 84), "stone": (158, 158, 164), "sand": (222, 200, 150), "ruins": (160, 168, 120), "cobble": (150, 150, 130)}
+    img = np.full((*kind.shape, 3), (92, 176, 204), float)
+    m = kind > 0
+    img[m] = np.array([col[s] for s in su[m]])
+    img[kind == 4] *= 0.72
+    img[(kind == 2) | (kind == 3)] *= 0.62
+    t = np.nan_to_num(top)
+    img *= np.clip(1 + (t - np.roll(np.roll(t, -1, 0), 1, 1)) * 0.07, 0.6, 1.25)[..., None]
+    for p in props:
+        i, j = ij(p["cell"][0], p["cell"][2])
+        img[i, j] = {"pine": (36, 84, 60), "tree": (50, 106, 40), "dead_tree": (92, 70, 54)}.get(p["type"], (230, 120, 60) if kind[i, j] == 1 else (70, 100, 60))
+    for o in objects:
+        i, j = ij(o["cell"][0], o["cell"][2])
+        img[i, j] = {"Bonfire": (255, 110, 0), "WeaponPedestal": (40, 60, 255), "Item": (255, 220, 0), "CrateStack": (30, 80, 230),
+                     "Barrier": (255, 130, 0), "DrawBridge": (230, 20, 20)}.get(o["kind"], (20, 20, 20))
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)[::-1]).resize((P.W * 4, P.H * 4), Image.NEAREST).save(os.path.join(P.OUT, "built.png"), optimize=True)
 
 
 def main():
-    hub()
-    tutor()
-    river()
-    church()
-    oldcastle()
-    newcastle()
-    cemetery()
-    colliseum()
-    belltower()
-    blocks = build_blocks()
-    for (a, b), n in overlaps.items():
-        print(f"ВНИМАНИЕ: {b} перекрыл {a}: {n} клеток")
-
-    manifest = {"format": 1, "name": "Мир (грейбокс)", "start": START, "regions": []}
+    sys.stdout.reconfigure(encoding="utf-8")
+    red_bridges()
+    for l in P.LINKS:
+        if l["kind"] == "climb":
+            climb_wall(l["a"], l["b"])
+    H[box(182, 188, 88, 116)] = np.nan      # провал под секретными кольцами
+    H[box(197, 203, 86, 106)] = np.nan      # обрыв под секретной дорожкой: не перепрыгнуть
+    for l in P.LINKS:
+        if l["kind"] == "traverse":
+            traverse(l["a"], l["b"])
+    relax()
+    standing()
+    point_links()
+    gates()
+    relax()
+    soften()
+    top, kind, loc, d = scenery()
+    su, sc, body = surfaces(top, kind, loc)
+    props = make_props(top, kind, loc, d)
+    blocks = blocks_of(top, kind, loc, su, sc, body)
+    spawns = {"tutor": P.POI["старт"]}
+    for o in objects:
+        r = P.LOCS[loc[ij(o["cell"][0], o["cell"][2])]]
+        if o["kind"] == "Bonfire" and r not in spawns:
+            spawns[r] = (o["cell"][0] + 2, o["cell"][2])
+    for r, p in spawns.items():
+        x, z = near_floor(p, 2)
+        objects.append({"kind": "PlayerSpawn", "cell": (x, flat(x, z, 1.2), z), "height": 2, "id": "spawn"})
+    # id: вид_номер в регионе; у костров порядок игрока
+    fires = {"К11": 0, "К5": 1, "К8": 0, "КБ колокольни": 1, "К9": 0, "К10": 1}
+    objects.sort(key=lambda o: fires.get(o.get("tag"), 0) if o["kind"] == "Bonfire" else 0)
+    count, where = {}, {}
+    for o in objects:
+        r = P.LOCS[loc[ij(o["cell"][0], o["cell"][2])]]
+        o["region"] = r
+        if "id" not in o:
+            k = (r, o["kind"].lower())
+            count[k] = count.get(k, 0) + 1
+            o["id"] = f"{k[1]}_{count[k]}"
+        if o["kind"] == "KeyDoor":
+            where.setdefault(o["tag"], f"{r}/{o['id']}")
+    for o in objects:
+        if "key" in o:
+            o["key"] = where[o["key"]]
+    kinds = {"костёр": ("Bonfire",), "оружие": ("WeaponPedestal",), "дверь": ("ShortcutDoor", "KeyDoor")}
+    trigger = []
+    for e in events:
+        o = min((o for o in objects if o["kind"] in kinds[e[1]]), key=lambda o: math.dist((o["cell"][0], o["cell"][2]), e[2]))
+        assert math.dist((o["cell"][0], o["cell"][2]), e[2]) < 8, (e[0], o)
+        trigger.append(f"{o['region']}/{o['id']}")
+    # зоны накрывают и окружение: столбец берёт зону ближайшего пола
+    manifest = {"format": 1, "name": "Мир (драфт)", "start": START, "regions": []}
     total = 0
-    for r, (name, title) in REGIONS.items():
+    for r, name in REGIONS.items():
         bl = blocks[r]
         ox, oz = min(b[0] for b in bl), min(b[2] for b in bl)
-        off = (ox, oz)
-
-        def bs(b):
-            x, y, z, s, rot, color = b
-            t = f"{x - ox},{y},{z - oz},{s},{rot}"
-            return t + ("," + color if color else "")
-
-        objs = []
-        for o in objects[r]:
-            o = dict(o)
-            if o["kind"] in STANDING:
-                # стоит на полу своей клетки: высота — по колонке (пол мог подняться пятном или ступенями)
-                x, y, z = (int(v) for v in o["cell"].split(","))
-                c = cols.get((x, z))
-                if c and c["h"] != y:
-                    print(f"  {r}/{o['id']}: высота {y} → {c['h']} (по полу)")
-                    o["cell"] = "%d,%d,%d" % (x, c["h"], z)
-            o["cell"] = shift(o["cell"], off)
-            objs.append(o)
+        sh = lambda c: "%d,%d,%d" % (c[0] - ox, c[1], c[2] - oz)
+        objs = [{"id": o["id"], "kind": o["kind"], "cell": sh(o["cell"]),
+                 **{k: v for k, v in o.items() if k not in ("id", "kind", "cell", "region", "tag") and v is not None}} for o in objects if o["region"] == r]
         pts = []
-        for p in points[r]:
-            p = dict(p)
-            p["cell"] = shift(p["cell"], off)
-            pts.append(p)
-        cls = [{"id": c["id"], "face": c["face"], "cells": [shift(x, off) for x in c["cells"]]} for c in climbs[r]]
-        level = {
-            "format": 7,
-            "name": f"World_{name}",
-            "floors": [{"id": "f0", "name": "Этаж 0"}],
-            "blocks": [bs(b) for b in sorted(bl, key=lambda b: (b[1], b[2], b[0]))],
-            "objects": objs,
-            "points": pts,
-            "props": [],
-            "zones": [],
-            "cutZones": [],
-            "climbs": cls,
-        }
-        path = os.path.join(LEVELS, f"World_{name}.json")
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
+        for n, (act, a, b, both) in enumerate(points):
+            for me, other, tag in ((a, b, "a"), (b, a, "b")):
+                if P.LOCS[loc[ij(me[0], me[2])]] != r:
+                    continue
+                p = {"id": f"{act.lower()}_{n + 1}{tag}", "action": act, "cell": sh(me)}
+                if tag == "a":
+                    p["targetPoint"] = f"{P.LOCS[loc[ij(b[0], b[2])]]}/{act.lower()}_{n + 1}b"
+                    if both:       # кольца с колокольни в старый замок — пока только вниз
+                        p["twoWay"] = True
+                pts.append(p)
+        cls = [{"id": f"climb_{n + 1}", "face": c["face"], "cells": [sh(q) for q in c["cells"]]}
+               for n, c in enumerate(climbs) if P.LOCS[loc[ij(c["cells"][0][0], c["cells"][0][2])]] == r]
+        num, prs = {}, []
+        for p in props:
+            if P.LOCS[loc[ij(p["cell"][0], p["cell"][2])]] == r:
+                num[p["type"]] = num.get(p["type"], 0) + 1
+                prs.append({"id": f"{p['type']}_{num[p['type']]}", **p, "cell": sh(p["cell"])})
+        zs = []
+        mine = (kind > 0) & (loc == P.LOCS.index(r))
+        for n, t in enumerate(trigger):
+            cells = [(j + P.X0 - ox, i + P.Z0 - oz) for i, j in np.argwhere(mine & (zone == n))]
+            if cells:
+                zs.append({"id": f"zone_{n + 1}", "trigger": t.split("/")[1] if t.startswith(r + "/") else t,
+                           "cells": ["%d,%d,%d" % q for q in runs(cells)]})
+        level = {"format": 7, "name": f"World_{name}", "floors": [{"id": "f0", "name": "Этаж 0"}],
+                 "blocks": [f"{x - ox},{y},{z - oz},{s},0" + ("," + t if t else "") for x, y, z, s, t in sorted(bl, key=lambda b: (b[1], b[2], b[0]))],
+                 "objects": objs, "points": pts, "props": prs, "zones": zs, "cutZones": [], "climbs": cls}
+        with open(os.path.join(LEVELS, f"World_{name}.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(level, f, ensure_ascii=False, indent=1)
             f.write("\n")
         manifest["regions"].append({"id": r, "level": f"VoxelLevels/World_{name}", "offset": f"{ox},0,{oz}"})
         total += len(bl)
-        print(f"{name:10s} offset {ox:5d},{oz:5d}  blocks {len(bl):6d}  objects {len(objs):3d}  points {len(pts)}  climbs {len(cls)}")
-    os.makedirs(os.path.dirname(WORLD), exist_ok=True)
+        print(f"{name:10s} сдвиг {ox:5d},{oz:5d}  блоков {len(bl):6d}  объектов {len(objs):3d}  точек {len(pts)}  реквизита {len(prs)}  зон {len(zs)}")
     with open(WORLD, "w", encoding="utf-8", newline="\n") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    print("total blocks", total)
+    picture(top, kind, su, props)
+    if os.path.isdir(os.path.join(ROOT, "Temp")):     # для check_world_greybox.py: клетки, куда игрок попасть не должен
+        out = [(int(j + P.X0), int(i + P.Z0)) for i, j in np.argwhere((kind == 4) | (kind == 3))]
+        json.dump(out, open(os.path.join(ROOT, "Temp", "world_outside.json"), "w"))
+    print("\n".join(report))
+    print("всего блоков", total, "| реквизита", len(props), "| столбцов: пол", int((kind == 1).sum()), "вокруг", int((kind == 4).sum()), "| зон", len(trigger))
+    # ступени выше 0.3 на тропах: там придётся прыгать
+    walk = kind == 1
+    for s, ax in (((0, 1), 1), ((1, 0), 0)):
+        n = np.roll(np.where(walk, top, np.nan), -1, ax)
+        dd = np.abs(n - top)
+        jump = walk & (dd > 0.3) & (dd <= 1.01)
+        print("ступеней выше шага по оси", "x" if ax else "z", int(jump.sum()), [(int(j + P.X0), int(i + P.Z0)) for i, j in np.argwhere(jump)[::max(1, int(jump.sum()) // 12)]])
 
 
 if __name__ == "__main__":

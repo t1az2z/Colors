@@ -1,52 +1,52 @@
 {
   "format": 1,
-  "name": "Мир (грейбокс)",
+  "name": "Мир (драфт)",
   "start": "tutor",
   "regions": [
     {
       "id": "hub",
       "level": "VoxelLevels/World_Hub",
-      "offset": "-70,0,-70"
+      "offset": "-58,0,-41"
     },
     {
       "id": "tutor",
       "level": "VoxelLevels/World_Tutor",
-      "offset": "-255,0,-45"
+      "offset": "-227,0,-13"
     },
     {
       "id": "river",
       "level": "VoxelLevels/World_River",
-      "offset": "-239,0,-281"
+      "offset": "-150,0,-146"
     },
     {
       "id": "oldcastle",
       "level": "VoxelLevels/World_OldCastle",
-      "offset": "71,0,-26"
+      "offset": "7,0,-120"
     },
     {
       "id": "newcastle",
       "level": "VoxelLevels/World_NewCastle",
-      "offset": "288,0,-26"
+      "offset": "154,0,-53"
     },
     {
       "id": "cemetery",
       "level": "VoxelLevels/World_Cemetery",
-      "offset": "-61,0,71"
+      "offset": "-50,0,24"
     },
     {
       "id": "colliseum",
       "level": "VoxelLevels/World_Colliseum",
-      "offset": "-208,0,110"
+      "offset": "-161,0,64"
     },
     {
       "id": "church",
       "level": "VoxelLevels/World_Church",
-      "offset": "-360,0,-155"
+      "offset": "-236,0,-136"
     },
     {
       "id": "belltower",
       "level": "VoxelLevels/World_BellTower",
-      "offset": "51,0,47"
+      "offset": "22,0,4"
     }
   ]
 }

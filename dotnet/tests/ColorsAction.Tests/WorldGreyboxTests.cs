@@ -37,12 +37,19 @@ namespace ColorsAction.Tests
             Assert.That(world.Problems, Is.Empty, string.Join("\n", world.Problems));
             var level = world.Level;
             Assert.That(level.Objects.Count(o => o.Kind == LevelObjectKind.PlayerSpawn), Is.EqualTo(1));
-            Assert.That(level.Objects.Count(o => o.Kind == LevelObjectKind.Bonfire), Is.EqualTo(14), "10 костров с петлями + 4 у боссов");
-            var keyHolder = level.Objects.Single(o => o.Key != null);
-            Assert.That(keyHolder.Id, Does.StartWith("oldcastle/"));
-            Assert.That(keyHolder.Kind, Is.EqualTo(LevelObjectKind.Item), "ключ лежит на арене врага, с которого будет падать");
-            Assert.That(keyHolder.Item, Is.EqualTo("key"));
-            Assert.That(level.FindObject(keyHolder.Key).Kind, Is.EqualTo(LevelObjectKind.KeyDoor));
+            Assert.That(level.Objects.Count(o => o.Kind == LevelObjectKind.Bonfire), Is.EqualTo(12), "12 костров по карте мира (Docs/WorldPlan.html)");
+            // ключ от кладбища — в старом замке, три ключа секретной двери — по одному в тайниках
+            var keyHolders = level.Objects.Where(o => o.Key != null).ToList();
+            Assert.That(keyHolders.Select(o => o.Key), Is.Unique);
+            Assert.That(keyHolders.Count, Is.EqualTo(4));
+            foreach (var holder in keyHolders)
+            {
+                Assert.That(holder.Kind, Is.EqualTo(LevelObjectKind.Item), holder.Id);
+                Assert.That(holder.Item, Is.EqualTo("key"), holder.Id);
+                Assert.That(level.FindObject(holder.Key).Kind, Is.EqualTo(LevelObjectKind.KeyDoor), holder.Id);
+            }
+
+            Assert.That(keyHolders.Single(o => o.Key.StartsWith("cemetery/")).Id, Does.StartWith("oldcastle/"));
             var weapons = level.Objects.Where(o => o.Kind == LevelObjectKind.WeaponPedestal).Select(o => o.Item).ToList();
             Assert.That(weapons, Is.EquivalentTo(new[] { "sword", "shield", "daggers", "shuanggou", "stick", "censer", "shotgun" }));
             var items = configs.LoadTable<ItemConfig>(ConfigKeys.Items);
