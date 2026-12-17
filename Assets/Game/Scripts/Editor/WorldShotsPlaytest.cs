@@ -3,9 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using ColorsAction.Level;
 using ColorsAction.Unity.Voxel;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 namespace ColorsAction.Unity.Editor
@@ -130,7 +132,7 @@ namespace ColorsAction.Unity.Editor
         private static void Shot(Camera camera, string name, int width, int height)
         {
             Directory.CreateDirectory(ShotDir);
-            var desc = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 24) { msaaSamples = 4 };
+            var desc = new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 24) { msaaSamples = 4, sRGB = true };
             var rt = RenderTexture.GetTemporary(desc);
             camera.targetTexture = rt;
             camera.Render();
@@ -226,6 +228,8 @@ namespace ColorsAction.Unity.Editor
                 Check(stream.Streamer.Pending == 0, "nothing left to stream");
             }
 
+            if (bootstrap.Resolver.TryResolve<ColorsAction.WorldTime.WorldClock>(out var clock))
+                clock.SetHour(11f);      // часы игры идут от настоящих: ночью кадры выходили тёмными
             var reveal = Object.FindAnyObjectByType<WorldRevealView>();
             if (reveal != null)
                 reveal.enabled = false;
@@ -243,6 +247,7 @@ namespace ColorsAction.Unity.Editor
             if (Camera.main != null)
                 cam.CopyFrom(Camera.main);
             cam.enabled = false;
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.86f, 0.88f, 0.9f);
 
@@ -258,6 +263,23 @@ namespace ColorsAction.Unity.Editor
                 size = Frame(cam, r.b, Quaternion.Euler(90f, 0f, 0f), 2000);
                 Shot(cam, r.id + "_top", size.x, size.y);
                 yield return 2;
+            }
+
+            // места вблизи, раскрытые: костры и оружие, игровой наклон камеры
+            QualitySettings.shadowDistance = 140f;
+            foreach (var o in view.Level.Objects)
+            {
+                if (o.Kind != LevelObjectKind.Bonfire && o.Kind != LevelObjectKind.WeaponPedestal)
+                    continue;
+                cam.transform.SetPositionAndRotation(new Vector3(o.Cell.X + 0.5f, o.Cell.Y, o.Cell.Z + 0.5f) - iso * Vector3.forward * 80f, iso);
+                cam.orthographic = false;
+                cam.fieldOfView = 26f;
+                cam.aspect = 16f / 9f;
+                cam.nearClipPlane = 1f;
+                cam.farClipPlane = 400f;
+                cam.ResetCullingMatrix();
+                yield return 2;
+                Shot(cam, "near_" + o.Id.Replace('/', '_'), 1600, 900);
             }
 
             RenderSettings.fog = fog;

@@ -309,13 +309,22 @@ def linked():
         yield s, ok & np.roll(ok, s, (0, 1)) & ((gap <= 1.01) | near & (gap <= 1.8))
 
 
+def corners(links):
+    """Переходы наискосок: клетка связана, если связаны оба угла. С ними склоны скругляются, а не выходят пирамидами."""
+    m = {s: q for s, q in links}
+    for a in ((0, 1), (0, -1)):
+        for b in ((1, 0), (-1, 0)):
+            yield (b[0], a[1]), m[a] & np.roll(m[b], a, (0, 1)) & m[b] & np.roll(m[a], b, (0, 1))
+
+
 def spread(h, links, sign):
     """Самая высокая (sign 1) или низкая (−1) поверхность с шагом не больше 0.25, прижатая к h."""
     h = h * sign
+    links = [(s, m, 0.25) for s, m in links] + [(s, m, 0.34) for s, m in corners(links)]
     for _ in range(400):
         new = h
-        for s, m in links:
-            new = np.where(m, np.minimum(new, np.roll(h, s, (0, 1)) + 0.25), new)
+        for s, m, step in links:
+            new = np.where(m, np.minimum(new, np.roll(h, s, (0, 1)) + step), new)
         if (new == h).all():
             break
         h = new

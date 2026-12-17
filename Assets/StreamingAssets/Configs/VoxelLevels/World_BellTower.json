@@ -8145,6 +8145,7 @@
   "140,23,12,F,0,,stone",
   "141,23,12,F,0,,,,stone",
   "103,23,13,F,0,,,,stone",
+  "112,23,13,F,0,,,,stone",
   "113,23,13,F,0,,,,stone",
   "114,23,13,F,0,,,,stone",
   "139,23,13,F,0,,stone",
@@ -8154,9 +8155,10 @@
   "88,23,14,F,0,,,,stone",
   "89,23,14,F,0,,,,stone",
   "102,23,14,F,0,,,,stone",
+  "111,23,14,F,0,,,,stone",
   "112,23,14,F,0,,,,stone",
   "113,23,14,F,0,,,,stone",
-  "114,23,14,F,0,,,,stone",
+  "114,23,14,F,0,,stone",
   "115,23,14,F,0,,stone",
   "116,23,14,F,0,,stone",
   "117,23,14,F,0,,stone",
@@ -8201,7 +8203,7 @@
   "94,23,16,F,0,,,,stone",
   "102,23,16,F,0,,,,stone",
   "107,23,16,F,0,,,,stone",
-  "108,23,16,F,0,,,,stone",
+  "109,23,16,F,0,,,,stone",
   "110,23,16,F,0,,,,stone",
   "125,23,16,F,0,,stone",
   "126,23,16,F,0,,stone",
@@ -10926,6 +10928,7 @@
   "103,24,11,F,0,,,,stone",
   "104,24,11,F,0,,,,stone",
   "105,24,11,F,0,,,,stone",
+  "106,24,11,F,0,,,,stone",
   "107,24,11,F,0,,,,stone",
   "131,24,11,F,0,,,,stone",
   "132,24,11,F,0,,,,stone",
@@ -10938,7 +10941,7 @@
   "105,24,12,F,0,,,,stone",
   "106,24,12,F,0,,,,stone",
   "107,24,12,F,0,,,,stone",
-  "108,24,12,F,0,,,,stone",
+  "112,24,12,F,0,,,,stone",
   "113,24,12,F,0,,,,stone",
   "114,24,12,F,0,,,,stone",
   "136,24,12,F,0,,,,stone",
@@ -10952,10 +10955,10 @@
   "108,24,13,F,0,,,,stone",
   "109,24,13,F,0,,,,stone",
   "110,24,13,F,0,,,,stone",
-  "111,24,13,F,0,,,,stone",
-  "112,24,13,F,0,,stone",
-  "113,24,13,Q,0,,stone",
-  "114,24,13,H,0,,stone",
+  "111,24,13,F,0,,stone",
+  "112,24,13,Q,0,,stone",
+  "113,24,13,H,0,,stone",
+  "114,24,13,S,0,,stone",
   "115,24,13,F,0,,,,stone",
   "116,24,13,F,0,,,,stone",
   "117,24,13,F,0,,,,stone",
@@ -10970,14 +10973,13 @@
   "104,24,14,F,0,,,,stone",
   "105,24,14,F,0,,,,stone",
   "106,24,14,F,0,,,,stone",
-  "107,24,14,F,0,,cobble,,stone",
+  "107,24,14,F,0,,,,stone",
   "108,24,14,F,0,,,,stone",
   "109,24,14,F,0,,,,stone",
-  "110,24,14,F,0,,,,stone",
-  "111,24,14,F,0,,stone",
-  "112,24,14,Q,0,,stone",
-  "113,24,14,H,0,,stone",
-  "114,24,14,S,0,,stone",
+  "110,24,14,F,0,,stone",
+  "111,24,14,Q,0,,stone",
+  "112,24,14,H,0,,stone",
+  "113,24,14,S,0,,stone",
   "119,24,14,F,0,,,,stone",
   "120,24,14,F,0,,,,stone",
   "121,24,14,F,0,,,,stone",
@@ -11002,12 +11004,13 @@
   "92,24,15,F,0,,,,stone",
   "102,24,15,F,0,,,,stone",
   "104,24,15,F,0,,,,stone",
-  "105,24,15,F,0,,,,stone",
-  "106,24,15,F,0,,,,stone",
+  "105,24,15,F,0,,dirt,,stone",
+  "106,24,15,F,0,,dirt,,stone",
   "107,24,15,F,0,,cobble,,stone",
-  "108,24,15,F,0,,cobble,,stone",
-  "109,24,15,F,0,,,,stone",
+  "108,24,15,F,0,,,,stone",
+  "109,24,15,F,0,,stone",
   "110,24,15,F,0,,stone",
+  "111,24,15,F,0,,,,stone",
   "112,24,15,F,0,,,,stone",
   "113,24,15,F,0,,,,stone",
   "114,24,15,F,0,,,,stone",
@@ -11028,11 +11031,11 @@
   "102,24,16,F,0,,,,stone",
   "103,24,16,F,0,,,,stone",
   "104,24,16,F,0,,,,stone",
-  "105,24,16,F,0,,,,stone",
+  "105,24,16,F,0,,dirt,,stone",
   "106,24,16,F,0,,cobble,,stone",
   "107,24,16,Q,0,,cobble,,stone",
-  "108,24,16,Q,0,,stone",
-  "109,24,16,F,0,,stone",
+  "108,24,16,F,0,,stone",
+  "109,24,16,Q,0,,stone",
   "110,24,16,Q,0,,stone",
   "111,24,16,F,0,,,,stone",
   "117,24,16,F,0,,,,stone",
@@ -11057,7 +11060,7 @@
   "106,24,17,Q,0,,cobble,,stone",
   "107,24,17,Q,0,,cobble,,stone",
   "108,24,17,Q,0,,stone",
-  "109,24,17,Q,0,,stone",
+  "109,24,17,H,0,,stone",
   "110,24,17,H,0,,stone",
   "111,24,17,F,0,,,,stone",
   "125,24,17,F,0,,,,stone",
@@ -11081,7 +11084,7 @@
   "106,24,18,Q,0,,cobble,,stone",
   "107,24,18,Q,0,,cobble,,stone",
   "108,24,18,H,0,,stone",
-  "109,24,18,H,0,,stone",
+  "109,24,18,S,0,,stone",
   "110,24,18,S,0,,stone",
   "111,24,18,F,0,,,,stone",
   "131,24,18,F,0,,,,stone",
@@ -11735,7 +11738,7 @@
   "103,25,9,F,0,,,,stone",
   "106,25,9,F,0,,dirt,,stone",
   "107,25,9,F,0,,,,stone",
-  "108,25,9,F,0,,dirt,,stone",
+  "108,25,9,F,0,,,,stone",
   "109,25,9,F,0,,,,stone",
   "110,25,9,F,0,,,,stone",
   "111,25,9,F,0,,,,stone",
@@ -11776,7 +11779,7 @@
   "103,25,11,F,0,,,,stone",
   "104,25,11,Q,0,,dirt,,stone",
   "105,25,11,Q,0,,dirt,,stone",
-  "106,25,11,F,0,,dirt,,stone",
+  "106,25,11,Q,0,,dirt,,stone",
   "107,25,11,Q,0,,dirt,,stone",
   "108,25,11,F,0,,dirt,,stone",
   "109,25,11,F,0,,,,stone",
@@ -11791,10 +11794,10 @@
   "103,25,12,F,0,,,,stone",
   "104,25,12,Q,0,,dirt,,stone",
   "105,25,12,Q,0,,dirt,,stone",
-  "106,25,12,Q,0,,dirt,,stone",
-  "107,25,12,H,0,,dirt,,stone",
-  "108,25,12,Q,0,,cobble,,stone",
-  "109,25,12,F,0,,cobble,,stone",
+  "106,25,12,H,0,,dirt,,stone",
+  "107,25,12,Q,0,,dirt,,stone",
+  "108,25,12,F,0,,cobble,,stone",
+  "109,25,12,F,0,,,,stone",
   "110,25,12,F,0,,,,stone",
   "111,25,12,F,0,,,,stone",
   "112,25,12,F,0,,,,stone",
@@ -11805,13 +11808,12 @@
   "141,25,12,F,0,,stone",
   "103,25,13,F,0,,,,stone",
   "104,25,13,H,0,,dirt,,stone",
-  "105,25,13,Q,0,,dirt,,stone",
-  "106,25,13,H,0,,dirt,,stone",
-  "107,25,13,S,0,,cobble,,stone",
-  "108,25,13,H,0,,cobble,,stone",
-  "109,25,13,Q,0,,stone",
-  "110,25,13,H,0,,stone",
-  "111,25,13,S,0,,stone",
+  "105,25,13,H,0,,dirt,,stone",
+  "106,25,13,S,0,,dirt,,stone",
+  "107,25,13,H,0,,cobble,,stone",
+  "108,25,13,Q,0,,cobble,,stone",
+  "109,25,13,H,0,,stone",
+  "110,25,13,S,0,,stone",
   "115,25,13,F,0,,,,stone",
   "116,25,13,F,0,,,,stone",
   "117,25,13,F,0,,,,stone",
@@ -11824,11 +11826,11 @@
   "102,25,14,F,0,,,,stone",
   "103,25,14,F,0,,,,stone",
   "104,25,14,H,0,,dirt,,stone",
-  "105,25,14,H,0,,dirt,,stone",
+  "105,25,14,S,0,,dirt,,stone",
   "106,25,14,S,0,,dirt,,stone",
-  "108,25,14,S,0,,cobble,,stone",
-  "109,25,14,H,0,,stone",
-  "110,25,14,S,0,,stone",
+  "107,25,14,S,0,,cobble,,stone",
+  "108,25,14,H,0,,cobble,,stone",
+  "109,25,14,S,0,,stone",
   "119,25,14,F,0,,,,stone",
   "120,25,14,F,0,,,,stone",
   "121,25,14,F,0,,,,stone",
@@ -11853,9 +11855,7 @@
   "92,25,15,F,0,,stone",
   "102,25,15,F,0,,,,stone",
   "104,25,15,S,0,,dirt,,stone",
-  "105,25,15,S,0,,dirt,,stone",
-  "106,25,15,S,0,,dirt,,stone",
-  "109,25,15,S,0,,stone",
+  "108,25,15,S,0,,cobble,,stone",
   "111,25,15,F,0,,,,stone",
   "112,25,15,F,0,,,,stone",
   "113,25,15,F,0,,,,stone",
@@ -11877,7 +11877,6 @@
   "102,25,16,F,0,,,,stone",
   "103,25,16,S,0,,dirt,,stone",
   "104,25,16,S,0,,dirt,,stone",
-  "105,25,16,S,0,,dirt,,stone",
   "111,25,16,F,0,,,,stone",
   "117,25,16,F,0,,,,stone",
   "118,25,16,F,0,,,,stone",
@@ -12508,9 +12507,9 @@
   "108,26,8,S,0,,dirt,,stone",
   "109,26,8,H,0,,dirt,,stone",
   "110,26,8,H,0,,dirt,,stone",
-  "111,26,8,H,0,,dirt,,stone",
-  "112,26,8,Q,0,,dirt,,stone",
-  "113,26,8,F,0,,dirt,,stone",
+  "111,26,8,Q,0,,dirt,,stone",
+  "112,26,8,F,0,,dirt,,stone",
+  "113,26,8,F,0,,,,stone",
   "114,26,8,F,0,,,,stone",
   "115,26,8,F,0,,,,stone",
   "126,26,8,F,0,,stone",
@@ -12519,6 +12518,7 @@
   "132,26,8,F,0,,stone",
   "103,26,9,F,0,,stone",
   "107,26,9,S,0,,dirt,,stone",
+  "108,26,9,S,0,,dirt,,stone",
   "109,26,9,S,0,,dirt,,stone",
   "110,26,9,H,0,,dirt,,stone",
   "111,26,9,Q,0,,dirt,,stone",
@@ -12569,10 +12569,11 @@
   "135,26,11,F,0,,,,stone",
   "141,26,11,F,0,,stone",
   "103,26,12,F,0,,,,stone",
-  "110,26,12,S,0,,cobble,,stone",
-  "111,26,12,H,0,,cobble,,stone",
-  "112,26,12,Q,0,,cobble,,stone",
-  "113,26,12,F,0,,cobble,,stone",
+  "109,26,12,S,0,,cobble,,stone",
+  "110,26,12,H,0,,cobble,,stone",
+  "111,26,12,Q,0,,cobble,,stone",
+  "112,26,12,F,0,,cobble,,stone",
+  "113,26,12,F,0,,,,stone",
   "114,26,12,F,0,,,,stone",
   "115,26,12,F,0,,,,stone",
   "116,26,12,F,0,,,,stone",
@@ -13051,7 +13052,8 @@
   "127,26,95,F,0,,stone",
   "129,26,95,F,0,,stone",
   "114,27,4,F,0,,,,stone",
-  "114,27,8,S,0,,dirt,,stone",
+  "113,27,8,S,0,,dirt,,stone",
+  "114,27,8,H,0,,dirt,,stone",
   "115,27,8,H,0,,dirt,,stone",
   "113,27,9,S,0,,dirt,,stone",
   "114,27,9,H,0,,dirt,,stone",
@@ -13101,8 +13103,9 @@
   "134,27,11,F,0,,,,stone",
   "135,27,11,F,0,,,,stone",
   "103,27,12,F,0,,stone",
-  "114,27,12,S,0,,cobble,,stone",
-  "115,27,12,H,0,,cobble,,stone",
+  "113,27,12,S,0,,cobble,,stone",
+  "114,27,12,H,0,,cobble,,stone",
+  "115,27,12,Q,0,,cobble,,stone",
   "116,27,12,Q,0,,cobble,,stone",
   "117,27,12,F,0,,cobble,,stone",
   "118,27,12,F,0,,cobble,,stone",
@@ -13118,8 +13121,8 @@
   "136,27,12,F,0,,,,stone",
   "137,27,12,F,0,,,,stone",
   "103,27,13,F,0,,,,stone",
-  "115,27,13,S,0,,cobble,,stone",
-  "116,27,13,H,0,,cobble,,stone",
+  "115,27,13,H,0,,cobble,,stone",
+  "116,27,13,Q,0,,cobble,,stone",
   "117,27,13,Q,0,,cobble,,stone",
   "118,27,13,Q,0,,cobble,,stone",
   "119,27,13,Q,0,,cobble,,stone",
@@ -16413,1052 +16416,1113 @@
   {
    "id": "dead_tree_7",
    "type": "dead_tree",
-   "cell": "98,20,64",
-   "size": "1,1,3.75",
-   "variant": 4
-  },
-  {
-   "id": "dead_tree_8",
-   "type": "dead_tree",
-   "cell": "141,6,84",
-   "size": "1,1,3.5",
-   "yaw": 90,
-   "variant": 2
+   "cell": "107,21,89",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 1
   },
   {
    "id": "pine_4",
    "type": "pine",
-   "cell": "99,19,14",
-   "size": "1,1,3.5",
-   "yaw": 90,
-   "variant": 4
-  },
-  {
-   "id": "pine_5",
-   "type": "pine",
-   "cell": "138,19,50",
-   "size": "1,1,4.5",
-   "variant": 4
-  },
-  {
-   "id": "dead_tree_9",
-   "type": "dead_tree",
-   "cell": "106,22,45",
-   "size": "1,1,4.75",
+   "cell": "141,6,84",
+   "size": "1,1,5",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "dead_tree_10",
-   "type": "dead_tree",
-   "cell": "98,17,8",
-   "size": "1,1,4",
-   "yaw": 180
+   "id": "pine_5",
+   "type": "pine",
+   "cell": "99,19,14",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 2
   },
   {
-   "id": "dead_tree_11",
+   "id": "dead_tree_8",
+   "type": "dead_tree",
+   "cell": "138,19,50",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "dead_tree_9",
+   "type": "dead_tree",
+   "cell": "98,17,8",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "dead_tree_10",
    "type": "dead_tree",
    "cell": "118,23,47",
-   "size": "1,1,4.5",
-   "yaw": 180,
+   "size": "1,1,4.75",
+   "yaw": 90,
    "variant": 1
   },
   {
    "id": "pine_6",
    "type": "pine",
    "cell": "109,20,52",
-   "size": "1,1,4",
+   "size": "1,1,3.75",
    "yaw": 270,
-   "variant": 4
+   "variant": 3
   },
   {
    "id": "pine_7",
    "type": "pine",
-   "cell": "115,21,52",
-   "size": "1,1,5.25",
-   "yaw": 180,
-   "variant": 3
+   "cell": "76,19,20",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 1
   },
   {
    "id": "pine_8",
    "type": "pine",
-   "cell": "141,27,33",
-   "size": "1,1,3.75",
-   "yaw": 90,
+   "cell": "115,21,52",
+   "size": "1,1,4.5",
    "variant": 4
   },
   {
-   "id": "pine_9",
-   "type": "pine",
-   "cell": "144,3,78",
-   "size": "1,1,5.5",
-   "yaw": 270,
-   "variant": 4
+   "id": "dead_tree_11",
+   "type": "dead_tree",
+   "cell": "113,21,92",
+   "size": "1,1,3.5",
+   "variant": 3
   },
   {
    "id": "dead_tree_12",
    "type": "dead_tree",
-   "cell": "104,21,48",
-   "size": "1,1,5.5",
-   "variant": 2
-  },
-  {
-   "id": "pine_10",
-   "type": "pine",
-   "cell": "109,21,91",
-   "size": "1,1,5.5",
+   "cell": "137,12,64",
+   "size": "1,1,3.75",
    "yaw": 270,
    "variant": 4
   },
   {
    "id": "dead_tree_13",
    "type": "dead_tree",
-   "cell": "130,22,54",
+   "cell": "141,27,33",
    "size": "1,1,5",
    "yaw": 90,
    "variant": 3
+  },
+  {
+   "id": "pine_9",
+   "type": "pine",
+   "cell": "144,3,78",
+   "size": "1,1,3.75",
+   "yaw": 90
   },
   {
    "id": "dead_tree_14",
    "type": "dead_tree",
    "cell": "118,20,56",
-   "size": "1,1,3.75",
-   "yaw": 270,
-   "variant": 1
+   "size": "1,1,4.75",
+   "variant": 2
   },
   {
-   "id": "dead_tree_15",
-   "type": "dead_tree",
-   "cell": "129,20,4",
-   "size": "1,1,5.5",
+   "id": "pine_10",
+   "type": "pine",
+   "cell": "92,18,12",
+   "size": "1,1,4.75",
    "yaw": 90
-  },
-  {
-   "id": "dead_tree_16",
-   "type": "dead_tree",
-   "cell": "101,21,45",
-   "size": "1,1,4.5",
-   "yaw": 180,
-   "variant": 2
-  },
-  {
-   "id": "dead_tree_17",
-   "type": "dead_tree",
-   "cell": "119,21,52",
-   "size": "1,1,5.25",
-   "variant": 2
-  },
-  {
-   "id": "dead_tree_18",
-   "type": "dead_tree",
-   "cell": "39,18,17",
-   "size": "1,1,4.5",
-   "yaw": 270,
-   "variant": 3
   },
   {
    "id": "pine_11",
    "type": "pine",
-   "cell": "33,16,15",
-   "size": "1,1,4",
-   "yaw": 270,
-   "variant": 4
+   "cell": "130,22,53",
+   "size": "1,1,5.5",
+   "variant": 2
   },
   {
-   "id": "dead_tree_19",
+   "id": "dead_tree_15",
    "type": "dead_tree",
-   "cell": "96,19,61",
-   "size": "1,1,4",
-   "yaw": 270,
+   "cell": "143,4,75",
+   "size": "1,1,4.75",
    "variant": 4
   },
   {
    "id": "pine_12",
    "type": "pine",
-   "cell": "99,21,19",
-   "size": "1,1,5.25",
+   "cell": "129,20,4",
+   "size": "1,1,3.75",
+   "yaw": 180
+  },
+  {
+   "id": "dead_tree_16",
+   "type": "dead_tree",
+   "cell": "9,13,6",
+   "size": "1,1,4",
+   "yaw": 90
+  },
+  {
+   "id": "dead_tree_17",
+   "type": "dead_tree",
+   "cell": "106,21,49",
+   "size": "1,1,5.5",
    "yaw": 180,
-   "variant": 2
+   "variant": 4
   },
   {
    "id": "pine_13",
    "type": "pine",
-   "cell": "116,21,96",
-   "size": "1,1,5.25",
-   "yaw": 180,
-   "variant": 3
+   "cell": "101,21,45",
+   "size": "1,1,5",
+   "variant": 2
   },
   {
-   "id": "dead_tree_20",
+   "id": "dead_tree_18",
    "type": "dead_tree",
-   "cell": "122,20,56",
-   "size": "1,1,4.25",
-   "yaw": 270,
+   "cell": "126,22,50",
+   "size": "1,1,4",
+   "yaw": 90,
    "variant": 1
   },
   {
    "id": "pine_14",
    "type": "pine",
-   "cell": "141,26,29",
-   "size": "1,1,4",
-   "variant": 3
+   "cell": "110,21,92",
+   "size": "1,1,5",
+   "yaw": 180
+  },
+  {
+   "id": "dead_tree_19",
+   "type": "dead_tree",
+   "cell": "39,18,17",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "dead_tree_20",
+   "type": "dead_tree",
+   "cell": "33,16,15",
+   "size": "1,1,4.75",
+   "yaw": 270
   },
   {
    "id": "pine_15",
    "type": "pine",
-   "cell": "141,8,65",
-   "size": "1,1,4.25",
-   "yaw": 90
+   "cell": "111,22,47",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 1
   },
   {
    "id": "dead_tree_21",
    "type": "dead_tree",
-   "cell": "101,18,9",
-   "size": "1,1,5.25",
-   "yaw": 270
-  },
-  {
-   "id": "pine_16",
-   "type": "pine",
-   "cell": "139,19,7",
-   "size": "1,1,5.25",
-   "yaw": 90,
-   "variant": 4
+   "cell": "2,12,19",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 2
   },
   {
    "id": "dead_tree_22",
    "type": "dead_tree",
-   "cell": "128,21,98",
-   "size": "1,1,5.25",
-   "yaw": 180,
+   "cell": "121,21,50",
+   "size": "1,1,3.75",
+   "yaw": 90,
    "variant": 4
+  },
+  {
+   "id": "pine_16",
+   "type": "pine",
+   "cell": "99,21,19",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "pine_17",
+   "type": "pine",
+   "cell": "122,20,56",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 1
   },
   {
    "id": "dead_tree_23",
    "type": "dead_tree",
-   "cell": "102,21,90",
-   "size": "1,1,3.75",
-   "variant": 2
+   "cell": "141,8,65",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 4
   },
   {
    "id": "dead_tree_24",
    "type": "dead_tree",
-   "cell": "135,19,6",
-   "size": "1,1,4.25",
+   "cell": "101,18,6",
+   "size": "1,1,5.25",
    "variant": 4
   },
   {
    "id": "dead_tree_25",
    "type": "dead_tree",
-   "cell": "125,20,97",
-   "size": "1,1,5.5",
-   "variant": 4
-  },
-  {
-   "id": "pine_17",
-   "type": "pine",
-   "cell": "93,18,11",
-   "size": "1,1,3.5"
+   "cell": "141,24,41",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 3
   },
   {
    "id": "dead_tree_26",
    "type": "dead_tree",
-   "cell": "113,21,93",
-   "size": "1,1,3.75",
-   "yaw": 270,
+   "cell": "101,21,89",
+   "size": "1,1,4.25",
+   "yaw": 90
+  },
+  {
+   "id": "dead_tree_27",
+   "type": "dead_tree",
+   "cell": "137,16,96",
+   "size": "1,1,4.25",
    "variant": 4
   },
   {
    "id": "pine_18",
    "type": "pine",
-   "cell": "119,20,96",
-   "size": "1,1,4.5",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "dead_tree_27",
-   "type": "dead_tree",
-   "cell": "105,21,90",
-   "size": "1,1,4.5",
-   "yaw": 180,
-   "variant": 4
+   "cell": "117,20,94",
+   "size": "1,1,5.5",
+   "variant": 2
   },
   {
    "id": "dead_tree_28",
    "type": "dead_tree",
-   "cell": "87,18,12",
-   "size": "1,1,4.75",
-   "yaw": 90,
-   "variant": 2
+   "cell": "96,18,14",
+   "size": "1,1,4",
+   "variant": 1
   },
   {
    "id": "dead_tree_29",
    "type": "dead_tree",
-   "cell": "142,5,75",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 2
-  },
-  {
-   "id": "dead_tree_30",
-   "type": "dead_tree",
-   "cell": "113,22,48",
-   "size": "1,1,5",
-   "yaw": 270,
-   "variant": 3
+   "cell": "126,20,97",
+   "size": "1,1,4.25",
+   "yaw": 90
   },
   {
    "id": "pine_19",
    "type": "pine",
-   "cell": "141,23,42",
+   "cell": "98,18,11",
+   "size": "1,1,5",
+   "variant": 4
+  },
+  {
+   "id": "dead_tree_30",
+   "type": "dead_tree",
+   "cell": "130,21,97",
    "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "dead_tree_31",
+   "type": "dead_tree",
+   "cell": "144,22,16",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "dead_tree_32",
+   "type": "dead_tree",
+   "cell": "118,20,53",
+   "size": "1,1,3.5",
+   "variant": 2
+  },
+  {
+   "id": "dead_tree_33",
+   "type": "dead_tree",
+   "cell": "112,21,51",
+   "size": "1,1,5.5",
+   "yaw": 90,
    "variant": 2
   },
   {
    "id": "pine_20",
    "type": "pine",
-   "cell": "132,19,96",
-   "size": "1,1,4.5"
+   "cell": "87,18,12",
+   "size": "1,1,4.5",
+   "yaw": 90
   },
   {
-   "id": "dead_tree_31",
+   "id": "dead_tree_34",
+   "type": "dead_tree",
+   "cell": "137,20,4",
+   "size": "1,1,4.75"
+  },
+  {
+   "id": "dead_tree_35",
    "type": "dead_tree",
    "cell": "132,20,6",
-   "size": "1,1,3.5",
-   "yaw": 90,
-   "variant": 2
-  },
-  {
-   "id": "dead_tree_32",
-   "type": "dead_tree",
-   "cell": "122,21,51",
-   "size": "1,1,4.75",
-   "yaw": 180
-  },
-  {
-   "id": "dead_tree_33",
-   "type": "dead_tree",
-   "cell": "17,11,25",
-   "size": "1,1,3.75",
+   "size": "1,1,5.5",
    "yaw": 180,
-   "variant": 3
+   "variant": 2
   },
   {
    "id": "pine_21",
    "type": "pine",
    "cell": "132,18,58",
-   "size": "1,1,5",
-   "yaw": 270
-  },
-  {
-   "id": "dead_tree_34",
-   "type": "dead_tree",
-   "cell": "136,13,63",
-   "size": "1,1,4.25",
-   "yaw": 90
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 4
   },
   {
    "id": "pine_22",
    "type": "pine",
    "cell": "142,26,26",
-   "size": "1,1,4.5",
-   "yaw": 270
-  },
-  {
-   "id": "dead_tree_35",
-   "type": "dead_tree",
-   "cell": "145,3,69",
-   "size": "1,1,5",
-   "yaw": 270,
+   "size": "1,1,4.75",
+   "yaw": 90,
    "variant": 3
-  },
-  {
-   "id": "dead_tree_36",
-   "type": "dead_tree",
-   "cell": "143,22,15",
-   "size": "1,1,3.5",
-   "yaw": 180,
-   "variant": 4
-  },
-  {
-   "id": "dead_tree_37",
-   "type": "dead_tree",
-   "cell": "135,17,96",
-   "size": "1,1,5.25",
-   "variant": 1
   },
   {
    "id": "pine_23",
    "type": "pine",
-   "cell": "138,11,89",
-   "size": "1,1,4.25",
+   "cell": "145,3,69",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "pine_24",
+   "type": "pine",
+   "cell": "138,13,93",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "dead_tree_36",
+   "type": "dead_tree",
+   "cell": "114,22,48",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "dead_tree_37",
+   "type": "dead_tree",
+   "cell": "138,19,7",
+   "size": "1,1,3.75",
    "yaw": 180,
    "variant": 4
   },
   {
    "id": "dead_tree_38",
    "type": "dead_tree",
-   "cell": "123,22,48",
-   "size": "1,1,3.5",
-   "variant": 2
+   "cell": "135,20,7",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 1
   },
   {
    "id": "dead_tree_39",
    "type": "dead_tree",
-   "cell": "112,20,52",
+   "cell": "121,19,97",
    "size": "1,1,4",
-   "variant": 3
-  },
-  {
-   "id": "pine_24",
-   "type": "pine",
-   "cell": "135,15,93",
-   "size": "1,1,3.5",
-   "variant": 2
+   "yaw": 90,
+   "variant": 1
   },
   {
    "id": "dead_tree_40",
    "type": "dead_tree",
-   "cell": "50,17,19",
-   "size": "1,1,5.5",
-   "yaw": 180,
-   "variant": 4
-  },
-  {
-   "id": "dead_tree_41",
-   "type": "dead_tree",
-   "cell": "141,20,46",
-   "size": "1,1,5.5",
-   "yaw": 180,
-   "variant": 4
+   "cell": "145,4,66",
+   "size": "1,1,3.75",
+   "variant": 3
   },
   {
    "id": "pine_25",
    "type": "pine",
-   "cell": "110,22,48",
-   "size": "1,1,4.25"
+   "cell": "141,27,37",
+   "size": "1,1,3.75"
+  },
+  {
+   "id": "dead_tree_41",
+   "type": "dead_tree",
+   "cell": "139,9,87",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 2
   },
   {
    "id": "pine_26",
    "type": "pine",
    "cell": "139,12,61",
-   "size": "1,1,4",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "pine_27",
-   "type": "pine",
-   "cell": "94,18,14",
-   "size": "1,1,4.75",
-   "yaw": 180,
-   "variant": 4
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 3
   },
   {
    "id": "dead_tree_42",
    "type": "dead_tree",
-   "cell": "122,20,97",
-   "size": "1,1,3.5",
-   "yaw": 270
+   "cell": "27,12,29",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 3
   },
   {
    "id": "dead_tree_43",
    "type": "dead_tree",
-   "cell": "129,23,49",
-   "size": "1,1,4.25",
-   "variant": 2
-  },
-  {
-   "id": "dead_tree_44",
-   "type": "dead_tree",
-   "cell": "137,20,3",
-   "size": "1,1,4.25",
-   "yaw": 270,
-   "variant": 4
-  },
-  {
-   "id": "dead_tree_45",
-   "type": "dead_tree",
-   "cell": "44,19,18",
-   "size": "1,1,4.75",
-   "yaw": 90,
-   "variant": 1
-  },
-  {
-   "id": "pine_28",
-   "type": "pine",
-   "cell": "126,23,48",
-   "size": "1,1,4"
-  },
-  {
-   "id": "pine_29",
-   "type": "pine",
-   "cell": "82,21,51",
+   "cell": "140,22,44",
    "size": "1,1,5.25",
    "variant": 3
   },
   {
-   "id": "pine_30",
+   "id": "pine_27",
    "type": "pine",
-   "cell": "78,20,49",
-   "size": "1,1,3.75",
-   "yaw": 180,
-   "variant": 4
+   "cell": "129,23,49",
+   "size": "1,1,4",
+   "yaw": 270
+  },
+  {
+   "id": "dead_tree_44",
+   "type": "dead_tree",
+   "cell": "44,19,18",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "dead_tree_45",
+   "type": "dead_tree",
+   "cell": "55,18,36",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 1
   },
   {
    "id": "dead_tree_46",
    "type": "dead_tree",
-   "cell": "143,23,19",
-   "size": "1,1,4.25",
-   "variant": 2
+   "cell": "134,17,95",
+   "size": "1,1,5.5",
+   "yaw": 270
   },
   {
    "id": "dead_tree_47",
    "type": "dead_tree",
-   "cell": "140,28,37",
+   "cell": "143,23,19",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "pine_28",
+   "type": "pine",
+   "cell": "125,21,56",
    "size": "1,1,5.5",
-   "variant": 1
+   "yaw": 270
   },
   {
    "id": "dead_tree_48",
    "type": "dead_tree",
-   "cell": "97,20,81",
+   "cell": "95,19,60",
    "size": "1,1,4.25",
-   "yaw": 90,
-   "variant": 2
+   "variant": 3
+  },
+  {
+   "id": "pine_29",
+   "type": "pine",
+   "cell": "97,20,81",
+   "size": "1,1,3.75"
+  },
+  {
+   "id": "pine_30",
+   "type": "pine",
+   "cell": "106,20,3",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 4
   },
   {
    "id": "pine_31",
    "type": "pine",
    "cell": "86,21,51",
-   "size": "1,1,4.75",
-   "yaw": 180,
-   "variant": 1
-  },
-  {
-   "id": "dead_tree_49",
-   "type": "dead_tree",
-   "cell": "143,21,12",
-   "size": "1,1,3.75",
-   "yaw": 90,
-   "variant": 3
-  },
-  {
-   "id": "dead_tree_50",
-   "type": "dead_tree",
-   "cell": "26,14,14",
-   "size": "1,1,4.25",
-   "yaw": 270,
-   "variant": 2
-  },
-  {
-   "id": "pine_32",
-   "type": "pine",
-   "cell": "140,7,69",
-   "size": "1,1,4.25",
+   "size": "1,1,3.5",
    "yaw": 90,
    "variant": 4
   },
   {
+   "id": "dead_tree_49",
+   "type": "dead_tree",
+   "cell": "138,21,47",
+   "size": "1,1,3.75",
+   "yaw": 180
+  },
+  {
+   "id": "pine_32",
+   "type": "pine",
+   "cell": "104,21,90",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "dead_tree_50",
+   "type": "dead_tree",
+   "cell": "143,21,12",
+   "size": "1,1,3.5",
+   "yaw": 180
+  },
+  {
    "id": "dead_tree_51",
    "type": "dead_tree",
-   "cell": "90,19,12",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 2
+   "cell": "118,21,50",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_33",
+   "type": "pine",
+   "cell": "140,7,69",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 4
   },
   {
    "id": "dead_tree_52",
    "type": "dead_tree",
    "cell": "36,16,17",
-   "size": "1,1,4.5",
-   "yaw": 270
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_34",
+   "type": "pine",
+   "cell": "121,21,53",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 3
   },
   {
    "id": "dead_tree_53",
    "type": "dead_tree",
-   "cell": "97,18,11",
-   "size": "1,1,5.25",
-   "variant": 2
+   "cell": "82,21,50",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 4
   },
   {
    "id": "dead_tree_54",
    "type": "dead_tree",
-   "cell": "114,19,55",
-   "size": "1,1,4.75"
-  },
-  {
-   "id": "dead_tree_55",
-   "type": "dead_tree",
-   "cell": "129,21,57",
-   "size": "1,1,4",
-   "yaw": 180,
+   "cell": "99,20,63",
+   "size": "1,1,5",
+   "yaw": 270,
    "variant": 2
   },
   {
-   "id": "bush_1",
-   "type": "bush",
-   "cell": "88,24,16",
-   "yaw": 255,
+   "id": "pine_35",
+   "type": "pine",
+   "cell": "107,22,46",
+   "size": "1,1,5.25",
+   "variant": 2
+  },
+  {
+   "id": "pine_36",
+   "type": "pine",
+   "cell": "129,21,57",
+   "size": "1,1,3.75",
+   "yaw": 270
+  },
+  {
+   "id": "pine_37",
+   "type": "pine",
+   "cell": "16,10,25",
+   "size": "1,1,4.5",
+   "variant": 2
+  },
+  {
+   "id": "pine_38",
+   "type": "pine",
+   "cell": "112,19,54",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "pine_39",
+   "type": "pine",
+   "cell": "115,19,55",
+   "size": "1,1,5.5",
+   "yaw": 180,
    "variant": 1
+  },
+  {
+   "id": "pine_40",
+   "type": "pine",
+   "cell": "136,14,61",
+   "size": "1,1,5.25"
   },
   {
    "id": "castle_column_broken_1",
    "type": "castle_column_broken",
-   "cell": "129,24,62",
-   "yaw": 90
+   "cell": "117,24,88",
+   "variant": 1
+  },
+  {
+   "id": "bush_1",
+   "type": "bush",
+   "cell": "101,24,32",
+   "yaw": 345,
+   "variant": 1
   },
   {
    "id": "bush_2",
    "type": "bush",
-   "cell": "96,24,33",
-   "yaw": 225
-  },
-  {
-   "id": "castle_column_broken_2",
-   "type": "castle_column_broken",
-   "cell": "105,24,6",
-   "yaw": 90
-  },
-  {
-   "id": "castle_column_broken_3",
-   "type": "castle_column_broken",
-   "cell": "104,24,42",
-   "yaw": 180
+   "cell": "78,24,45",
+   "yaw": 165
   },
   {
    "id": "bush_3",
    "type": "bush",
-   "cell": "112,24,58",
-   "yaw": 45,
-   "variant": 1
+   "cell": "1,14,15",
+   "yaw": 255
   },
   {
-   "id": "castle_column_broken_4",
+   "id": "castle_column_broken_2",
    "type": "castle_column_broken",
-   "cell": "123,24,93",
-   "yaw": 180,
+   "cell": "126,24,60",
+   "yaw": 90,
    "variant": 1
   },
   {
    "id": "bush_4",
    "type": "bush",
-   "cell": "134,24,67",
-   "yaw": 120
+   "cell": "80,24,24",
+   "yaw": 90
+  },
+  {
+   "id": "castle_column_broken_3",
+   "type": "castle_column_broken",
+   "cell": "139,31,20",
+   "yaw": 180
   },
   {
    "id": "bush_5",
    "type": "bush",
-   "cell": "127,24,93",
-   "yaw": 135
-  },
-  {
-   "id": "castle_column_broken_5",
-   "type": "castle_column_broken",
-   "cell": "82,24,20",
-   "yaw": 270,
+   "cell": "130,24,92",
+   "yaw": 180,
    "variant": 1
   },
   {
    "id": "bush_6",
    "type": "bush",
-   "cell": "102,24,83",
-   "yaw": 330
+   "cell": "82,24,46",
+   "yaw": 150
+  },
+  {
+   "id": "castle_column_broken_4",
+   "type": "castle_column_broken",
+   "cell": "89,24,17",
+   "variant": 1
+  },
+  {
+   "id": "castle_column_broken_5",
+   "type": "castle_column_broken",
+   "cell": "93,24,76",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "bush_7",
+   "type": "bush",
+   "cell": "110,24,43",
+   "yaw": 165,
+   "variant": 1
   },
   {
    "id": "castle_column_broken_6",
    "type": "castle_column_broken",
-   "cell": "24,17,17",
-   "yaw": 270,
+   "cell": "133,24,86"
+  },
+  {
+   "id": "bush_8",
+   "type": "bush",
+   "cell": "122,24,93",
+   "yaw": 240,
    "variant": 1
   },
   {
    "id": "castle_column_broken_7",
    "type": "castle_column_broken",
-   "cell": "137,24,78"
-  },
-  {
-   "id": "bush_7",
-   "type": "bush",
-   "cell": "74,24,27",
-   "yaw": 225
-  },
-  {
-   "id": "bush_8",
-   "type": "bush",
-   "cell": "121,24,44",
-   "yaw": 150,
-   "variant": 1
+   "cell": "88,24,46",
+   "yaw": 270
   },
   {
    "id": "castle_column_broken_8",
    "type": "castle_column_broken",
-   "cell": "101,24,34",
-   "yaw": 270
-  },
-  {
-   "id": "castle_column_broken_9",
-   "type": "castle_column_broken",
-   "cell": "95,24,19",
-   "yaw": 90
-  },
-  {
-   "id": "castle_column_broken_10",
-   "type": "castle_column_broken",
-   "cell": "71,24,35",
+   "cell": "92,24,50",
    "variant": 1
   },
   {
    "id": "bush_9",
    "type": "bush",
-   "cell": "60,22,25",
-   "variant": 1
-  },
-  {
-   "id": "castle_column_broken_11",
-   "type": "castle_column_broken",
-   "cell": "120,24,60",
-   "yaw": 90
-  },
-  {
-   "id": "castle_column_broken_12",
-   "type": "castle_column_broken",
-   "cell": "60,22,33",
-   "yaw": 270,
+   "cell": "111,24,59",
+   "yaw": 90,
    "variant": 1
   },
   {
    "id": "bush_10",
    "type": "bush",
-   "cell": "136,24,82",
-   "yaw": 255
+   "cell": "71,24,36",
+   "yaw": 255,
+   "variant": 1
+  },
+  {
+   "id": "castle_column_broken_9",
+   "type": "castle_column_broken",
+   "cell": "125,24,94",
+   "variant": 1
   },
   {
    "id": "bush_11",
    "type": "bush",
-   "cell": "85,24,18",
-   "yaw": 285,
+   "cell": "97,24,55",
+   "yaw": 300,
    "variant": 1
-  },
-  {
-   "id": "castle_column_broken_13",
-   "type": "castle_column_broken",
-   "cell": "112,24,7",
-   "yaw": 90,
-   "variant": 1
-  },
-  {
-   "id": "castle_column_broken_14",
-   "type": "castle_column_broken",
-   "cell": "119,24,89",
-   "yaw": 270
   },
   {
    "id": "bush_12",
    "type": "bush",
-   "cell": "94,24,76",
-   "yaw": 15,
-   "variant": 1
-  },
-  {
-   "id": "castle_column_broken_15",
-   "type": "castle_column_broken",
-   "cell": "37,19,21"
+   "cell": "115,24,7",
+   "yaw": 90
   },
   {
    "id": "bush_13",
    "type": "bush",
-   "cell": "131,24,89",
-   "yaw": 30
+   "cell": "92,24,17",
+   "yaw": 345
   },
   {
-   "id": "castle_column_broken_16",
+   "id": "castle_column_broken_10",
    "type": "castle_column_broken",
-   "cell": "109,24,43",
-   "yaw": 90,
-   "variant": 1
+   "cell": "114,24,86",
+   "yaw": 180
   },
   {
    "id": "bush_14",
    "type": "bush",
-   "cell": "140,24,15",
-   "yaw": 195
+   "cell": "137,24,72",
+   "yaw": 285,
+   "variant": 1
   },
   {
    "id": "bush_15",
    "type": "bush",
-   "cell": "97,24,56",
-   "yaw": 180,
-   "variant": 1
+   "cell": "100,24,57",
+   "yaw": 90
   },
   {
    "id": "bush_16",
    "type": "bush",
-   "cell": "52,21,23",
-   "yaw": 240,
-   "variant": 1
-  },
-  {
-   "id": "castle_column_broken_17",
-   "type": "castle_column_broken",
-   "cell": "93,24,53",
-   "yaw": 180,
-   "variant": 1
+   "cell": "76,24,27",
+   "yaw": 90
   },
   {
    "id": "bush_17",
    "type": "bush",
-   "cell": "124,24,59",
-   "yaw": 75
-  },
-  {
-   "id": "castle_column_broken_18",
-   "type": "castle_column_broken",
-   "cell": "138,24,10",
-   "yaw": 180
+   "cell": "110,24,85",
+   "yaw": 45,
+   "variant": 1
   },
   {
    "id": "bush_18",
    "type": "bush",
-   "cell": "85,24,47",
-   "yaw": 15,
-   "variant": 1
+   "cell": "136,24,82",
+   "yaw": 285
   },
   {
-   "id": "castle_column_broken_19",
+   "id": "castle_column_broken_11",
    "type": "castle_column_broken",
-   "cell": "108,24,58",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "castle_column_broken_20",
-   "type": "castle_column_broken",
-   "cell": "136,24,43",
-   "yaw": 180,
-   "variant": 1
-  },
-  {
-   "id": "castle_column_broken_21",
-   "type": "castle_column_broken",
-   "cell": "76,24,42",
+   "cell": "120,24,89",
    "yaw": 270
   },
   {
-   "id": "castle_column_broken_22",
+   "id": "castle_column_broken_12",
    "type": "castle_column_broken",
-   "cell": "93,24,39",
-   "yaw": 180
-  },
-  {
-   "id": "castle_column_broken_23",
-   "type": "castle_column_broken",
-   "cell": "100,24,80",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "castle_column_broken_24",
-   "type": "castle_column_broken",
-   "cell": "117,24,60",
+   "cell": "105,24,7",
    "yaw": 180,
    "variant": 1
   },
   {
    "id": "bush_19",
    "type": "bush",
-   "cell": "138,24,74",
-   "yaw": 225,
-   "variant": 1
+   "cell": "133,24,68",
+   "yaw": 210
   },
   {
    "id": "bush_20",
    "type": "bush",
-   "cell": "110,24,85",
+   "cell": "95,24,39",
    "yaw": 195
   },
   {
-   "id": "castle_column_broken_25",
+   "id": "castle_column_broken_13",
    "type": "castle_column_broken",
-   "cell": "95,24,24",
-   "variant": 1
+   "cell": "119,24,60"
   },
   {
-   "id": "castle_column_broken_26",
+   "id": "castle_column_broken_14",
    "type": "castle_column_broken",
-   "cell": "106,24,86",
-   "yaw": 180
+   "cell": "52,21,23",
+   "variant": 1
   },
   {
    "id": "bush_21",
    "type": "bush",
-   "cell": "91,24,16",
-   "yaw": 60,
+   "cell": "37,19,21",
+   "yaw": 105,
+   "variant": 1
+  },
+  {
+   "id": "castle_column_broken_15",
+   "type": "castle_column_broken",
+   "cell": "30,18,19",
+   "yaw": 90,
    "variant": 1
   },
   {
    "id": "bush_22",
    "type": "bush",
-   "cell": "133,24,64",
-   "yaw": 180,
+   "cell": "116,24,59",
+   "yaw": 150,
    "variant": 1
   },
   {
    "id": "bush_23",
    "type": "bush",
-   "cell": "90,24,48",
-   "yaw": 195,
-   "variant": 1
-  },
-  {
-   "id": "castle_column_broken_27",
-   "type": "castle_column_broken",
-   "cell": "118,24,44",
-   "yaw": 90
-  },
-  {
-   "id": "castle_column_broken_28",
-   "type": "castle_column_broken",
-   "cell": "103,24,15",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "castle_column_broken_29",
-   "type": "castle_column_broken",
-   "cell": "74,24,38",
-   "yaw": 270,
+   "cell": "96,24,77",
+   "yaw": 105,
    "variant": 1
   },
   {
    "id": "bush_24",
    "type": "bush",
-   "cell": "78,24,24",
-   "yaw": 240
+   "cell": "103,25,18",
+   "yaw": 165,
+   "variant": 1
   },
   {
-   "id": "castle_column_broken_30",
+   "id": "castle_column_broken_16",
    "type": "castle_column_broken",
-   "cell": "57,22,33"
+   "cell": "98,24,23",
+   "yaw": 180
   },
   {
    "id": "bush_25",
    "type": "bush",
-   "cell": "17,16,14",
-   "yaw": 75,
-   "variant": 1
-  },
-  {
-   "id": "castle_column_broken_31",
-   "type": "castle_column_broken",
-   "cell": "81,24,23",
-   "yaw": 270
-  },
-  {
-   "id": "castle_column_broken_32",
-   "type": "castle_column_broken",
-   "cell": "81,24,47",
-   "yaw": 90
-  },
-  {
-   "id": "castle_column_broken_33",
-   "type": "castle_column_broken",
-   "cell": "100,24,40"
-  },
-  {
-   "id": "castle_column_broken_34",
-   "type": "castle_column_broken",
-   "cell": "130,24,93"
+   "cell": "107,24,85",
+   "yaw": 225
   },
   {
    "id": "bush_26",
    "type": "bush",
-   "cell": "78,24,46",
-   "yaw": 30
-  },
-  {
-   "id": "castle_column_broken_35",
-   "type": "castle_column_broken",
-   "cell": "99,24,30",
-   "yaw": 90,
-   "variant": 1
+   "cell": "108,24,58",
+   "yaw": 195
   },
   {
    "id": "bush_27",
    "type": "bush",
-   "cell": "139,31,21",
-   "yaw": 285
-  },
-  {
-   "id": "castle_column_broken_36",
-   "type": "castle_column_broken",
-   "cell": "133,24,46"
+   "cell": "123,24,8",
+   "yaw": 45
   },
   {
    "id": "bush_28",
    "type": "bush",
-   "cell": "115,24,87",
-   "yaw": 315
+   "cell": "85,24,47",
+   "yaw": 180,
+   "variant": 1
   },
   {
-   "id": "castle_column_broken_37",
+   "id": "castle_column_broken_17",
    "type": "castle_column_broken",
-   "cell": "73,24,41"
-  },
-  {
-   "id": "castle_column_broken_38",
-   "type": "castle_column_broken",
-   "cell": "133,24,84"
-  },
-  {
-   "id": "castle_column_broken_39",
-   "type": "castle_column_broken",
-   "cell": "129,24,45",
+   "cell": "94,24,36",
+   "yaw": 180,
    "variant": 1
   },
   {
    "id": "bush_29",
    "type": "bush",
-   "cell": "120,24,92",
-   "yaw": 75
+   "cell": "98,24,32",
+   "yaw": 120
   },
   {
-   "id": "castle_column_broken_40",
+   "id": "castle_column_broken_18",
    "type": "castle_column_broken",
-   "cell": "31,18,20",
-   "yaw": 90,
-   "variant": 1
+   "cell": "102,24,83",
+   "yaw": 270
+  },
+  {
+   "id": "castle_column_broken_19",
+   "type": "castle_column_broken",
+   "cell": "112,24,7",
+   "yaw": 270
+  },
+  {
+   "id": "castle_column_broken_20",
+   "type": "castle_column_broken",
+   "cell": "76,24,41",
+   "yaw": 270
+  },
+  {
+   "id": "castle_column_broken_21",
+   "type": "castle_column_broken",
+   "cell": "62,22,32",
+   "yaw": 90
   },
   {
    "id": "bush_30",
    "type": "bush",
-   "cell": "123,24,8",
-   "yaw": 330
-  },
-  {
-   "id": "castle_column_broken_41",
-   "type": "castle_column_broken",
-   "cell": "126,24,45",
-   "yaw": 90
-  },
-  {
-   "id": "castle_column_broken_42",
-   "type": "castle_column_broken",
-   "cell": "8,15,18",
+   "cell": "102,24,42",
+   "yaw": 15,
    "variant": 1
   },
   {
-   "id": "castle_column_broken_43",
+   "id": "castle_column_broken_22",
    "type": "castle_column_broken",
-   "cell": "95,24,36",
+   "cell": "93,24,53"
+  },
+  {
+   "id": "bush_31",
+   "type": "bush",
+   "cell": "138,24,76"
+  },
+  {
+   "id": "bush_32",
+   "type": "bush",
+   "cell": "95,24,23",
+   "yaw": 210
+  },
+  {
+   "id": "bush_33",
+   "type": "bush",
+   "cell": "139,24,23",
+   "yaw": 210
+  },
+  {
+   "id": "bush_34",
+   "type": "bush",
+   "cell": "133,24,46",
+   "yaw": 330,
+   "variant": 1
+  },
+  {
+   "id": "castle_column_broken_23",
+   "type": "castle_column_broken",
+   "cell": "130,24,61",
+   "yaw": 180
+  },
+  {
+   "id": "bush_35",
+   "type": "bush",
+   "cell": "83,24,18",
+   "yaw": 135
+  },
+  {
+   "id": "bush_36",
+   "type": "bush",
+   "cell": "107,24,42",
+   "yaw": 165,
+   "variant": 1
+  },
+  {
+   "id": "castle_column_broken_24",
+   "type": "castle_column_broken",
+   "cell": "103,24,15",
+   "variant": 1
+  },
+  {
+   "id": "bush_37",
+   "type": "bush",
+   "cell": "140,24,14",
+   "yaw": 255,
+   "variant": 1
+  },
+  {
+   "id": "castle_column_broken_25",
+   "type": "castle_column_broken",
+   "cell": "97,24,35",
    "yaw": 270
   },
   {
-   "id": "castle_column_broken_44",
+   "id": "castle_column_broken_26",
    "type": "castle_column_broken",
-   "cell": "109,24,6",
+   "cell": "132,24,64",
    "yaw": 270
+  },
+  {
+   "id": "bush_38",
+   "type": "bush",
+   "cell": "101,24,39",
+   "variant": 1
+  },
+  {
+   "id": "castle_column_broken_27",
+   "type": "castle_column_broken",
+   "cell": "138,24,10",
+   "yaw": 180
+  },
+  {
+   "id": "castle_column_broken_28",
+   "type": "castle_column_broken",
+   "cell": "136,24,44"
+  },
+  {
+   "id": "castle_column_broken_29",
+   "type": "castle_column_broken",
+   "cell": "60,22,25",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "bush_39",
+   "type": "bush",
+   "cell": "136,24,69",
+   "yaw": 120
+  },
+  {
+   "id": "bush_40",
+   "type": "bush",
+   "cell": "122,24,44",
+   "yaw": 150
+  },
+  {
+   "id": "castle_column_broken_30",
+   "type": "castle_column_broken",
+   "cell": "101,24,80",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "castle_column_broken_31",
+   "type": "castle_column_broken",
+   "cell": "82,24,21",
+   "variant": 1
+  },
+  {
+   "id": "castle_column_broken_32",
+   "type": "castle_column_broken",
+   "cell": "8,15,18",
+   "yaw": 90
+  },
+  {
+   "id": "bush_41",
+   "type": "bush",
+   "cell": "108,24,6",
+   "yaw": 60
+  },
+  {
+   "id": "bush_42",
+   "type": "bush",
+   "cell": "95,24,20",
+   "yaw": 45,
+   "variant": 1
+  },
+  {
+   "id": "bush_43",
+   "type": "bush",
+   "cell": "73,24,39",
+   "yaw": 120
   }
  ],
  "zones": [

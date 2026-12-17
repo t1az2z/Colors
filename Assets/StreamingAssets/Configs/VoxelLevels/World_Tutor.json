@@ -2331,22 +2331,14 @@
   "73,3,44,F,0,,grass,0,stone",
   "160,3,44,F,0,,,,stone",
   "163,3,44,F,0,,,,stone",
-  "175,3,44,F,0,,grass,0,stone",
-  "176,3,44,F,0,,grass,0,stone",
-  "177,3,44,F,0,,grass,0,stone",
-  "178,3,44,F,0,,grass,0,stone",
-  "179,3,44,F,0,,grass,0,stone",
-  "180,3,44,F,0,,grass,0,stone",
   "72,3,45,F,0,,grass,0,stone",
   "161,3,45,F,0,,,,stone",
   "163,3,45,F,0,,,,stone",
-  "173,3,45,F,0,,grass,0,stone",
   "174,3,45,F,0,,grass,0,stone",
   "175,3,45,F,0,,grass,0,stone",
   "176,3,45,F,0,,grass,0,stone",
   "71,3,46,F,0,,grass,0,stone",
   "162,3,46,F,0,,,,stone",
-  "172,3,46,F,0,,grass,0,stone",
   "173,3,46,F,0,,grass,0,stone",
   "70,3,47,F,0,,grass,0,stone",
   "71,3,47,F,0,,grass,0,stone",
@@ -3053,46 +3045,44 @@
   "157,4,41,F,0,,,,stone",
   "160,4,41,F,0,,,,stone",
   "161,4,41,F,0,,,,stone",
-  "185,4,41,F,0,,grass,0,stone",
   "75,4,42,F,0,,,,stone",
   "104,4,42,F,0,,,,stone",
   "105,4,42,F,0,,,,stone",
   "158,4,42,F,0,,,,stone",
   "162,4,42,F,0,,,,stone",
   "163,4,42,F,0,,,,stone",
-  "182,4,42,F,0,,grass,0,stone",
-  "183,4,42,F,0,,grass,0,stone",
-  "184,4,42,F,0,,grass,0,stone",
   "74,4,43,F,0,,grass,0,stone",
   "159,4,43,F,0,,,,stone",
   "164,4,43,F,0,,,,stone",
-  "174,4,43,F,0,,grass,0,stone",
-  "175,4,43,F,0,,grass,0,stone",
-  "176,4,43,F,0,,grass,0,stone",
   "177,4,43,F,0,,grass,0,stone",
   "178,4,43,F,0,,grass,0,stone",
   "179,4,43,F,0,,grass,0,stone",
-  "180,4,43,F,0,,grass,0,stone",
   "181,4,43,F,0,,grass,0,stone",
   "182,4,43,F,0,,grass,0,stone",
   "183,4,43,F,0,,grass,0,stone",
   "74,4,44,F,0,,grass,0,stone",
   "160,4,44,F,0,,,,stone",
   "163,4,44,F,0,,,,stone",
-  "172,4,44,F,0,,grass,0,stone",
   "173,4,44,F,0,,grass,0,stone",
   "174,4,44,F,0,,grass,0,stone",
+  "175,4,44,F,0,,grass,0,stone",
+  "176,4,44,F,0,,grass,0,stone",
+  "177,4,44,F,0,,grass,0,stone",
+  "178,4,44,F,0,,grass,0,stone",
+  "179,4,44,F,0,,grass,0,stone",
+  "180,4,44,F,0,,grass,0,stone",
   "73,4,45,F,0,,grass,0,stone",
   "74,4,45,F,0,,grass,0,stone",
   "161,4,45,F,0,,,,stone",
   "163,4,45,F,0,,,,stone",
   "171,4,45,F,0,,grass,0,stone",
   "172,4,45,F,0,,grass,0,stone",
+  "173,4,45,F,0,,grass,0,stone",
   "72,4,46,F,0,,grass,0,stone",
   "73,4,46,F,0,,grass,0,stone",
   "162,4,46,F,0,,,,stone",
-  "170,4,46,F,0,,grass,0,stone",
   "171,4,46,F,0,,grass,0,stone",
+  "172,4,46,F,0,,grass,0,stone",
   "72,4,47,F,0,,grass,0,stone",
   "102,4,47,F,0,,,,stone",
   "103,4,47,F,0,,,,stone",
@@ -3111,7 +3101,6 @@
   "116,4,47,F,0,,,,stone",
   "117,4,47,F,0,,,,stone",
   "118,4,47,F,0,,,,stone",
-  "169,4,47,F,0,,grass,0,stone",
   "170,4,47,F,0,,grass,0,stone",
   "71,4,48,F,0,,grass,0,stone",
   "100,4,48,F,0,,,,stone",
@@ -4067,8 +4056,6 @@
   "158,5,39,F,0,,,,stone",
   "184,5,39,F,0,,grass,0,stone",
   "185,5,39,F,0,,grass,0,stone",
-  "186,5,39,F,0,,grass,0,stone",
-  "187,5,39,F,0,,grass,0,stone",
   "75,5,40,F,0,,,,stone",
   "103,5,40,F,0,,,,stone",
   "123,5,40,F,0,,,,stone",
@@ -4103,47 +4090,49 @@
   "182,5,41,F,0,,grass,0,stone",
   "183,5,41,F,0,,grass,0,stone",
   "184,5,41,F,0,,grass,0,stone",
+  "185,5,41,F,0,,grass,0,stone",
   "75,5,42,F,0,,,,stone",
   "104,5,42,F,0,,,,stone",
   "105,5,42,F,0,,,,stone",
   "158,5,42,F,0,,,,stone",
   "162,5,42,F,0,,,,stone",
   "163,5,42,F,0,,,,stone",
-  "174,5,42,F,0,,,,stone",
-  "175,5,42,F,0,,,,stone",
-  "176,5,42,F,0,,,,stone",
   "177,5,42,F,0,,,,stone",
   "178,5,42,F,0,,,,stone",
   "179,5,42,F,0,,,,stone",
   "180,5,42,F,0,,grass,0,stone",
   "181,5,42,F,0,,grass,0,stone",
+  "182,5,42,F,0,,grass,0,stone",
+  "183,5,42,F,0,,grass,0,stone",
+  "184,5,42,F,0,,grass,0,stone",
   "75,5,43,F,0,,,,stone",
   "159,5,43,F,0,,,,stone",
   "164,5,43,F,0,,,,stone",
-  "172,5,43,F,0,,,,stone",
   "173,5,43,F,0,,,,stone",
+  "174,5,43,F,0,,grass,0,stone",
+  "175,5,43,F,0,,grass,0,stone",
+  "176,5,43,F,0,,grass,0,stone",
+  "180,5,43,F,0,,grass,0,stone",
   "75,5,44,F,0,,,,stone",
   "160,5,44,F,0,,,,stone",
   "163,5,44,F,0,,,,stone",
-  "167,5,44,F,0,,grass,0,stone",
-  "168,5,44,F,0,,grass,0,stone",
   "169,5,44,F,0,,grass,0,stone",
   "170,5,44,F,0,,grass,0,stone",
   "171,5,44,F,0,,grass,0,stone",
+  "172,5,44,F,0,,grass,0,stone",
   "75,5,45,F,0,,,,stone",
   "161,5,45,F,0,,,,stone",
   "163,5,45,F,0,,,,stone",
-  "166,5,45,F,0,,grass,0,stone",
   "167,5,45,F,0,,grass,0,stone",
   "168,5,45,F,0,,grass,0,stone",
   "169,5,45,F,0,,grass,0,stone",
   "170,5,45,F,0,,grass,0,stone",
   "74,5,46,F,0,,grass,0,stone",
   "162,5,46,F,0,,,,stone",
-  "166,5,46,F,0,,grass,0,stone",
   "167,5,46,F,0,,grass,0,stone",
   "168,5,46,F,0,,grass,0,stone",
   "169,5,46,F,0,,grass,0,stone",
+  "170,5,46,F,0,,grass,0,stone",
   "73,5,47,F,0,,grass,0,stone",
   "102,5,47,F,0,,,,stone",
   "103,5,47,F,0,,,,stone",
@@ -4162,15 +4151,14 @@
   "116,5,47,F,0,,,,stone",
   "117,5,47,F,0,,,,stone",
   "118,5,47,F,0,,,,stone",
-  "166,5,47,F,0,,grass,0,stone",
   "167,5,47,F,0,,grass,0,stone",
   "168,5,47,F,0,,grass,0,stone",
+  "169,5,47,F,0,,grass,0,stone",
   "72,5,48,F,0,,grass,0,stone",
   "73,5,48,F,0,,grass,0,stone",
   "100,5,48,F,0,,,,stone",
   "101,5,48,F,0,,,,stone",
   "119,5,48,F,0,,,,stone",
-  "166,5,48,F,0,,grass,0,stone",
   "167,5,48,F,0,,grass,0,stone",
   "168,5,48,F,0,,grass,0,stone",
   "71,5,49,F,0,,grass,0,stone",
@@ -4190,7 +4178,6 @@
   "116,5,49,F,0,,,,stone",
   "117,5,49,F,0,,,,stone",
   "118,5,49,F,0,,,,stone",
-  "166,5,49,F,0,,grass,0,stone",
   "167,5,49,F,0,,grass,0,stone",
   "168,5,49,F,0,,grass,0,stone",
   "71,5,50,F,0,,grass,0,stone",
@@ -4198,7 +4185,6 @@
   "102,5,50,F,0,,,,stone",
   "103,5,50,F,0,,,,stone",
   "104,5,50,F,0,,,,stone",
-  "166,5,50,F,0,,grass,0,stone",
   "167,5,50,F,0,,grass,0,stone",
   "168,5,50,F,0,,grass,0,stone",
   "70,5,51,F,0,,grass,0,stone",
@@ -4218,7 +4204,6 @@
   "97,5,53,F,0,,,,stone",
   "98,5,53,F,0,,,,stone",
   "99,5,53,F,0,,,,stone",
-  "167,5,53,F,0,,grass,0,stone",
   "168,5,53,F,0,,grass,0,stone",
   "68,5,54,F,0,,grass,0,stone",
   "69,5,54,F,0,,grass,0,stone",
@@ -5247,6 +5232,8 @@
   "149,6,7,F,0,,grass,0,stone",
   "183,6,7,F,0,,grass,0,stone",
   "184,6,7,F,0,,grass,0,stone",
+  "185,6,7,F,0,,grass,0,stone",
+  "186,6,7,F,0,,grass,0,stone",
   "187,6,7,F,0,,grass,0,stone",
   "188,6,7,F,0,,grass,0,stone",
   "189,6,7,F,0,,grass,0,stone",
@@ -5259,6 +5246,10 @@
   "144,6,8,F,0,,grass,0,stone",
   "145,6,8,F,0,,grass,0,stone",
   "146,6,8,F,0,,grass,0,stone",
+  "183,6,8,F,0,,grass,0,stone",
+  "187,6,8,F,0,,grass,0,stone",
+  "188,6,8,F,0,,grass,0,stone",
+  "189,6,8,F,0,,grass,0,stone",
   "106,6,9,F,0,,,,stone",
   "108,6,9,F,0,,,,stone",
   "125,6,9,F,0,,,,stone",
@@ -5268,6 +5259,9 @@
   "139,6,9,F,0,,grass,0,stone",
   "140,6,9,F,0,,grass,0,stone",
   "141,6,9,F,0,,grass,0,stone",
+  "188,6,9,F,0,,grass,0,stone",
+  "189,6,9,F,0,,grass,0,stone",
+  "190,6,9,F,0,,grass,0,stone",
   "106,6,10,F,0,,,,stone",
   "128,6,10,F,0,,,,stone",
   "136,6,10,F,0,,grass,0,stone",
@@ -5287,11 +5281,21 @@
   "103,6,13,F,0,,,,stone",
   "132,6,13,F,0,,grass,0,stone",
   "102,6,14,F,0,,,,stone",
+  "187,6,14,F,0,,grass,0,stone",
+  "188,6,14,F,0,,grass,0,stone",
   "197,6,14,F,0,,,,stone",
   "101,6,15,F,0,,,,stone",
+  "187,6,15,F,0,,grass,0,stone",
+  "188,6,15,F,0,,grass,0,stone",
+  "189,6,15,F,0,,grass,0,stone",
   "198,6,15,F,0,,,,stone",
   "100,6,16,F,0,,,,stone",
+  "187,6,16,F,0,,grass,0,stone",
+  "188,6,16,F,0,,grass,0,stone",
+  "189,6,16,F,0,,grass,0,stone",
   "99,6,17,F,0,,,,stone",
+  "188,6,17,F,0,,grass,0,stone",
+  "189,6,17,F,0,,grass,0,stone",
   "99,6,18,F,0,,,,stone",
   "98,6,19,F,0,,,,stone",
   "97,6,20,F,0,,grass,0,stone",
@@ -5309,17 +5313,21 @@
   "92,6,25,F,0,,grass,0,stone",
   "193,6,25,F,0,,grass,0,stone",
   "194,6,25,F,0,,grass,0,stone",
-  "197,6,25,F,0,,,,stone",
+  "195,6,25,F,0,,grass,0,stone",
+  "196,6,25,F,0,,grass,0,stone",
+  "197,6,25,F,0,,grass,0,stone",
   "88,6,26,F,0,,grass,0,stone",
   "89,6,26,F,0,,grass,0,stone",
   "90,6,26,F,0,,grass,0,stone",
   "91,6,26,F,0,,grass,0,stone",
   "92,6,26,F,0,,grass,0,stone",
+  "190,6,26,F,0,,grass,0,stone",
   "191,6,26,F,0,,grass,0,stone",
   "192,6,26,F,0,,grass,0,stone",
   "193,6,26,F,0,,grass,0,stone",
   "194,6,26,F,0,,grass,0,stone",
   "195,6,26,F,0,,grass,0,stone",
+  "196,6,26,F,0,,grass,0,stone",
   "88,6,27,F,0,,grass,0,stone",
   "89,6,27,F,0,,grass,0,stone",
   "90,6,27,F,0,,grass,0,stone",
@@ -5327,6 +5335,7 @@
   "92,6,27,F,0,,grass,0,stone",
   "95,6,27,F,0,,,,stone",
   "96,6,27,F,0,,grass,0,stone",
+  "189,6,27,F,0,,grass,0,stone",
   "190,6,27,F,0,,grass,0,stone",
   "191,6,27,F,0,,grass,0,stone",
   "192,6,27,F,0,,grass,0,stone",
@@ -5336,6 +5345,7 @@
   "87,6,28,F,0,,,,stone",
   "94,6,28,F,0,,,,stone",
   "97,6,28,F,0,,,,stone",
+  "189,6,28,F,0,,grass,0,stone",
   "190,6,28,F,0,,grass,0,stone",
   "191,6,28,F,0,,grass,0,stone",
   "192,6,28,F,0,,grass,0,stone",
@@ -5346,6 +5356,7 @@
   "86,6,29,F,0,,,,stone",
   "95,6,29,F,0,,,,stone",
   "96,6,29,F,0,,,,stone",
+  "189,6,29,F,0,,grass,0,stone",
   "190,6,29,F,0,,grass,0,stone",
   "191,6,29,F,0,,grass,0,stone",
   "192,6,29,F,0,,grass,0,stone",
@@ -5353,15 +5364,18 @@
   "194,6,29,F,0,,grass,0,stone",
   "83,6,30,F,0,,,,stone",
   "84,6,30,F,0,,,,stone",
+  "189,6,30,F,0,,grass,0,stone",
   "190,6,30,F,0,,grass,0,stone",
   "191,6,30,F,0,,grass,0,stone",
   "192,6,30,F,0,,grass,0,stone",
   "193,6,30,F,0,,grass,0,stone",
   "82,6,31,F,0,,,,stone",
+  "189,6,31,F,0,,grass,0,stone",
   "190,6,31,F,0,,grass,0,stone",
   "191,6,31,F,0,,grass,0,stone",
   "192,6,31,F,0,,grass,0,stone",
   "130,6,32,F,0,,,,stone",
+  "189,6,32,F,0,,grass,0,stone",
   "190,6,32,F,0,,grass,0,stone",
   "191,6,32,F,0,,grass,0,stone",
   "192,6,32,F,0,,grass,0,stone",
@@ -5438,6 +5452,8 @@
   "155,6,39,F,0,,,,stone",
   "158,6,39,F,0,,,,stone",
   "183,6,39,F,0,,,,stone",
+  "186,6,39,F,0,,grass,0,stone",
+  "187,6,39,F,0,,grass,0,stone",
   "75,6,40,F,0,,,,stone",
   "103,6,40,F,0,,,,stone",
   "123,6,40,F,0,,,,stone",
@@ -5483,8 +5499,6 @@
   "75,6,43,F,0,,,,stone",
   "159,6,43,F,0,,,,stone",
   "164,6,43,F,0,,,,stone",
-  "167,6,43,F,0,,,,stone",
-  "168,6,43,F,0,,,,stone",
   "169,6,43,F,0,,,,stone",
   "170,6,43,F,0,,,,stone",
   "171,6,43,F,0,,,,stone",
@@ -5496,16 +5510,20 @@
   "164,6,44,F,0,,grass,0,stone",
   "165,6,44,F,0,,grass,0,stone",
   "166,6,44,F,0,,grass,0,stone",
+  "167,6,44,F,0,,grass,0,stone",
+  "168,6,44,F,0,,grass,0,stone",
   "75,6,45,F,0,,,,stone",
   "161,6,45,F,0,,,,stone",
   "163,6,45,F,0,,grass,0,stone",
   "164,6,45,F,0,,grass,0,stone",
   "165,6,45,F,0,,grass,0,stone",
+  "166,6,45,F,0,,grass,0,stone",
   "75,6,46,F,0,,,,stone",
   "162,6,46,F,0,,,,stone",
   "163,6,46,F,0,,grass,0,stone",
   "164,6,46,F,0,,grass,0,stone",
   "165,6,46,F,0,,grass,0,stone",
+  "166,6,46,F,0,,grass,0,stone",
   "74,6,47,F,0,,grass,0,stone",
   "75,6,47,F,0,,grass,0,stone",
   "102,6,47,F,0,,,,stone",
@@ -5527,12 +5545,14 @@
   "118,6,47,F,0,,,,stone",
   "164,6,47,F,0,,grass,0,stone",
   "165,6,47,F,0,,grass,0,stone",
+  "166,6,47,F,0,,grass,0,stone",
   "74,6,48,F,0,,grass,0,stone",
   "100,6,48,F,0,,,,stone",
   "101,6,48,F,0,,,,stone",
   "119,6,48,F,0,,,,stone",
   "164,6,48,F,0,,grass,0,stone",
   "165,6,48,F,0,,grass,0,stone",
+  "166,6,48,F,0,,grass,0,stone",
   "73,6,49,F,0,,grass,0,stone",
   "99,6,49,F,0,,,,stone",
   "105,6,49,F,0,,,,stone",
@@ -5550,13 +5570,14 @@
   "117,6,49,F,0,,,,stone",
   "118,6,49,F,0,,,,stone",
   "165,6,49,F,0,,grass,0,stone",
+  "166,6,49,F,0,,grass,0,stone",
   "72,6,50,F,0,,grass,0,stone",
   "73,6,50,F,0,,grass,0,stone",
   "99,6,50,F,0,,,,stone",
   "102,6,50,F,0,,,,stone",
   "103,6,50,F,0,,,,stone",
   "104,6,50,F,0,,,,stone",
-  "165,6,50,F,0,,,,stone",
+  "166,6,50,F,0,,grass,0,stone",
   "72,6,51,F,0,,grass,0,stone",
   "97,6,51,F,0,,,,stone",
   "98,6,51,F,0,,,,stone",
@@ -5573,7 +5594,7 @@
   "97,6,53,F,0,,,,stone",
   "98,6,53,F,0,,,,stone",
   "99,6,53,F,0,,,,stone",
-  "166,6,53,F,0,,,,stone",
+  "167,6,53,F,0,,grass,0,stone",
   "70,6,54,F,0,,grass,0,stone",
   "82,6,54,F,0,,grass,0,stone",
   "83,6,54,F,0,,grass,0,stone",
@@ -6559,8 +6580,6 @@
   "122,7,7,F,0,,,,stone",
   "150,7,7,F,0,,,,stone",
   "182,7,7,F,0,,,,stone",
-  "185,7,7,F,0,,grass,0,stone",
-  "186,7,7,F,0,,grass,0,stone",
   "107,7,8,F,0,,,,stone",
   "109,7,8,F,0,,,,stone",
   "123,7,8,F,0,,,,stone",
@@ -6568,13 +6587,10 @@
   "147,7,8,F,0,,grass,0,stone",
   "148,7,8,F,0,,grass,0,stone",
   "149,7,8,F,0,,,,stone",
-  "183,7,8,F,0,,grass,0,stone",
+  "182,7,8,F,0,,,,stone",
   "184,7,8,F,0,,grass,0,stone",
   "185,7,8,F,0,,grass,0,stone",
   "186,7,8,F,0,,grass,0,stone",
-  "187,7,8,F,0,,grass,0,stone",
-  "188,7,8,F,0,,grass,0,stone",
-  "189,7,8,F,0,,grass,0,stone",
   "106,7,9,F,0,,,,stone",
   "108,7,9,F,0,,,,stone",
   "125,7,9,F,0,,,,stone",
@@ -6591,9 +6607,6 @@
   "185,7,9,F,0,,grass,0,stone",
   "186,7,9,F,0,,grass,0,stone",
   "187,7,9,F,0,,grass,0,stone",
-  "188,7,9,F,0,,grass,0,stone",
-  "189,7,9,F,0,,grass,0,stone",
-  "190,7,9,F,0,,grass,0,stone",
   "106,7,10,F,0,,,,stone",
   "128,7,10,F,0,,,,stone",
   "139,7,10,F,0,,grass,0,stone",
@@ -6621,6 +6634,7 @@
   "189,7,11,F,0,,grass,0,stone",
   "190,7,11,F,0,,grass,0,stone",
   "191,7,11,F,0,,grass,0,stone",
+  "192,7,11,F,0,,grass,0,stone",
   "104,7,12,F,0,,,,stone",
   "131,7,12,F,0,,,,stone",
   "135,7,12,F,0,,grass,0,stone",
@@ -6636,6 +6650,7 @@
   "189,7,12,F,0,,grass,0,stone",
   "190,7,12,F,0,,grass,0,stone",
   "191,7,12,F,0,,grass,0,stone",
+  "192,7,12,F,0,,grass,0,stone",
   "103,7,13,F,0,,,,stone",
   "131,7,13,F,0,,,,stone",
   "133,7,13,F,0,,grass,0,stone",
@@ -6653,6 +6668,7 @@
   "189,7,13,F,0,,grass,0,stone",
   "190,7,13,F,0,,grass,0,stone",
   "191,7,13,F,0,,grass,0,stone",
+  "192,7,13,F,0,,grass,0,stone",
   "102,7,14,F,0,,,,stone",
   "132,7,14,F,0,,,,stone",
   "133,7,14,F,0,,grass,0,stone",
@@ -6666,11 +6682,10 @@
   "184,7,14,F,0,,grass,0,stone",
   "185,7,14,F,0,,grass,0,stone",
   "186,7,14,F,0,,grass,0,stone",
-  "187,7,14,F,0,,grass,0,stone",
-  "188,7,14,F,0,,grass,0,stone",
   "189,7,14,F,0,,grass,0,stone",
   "190,7,14,F,0,,grass,0,stone",
   "191,7,14,F,0,,grass,0,stone",
+  "192,7,14,F,0,,grass,0,stone",
   "197,7,14,F,0,,,,stone",
   "101,7,15,F,0,,,,stone",
   "133,7,15,F,0,,grass,0,stone",
@@ -6684,11 +6699,9 @@
   "184,7,15,F,0,,grass,0,stone",
   "185,7,15,F,0,,grass,0,stone",
   "186,7,15,F,0,,grass,0,stone",
-  "187,7,15,F,0,,grass,0,stone",
-  "188,7,15,F,0,,grass,0,stone",
-  "189,7,15,F,0,,grass,0,stone",
   "190,7,15,F,0,,grass,0,stone",
   "191,7,15,F,0,,grass,0,stone",
+  "192,7,15,F,0,,grass,0,stone",
   "198,7,15,F,0,,,,stone",
   "100,7,16,F,0,,,,stone",
   "133,7,16,F,0,,grass,0,stone",
@@ -6702,11 +6715,10 @@
   "141,7,16,F,0,,grass,0,stone",
   "185,7,16,F,0,,grass,0,stone",
   "186,7,16,F,0,,grass,0,stone",
-  "187,7,16,F,0,,grass,0,stone",
-  "188,7,16,F,0,,grass,0,stone",
-  "189,7,16,F,0,,grass,0,stone",
   "190,7,16,F,0,,grass,0,stone",
   "191,7,16,F,0,,grass,0,stone",
+  "192,7,16,F,0,,grass,0,stone",
+  "193,7,16,F,0,,grass,0,stone",
   "99,7,17,F,0,,,,stone",
   "134,7,17,F,0,,grass,0,stone",
   "135,7,17,F,0,,grass,0,stone",
@@ -6721,9 +6733,10 @@
   "185,7,17,F,0,,grass,0,stone",
   "186,7,17,F,0,,grass,0,stone",
   "187,7,17,F,0,,grass,0,stone",
-  "188,7,17,F,0,,grass,0,stone",
-  "189,7,17,F,0,,grass,0,stone",
+  "190,7,17,F,0,,,,stone",
   "99,7,18,F,0,,,,stone",
+  "188,7,18,F,0,,,,stone",
+  "189,7,18,F,0,,,,stone",
   "98,7,19,F,0,,,,stone",
   "98,7,20,F,0,,,,stone",
   "97,7,21,F,0,,,,stone",
@@ -6740,27 +6753,25 @@
   "96,7,24,F,0,,grass,0,stone",
   "193,7,24,F,0,,,,stone",
   "194,7,24,F,0,,,,stone",
+  "195,7,24,F,0,,,,stone",
   "196,7,24,F,0,,,,stone",
   "93,7,25,F,0,,grass,0,stone",
   "94,7,25,F,0,,grass,0,stone",
   "95,7,25,F,0,,grass,0,stone",
   "96,7,25,F,0,,grass,0,stone",
+  "190,7,25,F,0,,,,stone",
   "191,7,25,F,0,,,,stone",
   "192,7,25,F,0,,,,stone",
-  "195,7,25,F,0,,grass,0,stone",
-  "196,7,25,F,0,,grass,0,stone",
-  "197,7,25,F,0,,grass,0,stone",
   "93,7,26,F,0,,grass,0,stone",
   "94,7,26,F,0,,grass,0,stone",
   "95,7,26,F,0,,grass,0,stone",
   "96,7,26,F,0,,grass,0,stone",
-  "190,7,26,F,0,,grass,0,stone",
-  "196,7,26,F,0,,grass,0,stone",
+  "189,7,26,F,0,,,,stone",
   "93,7,27,F,0,,grass,0,stone",
   "94,7,27,F,0,,grass,0,stone",
   "95,7,27,F,0,,grass,0,stone",
   "97,7,27,F,0,,,,stone",
-  "189,7,27,F,0,,grass,0,stone",
+  "188,7,27,F,0,,,,stone",
   "87,7,28,F,0,,,,stone",
   "88,7,28,F,0,,,,stone",
   "89,7,28,F,0,,,,stone",
@@ -6772,7 +6783,7 @@
   "131,7,28,F,0,,grass,0,stone",
   "143,7,28,F,0,,grass,0,stone",
   "144,7,28,F,0,,grass,0,stone",
-  "189,7,28,F,0,,grass,0,stone",
+  "188,7,28,F,0,,,,stone",
   "85,7,29,F,0,,,,stone",
   "86,7,29,F,0,,,,stone",
   "95,7,29,F,0,,,,stone",
@@ -6783,7 +6794,7 @@
   "134,7,29,F,0,,grass,0,stone",
   "143,7,29,F,0,,grass,0,stone",
   "144,7,29,F,0,,grass,0,stone",
-  "189,7,29,F,0,,grass,0,stone",
+  "188,7,29,F,0,,,,stone",
   "83,7,30,F,0,,,,stone",
   "84,7,30,F,0,,,,stone",
   "131,7,30,F,0,,grass,0,stone",
@@ -6793,7 +6804,7 @@
   "143,7,30,F,0,,grass,0,stone",
   "144,7,30,F,0,,grass,0,stone",
   "145,7,30,F,0,,grass,0,stone",
-  "189,7,30,F,0,,grass,0,stone",
+  "188,7,30,F,0,,,,stone",
   "82,7,31,F,0,,,,stone",
   "131,7,31,F,0,,grass,0,stone",
   "132,7,31,F,0,,grass,0,stone",
@@ -6803,7 +6814,6 @@
   "144,7,31,F,0,,grass,0,stone",
   "145,7,31,F,0,,grass,0,stone",
   "188,7,31,F,0,,grass,0,stone",
-  "189,7,31,F,0,,grass,0,stone",
   "130,7,32,F,0,,,,stone",
   "131,7,32,F,0,,grass,0,stone",
   "132,7,32,F,0,,grass,0,stone",
@@ -6813,7 +6823,6 @@
   "145,7,32,F,0,,grass,0,stone",
   "146,7,32,F,0,,grass,0,stone",
   "188,7,32,F,0,,grass,0,stone",
-  "189,7,32,F,0,,grass,0,stone",
   "129,7,33,F,0,,,,stone",
   "131,7,33,F,0,,grass,0,stone",
   "132,7,33,F,0,,grass,0,stone",
@@ -8100,7 +8109,6 @@
   "146,8,11,F,0,,grass,0,stone",
   "147,8,11,F,0,,grass,0,stone",
   "183,8,11,F,0,,,,stone",
-  "192,8,11,F,0,,grass,0,stone",
   "104,8,12,F,0,,,,stone",
   "131,8,12,F,0,,,,stone",
   "140,8,12,F,0,,grass,0,stone",
@@ -8111,7 +8119,6 @@
   "145,8,12,F,0,,grass,0,stone",
   "146,8,12,F,0,,grass,0,stone",
   "183,8,12,F,0,,,,stone",
-  "192,8,12,F,0,,grass,0,stone",
   "193,8,12,F,0,,grass,0,stone",
   "194,8,12,F,0,,grass,0,stone",
   "103,8,13,F,0,,,,stone",
@@ -8124,9 +8131,9 @@
   "145,8,13,F,0,,grass,0,stone",
   "146,8,13,F,0,,grass,0,stone",
   "183,8,13,F,0,,,,stone",
-  "192,8,13,F,0,,grass,0,stone",
   "193,8,13,F,0,,grass,0,stone",
   "194,8,13,F,0,,grass,0,stone",
+  "195,8,13,F,0,,grass,0,stone",
   "102,8,14,F,0,,,,stone",
   "132,8,14,F,0,,,,stone",
   "141,8,14,F,0,,grass,0,stone",
@@ -8136,10 +8143,11 @@
   "145,8,14,F,0,,grass,0,stone",
   "146,8,14,F,0,,grass,0,stone",
   "183,8,14,F,0,,,,stone",
-  "192,8,14,F,0,,grass,0,stone",
   "193,8,14,F,0,,grass,0,stone",
   "194,8,14,F,0,,grass,0,stone",
-  "197,8,14,F,0,,,,stone",
+  "195,8,14,F,0,,grass,0,stone",
+  "196,8,14,F,0,,grass,0,stone",
+  "197,8,14,F,0,,grass,0,stone",
   "101,8,15,F,0,,,,stone",
   "132,8,15,F,0,,,,stone",
   "141,8,15,F,0,,grass,0,stone",
@@ -8149,7 +8157,6 @@
   "145,8,15,F,0,,grass,0,stone",
   "146,8,15,F,0,,grass,0,stone",
   "183,8,15,F,0,,,,stone",
-  "192,8,15,F,0,,grass,0,stone",
   "193,8,15,F,0,,grass,0,stone",
   "194,8,15,F,0,,grass,0,stone",
   "195,8,15,F,0,,grass,0,stone",
@@ -8164,8 +8171,7 @@
   "145,8,16,F,0,,grass,0,stone",
   "146,8,16,F,0,,grass,0,stone",
   "184,8,16,F,0,,,,stone",
-  "192,8,16,F,0,,grass,0,stone",
-  "193,8,16,F,0,,grass,0,stone",
+  "194,8,16,F,0,,,,stone",
   "99,8,17,F,0,,,,stone",
   "133,8,17,F,0,,,,stone",
   "143,8,17,F,0,,grass,0,stone",
@@ -8175,6 +8181,8 @@
   "184,8,17,F,0,,,,stone",
   "190,8,17,F,0,,,,stone",
   "191,8,17,F,0,,,,stone",
+  "192,8,17,F,0,,,,stone",
+  "193,8,17,F,0,,,,stone",
   "99,8,18,F,0,,,,stone",
   "134,8,18,F,0,,,,stone",
   "135,8,18,F,0,,,,stone",
@@ -9113,14 +9121,10 @@
   "131,9,13,F,0,,,,stone",
   "147,9,13,F,0,,,,stone",
   "183,9,13,F,0,,,,stone",
-  "195,9,13,F,0,,grass,0,stone",
   "102,9,14,F,0,,,,stone",
   "132,9,14,F,0,,,,stone",
   "147,9,14,F,0,,,,stone",
   "183,9,14,F,0,,,,stone",
-  "195,9,14,F,0,,grass,0,stone",
-  "196,9,14,F,0,,grass,0,stone",
-  "197,9,14,F,0,,grass,0,stone",
   "101,9,15,F,0,,,,stone",
   "132,9,15,F,0,,,,stone",
   "147,9,15,F,0,,,,stone",
@@ -10624,6 +10628,7 @@
   "157,10,38,F,0,,,,stone",
   "184,10,38,F,0,,,,stone",
   "75,10,39,F,0,,,,stone",
+  "76,10,39,F,0,,,,stone",
   "77,10,39,F,0,,,,stone",
   "78,10,39,F,0,,,,stone",
   "79,10,39,F,0,,,,stone",
@@ -10643,12 +10648,22 @@
   "158,10,39,F,0,,,,stone",
   "183,10,39,F,0,,,,stone",
   "75,10,40,F,0,,,,stone",
+  "76,10,40,F,0,,,,stone",
+  "77,10,40,F,0,,,,stone",
+  "78,10,40,F,0,,,,stone",
+  "79,10,40,F,0,,,,stone",
+  "80,10,40,F,0,,,,stone",
+  "81,10,40,F,0,,,,stone",
   "103,10,40,F,0,,,,stone",
   "129,10,40,F,0,,,,stone",
   "156,10,40,F,0,,,,stone",
   "159,10,40,F,0,,,,stone",
   "182,10,40,F,0,,,,stone",
   "75,10,41,F,0,,,,stone",
+  "76,10,41,F,0,,,,stone",
+  "77,10,41,F,0,,,,stone",
+  "78,10,41,F,0,,,,stone",
+  "79,10,41,F,0,,,,stone",
   "103,10,41,F,0,,,,stone",
   "106,10,41,F,0,,,,stone",
   "107,10,41,F,0,,,,stone",
@@ -11244,12 +11259,12 @@
   "65,10,90,S,0,,grass,,stone",
   "66,10,90,S,0,,grass,,stone",
   "67,10,90,H,0,,grass,,stone",
-  "68,10,90,H,0,,dirt,,stone",
+  "68,10,90,S,0,,dirt,,stone",
   "69,10,90,S,0,,dirt,,stone",
   "70,10,90,S,0,,dirt,,stone",
   "71,10,90,S,0,,dirt,,stone",
-  "72,10,90,H,0,,dirt,,stone",
-  "73,10,90,Q,0,,dirt,,stone",
+  "72,10,90,S,0,,dirt,,stone",
+  "73,10,90,H,0,,dirt,,stone",
   "74,10,90,Q,0,,grass,,stone",
   "75,10,90,Q,0,,grass,,stone",
   "76,10,90,Q,0,,grass,,stone",
@@ -11281,11 +11296,11 @@
   "64,10,91,S,0,,grass,,stone",
   "65,10,91,S,0,,grass,,stone",
   "66,10,91,S,0,,grass,,stone",
-  "67,10,91,H,0,,grass,,stone",
+  "67,10,91,S,0,,grass,,stone",
   "68,10,91,S,0,,grass,,stone",
   "72,10,91,S,0,,grass,,stone",
-  "73,10,91,H,0,,grass,,stone",
-  "74,10,91,Q,0,,grass,,stone",
+  "73,10,91,S,0,,grass,,stone",
+  "74,10,91,H,0,,grass,,stone",
   "75,10,91,Q,0,,grass,,stone",
   "76,10,91,Q,0,,grass,,stone",
   "77,10,91,Q,0,,grass,,stone",
@@ -11375,8 +11390,8 @@
   "66,10,95,F,0,,,,stone",
   "68,10,95,S,0,,grass,,stone",
   "72,10,95,S,0,,grass,,stone",
-  "73,10,95,H,0,,grass,,stone",
-  "74,10,95,Q,0,,grass,,stone",
+  "73,10,95,S,0,,grass,,stone",
+  "74,10,95,H,0,,grass,,stone",
   "75,10,95,Q,0,,grass,,stone",
   "76,10,95,F,0,,,,stone",
   "77,10,95,F,0,,,,stone",
@@ -12411,6 +12426,7 @@
   "187,11,18,F,0,,,,stone",
   "188,11,18,F,0,,,,stone",
   "189,11,18,F,0,,,,stone",
+  "199,11,18,F,0,,,,stone",
   "98,11,19,F,0,,,,stone",
   "100,11,19,F,0,,grass,,stone",
   "101,11,19,F,0,,grass,,stone",
@@ -12499,6 +12515,9 @@
   "188,11,19,F,0,,,,stone",
   "189,11,19,F,0,,,,stone",
   "190,11,19,F,0,,,,stone",
+  "197,11,19,F,0,,,,stone",
+  "198,11,19,F,0,,,,stone",
+  "199,11,19,F,0,,,,stone",
   "98,11,20,F,0,,,,stone",
   "99,11,20,F,0,,grass,,stone",
   "100,11,20,F,0,,grass,,stone",
@@ -12592,6 +12611,10 @@
   "188,11,20,F,0,,,,stone",
   "189,11,20,F,0,,,,stone",
   "190,11,20,F,0,,,,stone",
+  "196,11,20,F,0,,,,stone",
+  "197,11,20,F,0,,,,stone",
+  "198,11,20,F,0,,,,stone",
+  "199,11,20,F,0,,,,stone",
   "97,11,21,F,0,,,,stone",
   "99,11,21,F,0,,grass,,stone",
   "100,11,21,F,0,,grass,,stone",
@@ -12685,6 +12708,10 @@
   "188,11,21,F,0,,,,stone",
   "189,11,21,F,0,,,,stone",
   "190,11,21,F,0,,,,stone",
+  "196,11,21,F,0,,,,stone",
+  "197,11,21,F,0,,,,stone",
+  "198,11,21,F,0,,,,stone",
+  "199,11,21,F,0,,,,stone",
   "97,11,22,F,0,,,,stone",
   "98,11,22,F,0,,grass,,stone",
   "99,11,22,F,0,,grass,,stone",
@@ -12779,6 +12806,10 @@
   "188,11,22,F,0,,,,stone",
   "189,11,22,F,0,,,,stone",
   "190,11,22,F,0,,,,stone",
+  "196,11,22,F,0,,,,stone",
+  "197,11,22,F,0,,,,stone",
+  "198,11,22,F,0,,,,stone",
+  "199,11,22,F,0,,,,stone",
   "97,11,23,F,0,,,,stone",
   "98,11,23,F,0,,ruins,,stone",
   "99,11,23,F,0,,grass,,stone",
@@ -12967,7 +12998,7 @@
   "185,11,24,F,0,,dirt,,stone",
   "186,11,24,F,0,,dirt,,stone",
   "187,11,24,F,0,,dirt,,stone",
-  "188,11,24,F,0,,dirt,,stone",
+  "188,11,24,F,0,,,,stone",
   "189,11,24,F,0,,,,stone",
   "190,11,24,F,0,,,,stone",
   "191,11,24,F,0,,,,stone",
@@ -14076,7 +14107,7 @@
   "183,11,36,F,0,,ruins,,stone",
   "184,11,36,F,0,,ruins,,stone",
   "185,11,36,F,0,,,,stone",
-  "77,11,37,H,0,,grass,,stone",
+  "77,11,37,S,0,,grass,,stone",
   "88,11,37,F,0,,grass,,stone",
   "89,11,37,F,0,,grass,,stone",
   "90,11,37,F,0,,grass,,stone",
@@ -14166,8 +14197,8 @@
   "185,11,37,F,0,,,,stone",
   "75,11,38,F,0,,,,stone",
   "76,11,38,F,0,,,,stone",
-  "77,11,38,H,0,,grass,,stone",
-  "78,11,38,Q,0,,grass,,stone",
+  "77,11,38,S,0,,grass,,stone",
+  "78,11,38,S,0,,grass,,stone",
   "88,11,38,F,0,,grass,,stone",
   "89,11,38,F,0,,grass,,stone",
   "90,11,38,F,0,,grass,,stone",
@@ -14252,10 +14283,10 @@
   "182,11,38,F,0,,ruins,,stone",
   "184,11,38,F,0,,,,stone",
   "75,11,39,F,0,,,,stone",
-  "76,11,39,F,0,,grass,,stone",
-  "77,11,39,Q,0,,grass,,stone",
-  "78,11,39,Q,0,,grass,,stone",
-  "79,11,39,Q,0,,grass,,stone",
+  "76,11,39,Q,0,,grass,,stone",
+  "77,11,39,H,0,,grass,,stone",
+  "78,11,39,H,0,,grass,,stone",
+  "79,11,39,H,0,,grass,,stone",
   "89,11,39,F,0,,grass,,stone",
   "90,11,39,F,0,,grass,,stone",
   "91,11,39,F,0,,grass,,stone",
@@ -14331,12 +14362,12 @@
   "181,11,39,F,0,,ruins,,stone",
   "183,11,39,F,0,,,,stone",
   "75,11,40,F,0,,,,stone",
-  "76,11,40,F,0,,grass,,stone",
-  "77,11,40,F,0,,grass,,stone",
-  "78,11,40,F,0,,grass,,stone",
-  "79,11,40,F,0,,grass,,stone",
-  "80,11,40,F,0,,grass,,stone",
-  "81,11,40,F,0,,grass,,stone",
+  "76,11,40,Q,0,,grass,,stone",
+  "77,11,40,Q,0,,grass,,stone",
+  "78,11,40,Q,0,,grass,,stone",
+  "79,11,40,Q,0,,grass,,stone",
+  "80,11,40,Q,0,,grass,,stone",
+  "81,11,40,Q,0,,grass,,stone",
   "88,11,40,F,0,,grass,,stone",
   "89,11,40,F,0,,grass,,stone",
   "90,11,40,F,0,,grass,,stone",
@@ -14403,10 +14434,10 @@
   "180,11,40,F,0,,grass,,stone",
   "182,11,40,F,0,,,,stone",
   "75,11,41,F,0,,,,stone",
-  "76,11,41,F,0,,grass,,stone",
-  "77,11,41,F,0,,grass,,stone",
-  "78,11,41,F,0,,grass,,stone",
-  "79,11,41,F,0,,grass,,stone",
+  "76,11,41,Q,0,,grass,,stone",
+  "77,11,41,Q,0,,grass,,stone",
+  "78,11,41,Q,0,,grass,,stone",
+  "79,11,41,Q,0,,grass,,stone",
   "80,11,41,F,0,,grass,,stone",
   "81,11,41,F,0,,grass,,stone",
   "82,11,41,F,0,,grass,,stone",
@@ -18104,6 +18135,7 @@
   "147,12,15,F,0,,,,stone",
   "183,12,15,F,0,,,,stone",
   "198,12,15,F,0,,,,stone",
+  "199,12,15,F,0,,,,stone",
   "100,12,16,F,0,,,,stone",
   "101,12,16,F,0,,,,stone",
   "132,12,16,F,0,,,,stone",
@@ -18114,6 +18146,7 @@
   "195,12,16,F,0,,,,stone",
   "196,12,16,F,0,,,,stone",
   "197,12,16,F,0,,,,stone",
+  "199,12,16,F,0,,grass,,stone",
   "99,12,17,F,0,,,,stone",
   "100,12,17,F,0,,,,stone",
   "132,12,17,F,0,,,,stone",
@@ -18124,8 +18157,11 @@
   "191,12,17,F,0,,,,stone",
   "192,12,17,F,0,,,,stone",
   "193,12,17,F,0,,,,stone",
-  "195,12,17,F,0,,,,stone",
-  "196,12,17,F,0,,,,stone",
+  "195,12,17,F,0,,grass,,stone",
+  "196,12,17,F,0,,grass,,stone",
+  "197,12,17,F,0,,grass,,stone",
+  "198,12,17,F,0,,grass,,stone",
+  "199,12,17,F,0,,grass,,stone",
   "99,12,18,F,0,,,,stone",
   "133,12,18,F,0,,,,stone",
   "134,12,18,F,0,,,,stone",
@@ -18153,8 +18189,11 @@
   "192,12,18,F,0,,grass,,stone",
   "193,12,18,F,0,,grass,,stone",
   "194,12,18,F,0,,,,stone",
-  "195,12,18,F,0,,,,stone",
-  "196,12,18,F,0,,,,stone",
+  "195,12,18,F,0,,grass,,stone",
+  "196,12,18,F,0,,grass,,stone",
+  "197,12,18,F,0,,grass,,stone",
+  "198,12,18,F,0,,grass,,stone",
+  "199,12,18,Q,0,,grass,,stone",
   "98,12,19,F,0,,,,stone",
   "99,12,19,F,0,,,,stone",
   "141,12,19,F,0,,,,stone",
@@ -18167,10 +18206,12 @@
   "191,12,19,F,0,,grass,,stone",
   "192,12,19,F,0,,grass,,stone",
   "193,12,19,F,0,,grass,,stone",
-  "194,12,19,F,0,,,,stone",
-  "195,12,19,F,0,,,,stone",
-  "196,12,19,F,0,,,,stone",
-  "197,12,19,F,0,,,,stone",
+  "194,12,19,F,0,,grass,,stone",
+  "195,12,19,F,0,,grass,,stone",
+  "196,12,19,F,0,,grass,,stone",
+  "197,12,19,Q,0,,grass,,stone",
+  "198,12,19,Q,0,,grass,,stone",
+  "199,12,19,Q,0,,grass,,stone",
   "98,12,20,F,0,,,,stone",
   "188,12,20,S,0,,grass,,stone",
   "189,12,20,H,0,,grass,,stone",
@@ -18178,11 +18219,12 @@
   "191,12,20,F,0,,grass,,stone",
   "192,12,20,F,0,,grass,,stone",
   "193,12,20,F,0,,grass,,stone",
-  "194,12,20,F,0,,,,stone",
-  "195,12,20,F,0,,,,stone",
-  "196,12,20,F,0,,,,stone",
-  "197,12,20,F,0,,,,stone",
-  "199,12,20,F,0,,,,stone",
+  "194,12,20,F,0,,grass,,stone",
+  "195,12,20,F,0,,grass,,stone",
+  "196,12,20,Q,0,,dirt,,stone",
+  "197,12,20,Q,0,,dirt,,stone",
+  "198,12,20,Q,0,,dirt,,stone",
+  "199,12,20,Q,0,,dirt,,stone",
   "97,12,21,F,0,,,,stone",
   "98,12,21,F,0,,,,stone",
   "188,12,21,S,0,,dirt,,stone",
@@ -18191,12 +18233,12 @@
   "191,12,21,F,0,,grass,,stone",
   "192,12,21,F,0,,grass,,stone",
   "193,12,21,F,0,,grass,,stone",
-  "194,12,21,F,0,,,,stone",
-  "195,12,21,F,0,,,,stone",
-  "196,12,21,F,0,,,,stone",
-  "197,12,21,F,0,,,,stone",
-  "198,12,21,F,0,,,,stone",
-  "199,12,21,F,0,,,,stone",
+  "194,12,21,F,0,,grass,,stone",
+  "195,12,21,F,0,,dirt,,stone",
+  "196,12,21,Q,0,,dirt,,stone",
+  "197,12,21,Q,0,,dirt,,stone",
+  "198,12,21,Q,0,,dirt,,stone",
+  "199,12,21,Q,0,,dirt,,stone",
   "97,12,22,F,0,,,,stone",
   "188,12,22,S,0,,dirt,,stone",
   "189,12,22,H,0,,dirt,,stone",
@@ -18204,11 +18246,13 @@
   "191,12,22,F,0,,dirt,,stone",
   "192,12,22,F,0,,dirt,,stone",
   "193,12,22,F,0,,dirt,,stone",
-  "194,12,22,F,0,,,,stone",
-  "195,12,22,F,0,,,,stone",
-  "196,12,22,F,0,,,,stone",
-  "197,12,22,F,0,,,,stone",
-  "199,12,22,F,0,,,,stone",
+  "194,12,22,F,0,,dirt,,stone",
+  "195,12,22,F,0,,dirt,,stone",
+  "196,12,22,Q,0,,dirt,,stone",
+  "197,12,22,Q,0,,dirt,,stone",
+  "198,12,22,Q,0,,dirt,,stone",
+  "199,12,22,Q,0,,dirt,,stone",
+  "200,12,22,F,0,,,,stone",
   "97,12,23,F,0,,,,stone",
   "188,12,23,S,0,,dirt,,stone",
   "189,12,23,H,0,,dirt,,stone",
@@ -18216,14 +18260,16 @@
   "191,12,23,F,0,,dirt,,stone",
   "192,12,23,F,0,,dirt,,stone",
   "193,12,23,F,0,,dirt,,stone",
-  "194,12,23,F,0,,,,stone",
-  "195,12,23,F,0,,,,stone",
+  "194,12,23,F,0,,dirt,,stone",
+  "195,12,23,F,0,,dirt,,stone",
+  "196,12,23,F,0,,,,stone",
   "197,12,23,F,0,,,,stone",
   "198,12,23,F,0,,,,stone",
   "199,12,23,F,0,,,,stone",
   "97,12,24,F,0,,,,stone",
-  "189,12,24,S,0,,dirt,,stone",
-  "190,12,24,H,0,,dirt,,stone",
+  "188,12,24,S,0,,dirt,,stone",
+  "189,12,24,H,0,,dirt,,stone",
+  "190,12,24,Q,0,,dirt,,stone",
   "191,12,24,Q,0,,dirt,,stone",
   "192,12,24,F,0,,,,stone",
   "193,12,24,F,0,,,,stone",
@@ -19122,6 +19168,7 @@
   "147,13,15,F,0,,grass,,stone",
   "183,13,15,F,0,,grass,,stone",
   "198,13,15,F,0,,,,stone",
+  "199,13,15,F,0,,,,stone",
   "100,13,16,F,0,,grass,,stone",
   "101,13,16,F,0,,grass,,stone",
   "132,13,16,F,0,,grass,,stone",
@@ -19132,7 +19179,7 @@
   "195,13,16,F,0,,,,stone",
   "196,13,16,F,0,,,,stone",
   "197,13,16,F,0,,,,stone",
-  "199,13,16,F,0,,grass,,stone",
+  "198,13,16,F,0,,,,stone",
   "99,13,17,F,0,,grass,,stone",
   "100,13,17,F,0,,grass,,stone",
   "132,13,17,F,0,,grass,,stone",
@@ -19144,11 +19191,6 @@
   "192,13,17,F,0,,,,stone",
   "193,13,17,F,0,,,,stone",
   "194,13,17,F,0,,,,stone",
-  "195,13,17,H,0,,grass,,stone",
-  "196,13,17,Q,0,,grass,,stone",
-  "197,13,17,F,0,,grass,,stone",
-  "198,13,17,F,0,,grass,,stone",
-  "199,13,17,F,0,,grass,,stone",
   "99,13,18,F,0,,grass,,stone",
   "133,13,18,F,0,,grass,,stone",
   "134,13,18,F,0,,grass,,stone",
@@ -19173,49 +19215,18 @@
   "189,13,18,F,0,,,,stone",
   "190,13,18,F,0,,,,stone",
   "194,13,18,S,0,,grass,,stone",
-  "195,13,18,H,0,,grass,,stone",
-  "196,13,18,Q,0,,grass,,stone",
-  "197,13,18,F,0,,grass,,stone",
-  "198,13,18,F,0,,grass,,stone",
-  "199,13,18,F,0,,grass,,stone",
   "98,13,19,F,0,,grass,,stone",
   "99,13,19,F,0,,grass,,stone",
   "141,13,19,F,0,,grass,,stone",
   "142,13,19,F,0,,grass,,stone",
   "184,13,19,F,0,,grass,,stone",
   "185,13,19,F,0,,grass,,stone",
-  "194,13,19,S,0,,grass,,stone",
-  "195,13,19,H,0,,grass,,stone",
-  "196,13,19,Q,0,,grass,,stone",
-  "197,13,19,Q,0,,grass,,stone",
-  "198,13,19,F,0,,grass,,stone",
-  "199,13,19,F,0,,grass,,stone",
   "98,13,20,F,0,,grass,,stone",
-  "194,13,20,S,0,,grass,,stone",
-  "195,13,20,H,0,,grass,,stone",
-  "196,13,20,H,0,,dirt,,stone",
-  "197,13,20,Q,0,,dirt,,stone",
-  "198,13,20,F,0,,dirt,,stone",
-  "199,13,20,Q,0,,dirt,,stone",
   "97,13,21,F,0,,grass,,stone",
   "98,13,21,F,0,,grass,,stone",
-  "194,13,21,S,0,,grass,,stone",
-  "195,13,21,H,0,,dirt,,stone",
-  "196,13,21,H,0,,dirt,,stone",
-  "197,13,21,Q,0,,dirt,,stone",
-  "198,13,21,Q,0,,dirt,,stone",
-  "199,13,21,Q,0,,dirt,,stone",
   "97,13,22,F,0,,grass,,stone",
-  "194,13,22,S,0,,dirt,,stone",
-  "195,13,22,H,0,,dirt,,stone",
-  "196,13,22,H,0,,dirt,,stone",
-  "197,13,22,Q,0,,dirt,,stone",
-  "198,13,22,F,0,,dirt,,stone",
-  "199,13,22,Q,0,,dirt,,stone",
   "200,13,22,F,0,,,,stone",
   "97,13,23,F,0,,grass,,stone",
-  "194,13,23,S,0,,dirt,,stone",
-  "195,13,23,S,0,,dirt,,stone",
   "196,13,23,F,0,,,,stone",
   "197,13,23,F,0,,,,stone",
   "198,13,23,F,0,,,,stone",
@@ -19941,13 +19952,13 @@
   "58,13,142,F,0,,,,stone",
   "59,13,142,F,0,,,,stone",
   "56,13,143,F,0,,grass,0,stone",
-  "198,14,15,F,0,,,,stone",
-  "199,14,15,F,0,,,,stone",
-  "194,14,16,F,0,,,,stone",
-  "195,14,16,F,0,,,,stone",
-  "196,14,16,F,0,,,,stone",
-  "197,14,16,F,0,,,,stone",
-  "198,14,16,F,0,,,,stone",
+  "198,14,15,F,0,,grass,,stone",
+  "199,14,15,F,0,,grass,,stone",
+  "194,14,16,F,0,,grass,,stone",
+  "195,14,16,F,0,,grass,,stone",
+  "196,14,16,F,0,,grass,,stone",
+  "197,14,16,F,0,,grass,,stone",
+  "198,14,16,F,0,,grass,,stone",
   "190,14,17,F,0,,grass,,stone",
   "191,14,17,F,0,,grass,,stone",
   "192,14,17,F,0,,grass,,stone",
@@ -19957,16 +19968,16 @@
   "188,14,18,F,0,,grass,,stone",
   "189,14,18,F,0,,grass,,stone",
   "190,14,18,F,0,,grass,,stone",
-  "200,14,22,F,0,,,,stone",
-  "196,14,23,F,0,,,,stone",
-  "197,14,23,F,0,,,,stone",
-  "198,14,23,F,0,,,,stone",
-  "199,14,23,F,0,,,,stone",
+  "200,14,22,F,0,,grass,,stone",
+  "196,14,23,F,0,,grass,,stone",
+  "197,14,23,F,0,,grass,,stone",
+  "198,14,23,F,0,,grass,,stone",
+  "199,14,23,F,0,,grass,,stone",
   "192,14,24,F,0,,grass,,stone",
-  "193,14,24,F,0,,,,stone",
-  "194,14,24,F,0,,,,stone",
-  "195,14,24,F,0,,,,stone",
-  "196,14,24,F,0,,,,stone",
+  "193,14,24,F,0,,grass,,stone",
+  "194,14,24,F,0,,grass,,stone",
+  "195,14,24,F,0,,grass,,stone",
+  "196,14,24,F,0,,grass,,stone",
   "189,14,25,F,0,,grass,,stone",
   "190,14,25,F,0,,grass,,stone",
   "191,14,25,F,0,,grass,,stone",
@@ -20059,24 +20070,8 @@
   "61,14,141,F,0,,,,stone",
   "58,14,142,F,0,,grass,0,stone",
   "59,14,142,F,0,,,,stone",
-  "198,15,15,F,0,,grass,,stone",
-  "199,15,15,F,0,,grass,,stone",
-  "194,15,16,F,0,,grass,,stone",
-  "195,15,16,F,0,,grass,,stone",
-  "196,15,16,F,0,,grass,,stone",
-  "197,15,16,F,0,,grass,,stone",
-  "198,15,16,F,0,,grass,,stone",
   "193,15,17,F,0,,grass,,stone",
   "194,15,17,F,0,,grass,,stone",
-  "200,15,22,F,0,,grass,,stone",
-  "196,15,23,F,0,,grass,,stone",
-  "197,15,23,F,0,,grass,,stone",
-  "198,15,23,F,0,,grass,,stone",
-  "199,15,23,F,0,,grass,,stone",
-  "193,15,24,F,0,,grass,,stone",
-  "194,15,24,F,0,,grass,,stone",
-  "195,15,24,F,0,,grass,,stone",
-  "196,15,24,F,0,,grass,,stone",
   "120,15,46,F,0,,stone",
   "106,15,93,F,0,,grass,0,stone",
   "104,15,94,F,0,,grass,0,stone",
@@ -20672,15 +20667,15 @@
    "yaw": 270
   },
   {
-   "id": "pine_6",
-   "type": "pine",
+   "id": "tree_15",
+   "type": "tree",
    "cell": "48,7,98",
    "size": "1,1,5.5",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "tree_15",
+   "id": "tree_16",
    "type": "tree",
    "cell": "57,10,136",
    "size": "1,1,3.75",
@@ -20688,1033 +20683,997 @@
    "variant": 4
   },
   {
-   "id": "tree_16",
+   "id": "tree_17",
    "type": "tree",
    "cell": "95,8,75",
    "size": "1,1,4",
    "yaw": 270
   },
   {
-   "id": "tree_17",
-   "type": "tree",
-   "cell": "192,7,27",
-   "size": "1,1,5.25",
-   "yaw": 90,
-   "variant": 1
-  },
-  {
-   "id": "bush_4",
-   "type": "bush",
-   "cell": "95,8,72",
-   "yaw": 165,
-   "variant": 1
-  },
-  {
    "id": "tree_18",
    "type": "tree",
+   "cell": "95,8,72",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "pine_6",
+   "type": "pine",
    "cell": "143,10,79",
-   "size": "1,1,3.75",
-   "variant": 3
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 4
   },
   {
    "id": "tree_19",
    "type": "tree",
-   "cell": "90,8,54",
-   "size": "1,1,4.25",
-   "yaw": 90,
-   "variant": 1
-  },
-  {
-   "id": "bush_5",
-   "type": "bush",
    "cell": "37,3,58",
-   "yaw": 330,
-   "variant": 1
-  },
-  {
-   "id": "tree_20",
-   "type": "tree",
-   "cell": "48,7,132",
-   "size": "1,1,3.75",
+   "size": "1,1,5.25",
    "yaw": 90,
-   "variant": 2
-  },
-  {
-   "id": "tree_21",
-   "type": "tree",
-   "cell": "132,13,86",
-   "size": "1,1,4.75",
-   "yaw": 180,
    "variant": 3
   },
   {
    "id": "pine_7",
    "type": "pine",
-   "cell": "187,7,6",
-   "size": "1,1,4.75",
-   "yaw": 90,
+   "cell": "48,7,132",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "bush_4",
+   "type": "bush",
+   "cell": "109,13,87",
+   "yaw": 120,
    "variant": 1
+  },
+  {
+   "id": "tree_20",
+   "type": "tree",
+   "cell": "132,13,86",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_21",
+   "type": "tree",
+   "cell": "64,9,129",
+   "size": "1,1,4.75",
+   "yaw": 90
   },
   {
    "id": "tree_22",
    "type": "tree",
-   "cell": "51,4,87",
-   "size": "1,1,4.5",
-   "yaw": 90,
-   "variant": 1
-  },
-  {
-   "id": "bush_6",
-   "type": "bush",
-   "cell": "95,8,61",
-   "yaw": 225
-  },
-  {
-   "id": "pine_8",
-   "type": "pine",
-   "cell": "152,10,78",
-   "size": "1,1,5.5",
-   "variant": 4
+   "cell": "187,7,6",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 2
   },
   {
    "id": "tree_23",
    "type": "tree",
-   "cell": "52,7,98",
-   "size": "1,1,5.25",
-   "yaw": 270,
-   "variant": 3
-  },
-  {
-   "id": "tree_24",
-   "type": "tree",
-   "cell": "68,3,49",
-   "size": "1,1,4.5",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "tree_25",
-   "type": "tree",
-   "cell": "137,8,13",
-   "size": "1,1,5.25",
-   "variant": 2
-  },
-  {
-   "id": "pine_9",
-   "type": "pine",
-   "cell": "42,7,132",
+   "cell": "87,7,55",
    "size": "1,1,4",
    "yaw": 90,
    "variant": 2
   },
   {
+   "id": "tree_24",
+   "type": "tree",
+   "cell": "95,8,61",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_25",
+   "type": "tree",
+   "cell": "52,7,98",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_8",
+   "type": "pine",
+   "cell": "59,10,133",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "bush_5",
+   "type": "bush",
+   "cell": "49,6,89",
+   "yaw": 60,
+   "variant": 1
+  },
+  {
    "id": "tree_26",
    "type": "tree",
-   "cell": "84,7,74",
-   "size": "1,1,4.25",
+   "cell": "85,8,64",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "bush_6",
+   "type": "bush",
+   "cell": "53,8,103",
+   "yaw": 240,
+   "variant": 1
+  },
+  {
+   "id": "pine_9",
+   "type": "pine",
+   "cell": "53,8,137",
+   "size": "1,1,5",
+   "yaw": 90,
    "variant": 3
   },
   {
    "id": "tree_27",
    "type": "tree",
-   "cell": "56,9,133",
-   "size": "1,1,4.75",
+   "cell": "76,7,83",
+   "size": "1,1,5.25",
    "yaw": 270,
-   "variant": 2
+   "variant": 1
   },
   {
    "id": "tree_28",
    "type": "tree",
-   "cell": "41,5,86",
-   "size": "1,1,3.5",
-   "variant": 2
+   "cell": "137,8,13",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 1
   },
   {
    "id": "tree_29",
    "type": "tree",
-   "cell": "109,10,83",
-   "size": "1,1,3.5",
-   "yaw": 90,
-   "variant": 4
-  },
-  {
-   "id": "bush_7",
-   "type": "bush",
-   "cell": "47,7,136",
-   "yaw": 345
-  },
-  {
-   "id": "tree_30",
-   "type": "tree",
-   "cell": "73,6,71",
-   "size": "1,1,5.5",
-   "yaw": 180,
-   "variant": 4
-  },
-  {
-   "id": "tree_31",
-   "type": "tree",
-   "cell": "40,7,127",
-   "size": "1,1,4.25",
+   "cell": "42,7,132",
+   "size": "1,1,5.25",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "tree_32",
+   "id": "tree_30",
    "type": "tree",
-   "cell": "39,8,115",
-   "size": "1,1,5.5"
+   "cell": "71,5,65",
+   "size": "1,1,4.5",
+   "yaw": 270
   },
   {
-   "id": "tree_33",
+   "id": "tree_31",
    "type": "tree",
-   "cell": "34,5,81",
-   "size": "1,1,3.5",
-   "yaw": 90,
+   "cell": "43,6,119",
+   "size": "1,1,3.75",
+   "variant": 2
+  },
+  {
+   "id": "bush_7",
+   "type": "bush",
+   "cell": "56,9,133",
+   "yaw": 60,
    "variant": 1
   },
   {
-   "id": "tree_34",
+   "id": "tree_32",
    "type": "tree",
-   "cell": "47,9,108",
+   "cell": "41,5,86",
    "size": "1,1,4",
-   "yaw": 90,
+   "yaw": 180,
    "variant": 2
   },
   {
    "id": "bush_8",
    "type": "bush",
-   "cell": "85,7,78",
-   "yaw": 285
+   "cell": "109,10,83",
+   "yaw": 75
   },
   {
-   "id": "tree_35",
+   "id": "tree_33",
    "type": "tree",
-   "cell": "83,7,96",
+   "cell": "50,8,141",
    "size": "1,1,4.25",
+   "yaw": 90,
    "variant": 3
-  },
-  {
-   "id": "tree_36",
-   "type": "tree",
-   "cell": "95,8,69",
-   "size": "1,1,5.5",
-   "yaw": 270
   },
   {
    "id": "bush_9",
    "type": "bush",
-   "cell": "86,7,68",
-   "yaw": 195
-  },
-  {
-   "id": "tree_37",
-   "type": "tree",
-   "cell": "101,9,86",
-   "size": "1,1,3.75",
-   "variant": 3
-  },
-  {
-   "id": "tree_38",
-   "type": "tree",
-   "cell": "51,6,91",
-   "size": "1,1,5.5",
-   "yaw": 90,
-   "variant": 3
-  },
-  {
-   "id": "tree_39",
-   "type": "tree",
-   "cell": "36,6,89",
-   "size": "1,1,5",
-   "yaw": 270,
-   "variant": 2
-  },
-  {
-   "id": "tree_40",
-   "type": "tree",
-   "cell": "120,10,81",
-   "size": "1,1,4.5",
+   "cell": "73,6,71",
+   "yaw": 45,
    "variant": 1
   },
   {
-   "id": "tree_41",
+   "id": "tree_34",
    "type": "tree",
-   "cell": "132,8,30",
-   "size": "1,1,5",
-   "yaw": 90,
-   "variant": 2
-  },
-  {
-   "id": "tree_42",
-   "type": "tree",
-   "cell": "143,6,7",
-   "size": "1,1,5.5",
-   "yaw": 90
-  },
-  {
-   "id": "tree_43",
-   "type": "tree",
-   "cell": "126,9,39",
-   "size": "1,1,4.25",
-   "variant": 4
+   "cell": "40,7,127",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 1
   },
   {
    "id": "bush_10",
    "type": "bush",
-   "cell": "54,7,94",
-   "yaw": 240
+   "cell": "39,8,115",
+   "yaw": 75,
+   "variant": 1
+  },
+  {
+   "id": "tree_35",
+   "type": "tree",
+   "cell": "85,7,78",
+   "size": "1,1,3.75",
+   "yaw": 90
+  },
+  {
+   "id": "tree_36",
+   "type": "tree",
+   "cell": "52,8,121",
+   "size": "1,1,5",
+   "yaw": 90
   },
   {
    "id": "pine_10",
    "type": "pine",
-   "cell": "47,6,89",
-   "size": "1,1,3.75",
-   "yaw": 90,
+   "cell": "100,8,87",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_37",
+   "type": "tree",
+   "cell": "83,7,96",
+   "size": "1,1,5.25",
+   "variant": 2
+  },
+  {
+   "id": "tree_38",
+   "type": "tree",
+   "cell": "95,8,69",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_39",
+   "type": "tree",
+   "cell": "86,7,68",
+   "size": "1,1,4.25",
+   "yaw": 180,
    "variant": 3
+  },
+  {
+   "id": "tree_40",
+   "type": "tree",
+   "cell": "52,8,112",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_41",
+   "type": "tree",
+   "cell": "185,6,3",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 4
   },
   {
    "id": "bush_11",
    "type": "bush",
-   "cell": "150,3,3",
-   "yaw": 285,
-   "variant": 1
+   "cell": "36,6,89",
+   "yaw": 240
   },
   {
-   "id": "tree_44",
+   "id": "tree_42",
    "type": "tree",
-   "cell": "56,2,64",
+   "cell": "120,10,81",
    "size": "1,1,5.5",
-   "yaw": 180
+   "variant": 2
   },
   {
    "id": "pine_11",
    "type": "pine",
-   "cell": "76,8,54",
-   "size": "1,1,5",
-   "yaw": 90,
-   "variant": 3
+   "cell": "91,8,76",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 1
   },
   {
-   "id": "bush_12",
-   "type": "bush",
-   "cell": "106,13,89",
-   "yaw": 300
+   "id": "tree_43",
+   "type": "tree",
+   "cell": "132,8,30",
+   "size": "1,1,5.5",
+   "yaw": 90
+  },
+  {
+   "id": "tree_44",
+   "type": "tree",
+   "cell": "143,6,7",
+   "size": "1,1,5",
+   "yaw": 270
   },
   {
    "id": "tree_45",
    "type": "tree",
-   "cell": "43,5,82",
-   "size": "1,1,4.75",
-   "yaw": 180,
+   "cell": "126,9,39",
+   "size": "1,1,5",
    "variant": 2
   },
   {
    "id": "tree_46",
    "type": "tree",
-   "cell": "72,6,49",
-   "size": "1,1,4",
-   "variant": 4
-  },
-  {
-   "id": "pine_12",
-   "type": "pine",
-   "cell": "61,9,130",
-   "size": "1,1,4.25",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "pine_13",
-   "type": "pine",
-   "cell": "44,6,125",
-   "size": "1,1,4.75",
-   "yaw": 180,
-   "variant": 3
-  },
-  {
-   "id": "bush_13",
-   "type": "bush",
-   "cell": "82,7,54",
-   "yaw": 240
+   "cell": "66,6,62",
+   "size": "1,1,3.5",
+   "yaw": 90
   },
   {
    "id": "tree_47",
    "type": "tree",
-   "cell": "92,6,23",
-   "size": "1,1,4.25",
-   "yaw": 180,
+   "cell": "54,7,94",
+   "size": "1,1,4.5"
+  },
+  {
+   "id": "bush_12",
+   "type": "bush",
+   "cell": "62,5,65",
+   "yaw": 195,
    "variant": 1
+  },
+  {
+   "id": "pine_12",
+   "type": "pine",
+   "cell": "32,3,80",
+   "size": "1,1,4",
+   "variant": 4
+  },
+  {
+   "id": "pine_13",
+   "type": "pine",
+   "cell": "150,3,3",
+   "size": "1,1,3.5",
+   "variant": 4
   },
   {
    "id": "pine_14",
    "type": "pine",
-   "cell": "45,7,121",
-   "size": "1,1,4.5",
+   "cell": "76,8,54",
+   "size": "1,1,5.25",
    "yaw": 90
   },
   {
    "id": "tree_48",
    "type": "tree",
-   "cell": "37,4,79",
-   "size": "1,1,5.5",
+   "cell": "106,13,89",
+   "size": "1,1,3.5",
    "yaw": 270,
    "variant": 1
   },
   {
    "id": "pine_15",
    "type": "pine",
-   "cell": "54,8,104",
-   "size": "1,1,3.75",
+   "cell": "43,5,82",
+   "size": "1,1,5.5",
    "yaw": 90,
    "variant": 2
   },
   {
    "id": "tree_49",
    "type": "tree",
-   "cell": "75,6,63",
+   "cell": "72,6,49",
    "size": "1,1,4.75",
    "yaw": 180,
-   "variant": 2
-  },
-  {
-   "id": "bush_14",
-   "type": "bush",
-   "cell": "144,3,4",
-   "yaw": 300
+   "variant": 3
   },
   {
    "id": "tree_50",
    "type": "tree",
-   "cell": "39,5,82",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 2
+   "cell": "61,9,130",
+   "size": "1,1,5.5",
+   "variant": 3
   },
   {
    "id": "pine_16",
    "type": "pine",
-   "cell": "52,9,141",
-   "size": "1,1,4",
-   "yaw": 270
+   "cell": "44,6,125",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 1
   },
   {
    "id": "tree_51",
    "type": "tree",
-   "cell": "189,8,9",
-   "size": "1,1,3.5",
+   "cell": "68,3,48",
+   "size": "1,1,3.75",
    "yaw": 90,
-   "variant": 2
+   "variant": 3
   },
   {
    "id": "tree_52",
    "type": "tree",
-   "cell": "187,8,15",
+   "cell": "82,7,54",
    "size": "1,1,4.25",
-   "yaw": 270,
-   "variant": 2
-  },
-  {
-   "id": "pine_17",
-   "type": "pine",
-   "cell": "143,9,15",
-   "size": "1,1,5.5",
-   "yaw": 180,
-   "variant": 4
+   "variant": 1
   },
   {
    "id": "tree_53",
    "type": "tree",
-   "cell": "72,5,67",
-   "size": "1,1,4"
-  },
-  {
-   "id": "tree_54",
-   "type": "tree",
-   "cell": "66,9,129",
+   "cell": "92,6,23",
    "size": "1,1,3.75",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "pine_18",
-   "type": "pine",
-   "cell": "30,4,82",
-   "size": "1,1,4.25",
-   "yaw": 180,
-   "variant": 1
-  },
-  {
-   "id": "tree_55",
-   "type": "tree",
-   "cell": "125,9,81",
-   "size": "1,1,5"
-  },
-  {
-   "id": "tree_56",
-   "type": "tree",
-   "cell": "70,6,52",
-   "size": "1,1,5.5",
    "yaw": 270,
    "variant": 4
   },
   {
+   "id": "pine_17",
+   "type": "pine",
+   "cell": "175,5,44",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_54",
+   "type": "tree",
+   "cell": "37,4,79",
+   "size": "1,1,5",
+   "yaw": 180
+  },
+  {
+   "id": "tree_55",
+   "type": "tree",
+   "cell": "75,6,63",
+   "size": "1,1,3.5"
+  },
+  {
+   "id": "pine_18",
+   "type": "pine",
+   "cell": "126,9,81",
+   "size": "1,1,4.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_56",
+   "type": "tree",
+   "cell": "70,6,70",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
    "id": "tree_57",
    "type": "tree",
-   "cell": "31,6,60",
-   "size": "1,1,4.5",
+   "cell": "144,3,4",
+   "size": "1,1,4",
    "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_58",
+   "type": "tree",
+   "cell": "39,5,82",
+   "size": "1,1,4",
+   "variant": 2
+  },
+  {
+   "id": "pine_19",
+   "type": "pine",
+   "cell": "170,5,47",
+   "size": "1,1,3.75",
+   "variant": 4
+  },
+  {
+   "id": "bush_13",
+   "type": "bush",
+   "cell": "190,8,10",
+   "yaw": 120
+  },
+  {
+   "id": "pine_20",
+   "type": "pine",
+   "cell": "51,8,118",
+   "size": "1,1,4.75",
+   "yaw": 90
+  },
+  {
+   "id": "bush_14",
+   "type": "bush",
+   "cell": "96,3,16",
+   "yaw": 240
+  },
+  {
+   "id": "tree_59",
+   "type": "tree",
+   "cell": "71,3,44",
+   "size": "1,1,4.25"
+  },
+  {
+   "id": "tree_60",
+   "type": "tree",
+   "cell": "189,7,34",
+   "size": "1,1,5.5",
    "variant": 4
   },
   {
    "id": "bush_15",
    "type": "bush",
-   "cell": "86,8,97",
+   "cell": "58,3,64",
+   "yaw": 105,
    "variant": 1
   },
   {
    "id": "bush_16",
    "type": "bush",
-   "cell": "48,7,125",
-   "yaw": 30,
-   "variant": 1
-  },
-  {
-   "id": "bush_17",
-   "type": "bush",
-   "cell": "47,7,114",
-   "yaw": 225,
-   "variant": 1
-  },
-  {
-   "id": "tree_58",
-   "type": "tree",
-   "cell": "93,3,17",
-   "size": "1,1,4.75",
-   "yaw": 270,
-   "variant": 4
-  },
-  {
-   "id": "bush_18",
-   "type": "bush",
-   "cell": "81,6,81",
-   "yaw": 225
-  },
-  {
-   "id": "tree_59",
-   "type": "tree",
-   "cell": "47,7,118",
-   "size": "1,1,3.5",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "bush_19",
-   "type": "bush",
-   "cell": "128,9,82",
-   "yaw": 15
-  },
-  {
-   "id": "tree_60",
-   "type": "tree",
-   "cell": "78,6,73",
-   "size": "1,1,5.25",
-   "yaw": 180,
+   "cell": "51,7,130",
+   "yaw": 165,
    "variant": 1
   },
   {
    "id": "tree_61",
    "type": "tree",
-   "cell": "36,8,127",
-   "size": "1,1,5.5",
-   "variant": 1
+   "cell": "31,6,60",
+   "size": "1,1,3.75",
+   "variant": 4
   },
   {
    "id": "tree_62",
    "type": "tree",
-   "cell": "42,4,53",
-   "size": "1,1,5",
-   "yaw": 90,
-   "variant": 3
-  },
-  {
-   "id": "pine_19",
-   "type": "pine",
-   "cell": "49,8,104",
-   "size": "1,1,3.75",
-   "yaw": 270
+   "cell": "79,8,54",
+   "size": "1,1,4.25",
+   "yaw": 180
   },
   {
    "id": "tree_63",
    "type": "tree",
-   "cell": "73,7,76",
-   "size": "1,1,5.5"
-  },
-  {
-   "id": "pine_20",
-   "type": "pine",
-   "cell": "62,5,63",
-   "size": "1,1,5.25",
-   "yaw": 90,
-   "variant": 4
-  },
-  {
-   "id": "bush_20",
-   "type": "bush",
-   "cell": "138,7,10",
-   "yaw": 165,
-   "variant": 1
-  },
-  {
-   "id": "pine_21",
-   "type": "pine",
-   "cell": "74,6,83",
-   "size": "1,1,4"
+   "cell": "48,7,125",
+   "size": "1,1,4.25",
+   "variant": 2
   },
   {
    "id": "tree_64",
    "type": "tree",
-   "cell": "87,7,57",
-   "size": "1,1,5.25",
+   "cell": "48,8,117",
+   "size": "1,1,5",
+   "yaw": 90,
    "variant": 3
   },
   {
    "id": "tree_65",
    "type": "tree",
-   "cell": "186,8,9",
-   "size": "1,1,5.5",
-   "variant": 3
+   "cell": "93,3,17",
+   "size": "1,1,4.5",
+   "yaw": 180
   },
   {
-   "id": "bush_21",
-   "type": "bush",
-   "cell": "184,6,41",
-   "yaw": 285
-  },
-  {
-   "id": "pine_22",
+   "id": "pine_21",
    "type": "pine",
-   "cell": "67,6,77",
+   "cell": "81,6,81",
    "size": "1,1,5.5",
-   "yaw": 90,
-   "variant": 3
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "bush_17",
+   "type": "bush",
+   "cell": "135,11,84",
+   "yaw": 120,
+   "variant": 1
   },
   {
    "id": "tree_66",
    "type": "tree",
-   "cell": "171,5,45",
-   "size": "1,1,5",
-   "yaw": 90,
-   "variant": 4
+   "cell": "127,3,6",
+   "size": "1,1,4.5"
   },
   {
-   "id": "pine_23",
+   "id": "bush_18",
+   "type": "bush",
+   "cell": "50,7,92",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_22",
    "type": "pine",
-   "cell": "192,9,14",
+   "cell": "78,6,73",
    "size": "1,1,5.5",
-   "yaw": 180,
-   "variant": 3
+   "variant": 4
   },
   {
    "id": "tree_67",
    "type": "tree",
-   "cell": "51,7,131",
-   "size": "1,1,5.5",
-   "yaw": 180,
+   "cell": "180,3,2",
+   "size": "1,1,3.75",
    "variant": 2
-  },
-  {
-   "id": "bush_22",
-   "type": "bush",
-   "cell": "72,6,80",
-   "yaw": 345
   },
   {
    "id": "tree_68",
    "type": "tree",
-   "cell": "132,4,8",
-   "size": "1,1,5.5",
+   "cell": "189,8,13",
+   "size": "1,1,4.75",
+   "variant": 2
+  },
+  {
+   "id": "bush_19",
+   "type": "bush",
+   "cell": "57,7,96",
    "variant": 1
   },
   {
    "id": "tree_69",
    "type": "tree",
-   "cell": "86,8,64",
-   "size": "1,1,5.5",
-   "yaw": 270,
-   "variant": 2
-  },
-  {
-   "id": "tree_70",
-   "type": "tree",
-   "cell": "40,4,77",
-   "size": "1,1,5",
+   "cell": "49,8,104",
+   "size": "1,1,4.5",
    "yaw": 90,
    "variant": 1
   },
   {
+   "id": "tree_70",
+   "type": "tree",
+   "cell": "73,7,76",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
    "id": "tree_71",
    "type": "tree",
-   "cell": "89,8,79",
-   "size": "1,1,4.5",
+   "cell": "119,13,84",
+   "size": "1,1,5.25",
    "yaw": 270,
-   "variant": 3
+   "variant": 2
   },
   {
    "id": "tree_72",
    "type": "tree",
-   "cell": "133,9,81",
-   "size": "1,1,4.25"
+   "cell": "142,9,16",
+   "size": "1,1,4",
+   "variant": 3
   },
   {
    "id": "tree_73",
    "type": "tree",
-   "cell": "78,8,105",
-   "size": "1,1,3.75",
-   "variant": 2
+   "cell": "123,12,84",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "bush_20",
+   "type": "bush",
+   "cell": "138,7,10",
+   "yaw": 90
   },
   {
    "id": "tree_74",
    "type": "tree",
-   "cell": "155,8,80",
+   "cell": "106,9,83",
    "size": "1,1,5",
-   "yaw": 180,
-   "variant": 2
+   "yaw": 180
   },
   {
    "id": "tree_75",
    "type": "tree",
-   "cell": "164,7,45",
-   "size": "1,1,3.75",
-   "yaw": 270,
-   "variant": 2
+   "cell": "79,7,64",
+   "size": "1,1,3.75"
   },
   {
-   "id": "pine_24",
-   "type": "pine",
-   "cell": "58,7,96",
-   "size": "1,1,4.75",
-   "yaw": 180,
+   "id": "bush_21",
+   "type": "bush",
+   "cell": "186,8,9",
+   "yaw": 285
+  },
+  {
+   "id": "bush_22",
+   "type": "bush",
+   "cell": "193,7,29",
+   "yaw": 15,
    "variant": 1
   },
   {
    "id": "tree_76",
    "type": "tree",
-   "cell": "70,7,72",
-   "size": "1,1,5",
-   "yaw": 180,
-   "variant": 4
-  },
-  {
-   "id": "tree_77",
-   "type": "tree",
-   "cell": "92,9,93",
+   "cell": "184,6,41",
    "size": "1,1,3.75",
    "variant": 1
   },
   {
+   "id": "tree_77",
+   "type": "tree",
+   "cell": "134,9,81",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "bush_23",
+   "type": "bush",
+   "cell": "72,6,80",
+   "yaw": 120
+  },
+  {
    "id": "tree_78",
    "type": "tree",
-   "cell": "92,8,63",
-   "size": "1,1,3.5",
+   "cell": "132,4,8",
+   "size": "1,1,4",
    "yaw": 180,
    "variant": 1
   },
   {
    "id": "tree_79",
    "type": "tree",
-   "cell": "92,7,26",
+   "cell": "40,4,77",
    "size": "1,1,5.25",
-   "variant": 3
+   "variant": 4
   },
   {
-   "id": "pine_25",
-   "type": "pine",
-   "cell": "28,4,66",
-   "size": "1,1,5.25",
-   "yaw": 270
+   "id": "bush_24",
+   "type": "bush",
+   "cell": "89,8,79",
+   "yaw": 60,
+   "variant": 1
   },
   {
    "id": "tree_80",
    "type": "tree",
-   "cell": "168,6,53",
-   "size": "1,1,4.75",
-   "yaw": 270
-  },
-  {
-   "id": "pine_26",
-   "type": "pine",
-   "cell": "51,8,122",
-   "size": "1,1,4.5"
+   "cell": "28,6,86",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 3
   },
   {
    "id": "tree_81",
    "type": "tree",
-   "cell": "116,9,80",
-   "size": "1,1,4.25",
+   "cell": "78,8,105",
+   "size": "1,1,3.75",
+   "yaw": 180,
    "variant": 4
   },
   {
    "id": "tree_82",
    "type": "tree",
-   "cell": "50,8,117",
-   "size": "1,1,4.75",
-   "yaw": 270,
-   "variant": 4
-  },
-  {
-   "id": "bush_23",
-   "type": "bush",
-   "cell": "110,12,86",
-   "yaw": 195
-  },
-  {
-   "id": "tree_83",
-   "type": "tree",
-   "cell": "106,11,86",
-   "size": "1,1,4.25",
-   "variant": 2
-  },
-  {
-   "id": "tree_84",
-   "type": "tree",
-   "cell": "57,9,130",
-   "size": "1,1,4.5",
-   "yaw": 270,
-   "variant": 2
-  },
-  {
-   "id": "tree_85",
-   "type": "tree",
-   "cell": "54,8,129",
-   "size": "1,1,4.75"
-  },
-  {
-   "id": "tree_86",
-   "type": "tree",
-   "cell": "87,4,23",
-   "size": "1,1,4.75",
-   "variant": 1
-  },
-  {
-   "id": "pine_27",
-   "type": "pine",
-   "cell": "89,8,94",
-   "size": "1,1,3.5",
+   "cell": "145,9,16",
+   "size": "1,1,5.25",
    "yaw": 90,
    "variant": 2
   },
   {
-   "id": "bush_24",
+   "id": "tree_83",
+   "type": "tree",
+   "cell": "164,7,45",
+   "size": "1,1,4.75"
+  },
+  {
+   "id": "tree_84",
+   "type": "tree",
+   "cell": "56,8,103",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_85",
+   "type": "tree",
+   "cell": "33,7,84",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "bush_25",
    "type": "bush",
-   "cell": "50,8,110",
-   "yaw": 210,
+   "cell": "150,10,80",
+   "yaw": 135,
+   "variant": 1
+  },
+  {
+   "id": "tree_86",
+   "type": "tree",
+   "cell": "138,10,83",
+   "size": "1,1,5.25",
    "variant": 1
   },
   {
    "id": "tree_87",
    "type": "tree",
-   "cell": "34,6,85",
-   "size": "1,1,3.5",
-   "yaw": 90,
-   "variant": 1
-  },
-  {
-   "id": "tree_88",
-   "type": "tree",
-   "cell": "51,8,107",
-   "size": "1,1,5",
-   "yaw": 270,
-   "variant": 3
-  },
-  {
-   "id": "bush_25",
-   "type": "bush",
-   "cell": "56,8,101",
-   "yaw": 315
-  },
-  {
-   "id": "pine_28",
-   "type": "pine",
-   "cell": "67,6,69",
-   "size": "1,1,3.5",
-   "yaw": 90
-  },
-  {
-   "id": "pine_29",
-   "type": "pine",
-   "cell": "91,8,74",
+   "cell": "88,8,96",
    "size": "1,1,5.5",
    "yaw": 90
   },
   {
+   "id": "bush_26",
+   "type": "bush",
+   "cell": "92,8,63",
+   "yaw": 345
+  },
+  {
+   "id": "tree_88",
+   "type": "tree",
+   "cell": "92,7,26",
+   "size": "1,1,3.75"
+  },
+  {
    "id": "tree_89",
    "type": "tree",
-   "cell": "79,6,78",
-   "size": "1,1,4.5",
-   "variant": 2
+   "cell": "28,4,66",
+   "size": "1,1,5.25",
+   "yaw": 270
   },
   {
    "id": "tree_90",
    "type": "tree",
-   "cell": "69,6,66",
-   "size": "1,1,4.25",
-   "yaw": 270,
+   "cell": "49,9,108",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "bush_27",
+   "type": "bush",
+   "cell": "168,6,53",
+   "yaw": 345,
    "variant": 1
   },
   {
    "id": "tree_91",
    "type": "tree",
-   "cell": "29,6,88",
-   "size": "1,1,5.5",
-   "variant": 4
+   "cell": "116,9,80",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_23",
+   "type": "pine",
+   "cell": "142,9,13",
+   "size": "1,1,4.25",
+   "yaw": 270
   },
   {
    "id": "tree_92",
    "type": "tree",
-   "cell": "52,8,135",
-   "size": "1,1,4",
-   "yaw": 90,
-   "variant": 2
-  },
-  {
-   "id": "pine_30",
-   "type": "pine",
-   "cell": "142,8,10",
-   "size": "1,1,4",
-   "yaw": 270
-  },
-  {
-   "id": "bush_26",
-   "type": "bush",
-   "cell": "166,6,48",
-   "yaw": 150
-  },
-  {
-   "id": "bush_27",
-   "type": "bush",
-   "cell": "26,3,82",
-   "yaw": 135,
+   "cell": "44,6,89",
+   "size": "1,1,4.75",
+   "yaw": 180,
    "variant": 1
   },
   {
    "id": "tree_93",
    "type": "tree",
-   "cell": "48,7,122",
-   "size": "1,1,4.25",
-   "yaw": 90,
+   "cell": "62,4,62",
+   "size": "1,1,5",
    "variant": 4
   },
   {
-   "id": "pine_31",
+   "id": "pine_24",
    "type": "pine",
-   "cell": "146,8,33",
-   "size": "1,1,3.5",
-   "yaw": 270,
-   "variant": 1
+   "cell": "57,9,130",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 3
   },
   {
    "id": "tree_94",
    "type": "tree",
-   "cell": "149,10,80",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 4
+   "cell": "87,4,23",
+   "size": "1,1,4"
   },
   {
    "id": "tree_95",
    "type": "tree",
-   "cell": "119,14,85",
-   "size": "1,1,4.5",
-   "yaw": 180,
-   "variant": 1
+   "cell": "47,5,86",
+   "size": "1,1,3.75",
+   "variant": 3
+  },
+  {
+   "id": "pine_25",
+   "type": "pine",
+   "cell": "73,6,83",
+   "size": "1,1,5",
+   "yaw": 270
   },
   {
    "id": "tree_96",
    "type": "tree",
-   "cell": "84,4,27",
-   "size": "1,1,4.75",
-   "variant": 1
-  },
-  {
-   "id": "tree_97",
-   "type": "tree",
-   "cell": "65,3,53",
+   "cell": "67,6,69",
    "size": "1,1,5.5",
-   "variant": 2
-  },
-  {
-   "id": "tree_98",
-   "type": "tree",
-   "cell": "82,8,99",
-   "size": "1,1,3.5",
-   "yaw": 180,
-   "variant": 1
-  },
-  {
-   "id": "tree_99",
-   "type": "tree",
-   "cell": "80,8,62",
-   "size": "1,1,4.75",
    "yaw": 270,
-   "variant": 2
-  },
-  {
-   "id": "tree_100",
-   "type": "tree",
-   "cell": "73,4,43",
-   "size": "1,1,4.25",
-   "yaw": 180,
-   "variant": 3
-  },
-  {
-   "id": "tree_101",
-   "type": "tree",
-   "cell": "133,7,12",
-   "size": "1,1,4.5",
-   "yaw": 90,
-   "variant": 2
+   "variant": 1
   },
   {
    "id": "bush_28",
    "type": "bush",
-   "cell": "128,3,6",
-   "yaw": 165
+   "cell": "47,7,122",
+   "yaw": 195
   },
   {
-   "id": "tree_102",
+   "id": "tree_97",
    "type": "tree",
-   "cell": "89,7,26",
+   "cell": "127,11,84",
    "size": "1,1,5.5",
-   "yaw": 270
+   "yaw": 270,
+   "variant": 3
   },
   {
-   "id": "tree_103",
+   "id": "tree_98",
    "type": "tree",
-   "cell": "189,7,33",
-   "size": "1,1,4.5",
+   "cell": "94,8,55",
+   "size": "1,1,4.25",
+   "variant": 4
+  },
+  {
+   "id": "pine_26",
+   "type": "pine",
+   "cell": "166,7,48",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "pine_27",
+   "type": "pine",
+   "cell": "90,8,57",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_99",
+   "type": "tree",
+   "cell": "103,10,88",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "bush_29",
+   "type": "bush",
+   "cell": "103,10,85",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "pine_32",
-   "type": "pine",
-   "cell": "96,8,56",
-   "size": "1,1,4.75",
+   "id": "tree_100",
+   "type": "tree",
+   "cell": "83,7,74",
+   "size": "1,1,4.5",
+   "yaw": 270
+  },
+  {
+   "id": "tree_101",
+   "type": "tree",
+   "cell": "146,8,33",
+   "size": "1,1,5.5"
+  },
+  {
+   "id": "tree_102",
+   "type": "tree",
+   "cell": "84,4,27",
+   "size": "1,1,4",
+   "variant": 4
+  },
+  {
+   "id": "bush_30",
+   "type": "bush",
+   "cell": "65,3,53",
+   "yaw": 315
+  },
+  {
+   "id": "tree_103",
+   "type": "tree",
+   "cell": "56,7,100",
+   "size": "1,1,5.25",
    "yaw": 180,
-   "variant": 1
+   "variant": 4
   },
   {
    "id": "tree_104",
    "type": "tree",
-   "cell": "55,7,98",
-   "size": "1,1,3.75",
-   "yaw": 90
-  },
-  {
-   "id": "pine_33",
-   "type": "pine",
-   "cell": "78,6,68",
+   "cell": "49,8,112",
    "size": "1,1,3.75",
    "yaw": 270,
    "variant": 4
@@ -21722,425 +21681,403 @@
   {
    "id": "tree_105",
    "type": "tree",
-   "cell": "40,7,136",
-   "size": "1,1,5.5",
+   "cell": "133,7,12",
+   "size": "1,1,4.75",
    "yaw": 270,
    "variant": 4
   },
   {
    "id": "tree_106",
    "type": "tree",
-   "cell": "138,8,79",
+   "cell": "35,7,118",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_28",
+   "type": "pine",
+   "cell": "89,7,26",
    "size": "1,1,5.25",
-   "yaw": 270,
    "variant": 3
   },
   {
    "id": "tree_107",
    "type": "tree",
-   "cell": "70,6,76",
-   "size": "1,1,3.5",
-   "yaw": 180
+   "cell": "51,7,95",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 2
   },
   {
    "id": "tree_108",
    "type": "tree",
-   "cell": "139,3,5",
-   "size": "1,1,5.5",
-   "yaw": 90,
-   "variant": 4
+   "cell": "52,5,89",
+   "size": "1,1,4",
+   "yaw": 270
   },
   {
-   "id": "bush_29",
-   "type": "bush",
-   "cell": "35,7,117",
-   "yaw": 150
-  },
-  {
-   "id": "pine_34",
+   "id": "pine_29",
    "type": "pine",
-   "cell": "144,8,29",
-   "size": "1,1,5.25",
-   "yaw": 90,
-   "variant": 3
-  },
-  {
-   "id": "tree_109",
-   "type": "tree",
-   "cell": "91,8,57",
-   "size": "1,1,5",
-   "variant": 2
-  },
-  {
-   "id": "tree_110",
-   "type": "tree",
-   "cell": "70,3,46",
-   "size": "1,1,5.5",
-   "yaw": 180,
-   "variant": 3
-  },
-  {
-   "id": "tree_111",
-   "type": "tree",
-   "cell": "77,6,82",
-   "size": "1,1,5.25",
-   "variant": 4
-  },
-  {
-   "id": "bush_30",
-   "type": "bush",
-   "cell": "190,7,30",
-   "yaw": 75
-  },
-  {
-   "id": "tree_112",
-   "type": "tree",
-   "cell": "60,5,66",
-   "size": "1,1,4.5",
-   "yaw": 90
-  },
-  {
-   "id": "pine_35",
-   "type": "pine",
-   "cell": "91,4,20",
-   "size": "1,1,4"
+   "cell": "69,6,75",
+   "size": "1,1,4.75",
+   "yaw": 270
   },
   {
    "id": "bush_31",
    "type": "bush",
-   "cell": "195,10,14",
-   "yaw": 285,
+   "cell": "140,9,79",
+   "yaw": 15,
    "variant": 1
+  },
+  {
+   "id": "tree_109",
+   "type": "tree",
+   "cell": "40,7,136",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_110",
+   "type": "tree",
+   "cell": "90,3,20",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_111",
+   "type": "tree",
+   "cell": "97,8,55",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_112",
+   "type": "tree",
+   "cell": "52,8,109",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 3
   },
   {
    "id": "tree_113",
    "type": "tree",
-   "cell": "45,5,85",
+   "cell": "138,3,5",
+   "size": "1,1,4",
+   "variant": 1
+  },
+  {
+   "id": "tree_114",
+   "type": "tree",
+   "cell": "30,6,90",
+   "size": "1,1,4.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_115",
+   "type": "tree",
+   "cell": "36,8,128",
+   "size": "1,1,3.5"
+  },
+  {
+   "id": "tree_116",
+   "type": "tree",
+   "cell": "190,7,30",
+   "size": "1,1,5",
+   "variant": 2
+  },
+  {
+   "id": "pine_30",
+   "type": "pine",
+   "cell": "69,5,51",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_117",
+   "type": "tree",
+   "cell": "78,6,80",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_31",
+   "type": "pine",
+   "cell": "95,8,58",
+   "size": "1,1,4.5",
+   "variant": 4
+  },
+  {
+   "id": "pine_32",
+   "type": "pine",
+   "cell": "195,9,14",
    "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_118",
+   "type": "tree",
+   "cell": "112,10,82",
+   "size": "1,1,4.5"
+  },
+  {
+   "id": "pine_33",
+   "type": "pine",
+   "cell": "169,3,57",
+   "size": "1,1,3.5"
+  },
+  {
+   "id": "tree_119",
+   "type": "tree",
+   "cell": "67,6,78",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "pine_34",
+   "type": "pine",
+   "cell": "131,10,83",
+   "size": "1,1,4.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_120",
+   "type": "tree",
+   "cell": "56,8,106",
+   "size": "1,1,4",
+   "yaw": 270
+  },
+  {
+   "id": "tree_121",
+   "type": "tree",
+   "cell": "82,6,77",
+   "size": "1,1,4.25",
+   "variant": 4
+  },
+  {
+   "id": "tree_122",
+   "type": "tree",
+   "cell": "79,6,84",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "bush_32",
+   "type": "bush",
+   "cell": "80,7,97",
+   "yaw": 270
+  },
+  {
+   "id": "bush_33",
+   "type": "bush",
+   "cell": "112,12,85",
+   "yaw": 330,
+   "variant": 1
+  },
+  {
+   "id": "bush_34",
+   "type": "bush",
+   "cell": "109,9,80",
+   "yaw": 225
+  },
+  {
+   "id": "tree_123",
+   "type": "tree",
+   "cell": "123,10,81",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_124",
+   "type": "tree",
+   "cell": "44,8,106",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_125",
+   "type": "tree",
+   "cell": "91,8,73",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_126",
+   "type": "tree",
+   "cell": "40,9,111",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "bush_35",
+   "type": "bush",
+   "cell": "73,8,53",
+   "yaw": 240
+  },
+  {
+   "id": "tree_127",
+   "type": "tree",
+   "cell": "154,9,78",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_128",
+   "type": "tree",
+   "cell": "73,3,41",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_129",
+   "type": "tree",
+   "cell": "146,9,10",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_130",
+   "type": "tree",
+   "cell": "135,5,8",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "bush_36",
+   "type": "bush",
+   "cell": "146,10,79",
+   "yaw": 15
+  },
+  {
+   "id": "tree_131",
+   "type": "tree",
+   "cell": "84,7,57",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "bush_37",
+   "type": "bush",
+   "cell": "186,8,15",
+   "yaw": 60
+  },
+  {
+   "id": "tree_132",
+   "type": "tree",
+   "cell": "95,7,21",
+   "size": "1,1,4.75"
+  },
+  {
+   "id": "tree_133",
+   "type": "tree",
+   "cell": "44,7,136",
+   "size": "1,1,3.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_134",
+   "type": "tree",
+   "cell": "68,6,65",
+   "size": "1,1,4.5",
+   "variant": 2
+  },
+  {
+   "id": "pine_35",
+   "type": "pine",
+   "cell": "95,8,25",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_135",
+   "type": "tree",
+   "cell": "53,8,133",
+   "size": "1,1,3.5",
    "yaw": 270,
    "variant": 2
   },
   {
    "id": "pine_36",
    "type": "pine",
-   "cell": "91,3,3",
-   "size": "1,1,3.75",
-   "yaw": 270
-  },
-  {
-   "id": "tree_114",
-   "type": "tree",
-   "cell": "112,10,82",
-   "size": "1,1,5.5"
-  },
-  {
-   "id": "bush_32",
-   "type": "bush",
-   "cell": "169,3,57",
-   "yaw": 240,
-   "variant": 1
-  },
-  {
-   "id": "pine_37",
-   "type": "pine",
-   "cell": "98,3,15",
-   "size": "1,1,5.25",
-   "variant": 2
-  },
-  {
-   "id": "tree_115",
-   "type": "tree",
-   "cell": "149,9,34",
-   "size": "1,1,4",
-   "yaw": 270,
-   "variant": 3
-  },
-  {
-   "id": "tree_116",
-   "type": "tree",
-   "cell": "50,8,114",
-   "size": "1,1,4",
-   "yaw": 90,
-   "variant": 1
-  },
-  {
-   "id": "bush_33",
-   "type": "bush",
-   "cell": "82,6,77",
-   "yaw": 180,
-   "variant": 1
-  },
-  {
-   "id": "tree_117",
-   "type": "tree",
-   "cell": "80,6,96",
-   "size": "1,1,5.5",
-   "yaw": 180,
-   "variant": 4
-  },
-  {
-   "id": "tree_118",
-   "type": "tree",
-   "cell": "92,8,78",
-   "size": "1,1,4.5",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "tree_119",
-   "type": "tree",
-   "cell": "49,7,128",
-   "size": "1,1,4.25",
-   "variant": 2
-  },
-  {
-   "id": "tree_120",
-   "type": "tree",
-   "cell": "109,9,80",
-   "size": "1,1,4",
-   "yaw": 270,
-   "variant": 2
-  },
-  {
-   "id": "bush_34",
-   "type": "bush",
-   "cell": "128,13,86",
-   "yaw": 45,
-   "variant": 1
-  },
-  {
-   "id": "tree_121",
-   "type": "tree",
-   "cell": "40,9,111",
-   "size": "1,1,4.25",
-   "yaw": 90,
-   "variant": 3
-  },
-  {
-   "id": "tree_122",
-   "type": "tree",
-   "cell": "73,8,53",
+   "cell": "91,8,54",
    "size": "1,1,3.5",
-   "variant": 3
-  },
-  {
-   "id": "tree_123",
-   "type": "tree",
-   "cell": "135,4,7",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 2
-  },
-  {
-   "id": "bush_35",
-   "type": "bush",
-   "cell": "38,8,131",
-   "yaw": 315
-  },
-  {
-   "id": "pine_38",
-   "type": "pine",
-   "cell": "84,3,24",
-   "size": "1,1,4.25",
    "variant": 4
-  },
-  {
-   "id": "tree_124",
-   "type": "tree",
-   "cell": "183,6,4",
-   "size": "1,1,3.75",
-   "variant": 4
-  },
-  {
-   "id": "tree_125",
-   "type": "tree",
-   "cell": "146,10,79",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 4
-  },
-  {
-   "id": "pine_39",
-   "type": "pine",
-   "cell": "50,7,94",
-   "size": "1,1,4.5",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "tree_126",
-   "type": "tree",
-   "cell": "84,7,57",
-   "size": "1,1,3.5"
-  },
-  {
-   "id": "tree_127",
-   "type": "tree",
-   "cell": "91,7,70",
-   "size": "1,1,5.5",
-   "yaw": 90,
-   "variant": 3
-  },
-  {
-   "id": "pine_40",
-   "type": "pine",
-   "cell": "95,7,21",
-   "size": "1,1,4"
-  },
-  {
-   "id": "pine_41",
-   "type": "pine",
-   "cell": "136,9,82",
-   "size": "1,1,3.75",
-   "yaw": 180,
-   "variant": 2
-  },
-  {
-   "id": "bush_36",
-   "type": "bush",
-   "cell": "196,8,26",
-   "yaw": 90
-  },
-  {
-   "id": "tree_128",
-   "type": "tree",
-   "cell": "187,7,37",
-   "size": "1,1,4",
-   "yaw": 270,
-   "variant": 2
-  },
-  {
-   "id": "tree_129",
-   "type": "tree",
-   "cell": "43,9,107",
-   "size": "1,1,4.5",
-   "yaw": 270
-  },
-  {
-   "id": "bush_37",
-   "type": "bush",
-   "cell": "66,6,83",
-   "yaw": 60
-  },
-  {
-   "id": "bush_38",
-   "type": "bush",
-   "cell": "95,8,24",
-   "yaw": 330
-  },
-  {
-   "id": "tree_130",
-   "type": "tree",
-   "cell": "54,8,107",
-   "size": "1,1,4.5",
-   "yaw": 180
-  },
-  {
-   "id": "tree_131",
-   "type": "tree",
-   "cell": "140,9,13",
-   "size": "1,1,5.5",
-   "yaw": 180,
-   "variant": 4
-  },
-  {
-   "id": "bush_39",
-   "type": "bush",
-   "cell": "103,11,89",
-   "yaw": 90
-  },
-  {
-   "id": "tree_132",
-   "type": "tree",
-   "cell": "99,9,90",
-   "size": "1,1,4.75",
-   "variant": 3
-  },
-  {
-   "id": "bush_40",
-   "type": "bush",
-   "cell": "60,11,134",
-   "yaw": 210,
-   "variant": 1
-  },
-  {
-   "id": "tree_133",
-   "type": "tree",
-   "cell": "79,8,55",
-   "size": "1,1,5",
-   "yaw": 270,
-   "variant": 3
-  },
-  {
-   "id": "tree_134",
-   "type": "tree",
-   "cell": "145,9,12",
-   "size": "1,1,5.5",
-   "yaw": 270,
-   "variant": 3
-  },
-  {
-   "id": "tree_135",
-   "type": "tree",
-   "cell": "84,6,81",
-   "size": "1,1,3.75",
-   "yaw": 90
-  },
-  {
-   "id": "pine_42",
-   "type": "pine",
-   "cell": "147,2,3",
-   "size": "1,1,3.75",
-   "yaw": 90
   },
   {
    "id": "tree_136",
    "type": "tree",
-   "cell": "78,10,108",
-   "size": "1,1,4.75",
-   "yaw": 180,
-   "variant": 2
-  },
-  {
-   "id": "bush_41",
-   "type": "bush",
-   "cell": "86,7,94",
-   "yaw": 75
+   "cell": "44,5,85",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 3
   },
   {
    "id": "tree_137",
    "type": "tree",
-   "cell": "67,6,59",
-   "size": "1,1,3.5",
-   "variant": 4
+   "cell": "84,9,99",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 2
   },
   {
-   "id": "pine_43",
+   "id": "pine_37",
    "type": "pine",
-   "cell": "44,5,88",
-   "size": "1,1,3.75",
-   "yaw": 180,
-   "variant": 1
+   "cell": "99,9,90",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 2
   },
   {
-   "id": "bush_42",
-   "type": "bush",
-   "cell": "179,2,1",
-   "yaw": 45,
-   "variant": 1
+   "id": "pine_38",
+   "type": "pine",
+   "cell": "137,8,80",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 4
   },
   {
    "id": "tree_138",
    "type": "tree",
-   "cell": "189,8,12",
-   "size": "1,1,4.75",
-   "yaw": 90,
+   "cell": "134,8,15",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "bush_38",
+   "type": "bush",
+   "cell": "77,9,109",
+   "yaw": 45
+  },
+  {
+   "id": "bush_39",
+   "type": "bush",
+   "cell": "139,8,16",
+   "yaw": 165,
    "variant": 1
   },
   {
    "id": "tree_139",
    "type": "tree",
-   "cell": "43,7,116",
+   "cell": "87,8,75",
    "size": "1,1,4.75",
    "yaw": 180,
    "variant": 1
@@ -22148,1016 +22085,1020 @@
   {
    "id": "tree_140",
    "type": "tree",
-   "cell": "76,6,79",
-   "size": "1,1,4.75",
+   "cell": "147,2,3",
+   "size": "1,1,3.5",
    "yaw": 270,
-   "variant": 1
+   "variant": 4
   },
   {
    "id": "tree_141",
    "type": "tree",
-   "cell": "67,6,62",
-   "size": "1,1,4",
-   "yaw": 270,
-   "variant": 4
-  },
-  {
-   "id": "tree_142",
-   "type": "tree",
-   "cell": "105,9,83",
-   "size": "1,1,5.5",
-   "yaw": 180,
-   "variant": 2
-  },
-  {
-   "id": "tree_143",
-   "type": "tree",
-   "cell": "146,8,9",
-   "size": "1,1,5.5",
-   "yaw": 270
-  },
-  {
-   "id": "bush_43",
-   "type": "bush",
-   "cell": "47,8,111",
-   "yaw": 45
-  },
-  {
-   "id": "tree_144",
-   "type": "tree",
-   "cell": "168,6,45",
-   "size": "1,1,5",
-   "yaw": 90,
-   "variant": 4
-  },
-  {
-   "id": "tree_145",
-   "type": "tree",
-   "cell": "75,8,50",
-   "size": "1,1,4.25",
+   "cell": "85,6,81",
+   "size": "1,1,3.5",
    "yaw": 270,
    "variant": 1
   },
   {
+   "id": "tree_142",
+   "type": "tree",
+   "cell": "76,8,51",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_143",
+   "type": "tree",
+   "cell": "187,7,39",
+   "size": "1,1,5",
+   "yaw": 180
+  },
+  {
+   "id": "tree_144",
+   "type": "tree",
+   "cell": "75,7,80",
+   "size": "1,1,4",
+   "yaw": 90
+  },
+  {
+   "id": "bush_40",
+   "type": "bush",
+   "cell": "88,7,93",
+   "yaw": 135,
+   "variant": 1
+  },
+  {
+   "id": "tree_145",
+   "type": "tree",
+   "cell": "143,9,10",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
    "id": "tree_146",
    "type": "tree",
-   "cell": "88,8,76",
-   "size": "1,1,3.5",
+   "cell": "54,8,128",
+   "size": "1,1,4.75",
    "yaw": 270,
    "variant": 2
   },
   {
+   "id": "bush_41",
+   "type": "bush",
+   "cell": "91,9,94",
+   "yaw": 255
+  },
+  {
+   "id": "bush_42",
+   "type": "bush",
+   "cell": "167,6,45",
+   "yaw": 240
+  },
+  {
    "id": "tree_147",
    "type": "tree",
-   "cell": "92,8,60",
+   "cell": "145,9,13",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_39",
+   "type": "pine",
+   "cell": "49,7,137",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_148",
+   "type": "tree",
+   "cell": "130,3,5",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "pine_40",
+   "type": "pine",
+   "cell": "52,8,106",
    "size": "1,1,5",
    "yaw": 180,
-   "variant": 3
+   "variant": 2
+  },
+  {
+   "id": "bush_43",
+   "type": "bush",
+   "cell": "181,12,8",
+   "yaw": 225
+  },
+  {
+   "id": "fern_1",
+   "type": "fern",
+   "cell": "96,12,32",
+   "yaw": 105
+  },
+  {
+   "id": "fern_2",
+   "type": "fern",
+   "cell": "181,12,38",
+   "yaw": 345
   },
   {
    "id": "bush_44",
    "type": "bush",
-   "cell": "123,12,10",
-   "yaw": 165,
+   "cell": "170,12,41",
+   "yaw": 105,
    "variant": 1
   },
   {
    "id": "bush_45",
    "type": "bush",
-   "cell": "99,12,32",
-   "yaw": 45
+   "cell": "112,12,51",
+   "yaw": 315,
+   "variant": 1
+  },
+  {
+   "id": "tree_149",
+   "type": "tree",
+   "cell": "182,12,11",
+   "size": "1,1,4",
+   "yaw": 270
   },
   {
    "id": "bush_46",
    "type": "bush",
-   "cell": "100,12,60",
-   "yaw": 330
-  },
-  {
-   "id": "flowers_1",
-   "type": "flowers",
-   "cell": "168,12,41"
-  },
-  {
-   "id": "fern_1",
-   "type": "fern",
-   "cell": "165,12,55",
-   "yaw": 105
-  },
-  {
-   "id": "flowers_2",
-   "type": "flowers",
-   "cell": "166,12,63",
-   "yaw": 75
-  },
-  {
-   "id": "tree_148",
-   "type": "tree",
-   "cell": "125,12,77",
-   "size": "1,1,4",
+   "cell": "165,12,63",
+   "yaw": 60,
    "variant": 1
   },
   {
    "id": "bush_47",
    "type": "bush",
-   "cell": "130,12,38",
-   "yaw": 285
+   "cell": "173,12,4",
+   "yaw": 135
+  },
+  {
+   "id": "flowers_1",
+   "type": "flowers",
+   "cell": "162,12,71",
+   "yaw": 30
+  },
+  {
+   "id": "plant_1",
+   "type": "plant",
+   "cell": "145,12,75",
+   "yaw": 120,
+   "variant": 2
+  },
+  {
+   "id": "plant_2",
+   "type": "plant",
+   "cell": "123,12,48",
+   "variant": 2
+  },
+  {
+   "id": "plant_3",
+   "type": "plant",
+   "cell": "156,12,44",
+   "yaw": 30,
+   "variant": 1
+  },
+  {
+   "id": "flowers_2",
+   "type": "flowers",
+   "cell": "177,12,41",
+   "yaw": 30
   },
   {
    "id": "flowers_3",
    "type": "flowers",
-   "cell": "68,12,126",
-   "yaw": 225,
+   "cell": "77,12,44",
+   "yaw": 30,
    "variant": 1
   },
   {
    "id": "bush_48",
    "type": "bush",
-   "cell": "76,12,121",
-   "yaw": 285,
+   "cell": "140,12,35",
+   "yaw": 120,
    "variant": 1
-  },
-  {
-   "id": "flowers_4",
-   "type": "flowers",
-   "cell": "57,10,86",
-   "yaw": 135,
-   "variant": 1
-  },
-  {
-   "id": "flowers_5",
-   "type": "flowers",
-   "cell": "111,12,50",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "fern_2",
-   "type": "fern",
-   "cell": "104,12,77",
-   "yaw": 150
-  },
-  {
-   "id": "tree_149",
-   "type": "tree",
-   "cell": "86,12,50",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 3
   },
   {
    "id": "tree_150",
    "type": "tree",
-   "cell": "155,12,41",
+   "cell": "73,12,125",
    "size": "1,1,4",
-   "variant": 1
-  },
-  {
-   "id": "bush_49",
-   "type": "bush",
-   "cell": "136,12,76",
-   "yaw": 120
-  },
-  {
-   "id": "fern_3",
-   "type": "fern",
-   "cell": "62,10,70",
-   "yaw": 165
-  },
-  {
-   "id": "bush_50",
-   "type": "bush",
-   "cell": "99,12,20",
-   "yaw": 225,
-   "variant": 1
-  },
-  {
-   "id": "bush_51",
-   "type": "bush",
-   "cell": "149,12,19",
-   "yaw": 45
-  },
-  {
-   "id": "flowers_6",
-   "type": "flowers",
-   "cell": "75,12,116",
-   "yaw": 330,
-   "variant": 1
-  },
-  {
-   "id": "bush_52",
-   "type": "bush",
-   "cell": "187,12,28",
-   "yaw": 285
-  },
-  {
-   "id": "bush_53",
-   "type": "bush",
-   "cell": "164,12,69",
-   "yaw": 150
-  },
-  {
-   "id": "bush_54",
-   "type": "bush",
-   "cell": "134,12,36",
-   "yaw": 135
-  },
-  {
-   "id": "fern_4",
-   "type": "fern",
-   "cell": "150,12,14",
-   "yaw": 45
-  },
-  {
-   "id": "tree_151",
-   "type": "tree",
-   "cell": "100,12,56",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 1
-  },
-  {
-   "id": "tree_152",
-   "type": "tree",
-   "cell": "48,10,82",
-   "size": "1,1,4",
-   "yaw": 270
-  },
-  {
-   "id": "plant_1",
-   "type": "plant",
-   "cell": "143,12,19",
-   "yaw": 300
-  },
-  {
-   "id": "fern_5",
-   "type": "fern",
-   "cell": "159,12,36",
-   "yaw": 30
-  },
-  {
-   "id": "bush_55",
-   "type": "bush",
-   "cell": "197,14,17",
-   "yaw": 90
-  },
-  {
-   "id": "fern_6",
-   "type": "fern",
-   "cell": "157,12,46",
-   "yaw": 180
-  },
-  {
-   "id": "bush_56",
-   "type": "bush",
-   "cell": "64,10,74",
-   "yaw": 90
-  },
-  {
-   "id": "plant_2",
-   "type": "plant",
-   "cell": "160,12,74",
-   "yaw": 120
-  },
-  {
-   "id": "flowers_7",
-   "type": "flowers",
-   "cell": "182,12,19",
-   "yaw": 30,
-   "variant": 1
-  },
-  {
-   "id": "tree_153",
-   "type": "tree",
-   "cell": "157,12,75",
-   "size": "1,1,4",
-   "variant": 2
-  },
-  {
-   "id": "flowers_8",
-   "type": "flowers",
-   "cell": "63,10,78",
    "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "bush_57",
-   "type": "bush",
-   "cell": "57,12,110",
-   "yaw": 315,
-   "variant": 1
-  },
-  {
-   "id": "tree_154",
-   "type": "tree",
-   "cell": "134,12,19",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 4
-  },
-  {
-   "id": "tree_155",
-   "type": "tree",
-   "cell": "126,12,34",
-   "size": "1,1,4",
-   "yaw": 90,
-   "variant": 2
-  },
-  {
-   "id": "flowers_9",
-   "type": "flowers",
-   "cell": "154,12,33",
-   "yaw": 300,
-   "variant": 1
-  },
-  {
-   "id": "bush_58",
-   "type": "bush",
-   "cell": "165,12,3",
-   "yaw": 90
-  },
-  {
-   "id": "bush_59",
-   "type": "bush",
-   "cell": "180,12,9",
-   "yaw": 30,
-   "variant": 1
-  },
-  {
-   "id": "bush_60",
-   "type": "bush",
-   "cell": "98,12,27",
-   "yaw": 165,
-   "variant": 1
-  },
-  {
-   "id": "bush_61",
-   "type": "bush",
-   "cell": "159,12,3",
-   "yaw": 180,
-   "variant": 1
-  },
-  {
-   "id": "flowers_10",
-   "type": "flowers",
-   "cell": "145,12,75",
-   "yaw": 345
-  },
-  {
-   "id": "flowers_11",
-   "type": "flowers",
-   "cell": "169,12,3",
-   "yaw": 330,
-   "variant": 1
-  },
-  {
-   "id": "bush_62",
-   "type": "bush",
-   "cell": "149,12,11",
-   "yaw": 225,
-   "variant": 1
-  },
-  {
-   "id": "fern_7",
-   "type": "fern",
-   "cell": "110,12,9",
-   "yaw": 30
-  },
-  {
-   "id": "bush_63",
-   "type": "bush",
-   "cell": "48,10,72",
-   "yaw": 300,
-   "variant": 1
-  },
-  {
-   "id": "bush_64",
-   "type": "bush",
-   "cell": "51,10,69",
-   "yaw": 180
-  },
-  {
-   "id": "flowers_12",
-   "type": "flowers",
-   "cell": "98,12,48",
-   "yaw": 225
-  },
-  {
-   "id": "bush_65",
-   "type": "bush",
-   "cell": "181,12,38",
-   "yaw": 300
-  },
-  {
-   "id": "plant_3",
-   "type": "plant",
-   "cell": "70,12,111",
-   "yaw": 90,
    "variant": 1
   },
   {
    "id": "plant_4",
    "type": "plant",
-   "cell": "141,12,34",
+   "cell": "110,12,8",
+   "yaw": 30,
+   "variant": 2
+  },
+  {
+   "id": "fern_3",
+   "type": "fern",
+   "cell": "107,12,51",
+   "yaw": 330
+  },
+  {
+   "id": "fern_4",
+   "type": "fern",
+   "cell": "69,12,125",
+   "yaw": 15
+  },
+  {
+   "id": "fern_5",
+   "type": "fern",
+   "cell": "114,12,7",
+   "yaw": 120
+  },
+  {
+   "id": "bush_49",
+   "type": "bush",
+   "cell": "141,12,74",
+   "yaw": 165,
+   "variant": 1
+  },
+  {
+   "id": "flowers_4",
+   "type": "flowers",
+   "cell": "57,10,70",
+   "yaw": 75,
+   "variant": 1
+  },
+  {
+   "id": "bush_50",
+   "type": "bush",
+   "cell": "62,12,106",
+   "yaw": 285
+  },
+  {
+   "id": "flowers_5",
+   "type": "flowers",
+   "cell": "134,12,19",
+   "yaw": 120
+  },
+  {
+   "id": "fern_6",
+   "type": "fern",
+   "cell": "165,12,42",
+   "yaw": 60
+  },
+  {
+   "id": "bush_51",
+   "type": "bush",
+   "cell": "63,10,76",
+   "yaw": 300
+  },
+  {
+   "id": "plant_5",
+   "type": "plant",
+   "cell": "60,12,110",
+   "yaw": 240,
+   "variant": 1
+  },
+  {
+   "id": "bush_52",
+   "type": "bush",
+   "cell": "55,10,84",
    "yaw": 210,
    "variant": 1
   },
   {
-   "id": "bush_66",
+   "id": "bush_53",
    "type": "bush",
-   "cell": "56,12,117",
-   "yaw": 150,
+   "cell": "152,12,8",
+   "yaw": 300,
+   "variant": 1
+  },
+  {
+   "id": "bush_54",
+   "type": "bush",
+   "cell": "156,12,34",
+   "yaw": 60
+  },
+  {
+   "id": "bush_55",
+   "type": "bush",
+   "cell": "95,12,49"
+  },
+  {
+   "id": "plant_6",
+   "type": "plant",
+   "cell": "160,12,74",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "plant_7",
+   "type": "plant",
+   "cell": "75,12,122",
+   "yaw": 270
+  },
+  {
+   "id": "flowers_6",
+   "type": "flowers",
+   "cell": "66,12,126",
+   "yaw": 165
+  },
+  {
+   "id": "bush_56",
+   "type": "bush",
+   "cell": "182,12,19",
+   "yaw": 255,
+   "variant": 1
+  },
+  {
+   "id": "bush_57",
+   "type": "bush",
+   "cell": "152,12,40",
+   "yaw": 60
+  },
+  {
+   "id": "plant_8",
+   "type": "plant",
+   "cell": "51,10,71",
+   "yaw": 120,
+   "variant": 1
+  },
+  {
+   "id": "flowers_7",
+   "type": "flowers",
+   "cell": "76,12,113",
+   "yaw": 150
+  },
+  {
+   "id": "bush_58",
+   "type": "bush",
+   "cell": "99,12,21",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_151",
+   "type": "tree",
+   "cell": "100,12,64",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "fern_7",
+   "type": "fern",
+   "cell": "48,10,82",
+   "yaw": 285
+  },
+  {
+   "id": "tree_152",
+   "type": "tree",
+   "cell": "101,12,17",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "plant_9",
+   "type": "plant",
+   "cell": "137,12,75",
+   "yaw": 285,
+   "variant": 2
+  },
+  {
+   "id": "bush_59",
+   "type": "bush",
+   "cell": "81,12,48",
+   "yaw": 330
+  },
+  {
+   "id": "tree_153",
+   "type": "tree",
+   "cell": "168,12,2",
+   "size": "1,1,4",
+   "variant": 2
+  },
+  {
+   "id": "bush_60",
+   "type": "bush",
+   "cell": "87,12,51",
+   "variant": 1
+  },
+  {
+   "id": "bush_61",
+   "type": "bush",
+   "cell": "130,12,14",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "bush_62",
+   "type": "bush",
+   "cell": "182,12,35",
+   "yaw": 225
+  },
+  {
+   "id": "bush_63",
+   "type": "bush",
+   "cell": "177,12,4",
+   "yaw": 15
+  },
+  {
+   "id": "flowers_8",
+   "type": "flowers",
+   "cell": "125,12,77",
+   "yaw": 315,
    "variant": 1
   },
   {
    "id": "fern_8",
    "type": "fern",
-   "cell": "73,12,126",
-   "yaw": 255
+   "cell": "162,12,51",
+   "yaw": 60
   },
   {
-   "id": "plant_5",
+   "id": "plant_10",
    "type": "plant",
-   "cell": "171,12,41",
-   "yaw": 270
+   "cell": "104,12,78",
+   "yaw": 210
   },
   {
-   "id": "flowers_13",
-   "type": "flowers",
-   "cell": "148,12,29",
+   "id": "bush_64",
+   "type": "bush",
+   "cell": "115,12,76",
+   "yaw": 240,
+   "variant": 1
+  },
+  {
+   "id": "bush_65",
+   "type": "bush",
+   "cell": "163,12,54",
    "yaw": 135
   },
   {
-   "id": "flowers_14",
-   "type": "flowers",
-   "cell": "55,12,122",
-   "yaw": 135,
+   "id": "bush_66",
+   "type": "bush",
+   "cell": "159,12,38",
+   "yaw": 345,
    "variant": 1
+  },
+  {
+   "id": "plant_11",
+   "type": "plant",
+   "cell": "100,12,47",
+   "variant": 1
+  },
+  {
+   "id": "tree_154",
+   "type": "tree",
+   "cell": "117,12,9",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 4
   },
   {
    "id": "bush_67",
    "type": "bush",
-   "cell": "129,12,76",
-   "yaw": 330
-  },
-  {
-   "id": "tree_156",
-   "type": "tree",
-   "cell": "92,12,51",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 3
-  },
-  {
-   "id": "flowers_15",
-   "type": "flowers",
-   "cell": "173,12,5",
-   "variant": 1
-  },
-  {
-   "id": "tree_157",
-   "type": "tree",
-   "cell": "154,12,5",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 4
-  },
-  {
-   "id": "plant_6",
-   "type": "plant",
-   "cell": "130,12,19",
-   "yaw": 345
+   "cell": "155,12,75",
+   "yaw": 165
   },
   {
    "id": "bush_68",
    "type": "bush",
-   "cell": "54,10,85",
-   "yaw": 165
+   "cell": "56,12,115",
+   "yaw": 120
   },
   {
-   "id": "tree_158",
+   "id": "plant_12",
+   "type": "plant",
+   "cell": "151,12,29",
+   "yaw": 255
+  },
+  {
+   "id": "flowers_9",
+   "type": "flowers",
+   "cell": "56,12,121",
+   "yaw": 30,
+   "variant": 1
+  },
+  {
+   "id": "tree_155",
    "type": "tree",
-   "cell": "58,10,69",
+   "cell": "120,12,49",
    "size": "1,1,4",
-   "yaw": 90
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "flowers_10",
+   "type": "flowers",
+   "cell": "161,12,3",
+   "yaw": 240
+  },
+  {
+   "id": "tree_156",
+   "type": "tree",
+   "cell": "130,12,18",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 3
   },
   {
    "id": "bush_69",
    "type": "bush",
-   "cell": "106,12,51",
+   "cell": "150,12,13",
    "yaw": 165,
    "variant": 1
   },
   {
-   "id": "tree_159",
-   "type": "tree",
-   "cell": "153,12,75",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 4
+   "id": "flowers_11",
+   "type": "flowers",
+   "cell": "143,12,37",
+   "yaw": 240
   },
   {
-   "id": "bush_70",
-   "type": "bush",
-   "cell": "179,12,6",
-   "yaw": 135
-  },
-  {
-   "id": "plant_7",
+   "id": "plant_13",
    "type": "plant",
-   "cell": "161,12,40",
-   "yaw": 270,
+   "cell": "48,10,70",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "plant_14",
+   "type": "plant",
+   "cell": "115,12,50",
+   "yaw": 150,
    "variant": 1
   },
   {
    "id": "fern_9",
    "type": "fern",
-   "cell": "116,12,50"
+   "cell": "109,12,76",
+   "yaw": 60
   },
   {
-   "id": "flowers_16",
-   "type": "flowers",
-   "cell": "55,10,68",
-   "yaw": 330,
+   "id": "bush_70",
+   "type": "bush",
+   "cell": "132,12,38",
+   "yaw": 210
+  },
+  {
+   "id": "tree_157",
+   "type": "tree",
+   "cell": "166,12,66",
+   "size": "1,1,4",
+   "yaw": 180,
    "variant": 1
   },
   {
    "id": "bush_71",
    "type": "bush",
-   "cell": "139,12,74",
-   "yaw": 15,
+   "cell": "101,12,56",
+   "yaw": 165,
    "variant": 1
-  },
-  {
-   "id": "bush_72",
-   "type": "bush",
-   "cell": "60,12,109",
-   "yaw": 345,
-   "variant": 1
-  },
-  {
-   "id": "flowers_17",
-   "type": "flowers",
-   "cell": "106,12,14",
-   "yaw": 225
   },
   {
    "id": "fern_10",
    "type": "fern",
-   "cell": "101,12,70",
-   "yaw": 180
+   "cell": "56,12,124",
+   "yaw": 285
+  },
+  {
+   "id": "bush_72",
+   "type": "bush",
+   "cell": "57,12,111",
+   "yaw": 150,
+   "variant": 1
+  },
+  {
+   "id": "tree_158",
+   "type": "tree",
+   "cell": "120,12,8",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "plant_15",
+   "type": "plant",
+   "cell": "127,12,13",
+   "yaw": 240,
+   "variant": 2
+  },
+  {
+   "id": "tree_159",
+   "type": "tree",
+   "cell": "159,12,46",
+   "size": "1,1,4",
+   "yaw": 270
+  },
+  {
+   "id": "plant_16",
+   "type": "plant",
+   "cell": "46,10,74",
+   "yaw": 330,
+   "variant": 1
+  },
+  {
+   "id": "plant_17",
+   "type": "plant",
+   "cell": "139,12,20",
+   "yaw": 30,
+   "variant": 1
   },
   {
    "id": "bush_73",
    "type": "bush",
-   "cell": "114,12,6",
-   "yaw": 120,
+   "cell": "131,12,75",
+   "yaw": 135
+  },
+  {
+   "id": "flowers_12",
+   "type": "flowers",
+   "cell": "164,12,3",
+   "yaw": 345
+  },
+  {
+   "id": "plant_18",
+   "type": "plant",
+   "cell": "84,12,51",
+   "yaw": 165,
+   "variant": 2
+  },
+  {
+   "id": "plant_19",
+   "type": "plant",
+   "cell": "86,12,32",
+   "yaw": 135,
    "variant": 1
   },
   {
-   "id": "flowers_18",
-   "type": "flowers",
-   "cell": "78,12,44",
-   "yaw": 180,
+   "id": "plant_20",
+   "type": "plant",
+   "cell": "102,12,53",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "plant_21",
+   "type": "plant",
+   "cell": "152,12,75",
+   "yaw": 15
+  },
+  {
+   "id": "plant_22",
+   "type": "plant",
+   "cell": "100,12,72",
+   "yaw": 315,
+   "variant": 2
+  },
+  {
+   "id": "tree_160",
+   "type": "tree",
+   "cell": "197,13,17",
+   "size": "1,1,4",
+   "yaw": 270,
    "variant": 1
   },
   {
    "id": "bush_74",
    "type": "bush",
-   "cell": "120,12,9",
-   "yaw": 210
-  },
-  {
-   "id": "tree_160",
-   "type": "tree",
-   "cell": "144,12,37",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 2
+   "cell": "63,10,73",
+   "yaw": 90
   },
   {
    "id": "bush_75",
    "type": "bush",
-   "cell": "182,12,14",
-   "yaw": 300
+   "cell": "148,12,39",
+   "yaw": 270
   },
   {
    "id": "bush_76",
    "type": "bush",
-   "cell": "130,12,16",
-   "yaw": 150,
+   "cell": "63,12,126",
+   "yaw": 285,
    "variant": 1
-  },
-  {
-   "id": "tree_161",
-   "type": "tree",
-   "cell": "58,12,125",
-   "size": "1,1,4",
-   "yaw": 90,
-   "variant": 2
-  },
-  {
-   "id": "plant_8",
-   "type": "plant",
-   "cell": "121,12,49",
-   "yaw": 195,
-   "variant": 2
-  },
-  {
-   "id": "flowers_19",
-   "type": "flowers",
-   "cell": "111,12,77",
-   "yaw": 240,
-   "variant": 1
-  },
-  {
-   "id": "fern_11",
-   "type": "fern",
-   "cell": "51,10,84",
-   "yaw": 120
   },
   {
    "id": "bush_77",
    "type": "bush",
-   "cell": "99,12,24",
-   "yaw": 30,
+   "cell": "105,12,13",
+   "yaw": 300
+  },
+  {
+   "id": "plant_23",
+   "type": "plant",
+   "cell": "154,12,31",
+   "yaw": 255,
+   "variant": 2
+  },
+  {
+   "id": "plant_24",
+   "type": "plant",
+   "cell": "148,12,75",
+   "yaw": 195,
    "variant": 1
   },
   {
    "id": "bush_78",
    "type": "bush",
-   "cell": "87,12,31",
-   "yaw": 105,
+   "cell": "63,10,79",
+   "yaw": 75,
+   "variant": 1
+  },
+  {
+   "id": "bush_79",
+   "type": "bush",
+   "cell": "122,12,77",
+   "yaw": 30
+  },
+  {
+   "id": "tree_161",
+   "type": "tree",
+   "cell": "155,12,5",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "plant_25",
+   "type": "plant",
+   "cell": "47,10,78",
+   "yaw": 120,
+   "variant": 2
+  },
+  {
+   "id": "bush_80",
+   "type": "bush",
+   "cell": "181,12,14",
+   "yaw": 45,
+   "variant": 1
+  },
+  {
+   "id": "fern_11",
+   "type": "fern",
+   "cell": "146,12,19",
+   "yaw": 270
+  },
+  {
+   "id": "flowers_13",
+   "type": "flowers",
+   "cell": "60,10,69",
+   "yaw": 240,
    "variant": 1
   },
   {
    "id": "fern_12",
    "type": "fern",
-   "cell": "46,10,79"
+   "cell": "165,12,58",
+   "yaw": 165
+  },
+  {
+   "id": "bush_81",
+   "type": "bush",
+   "cell": "78,12,48",
+   "yaw": 75,
+   "variant": 1
+  },
+  {
+   "id": "bush_82",
+   "type": "bush",
+   "cell": "128,12,32",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_162",
+   "type": "tree",
+   "cell": "77,12,118",
+   "size": "1,1,4",
+   "yaw": 270
+  },
+  {
+   "id": "plant_26",
+   "type": "plant",
+   "cell": "158,12,3",
+   "yaw": 210
+  },
+  {
+   "id": "tree_163",
+   "type": "tree",
+   "cell": "173,12,40",
+   "size": "1,1,4"
+  },
+  {
+   "id": "bush_83",
+   "type": "bush",
+   "cell": "99,12,69",
+   "yaw": 150
+  },
+  {
+   "id": "plant_27",
+   "type": "plant",
+   "cell": "72,12,111",
+   "yaw": 45,
+   "variant": 1
+  },
+  {
+   "id": "bush_84",
+   "type": "bush",
+   "cell": "91,12,51",
+   "yaw": 210
+  },
+  {
+   "id": "tree_164",
+   "type": "tree",
+   "cell": "136,12,33",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_165",
+   "type": "tree",
+   "cell": "60,12,125",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "plant_28",
+   "type": "plant",
+   "cell": "52,10,84",
+   "yaw": 345,
+   "variant": 2
+  },
+  {
+   "id": "flowers_14",
+   "type": "flowers",
+   "cell": "107,12,10",
+   "yaw": 345,
+   "variant": 1
+  },
+  {
+   "id": "bush_85",
+   "type": "bush",
+   "cell": "123,12,11",
+   "yaw": 120,
+   "variant": 1
+  },
+  {
+   "id": "tree_166",
+   "type": "tree",
+   "cell": "98,12,26",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "bush_86",
+   "type": "bush",
+   "cell": "186,12,29",
+   "yaw": 60
   },
   {
    "id": "fern_13",
    "type": "fern",
-   "cell": "126,12,13",
-   "yaw": 270
+   "cell": "163,12,39",
+   "yaw": 195
   },
   {
    "id": "fern_14",
    "type": "fern",
-   "cell": "150,12,74",
-   "yaw": 345
+   "cell": "178,12,7",
+   "yaw": 240
   },
   {
-   "id": "bush_79",
+   "id": "plant_29",
+   "type": "plant",
+   "cell": "91,12,29",
+   "yaw": 240,
+   "variant": 2
+  },
+  {
+   "id": "bush_87",
    "type": "bush",
-   "cell": "164,12,66",
-   "yaw": 30,
+   "cell": "55,10,87",
+   "yaw": 300,
+   "variant": 1
+  },
+  {
+   "id": "flowers_15",
+   "type": "flowers",
+   "cell": "147,12,27"
+  },
+  {
+   "id": "tree_167",
+   "type": "tree",
+   "cell": "99,12,31",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "bush_88",
+   "type": "bush",
+   "cell": "184,12,32",
+   "yaw": 195,
    "variant": 1
   },
   {
    "id": "fern_15",
    "type": "fern",
-   "cell": "84,12,31",
-   "yaw": 15
-  },
-  {
-   "id": "tree_162",
-   "type": "tree",
-   "cell": "187,12,19",
-   "size": "1,1,4",
-   "yaw": 180
-  },
-  {
-   "id": "bush_80",
-   "type": "bush",
-   "cell": "64,12,126",
-   "yaw": 135,
-   "variant": 1
-  },
-  {
-   "id": "tree_163",
-   "type": "tree",
-   "cell": "153,12,30",
-   "size": "1,1,4",
-   "yaw": 90
-  },
-  {
-   "id": "plant_9",
-   "type": "plant",
-   "cell": "73,12,111",
-   "yaw": 105,
-   "variant": 1
-  },
-  {
-   "id": "plant_10",
-   "type": "plant",
-   "cell": "95,12,30",
-   "yaw": 30
-  },
-  {
-   "id": "tree_164",
-   "type": "tree",
-   "cell": "100,12,73",
-   "size": "1,1,4",
-   "variant": 2
-  },
-  {
-   "id": "bush_81",
-   "type": "bush",
-   "cell": "90,12,30"
-  },
-  {
-   "id": "bush_82",
-   "type": "bush",
-   "cell": "150,12,38",
-   "yaw": 300
-  },
-  {
-   "id": "bush_83",
-   "type": "bush",
-   "cell": "118,12,77",
-   "yaw": 150,
-   "variant": 1
-  },
-  {
-   "id": "flowers_20",
-   "type": "flowers",
-   "cell": "117,12,9",
-   "yaw": 150,
-   "variant": 1
-  },
-  {
-   "id": "fern_16",
-   "type": "fern",
-   "cell": "124,12,49",
-   "yaw": 30
-  },
-  {
-   "id": "fern_17",
-   "type": "fern",
-   "cell": "114,12,77",
-   "yaw": 210
-  },
-  {
-   "id": "bush_84",
-   "type": "bush",
-   "cell": "102,12,17",
-   "yaw": 105
-  },
-  {
-   "id": "bush_85",
-   "type": "bush",
-   "cell": "99,12,67",
-   "yaw": 45
-  },
-  {
-   "id": "flowers_21",
-   "type": "flowers",
-   "cell": "100,12,63",
-   "yaw": 195
-  },
-  {
-   "id": "bush_86",
-   "type": "bush",
-   "cell": "161,12,49",
-   "yaw": 210
-  },
-  {
-   "id": "tree_165",
-   "type": "tree",
-   "cell": "121,12,76",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 1
-  },
-  {
-   "id": "fern_18",
-   "type": "fern",
-   "cell": "129,12,13",
-   "yaw": 240
-  },
-  {
-   "id": "tree_166",
-   "type": "tree",
-   "cell": "80,12,48",
-   "size": "1,1,4",
-   "yaw": 90,
-   "variant": 4
-  },
-  {
-   "id": "flowers_22",
-   "type": "flowers",
-   "cell": "102,12,53",
-   "yaw": 330,
-   "variant": 1
-  },
-  {
-   "id": "bush_87",
-   "type": "bush",
-   "cell": "164,12,40"
-  },
-  {
-   "id": "plant_11",
-   "type": "plant",
-   "cell": "83,12,50",
-   "yaw": 195
-  },
-  {
-   "id": "tree_167",
-   "type": "tree",
-   "cell": "137,12,34",
-   "size": "1,1,4",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "tree_168",
-   "type": "tree",
-   "cell": "45,10,74",
-   "size": "1,1,4",
-   "yaw": 90,
-   "variant": 4
-  },
-  {
-   "id": "tree_169",
-   "type": "tree",
-   "cell": "153,12,8",
-   "size": "1,1,4",
-   "variant": 2
-  },
-  {
-   "id": "bush_88",
-   "type": "bush",
-   "cell": "100,12,45",
-   "yaw": 255
-  },
-  {
-   "id": "tree_170",
-   "type": "tree",
-   "cell": "176,12,5",
-   "size": "1,1,4",
-   "yaw": 270,
-   "variant": 1
-  },
-  {
-   "id": "tree_171",
-   "type": "tree",
-   "cell": "57,10,90",
-   "size": "1,1,4",
-   "variant": 3
-  },
-  {
-   "id": "plant_12",
-   "type": "plant",
-   "cell": "151,12,41",
-   "yaw": 210,
-   "variant": 1
-  },
-  {
-   "id": "plant_13",
-   "type": "plant",
-   "cell": "103,12,80",
-   "yaw": 45,
-   "variant": 1
-  },
-  {
-   "id": "plant_14",
-   "type": "plant",
-   "cell": "164,12,52",
-   "yaw": 75,
-   "variant": 2
-  },
-  {
-   "id": "tree_172",
-   "type": "tree",
-   "cell": "76,12,124",
-   "size": "1,1,4",
-   "yaw": 90
-  },
-  {
-   "id": "flowers_23",
-   "type": "flowers",
-   "cell": "139,12,20",
-   "yaw": 255
-  },
-  {
-   "id": "flowers_24",
-   "type": "flowers",
-   "cell": "56,12,113",
-   "yaw": 345
-  },
-  {
-   "id": "flowers_25",
-   "type": "flowers",
-   "cell": "132,12,75",
-   "yaw": 105
+   "cell": "186,12,19",
+   "yaw": 135
   },
   {
    "id": "bush_89",
    "type": "bush",
-   "cell": "77,12,41",
+   "cell": "118,12,76",
    "yaw": 300,
    "variant": 1
   },
   {
    "id": "bush_90",
    "type": "bush",
-   "cell": "175,12,40",
-   "yaw": 240
-  },
-  {
-   "id": "fern_19",
-   "type": "fern",
-   "cell": "62,12,106",
-   "yaw": 60
-  },
-  {
-   "id": "fern_20",
-   "type": "fern",
-   "cell": "80,11,92",
+   "cell": "99,12,60",
    "yaw": 165
-  },
-  {
-   "id": "tree_173",
-   "type": "tree",
-   "cell": "185,12,34",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 1
-  },
-  {
-   "id": "flowers_26",
-   "type": "flowers",
-   "cell": "160,12,71",
-   "yaw": 255,
-   "variant": 1
-  },
-  {
-   "id": "flowers_27",
-   "type": "flowers",
-   "cell": "107,12,10",
-   "yaw": 120
-  },
-  {
-   "id": "tree_174",
-   "type": "tree",
-   "cell": "61,12,125",
-   "size": "1,1,4",
-   "yaw": 180,
-   "variant": 3
   },
   {
    "id": "bush_91",
    "type": "bush",
-   "cell": "89,12,50",
+   "cell": "97,12,46",
+   "yaw": 105
+  },
+  {
+   "id": "plant_30",
+   "type": "plant",
+   "cell": "133,12,35",
    "yaw": 345
   },
   {
-   "id": "plant_15",
-   "type": "plant",
-   "cell": "146,12,19",
-   "yaw": 180
-  },
-  {
-   "id": "plant_16",
-   "type": "plant",
-   "cell": "129,12,31",
-   "yaw": 45
-  },
-  {
-   "id": "flowers_28",
+   "id": "flowers_16",
    "type": "flowers",
-   "cell": "62,10,81",
-   "yaw": 195
-  },
-  {
-   "id": "tree_175",
-   "type": "tree",
-   "cell": "186,12,31",
-   "size": "1,1,4",
-   "yaw": 270,
-   "variant": 2
-  },
-  {
-   "id": "plant_17",
-   "type": "plant",
-   "cell": "165,12,60",
-   "yaw": 255,
-   "variant": 1
-  },
-  {
-   "id": "tree_176",
-   "type": "tree",
-   "cell": "108,12,76",
-   "size": "1,1,4",
+   "cell": "136,12,36",
    "yaw": 90,
    "variant": 1
   },
   {
    "id": "bush_92",
    "type": "bush",
-   "cell": "162,12,3",
+   "cell": "126,12,35",
    "yaw": 120
+  },
+  {
+   "id": "fern_16",
+   "type": "fern",
+   "cell": "162,12,48",
+   "yaw": 345
+  },
+  {
+   "id": "bush_93",
+   "type": "bush",
+   "cell": "163,12,68",
+   "yaw": 135,
+   "variant": 1
+  },
+  {
+   "id": "plant_31",
+   "type": "plant",
+   "cell": "88,12,29",
+   "yaw": 255,
+   "variant": 2
+  },
+  {
+   "id": "plant_32",
+   "type": "plant",
+   "cell": "81,11,92",
+   "yaw": 135
+  },
+  {
+   "id": "bush_94",
+   "type": "bush",
+   "cell": "146,12,36",
+   "yaw": 150
+  },
+  {
+   "id": "flowers_17",
+   "type": "flowers",
+   "cell": "55,12,118",
+   "yaw": 270
+  },
+  {
+   "id": "plant_33",
+   "type": "plant",
+   "cell": "112,12,77",
+   "yaw": 315
+  },
+  {
+   "id": "fern_17",
+   "type": "fern",
+   "cell": "126,12,10",
+   "yaw": 255
   }
  ],
  "zones": [

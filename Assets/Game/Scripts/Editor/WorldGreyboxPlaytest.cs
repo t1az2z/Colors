@@ -215,7 +215,7 @@ namespace ColorsAction.Unity.Editor
                               $"streaming {(stream != null ? "on" : "off")}, {Time.realtimeSinceStartup:F1}s since start");
             Check(level.FindObject("tutor/bonfire_1") != null && level.FindObject("cemetery/keydoor_1") != null, "region ids are prefixed (tutor/bonfire_1, cemetery/keydoor_1)");
             var p0 = player.transform.position;
-            Check(p0.x < -200f && p0.x > -260f && p0.z > -50f && p0.z < -20f, $"player starts in the Tutor cave ({p0})");
+            Check(p0.x < -150f && p0.x > -190f && p0.z > 45f && p0.z < 80f, $"player starts in the Tutor cave ({p0})");
             Check(player.Grounded, "player stands on the ground at the start");
             Shot("00_start");
 
