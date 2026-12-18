@@ -77,9 +77,14 @@ namespace ColorsAction.Unity
 
             return LaunchOptions.None;
 #else
-            return LaunchOptions.Player;
+            var player = LaunchOptions.Player;
+            player.MapOverride = PlayerPrefs.GetString(MapPrefsKey, string.Empty);
+            return player;
 #endif
         }
+
+        /// <summary>Ключ PlayerPrefs: карта из главного меню собранной игры (в редакторе не запоминается — автопрогоны идут на своих картах).</summary>
+        public const string MapPrefsKey = "ColorsAction.Map";
 
         public static void Save(LaunchOptions options)
         {

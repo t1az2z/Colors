@@ -48,7 +48,7 @@ namespace ColorsAction.Unity
             // «Новая игра» перезапускает сцену с теми же параметрами (автопрогон — со своей картой и папкой сохранения).
             platform.Launch = launch;
             return new GameHost(new UnityLogger(),
-                new ConfigInstaller(UnityConfigSources.StreamingAssets(), new NewtonsoftConfigSerializer()),
+                new ConfigInstaller(ConfigSource(), new NewtonsoftConfigSerializer()),
                 new ColorsActionInstaller(),
                 new ActionInstaller(c => c
                     .RegisterInstance(input)
@@ -62,6 +62,16 @@ namespace ColorsAction.Unity
                     .RegisterInstance<ISaveSerializer>(new SaveJson())
                     .Register(r => new Palette(r.Resolve<GameCore.Config.ConfigService>()))
                     .Register(r => new InputGlyphs(input, r.Resolve<ColorsAction.Localization.Strings>()))));
+        }
+
+        /// <summary>Конфиги из StreamingAssets: на Android — через UnityWebRequest (файлы внутри APK), иначе — с диска.</summary>
+        private static GameCore.Config.IConfigSource ConfigSource()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            return new StreamingAssetsWebSource();
+#else
+            return UnityConfigSources.StreamingAssets();
+#endif
         }
 
         protected override void OnHostCreated(GameHost host)
@@ -102,7 +112,15 @@ namespace ColorsAction.Unity
             rumble.Init(configs.Exists(RumbleConfig.Key) ? configs.Load<RumbleConfig>(RumbleConfig.Key) : new RumbleConfig(), input);
             audioService.Init(host.Container, () => Host?.States.Current);
             views = new ScreenViewBinder<GameObject>(host.Screens, Destroy, host.Logger)
-                .Register<MainMenuScreenViewModel>(vm => MainMenuView.Create(mainMenuPrefab, parent, vm, host.Container, menuConfig.FadeIn))
+                .Register<MainMenuScreenViewModel>(vm =>
+                {
+                    var menu = MainMenuView.Create(mainMenuPrefab, parent, vm, host.Container, menuConfig.FadeIn);
+                    // Выбор карты в главном меню (не в паузе и не в автопрогонах).
+                    if (!vm.IsPause && !LaunchOptionsStore.FromPlaytest && platform.Launch != null)
+                        MapPicker.Attach(menu.transform, vm, platform, configs,
+                            platform.Launch.LevelKey(configs.Load<GameConfig>(ConfigKeys.Game)));
+                    return menu;
+                })
                 .Register<InventoryScreenViewModel>(vm => InventoryView.Create(inventoryPrefab, parent, vm, host.Container))
                 .Register<BonfireScreenViewModel>(vm => BonfireView.Create(bonfirePrefab, parent, vm, host.Container));
 

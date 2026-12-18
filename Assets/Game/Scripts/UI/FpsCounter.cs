@@ -33,7 +33,7 @@ namespace ColorsAction.Unity
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 1f;
             instance = go.AddComponent<FpsCounter>();
-            var text = UiFactory.Text(go.transform, "Label", "FPS", 26, TextAnchor.UpperLeft, Color.white);
+            var text = UiFactory.Text(go.transform, "Label", "FPS", 32, TextAnchor.UpperLeft, Color.white);
             text.outlineWidth = 0.25f;
             text.outlineColor = Color.black;
             var rect = text.rectTransform;

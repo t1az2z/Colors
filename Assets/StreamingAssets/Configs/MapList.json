@@ -1,0 +1,28 @@
+{
+  "Maps": [
+    "World/World",
+    "VoxelLevels/BossTest",
+    "VoxelLevels/BridgeRevealTest",
+    "VoxelLevels/BridgeTest",
+    "VoxelLevels/CastleTest",
+    "VoxelLevels/ClimbTest",
+    "VoxelLevels/FloorsTest",
+    "VoxelLevels/NatureTest",
+    "VoxelLevels/PaintTest",
+    "VoxelLevels/PropTest",
+    "VoxelLevels/RevealTest",
+    "VoxelLevels/Test",
+    "VoxelLevels/VerticalSlice3",
+    "VoxelLevels/VerticalSlice3_Small",
+    "VoxelLevels/World_BellTower",
+    "VoxelLevels/World_Cemetery",
+    "VoxelLevels/World_Church",
+    "VoxelLevels/World_Colliseum",
+    "VoxelLevels/World_Hub",
+    "VoxelLevels/World_NewCastle",
+    "VoxelLevels/World_OldCastle",
+    "VoxelLevels/World_River",
+    "VoxelLevels/World_Tutor",
+    "Levels/Test"
+  ]
+}

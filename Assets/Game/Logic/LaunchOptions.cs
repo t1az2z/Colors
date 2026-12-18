@@ -64,6 +64,11 @@ namespace ColorsAction
         /// </summary>
         public bool PlayerBuild { get; set; }
 
+        /// <summary>
+        /// Карта, выбранная в главном меню (выпадающий список «Карта»): важнее всех остальных источников уровня. Пусто — как обычно.
+        /// </summary>
+        public string MapOverride { get; set; }
+
         public static LaunchOptions None => new LaunchOptions();
 
         /// <summary>Параметры собранной игры: ничего не подменяют, уровень — из <see cref="GameConfig.BuildLevel"/>.</summary>
@@ -72,6 +77,8 @@ namespace ColorsAction
         /// <summary>Какой уровень грузить.</summary>
         public string LevelKey(GameConfig game)
         {
+            if (!string.IsNullOrEmpty(MapOverride))
+                return MapOverride;
             if (Enabled && !string.IsNullOrEmpty(Level))
                 return Level;
             return PlayerBuild && !string.IsNullOrEmpty(game.BuildLevel) ? game.BuildLevel : game.Level;
