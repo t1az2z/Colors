@@ -190,6 +190,9 @@ namespace ColorsAction.States
             bonfireSubscription = events.Subscribe<BonfireRestRequested>(e =>
             {
                 session.LastBonfire = e.BonfireId;
+                // Костёр зажжён: к нему можно путешествовать (BonfireTravel).
+                if (!string.IsNullOrEmpty(e.BonfireId))
+                    session.LitBonfires.Add(e.BonfireId);
                 fsm.SetState<BonfireState>();
             });
         }
@@ -282,11 +285,16 @@ namespace ColorsAction.States
         private readonly WorldClock clock;
         private readonly SaveService saves;
         private readonly CinematicGate cinematic;
+        private readonly BonfireTravel travel;
         private BonfireScreenViewModel screen;
+        private BonfireTravelViewModel travelScreen;
+        private IDisposable arrivedSubscription;
+        private bool menuShown;
 
         public BonfireState(GameSession session, StateMachine fsm, IEventBus events, ScreenStack screens, WeaponUpgradeShop shop,
-            WorldClock clock = null, SaveService saves = null, CinematicGate cinematic = null)
+            WorldClock clock = null, SaveService saves = null, CinematicGate cinematic = null, BonfireTravel travel = null)
         {
+            this.travel = travel;
             this.saves = saves;
             this.cinematic = cinematic;
             this.session = session;
@@ -300,17 +308,26 @@ namespace ColorsAction.States
 
         public BonfireScreenViewModel Screen => screen;
 
+        /// <summary>Открыта вкладка «Путешествие».</summary>
+        public BonfireTravelViewModel TravelScreen => travelScreen;
+
+        /// <summary>Идёт перенос к другому костру (<see cref="Travel"/>): меню закрыто, ждём <see cref="BonfireTravelArrived"/>.</summary>
+        public string Traveling { get; private set; }
+
         /// <summary>
         /// Сел у костра, время проматывается (<see cref="DayNightConfig.BonfireSkipHours"/>) или идёт отлёт камеры на
         /// раскрытие зоны (<see cref="CinematicGate"/>) — меню ещё не открыто.
         /// </summary>
-        public bool Resting => screen == null && ((clock != null && clock.IsSkipping) || (cinematic != null && cinematic.Busy));
+        public bool Resting => !menuShown && ((clock != null && clock.IsSkipping) || (cinematic != null && cinematic.Busy));
 
         public override void Enter()
         {
             session.Vitals.Revive();
             session.Stamina.Restore();
             session.RefillConsumables();
+            Traveling = null;
+            menuShown = false;
+            arrivedSubscription = events.Subscribe<BonfireTravelArrived>(OnArrived);
             events.Publish(new BonfireRested(session.LastBonfire));
             // Сначала промотка времени (небо и свет быстро меняются), меню — когда она закончится (Tick).
             if (clock != null)
@@ -323,20 +340,77 @@ namespace ColorsAction.States
         private void OpenMenuWhenRested()
         {
             // Меню — после промотки времени и после отлёта камеры на раскрытие зоны (первый отдых у этого костра).
-            if (screen != null || (clock != null && clock.IsSkipping) || (cinematic != null && cinematic.Busy))
+            if (menuShown || (clock != null && clock.IsSkipping) || (cinematic != null && cinematic.Busy))
                 return;
-            screen = screens.Open(new BonfireScreenViewModel(shop, session.Inventory, () => fsm.SetState<PlayState>()));
+            menuShown = true;
+            OpenUpgrades();
             // Отдых закончен (время промотано): костёр — точка возрождения, сохраняем.
             saves?.SaveNow();
         }
 
-        public override void Exit()
+        /// <summary>Вкладка улучшений оружия (с неё меню начинается).</summary>
+        public void OpenUpgrades()
         {
-            // Покупки апгрейдов у костра.
-            saves?.SaveNow();
+            if (Traveling != null)
+                return;
+            var fromTab = travelScreen != null;
+            CloseScreens();
+            screen = screens.Open(new BonfireScreenViewModel(shop, session.Inventory, () => fsm.SetState<PlayState>(),
+                travel != null && travel.Available ? OpenTravel : (Action)null) { FadeIn = !fromTab });
+        }
+
+        /// <summary>Вкладка «Путешествие»: зажжённые костры карты (<see cref="BonfireTravel"/>).</summary>
+        public void OpenTravel()
+        {
+            if (Traveling != null || travel == null || !travel.Available)
+                return;
+            CloseScreens();
+            travelScreen = screens.Open(new BonfireTravelViewModel(travel, Travel, OpenUpgrades));
+        }
+
+        /// <summary>
+        /// Перенестись к зажжённому костру <paramref name="bonfireId"/>: меню закрывается, платформа по
+        /// <see cref="BonfireTravelRequested"/> закрывает экран шторкой, переносит игрока и публикует
+        /// <see cref="BonfireTravelArrived"/>. Отдыха у нового костра нет: враги не возрождаются, время не идёт.
+        /// </summary>
+        public bool Travel(string bonfireId)
+        {
+            if (Traveling != null || travel == null || !travel.CanTravelTo(bonfireId))
+                return false;
+            Traveling = bonfireId;
+            CloseScreens();
+            events.Publish(new BonfireTravelRequested(session.LastBonfire, bonfireId));
+            return true;
+        }
+
+        private void OnArrived(BonfireTravelArrived e)
+        {
+            if (Traveling == null || e.BonfireId != Traveling)
+                return;
+            // Новый костёр — точка возрождения (сохранение — в Exit).
+            session.LastBonfire = e.BonfireId;
+            session.LitBonfires.Add(e.BonfireId);
+            fsm.SetState<PlayState>();
+        }
+
+        private void CloseScreens()
+        {
             if (screen != null)
                 screens.Close(screen);
             screen = null;
+            if (travelScreen != null)
+                screens.Close(travelScreen);
+            travelScreen = null;
+        }
+
+        public override void Exit()
+        {
+            arrivedSubscription?.Dispose();
+            arrivedSubscription = null;
+            Traveling = null;
+            // Покупки апгрейдов у костра, новый костёр после путешествия.
+            saves?.SaveNow();
+            CloseScreens();
         }
     }
 

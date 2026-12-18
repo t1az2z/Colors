@@ -105,6 +105,9 @@ namespace ColorsAction.Unity
             // Отлёт камеры на раскрытие зоны мира: очередь колец раскрытия (Configs/RevealCinematic.json).
             if (GetComponent<RevealDirector>() == null)
                 gameObject.AddComponent<RevealDirector>();
+            // Путешествие между кострами: шторка и перенос игрока (Configs/Travel.json).
+            if (GetComponent<BonfireTravelDirector>() == null)
+                gameObject.AddComponent<BonfireTravelDirector>();
             // Вибрация геймпада: события — id звуков (Configs/Rumble.json).
             var rumble = GetComponent<Rumble>();
             if (rumble == null)
@@ -122,7 +125,8 @@ namespace ColorsAction.Unity
                     return menu;
                 })
                 .Register<InventoryScreenViewModel>(vm => InventoryView.Create(inventoryPrefab, parent, vm, host.Container))
-                .Register<BonfireScreenViewModel>(vm => BonfireView.Create(bonfirePrefab, parent, vm, host.Container));
+                .Register<BonfireScreenViewModel>(vm => BonfireView.Create(bonfirePrefab, parent, vm, host.Container))
+                .Register<BonfireTravelViewModel>(vm => BonfireTravelView.Create(parent, vm, host.Container));
 
             // Экран загрузки: мир строится по кадрам под ним, BootState ждёт конца загрузки (LevelLoading).
             // Автопрогоны (разовые параметры плейтеста) строят уровень сразу, как раньше.

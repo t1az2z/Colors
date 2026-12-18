@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using ColorsAction.Localization;
+using ColorsAction.Progression;
 using GameCore.DI;
 using GameCore.Events;
 using UnityEngine;
@@ -53,7 +55,18 @@ namespace ColorsAction.Unity
         private Material fireMaterial;
         private float flare;
 
+        private static readonly Dictionary<string, Bonfire> all = new Dictionary<string, Bonfire>();
+        private BonfireDirectory directory;
+
         public string Id => id;
+
+        /// <summary>Где игрок встаёт у костра (после смерти и после путешествия) и куда смотрит.</summary>
+        public Vector3 RestPoint => restPoint;
+        public float RestYaw => restYaw;
+
+        /// <summary>Костёр карты по id (путешествие между кострами), null — нет такого.</summary>
+        public static Bonfire Find(string bonfireId) =>
+            bonfireId != null && all.TryGetValue(bonfireId, out var b) && b != null ? b : null;
 
         public bool Available => events != null;
         public Vector3 InteractPoint => transform.position;
@@ -67,6 +80,8 @@ namespace ColorsAction.Unity
         public void Init(string bonfireId, Vector3 respawnPoint, float respawnYaw, Material material)
         {
             id = bonfireId;
+            if (id != null)
+                all[id] = this;
             restPoint = respawnPoint;
             restYaw = respawnYaw;
             worldMaterial = material;
@@ -76,6 +91,9 @@ namespace ColorsAction.Unity
         {
             events = resolver.Resolve<IEventBus>();
             restedSubscription = events.Subscribe<BonfireRested>(OnRested);
+            // Костёр стоит на карте: к нему можно путешествовать, когда он зажжён.
+            if (resolver.TryResolve<BonfireDirectory>(out directory))
+                directory.Register(id);
         }
 
         private void OnEnable() => Interactables.Register(this);
@@ -89,6 +107,9 @@ namespace ColorsAction.Unity
         {
             GameAudio.RemoveEmitter(transform);
             restedSubscription?.Dispose();
+            directory?.Unregister(id);
+            if (id != null && all.TryGetValue(id, out var b) && b == this)
+                all.Remove(id);
             if (fireMaterial != null)
                 Destroy(fireMaterial);
         }

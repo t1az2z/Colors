@@ -125,6 +125,13 @@ namespace ColorsAction.Unity
             orbit.Radius = shotDistance;
         }
 
+        /// <summary>Игрок перенесён (путешествие между кострами): камера сразу у него, без перелёта через весь мир.</summary>
+        public void Warp()
+        {
+            if (virtualCamera != null)
+                virtualCamera.PreviousStateIsValid = false;
+        }
+
         /// <summary>Вернуть обычную камеру (сцена кончилась): следит за игроком, ввод снова её крутит.</summary>
         public void ClearShot()
         {

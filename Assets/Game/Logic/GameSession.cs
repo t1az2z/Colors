@@ -166,6 +166,12 @@ namespace ColorsAction
         /// <summary>Id костра, у которого игрок отдыхал последним (точка возрождения), null — ещё нигде.</summary>
         public string LastBonfire { get; set; }
 
+        /// <summary>
+        /// Зажжённые костры карты: у каждого игрок хоть раз отдыхал. Между ними можно путешествовать
+        /// (<see cref="Progression.BonfireTravel"/>).
+        /// </summary>
+        public HashSet<string> LitBonfires { get; } = new HashSet<string>();
+
         /// <summary>Апгрейды оружия (костёр). Оружие проверяет Upgrades.Has(itemId, tier).</summary>
         public WeaponUpgrades Upgrades { get; } = new WeaponUpgrades();
 

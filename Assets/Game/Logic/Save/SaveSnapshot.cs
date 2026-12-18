@@ -44,6 +44,7 @@ namespace ColorsAction.Save
                 map.Chests = Sorted(session.OpenedChests);
                 map.Hints = Sorted(session.CompletedHints);
                 map.Zones = Sorted(session.RevealedZones);
+                map.Bonfires = Sorted(session.LitBonfires);
                 map.PickedItems = Sorted(session.PickedItems);
                 map.Bosses = Sorted(session.DefeatedBosses);
                 map.DroppedKeys = Sorted(session.DroppedKeys);
@@ -93,6 +94,10 @@ namespace ColorsAction.Save
             Fill(session.OpenedChests, map.Chests);
             Fill(session.CompletedHints, map.Hints);
             Fill(session.RevealedZones, map.Zones);
+            Fill(session.LitBonfires, map.Bonfires);
+            // Сохранения до путешествий: последний костёр точно зажжён.
+            if (session.LastBonfire != null)
+                session.LitBonfires.Add(session.LastBonfire);
             Fill(session.PickedItems, map.PickedItems);
             Fill(session.DefeatedBosses, map.Bosses);
             Fill(session.DroppedKeys, map.DroppedKeys);

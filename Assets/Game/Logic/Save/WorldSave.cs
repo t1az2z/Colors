@@ -117,6 +117,7 @@ namespace ColorsAction.Save
             action(l => l.Chests ??= new List<string>());
             action(l => l.Hints ??= new List<string>());
             action(l => l.Zones ??= new List<string>());
+            action(l => l.Bonfires ??= new List<string>());
             action(l => l.PickedItems ??= new List<string>());
             action(l => l.Bosses ??= new List<string>());
             action(l => l.DroppedKeys ??= new List<string>());

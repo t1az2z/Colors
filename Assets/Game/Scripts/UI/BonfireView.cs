@@ -76,7 +76,7 @@ namespace ColorsAction.Unity
             palette = resolver.Resolve<Palette>();
             rowTemplate.SetActive(false);
             // Меню проявляется, а не появляется резко (DayNight.json bonfireMenuFadeSeconds).
-            fadeSeconds = resolver.TryResolve<DayNightConfig>(out var dayNight) ? dayNight.BonfireMenuFadeSeconds : 0f;
+            fadeSeconds = model.FadeIn && resolver.TryResolve<DayNightConfig>(out var dayNight) ? dayNight.BonfireMenuFadeSeconds : 0f;
             fadeGroup = GetComponent<CanvasGroup>();
             if (fadeGroup == null)
                 fadeGroup = gameObject.AddComponent<CanvasGroup>();
@@ -210,7 +210,11 @@ namespace ColorsAction.Unity
 
             if (helpLine == null && help != null && glyphs != null)
                 helpLine = PromptLine.Replace(help, glyphs);
-            helpLine?.SetText(glyphs.Strings.Get(input.UsingGamepad ? "bonfire.help.gamepad" : "bonfire.help.keyboard"));
+            var helpText = glyphs.Strings.Get(input.UsingGamepad ? "bonfire.help.gamepad" : "bonfire.help.keyboard");
+            // Вкладка «Путешествие» — когда есть куда (зажжён другой костёр).
+            if (vm.CanTravel)
+                helpText += "   ·   " + glyphs.Strings.Get("bonfire.help.travel");
+            helpLine?.SetText(helpText);
 
             var nav = input.NavigateVector;
             var dir = new Vector2(Mathf.Abs(nav.x) > 0.5f ? Mathf.Sign(nav.x) : 0f, Mathf.Abs(nav.y) > 0.5f ? Mathf.Sign(nav.y) : 0f);
@@ -231,6 +235,13 @@ namespace ColorsAction.Unity
             else
             {
                 navHeld = Vector2.zero;
+            }
+
+            if (vm.CanTravel && (input.Pressed(GameAction.TabLeft) || input.Pressed(GameAction.TabRight)))
+            {
+                GameAudio.Play("ui.menu_hover");
+                vm.OpenTravel();
+                return;
             }
 
             if (input.Pressed(GameAction.Submit))

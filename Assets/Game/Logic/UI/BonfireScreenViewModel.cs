@@ -90,9 +90,21 @@ namespace ColorsAction.UI
 
         public ReactiveCommand Close { get; }
 
-        public BonfireScreenViewModel(WeaponUpgradeShop shop, PlayerInventory inventory, Action close)
+        private readonly Action openTravel;
+
+        /// <summary>Есть вкладка «Путешествие» (открыто и зажжены другие костры): Q/E / LB/RB.</summary>
+        public bool CanTravel => openTravel != null;
+
+        /// <summary>Меню проявляется (первое открытие у костра); при возврате с вкладки «Путешествие» — сразу.</summary>
+        public bool FadeIn { get; set; } = true;
+
+        /// <summary>Перейти на вкладку «Путешествие» (<see cref="BonfireTravelViewModel"/>), если она есть.</summary>
+        public void OpenTravel() => openTravel?.Invoke();
+
+        public BonfireScreenViewModel(WeaponUpgradeShop shop, PlayerInventory inventory, Action close, Action openTravel = null)
         {
             this.shop = shop ?? throw new ArgumentNullException(nameof(shop));
+            this.openTravel = openTravel;
             Close = Own(new ReactiveCommand(close ?? (() => { })));
             if (inventory != null)
                 CollectWeapons(inventory);

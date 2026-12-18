@@ -104,6 +104,9 @@ namespace ColorsAction.Save
         /// <summary>Раскрытые зоны мира (<see cref="GameSession.RevealedZones"/>).</summary>
         public List<string> Zones { get; set; } = new List<string>();
 
+        /// <summary>Зажжённые костры (<see cref="GameSession.LitBonfires"/>): между ними можно путешествовать.</summary>
+        public List<string> Bonfires { get; set; } = new List<string>();
+
         /// <summary>Подобранные предметы с земли (<see cref="Configs.LevelItem.SaveId"/>).</summary>
         public List<string> PickedItems { get; set; } = new List<string>();
 

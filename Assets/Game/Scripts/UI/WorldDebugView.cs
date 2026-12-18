@@ -76,6 +76,17 @@ namespace ColorsAction.Unity
         /// <summary>Картинка карты (плейтест).</summary>
         public Texture2D MapTexture => mapTexture;
 
+        /// <summary>Карта мира сверху: границы картинки в клетках мира (клетка = пиксель).</summary>
+        public WorldMap Map => map;
+
+        /// <summary>Картинка карты, построить, если её ещё нет (вкладка «Путешествие» у костра).</summary>
+        public Texture2D EnsureMapTexture()
+        {
+            if (mapTexture == null && map != null)
+                mapTexture = BuildTexture();
+            return mapTexture;
+        }
+
         public static WorldDebugView Create(Transform parent, WorldBuild world, WorldNames names, Palette palette)
         {
             if (!Debug.isDebugBuild || world?.Map == null || world.Map.Width == 0)
@@ -237,7 +248,7 @@ namespace ColorsAction.Unity
             mapImage.rectTransform.SetParent(mapFrame, false);
             UiFactory.Stretch(mapImage.rectTransform);
             mapImage.raycastTarget = false;
-            mapImage.texture = mapTexture = BuildTexture();
+            mapImage.texture = EnsureMapTexture();
 
             foreach (var (id, center) in RegionCenters())
             {

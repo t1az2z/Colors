@@ -109,7 +109,10 @@ namespace ColorsAction
                 session.GiveHealItem();
 
             if (!string.IsNullOrEmpty(StartBonfire))
+            {
                 session.LastBonfire = StartBonfire;
+                session.LitBonfires.Add(StartBonfire);
+            }
 
             if (Experience >= 0)
                 session.Experience.Value = Experience;

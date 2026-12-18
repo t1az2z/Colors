@@ -91,6 +91,11 @@
 
     "bonfire.help.gamepad": "{action:navigate} выбор   ·   {action:submit} изучить   ·   {action:cancel} уйти от костра",
     "bonfire.help.keyboard": "{action:navigate} / мышь — выбор   ·   {action:submit} / щелчок — изучить   ·   {action:cancel} уйти от костра",
+    "bonfire.help.travel": "{action:tabLeft} {action:tabRight} путешествие",
+    "bonfire.travel.title": "Путешествие",
+    "bonfire.travel.tab": "{action:tabLeft} {action:tabRight} улучшения",
+    "bonfire.travel.help.gamepad": "{action:navigate} выбор   ·   {action:submit} перенестись   ·   {action:cancel} назад",
+    "bonfire.travel.help.keyboard": "{action:navigate} / мышь — выбор   ·   {action:submit} / щелчок — перенестись   ·   {action:cancel} назад",
     "inventory.help.gamepad": "Предметы {action:items}",
     "inventory.help.keyboard": "Предметы {action:items}",
 

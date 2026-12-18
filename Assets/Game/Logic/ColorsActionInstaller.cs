@@ -100,9 +100,18 @@ namespace ColorsAction
                 })
                 // Сцены, которые логика пережидает (отлёт камеры на раскрытие зоны: меню костра — после него).
                 .Register(_ => new CinematicGate())
+                // Путешествие между кострами: костры карты записывает уровень (Bonfire), имена — Configs/World/Names.json.
+                .Register(_ => new BonfireDirectory())
+                .Register(r =>
+                {
+                    var configs = r.Resolve<ConfigService>();
+                    var travel = configs.TryLoad<TravelConfig>(TravelConfig.Key, out var config) ? config : new TravelConfig();
+                    var names = configs.TryLoad<WorldNames>(WorldNames.Key, out var n) ? n : null;
+                    return new BonfireTravel(r.Resolve<GameSession>(), r.Resolve<BonfireDirectory>(), travel, names);
+                })
                 .Register(r => new BonfireState(r.Resolve<GameSession>(), r.Resolve<StateMachine>(),
                     r.Resolve<IEventBus>(), r.Resolve<ScreenStack>(), r.Resolve<WeaponUpgradeShop>(), r.Resolve<WorldClock>(),
-                    r.Resolve<SaveService>(), r.Resolve<CinematicGate>()));
+                    r.Resolve<SaveService>(), r.Resolve<CinematicGate>(), r.Resolve<BonfireTravel>()));
         }
     }
 }
