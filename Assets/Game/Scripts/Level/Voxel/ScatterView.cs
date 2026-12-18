@@ -63,13 +63,39 @@ namespace ColorsAction.Unity.Voxel
         public static RevealMeshBatch Prepare(VoxelLevel level, List<ScatterInstance> instances, Dictionary<Column, int> zones,
             RevealBorders borders)
         {
+            RevealMeshBatch result = null;
+            foreach (var _ in PrepareSteps(level, instances, zones, borders, double.MaxValue, b => result = b))
+            {
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// То же по шагам (стример мира): штуки идут, пока шаг не займёт <paramref name="stepMs"/>; в конце —
+        /// <paramref name="done"/> с батчем (null — пусто).
+        /// </summary>
+        public static IEnumerable<int> PrepareSteps(VoxelLevel level, List<ScatterInstance> instances, Dictionary<Column, int> zones,
+            RevealBorders borders, double stepMs, System.Action<RevealMeshBatch> done)
+        {
             if (instances == null || instances.Count == 0)
-                return null;
+            {
+                done(null);
+                yield break;
+            }
 
             var sources = new Dictionary<string, Source>();
             var batch = new RevealMeshBatch(level);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var n = 0;
             foreach (var item in instances)
             {
+                if (++n % 64 == 0 && watch.Elapsed.TotalMilliseconds > stepMs)
+                {
+                    yield return 0;
+                    watch.Restart();
+                }
+
                 if (!sources.TryGetValue(item.Asset, out var src))
                     sources[item.Asset] = src = Resolve(item.Asset);
                 if (src.Mesh == null)
@@ -82,7 +108,7 @@ namespace ColorsAction.Unity.Voxel
                     GrassField.PackBorder(borders.At(item.Cell, item.X, item.Z)));
             }
 
-            return batch.Empty ? null : batch;
+            done(batch.Empty ? null : batch);
         }
 
         private static Material template;

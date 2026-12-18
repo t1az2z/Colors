@@ -72,6 +72,7 @@ namespace ColorsAction.Unity.Voxel
             {
                 if (boxesByChunk.TryGetValue(key, out var boxes))
                 {
+                    StreamProbe.Label = "prop prepare";
                     var batch = PropArtView.Prepare(level, catalog, boxes, zones);
                     yield return 0;
                     if (batch != null && !batch.Empty)
@@ -107,7 +108,14 @@ namespace ColorsAction.Unity.Voxel
                 }
 
                 var (scatter, grassClumps) = task.Result;
-                var batch = ScatterView.Prepare(level, scatter, zones, borders);
+                RevealMeshBatch batch = null;
+                foreach (var step in ScatterView.PrepareSteps(level, scatter, zones, borders, VoxelLevelView.MeshStepMs, b => batch = b))
+                {
+                    StreamProbe.Label = "scatter prepare";
+                    yield return step;
+                }
+
+                StreamProbe.Label = "scatter prepare";
                 yield return 0;
                 if (batch != null)
                 {
@@ -120,17 +128,23 @@ namespace ColorsAction.Unity.Voxel
                 }
                 if (field != null && grassClumps.Count > 0)
                 {
-                    field.AddArea(key, grassClumps, zones, borders);
-                    yield return 0;
+                    // по куску 16×16 за шаг: трава большого куска мира не ложится в один кадр
+                    foreach (var step in field.AddAreaSteps(key, grassClumps, zones, borders))
+                    {
+                        StreamProbe.Label = "grass";
+                        yield return step;
+                    }
                 }
             }
             else if (from == ChunkRing.Full && to == ChunkRing.Middle)
             {
+                StreamProbe.Label = "scatter drop";
                 Destroy(scatterArt, key);
                 field?.RemoveArea(key);
             }
             else if (from == ChunkRing.Middle && to == ChunkRing.None)
             {
+                StreamProbe.Label = "prop drop";
                 Destroy(propArt, key);
             }
         }

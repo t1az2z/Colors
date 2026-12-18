@@ -667,6 +667,17 @@ def main():
         o = min((o for o in objects if o["kind"] in kinds[e[1]]), key=lambda o: math.dist((o["cell"][0], o["cell"][2]), e[2]))
         assert math.dist((o["cell"][0], o["cell"][2]), e[2]) < 8, (e[0], o)
         trigger.append(f"{o['region']}/{o['id']}")
+    # тайники: закрытый остров вокруг ключа (зона −2 драфта с окружением) раскрывается подбором этого ключа
+    caches, _ = nd.label(zone == -2)
+    for k in (1, 2, 3):
+        at = P.POI[f"тайник {k}"]
+        o = min((o for o in objects if o["kind"] == "Item" and o.get("item") == "key"),
+                key=lambda o: math.dist((o["cell"][0], o["cell"][2]), at))
+        assert math.dist((o["cell"][0], o["cell"][2]), at) < 8, (k, o)
+        n = caches[ij(o["cell"][0], o["cell"][2])]
+        assert n > 0, f"тайник {k}: ключ не на закрытом острове"
+        zone[caches == n] = len(trigger)
+        trigger.append(f"{o['region']}/{o['id']}")
     # зоны накрывают и окружение: столбец берёт зону ближайшего пола
     manifest = {"format": 1, "name": "Мир (драфт)", "start": START, "regions": []}
     total = 0

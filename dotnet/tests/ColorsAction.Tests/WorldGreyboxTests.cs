@@ -58,6 +58,37 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void Caches_RevealWhenTheirKeyIsPicked()
+        {
+            var level = Build(Configs()).Level;
+            // три ключа секретной двери лежат в тайниках; у кладбищенского ключа своей зоны нет
+            var cacheKeys = level.Objects.Where(o => o.Kind == LevelObjectKind.Item && o.Item == "key" &&
+                                                     !o.Key.StartsWith("cemetery/")).ToList();
+            Assert.That(cacheKeys.Count, Is.EqualTo(3));
+            foreach (var key in cacheKeys)
+            {
+                var zones = level.Zones.Where(z => z.Trigger == key.Id).ToList();
+                Assert.That(zones.Count, Is.EqualTo(1), $"тайник с ключом {key.Id}: одна зона раскрытия по подбору ключа");
+                Assert.That(zones[0].Cells.Contains(new Column(key.Cell.X, key.Cell.Z)), $"зона тайника {key.Id} накрывает сам ключ");
+            }
+        }
+
+        [Test]
+        public void Foliage_HasPaletteForEveryRegion()
+        {
+            var configs = Configs();
+            var foliage = configs.Load<FoliageConfig>(FoliageConfig.Key);
+            var manifest = configs.Load<WorldManifest>(WorldManifest.Key);
+            foreach (var region in manifest.Regions)
+            {
+                Assert.That(foliage.Regions.TryGetValue(region.Id, out var palette), $"нет палитры листвы у локации {region.Id}");
+                Assert.That(palette.Count, Is.EqualTo(3), region.Id);
+            }
+
+            Assert.That(foliage.Regions.Count, Is.LessThanOrEqualTo(15), "шейдер различает 15 палитр локаций (FoliagePalette.MaxRegions)");
+        }
+
+        [Test]
         public void Names_CoverEveryRegionAndBonfireUniquely()
         {
             var configs = Configs();

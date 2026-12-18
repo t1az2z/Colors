@@ -25,6 +25,12 @@ namespace ColorsAction.Configs
         /// <summary>Разброс оттенка между штуками: 0 — все одного цвета (первого), 1 — по всей палитре.</summary>
         public float Spread { get; set; } = 1f;
 
+        /// <summary>
+        /// Палитры по локациям мира (id региона из Configs/World/World.json → три цвета hex): листва региона берёт свою
+        /// палитру вместо <see cref="Palette"/>. Регион без записи и карты не из регионов — общая палитра.
+        /// </summary>
+        public Dictionary<string, List<string>> Regions { get; set; } = new Dictionary<string, List<string>>();
+
         public void OnConfigLoaded()
         {
             if (Palette == null || Palette.Count == 0)
@@ -32,6 +38,16 @@ namespace ColorsAction.Configs
             while (Palette.Count < 3)
                 Palette.Add(Palette[Palette.Count - 1]);
             Spread = Math.Max(0f, Spread);
+            Regions ??= new Dictionary<string, List<string>>();
+            foreach (var colors in Regions.Values)
+            {
+                if (colors == null)
+                    continue;
+                if (colors.Count == 0)
+                    colors.AddRange(Palette);
+                while (colors.Count < 3)
+                    colors.Add(colors[colors.Count - 1]);
+            }
         }
     }
 }

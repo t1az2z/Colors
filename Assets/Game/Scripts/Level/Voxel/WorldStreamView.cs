@@ -146,8 +146,16 @@ namespace ColorsAction.Unity.Voxel
                 }
 
                 var before = watch.Elapsed.TotalMilliseconds;
+                StreamProbe.Label = null;
+                var gc = StreamProbe.Enabled ? System.GC.CollectionCount(0) : 0;
                 var more = Advance();
-                NoteStep((float)(watch.Elapsed.TotalMilliseconds - before));
+                var stepMs = watch.Elapsed.TotalMilliseconds - before;
+                NoteStep((float)stepMs);
+                if (StreamProbe.Enabled)
+                {
+                    var name = layerIndex < layers.Count ? layers[layerIndex].GetType().Name : "end";
+                    StreamProbe.Note(System.GC.CollectionCount(0) != gc ? "GC in " + name : name, stepMs);
+                }
                 if (!more)
                 {
                     streamer.Complete(current.Value);

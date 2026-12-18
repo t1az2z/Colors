@@ -36,6 +36,23 @@ float4 _LeafPalette1;
 float4 _LeafPalette2;
 float4 _LeafPaletteParams;
 
+// Палитры локаций мира (Foliage.json regions, ставит FoliagePalette.ApplyRegions): карта сверху «столбец → номер
+// палитры» (R8, клетка = тексель; 0 — общая палитра) и цвета: палитра n — _LeafPalettes[3(n − 1) .. 3(n − 1) + 2].
+// _LeafRegionParams: xy — клетка (x, z) угла карты, zw — 1 / ширина, 1 / глубина; z = 0 — карты нет.
+TEXTURE2D(_LeafRegionMap);
+SAMPLER(sampler_LeafRegionMap);
+float4 _LeafRegionParams;
+float4 _LeafPalettes[45];
+
+// Номер палитры локации под точкой штуки (0 — общая).
+float FoliageRegionSlot(float3 pivot)
+{
+    if (_LeafRegionParams.z <= 0.0)
+        return 0.0;
+    float2 uv = (floor(pivot.xz) - _LeafRegionParams.xy + 0.5) * _LeafRegionParams.zw;
+    return round(SAMPLE_TEXTURE2D_LOD(_LeafRegionMap, sampler_LeafRegionMap, uv, 0).r * 255.0);
+}
+
 // Оттенок штуки по её точке: соседние деревья и кусты разного цвета.
 float FoliageHash(float3 pivot)
 {
@@ -50,12 +67,21 @@ bool FoliageRecolors()
 
 // Цвет листа: позиция на палитре = оттенок штуки + сдвиг листа (G у кита замка), туда-обратно по трём цветам;
 // свет — из текстуры, усиление _RecolorGain.
-half3 FoliageLeafColor(half4 tex, float hash)
+// slot — палитра локации (FoliageRegionSlot), 0 — общая.
+half3 FoliageLeafColor(half4 tex, float hash, float slot)
 {
     bool set = _LeafPaletteParams.x > 0.5;
     half3 c0 = set ? (half3)_LeafPalette0.rgb : half3(0.36, 0.03, 0.02);
     half3 c1 = set ? (half3)_LeafPalette1.rgb : half3(0.69, 0.12, 0.01);
     half3 c2 = set ? (half3)_LeafPalette2.rgb : half3(0.76, 0.40, 0.02);
+    int s = (int)slot;
+    if (s > 0 && s <= 15)
+    {
+        int i = (s - 1) * 3;
+        c0 = (half3)_LeafPalettes[i].rgb;
+        c1 = (half3)_LeafPalettes[i + 1].rgb;
+        c2 = (half3)_LeafPalettes[i + 2].rgb;
+    }
     float spread = set ? _LeafPaletteParams.z : 1.0;
     bool castle = _Recolor > 1.5;
     half shade = castle ? tex.r : dot(tex.rgb, half3(0.299, 0.587, 0.114));

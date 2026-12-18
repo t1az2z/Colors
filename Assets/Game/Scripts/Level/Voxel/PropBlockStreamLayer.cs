@@ -83,6 +83,7 @@ namespace ColorsAction.Unity.Voxel
             if (!areas.TryGetValue(key, out var area))
                 areas[key] = area = new Area();
             var n = 0;
+            StreamProbe.Label = "prop blocks";
 
             // уход из полного кольца: коллайдеры прочь
             if (from == ChunkRing.Full && to < ChunkRing.Full)

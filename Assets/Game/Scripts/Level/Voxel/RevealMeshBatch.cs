@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using ColorsAction.Level;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -72,22 +73,58 @@ namespace ColorsAction.Unity.Voxel
 
         /// <summary>
         /// То же по шагам: шаг — один рендерер (кусок 16×16, этаж, материал). Стример мира делит шаги по кадрам.
+        /// Вершины групп считаются в фоновых задачах (чистая математика над прочитанными заранее мешами), не больше
+        /// <see cref="Ahead"/> групп вперёд; главный поток ждёт готовую группу (<see cref="WorldStreamView.WaitFrame"/>)
+        /// и отдаёт её в Mesh.
         /// </summary>
         public IEnumerable<int> BuildSteps(Transform root, string prefix, Stats stats = null)
         {
+            // исходные меши читаются в главном потоке (Mesh API), дальше задачи работают только с массивами
+            var jobs = new List<(string name, Material material, bool shadows, List<Piece> pieces, SourceData[] sources)>(groups.Count);
             foreach (var kv in groups)
             {
+                var pieces = kv.Value;
+                var sources = new SourceData[pieces.Count];
+                for (int i = 0; i < pieces.Count; i++)
+                    sources[i] = SourceOf(pieces[i].Mesh, pieces[i].SubMesh);
+                jobs.Add(($"{prefix}_{kv.Key.cx}_{kv.Key.cz}_f{kv.Key.floor}", kv.Key.material, kv.Key.shadows, pieces, sources));
+            }
+
+            var tasks = new Task<MeshData>[jobs.Count];
+            for (int n = 0; n < jobs.Count; n++)
+            {
+                for (int k = n; k < jobs.Count && k < n + Ahead; k++)
+                {
+                    if (tasks[k] != null)
+                        continue;
+                    var (_, _, _, pieces, sources) = jobs[k];
+                    tasks[k] = Task.Run(() => Compute(pieces, sources));
+                }
+
+                var job = (jobs[n].name, jobs[n].material, jobs[n].shadows, count: jobs[n].pieces.Count, task: tasks[n]);
+                while (!job.task.IsCompleted)
+                    yield return WorldStreamView.WaitFrame;
                 if (root == null)
                     yield break;
-                var mesh = Combine(kv.Value, $"{prefix}_{kv.Key.cx}_{kv.Key.cz}_f{kv.Key.floor}");
+                if (job.task.IsFaulted)
+                {
+                    Debug.LogException(job.task.Exception);
+                    continue;
+                }
+
+                StreamProbe.Label = prefix + " bake";
+                var data = job.task.Result;
+                var mesh = Upload(data, job.name);
+                if (Spare.Count < Ahead + 2)
+                    Spare.Add(data);
                 var go = new GameObject(mesh.name);
                 go.hideFlags = root.gameObject.hideFlags;
                 go.transform.SetParent(root, false);
                 go.isStatic = true;
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = kv.Key.material;
-                r.shadowCastingMode = kv.Key.shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                r.sharedMaterial = job.material;
+                r.shadowCastingMode = job.shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 r.receiveShadows = true;
                 r.lightProbeUsage = LightProbeUsage.Off;
                 r.reflectionProbeUsage = ReflectionProbeUsage.Off;
@@ -96,7 +133,7 @@ namespace ColorsAction.Unity.Voxel
                     stats.Renderers++;
                     stats.Vertices += mesh.vertexCount;
                     stats.Triangles += (int)(mesh.GetIndexCount(0) / 3);
-                    stats.Instances += kv.Value.Count;
+                    stats.Instances += job.count;
                 }
 
                 yield return 0;
@@ -132,49 +169,95 @@ namespace ColorsAction.Unity.Voxel
             return data;
         }
 
-        private static Mesh Combine(List<Piece> pieces, string name)
+        /// <summary>Вершины группы, готовые к отдаче в Mesh.</summary>
+        private sealed class MeshData
         {
-            var pivots = new List<Vector4>();
-            var borders = new List<Vector2>();
-            var verts = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var tris = new List<int>();
-            var remap = new Dictionary<int, int>();
-            foreach (var piece in pieces)
+            public readonly List<Vector3> Verts = new List<Vector3>();
+            public readonly List<Vector3> Normals = new List<Vector3>();
+            public readonly List<Vector2> Uvs = new List<Vector2>();
+            public readonly List<Vector4> Pivots = new List<Vector4>();
+            public readonly List<Vector2> Borders = new List<Vector2>();
+            public readonly List<int> Tris = new List<int>();
+            public readonly Dictionary<int, int> Remap = new Dictionary<int, int>();
+
+            public void Clear()
             {
-                var src = SourceOf(piece.Mesh, piece.SubMesh);
+                Verts.Clear();
+                Normals.Clear();
+                Uvs.Clear();
+                Pivots.Clear();
+                Borders.Clear();
+                Tris.Clear();
+                Remap.Clear();
+            }
+        }
+
+        /// <summary>Сколько групп считается в фоне впереди той, что отдаётся в Mesh.</summary>
+        private const int Ahead = 3;
+
+        /// <summary>Запас списков вершин: задачи берут, главный поток после отдачи в Mesh возвращает — меньше мусора и пауз сборщика.</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentBag<MeshData> Spare =
+            new System.Collections.Concurrent.ConcurrentBag<MeshData>();
+
+        /// <summary>Склейка штук группы в мировые вершины — без Unity API, можно в фоновом потоке.</summary>
+        private static MeshData Compute(List<Piece> pieces, SourceData[] sources)
+        {
+            if (!Spare.TryTake(out var d))
+                d = new MeshData();
+            d.Clear();
+            var remap = d.Remap;
+            var tris = 0;
+            foreach (var src in sources)
+                tris += src.Tris.Length;
+            if (d.Tris.Capacity < tris)
+            {
+                d.Tris.Capacity = tris;
+                d.Verts.Capacity = tris;
+                d.Normals.Capacity = tris;
+                d.Uvs.Capacity = tris;
+                d.Pivots.Capacity = tris;
+                d.Borders.Capacity = tris;
+            }
+            for (int p = 0; p < pieces.Count; p++)
+            {
+                var piece = pieces[p];
+                var src = sources[p];
                 var normalMatrix = piece.Matrix.inverse.transpose;
                 remap.Clear();
                 foreach (var t in src.Tris)
                 {
                     if (!remap.TryGetValue(t, out var index))
                     {
-                        index = verts.Count;
+                        index = d.Verts.Count;
                         remap[t] = index;
-                        verts.Add(piece.Matrix.MultiplyPoint3x4(src.Verts[t]));
-                        normals.Add(t < src.Normals.Length ? normalMatrix.MultiplyVector(src.Normals[t]).normalized : Vector3.up);
-                        uvs.Add(t < src.Uvs.Length ? src.Uvs[t] : Vector2.zero);
-                        pivots.Add(piece.Pivot);
-                        borders.Add(piece.Border);
+                        d.Verts.Add(piece.Matrix.MultiplyPoint3x4(src.Verts[t]));
+                        d.Normals.Add(t < src.Normals.Length ? normalMatrix.MultiplyVector(src.Normals[t]).normalized : Vector3.up);
+                        d.Uvs.Add(t < src.Uvs.Length ? src.Uvs[t] : Vector2.zero);
+                        d.Pivots.Add(piece.Pivot);
+                        d.Borders.Add(piece.Border);
                     }
 
-                    tris.Add(index);
+                    d.Tris.Add(index);
                 }
             }
 
+            return d;
+        }
+
+        private static Mesh Upload(MeshData d, string name)
+        {
             var combined = new Mesh
             {
                 name = name,
-                indexFormat = verts.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16,
+                indexFormat = d.Verts.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16,
                 hideFlags = HideFlags.DontSave
             };
-            combined.SetVertices(verts);
-            combined.SetNormals(normals);
-            combined.SetUVs(0, uvs);
-            combined.SetUVs(1, pivots);
-            combined.SetUVs(2, borders);
-            combined.SetTriangles(tris, 0);
+            combined.SetVertices(d.Verts);
+            combined.SetNormals(d.Normals);
+            combined.SetUVs(0, d.Uvs);
+            combined.SetUVs(1, d.Pivots);
+            combined.SetUVs(2, d.Borders);
+            combined.SetTriangles(d.Tris, 0);
             combined.RecalculateBounds();
             combined.UploadMeshData(true);
             return combined;

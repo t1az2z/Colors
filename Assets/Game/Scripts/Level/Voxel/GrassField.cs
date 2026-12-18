@@ -110,11 +110,36 @@ namespace ColorsAction.Unity.Voxel
         /// <summary>Пучки куска мира <paramref name="key"/> (раскладка — <see cref="GrassLayout.Build(LayoutContext, GrassConfig, IEnumerable{KeyValuePair{Int3, Block}})"/>).</summary>
         public void AddArea(ChunkKey key, List<GrassClump> clumps, Dictionary<Column, int> zones, RevealBorders borders)
         {
-            RemoveArea(key);
-            var from = chunks.Count;
-            Fill(clumps, zones, borders);
-            areas[key] = chunks.GetRange(from, chunks.Count - from);
+            foreach (var _ in AddAreaSteps(key, clumps, zones, borders))
+            {
+            }
         }
+
+        /// <summary>
+        /// То же по шагам (стример мира): шаг — пучки одного куска 16×16 (подсчёт и буфер), чтобы трава большого куска
+        /// мира не ложилась в один кадр.
+        /// </summary>
+        public IEnumerable<int> AddAreaSteps(ChunkKey key, List<GrassClump> clumps, Dictionary<Column, int> zones, RevealBorders borders)
+        {
+            RemoveArea(key);
+            var list = new List<Chunk>();
+            areas[key] = list;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var group in Group(clumps))
+            {
+                Chunk chunk = null;
+                foreach (var step in MakeChunkSteps(group, zones, borders, watch, c => chunk = c))
+                    yield return step;
+                chunks.Add(chunk);
+                list.Add(chunk);
+                Clumps += chunk.Count;
+                yield return 0;
+                watch.Restart();
+            }
+        }
+
+        /// <summary>Сколько миллисекунд трава куска считается за шаг стримера.</summary>
+        private const double StepMs = 1.5;
 
         /// <summary>Убрать пучки куска мира и освободить их буферы.</summary>
         public void RemoveArea(ChunkKey key)
@@ -140,13 +165,58 @@ namespace ColorsAction.Unity.Voxel
 
         private void Fill(List<GrassClump> clumps, Dictionary<Column, int> zones, RevealBorders borders)
         {
-            var byChunk = new Dictionary<(int, int), List<Instance>>();
-            var bounds = new Dictionary<(int, int), Bounds>();
+            foreach (var group in Group(clumps))
+            {
+                var chunk = MakeChunk(group, zones, borders);
+                chunks.Add(chunk);
+                Clumps += chunk.Count;
+            }
+        }
+
+        /// <summary>Пучки по кускам 16×16.</summary>
+        private static IEnumerable<List<GrassClump>> Group(List<GrassClump> clumps)
+        {
+            var byChunk = new Dictionary<(int, int), List<GrassClump>>();
             foreach (var c in clumps)
             {
                 var key = (Mathf.FloorToInt(c.X / ChunkSize), Mathf.FloorToInt(c.Z / ChunkSize));
                 if (!byChunk.TryGetValue(key, out var list))
-                    byChunk[key] = list = new List<Instance>();
+                    byChunk[key] = list = new List<GrassClump>();
+                list.Add(c);
+            }
+
+            return byChunk.Values;
+        }
+
+        private readonly GraphicsBuffer.IndirectDrawIndexedArgs[] commands = new GraphicsBuffer.IndirectDrawIndexedArgs[Levels];
+
+        /// <summary>Пучки одного куска 16×16 → буфер экземпляров и команды отрисовки долями.</summary>
+        private Chunk MakeChunk(List<GrassClump> clumps, Dictionary<Column, int> zones, RevealBorders borders)
+        {
+            Chunk chunk = null;
+            foreach (var _ in MakeChunkSteps(clumps, zones, borders, null, c => chunk = c))
+            {
+            }
+
+            return chunk;
+        }
+
+        /// <summary>То же по шагам: пауза, когда <paramref name="watch"/> перевалил за <see cref="StepMs"/> (null — без пауз).</summary>
+        private IEnumerable<int> MakeChunkSteps(List<GrassClump> clumps, Dictionary<Column, int> zones, RevealBorders borders,
+            System.Diagnostics.Stopwatch watch, System.Action<Chunk> done)
+        {
+            var list = new List<Instance>(clumps.Count);
+            var bb = new Bounds();
+            var first = true;
+            var n = 0;
+            foreach (var c in clumps)
+            {
+                if (watch != null && ++n % 64 == 0 && watch.Elapsed.TotalMilliseconds > StepMs)
+                {
+                    yield return 0;
+                    watch.Restart();
+                }
+
                 var zone = zones != null && zones.TryGetValue(Column.Of(c.Cell), out var z) ? z : 0;
                 list.Add(new Instance
                 {
@@ -159,44 +229,37 @@ namespace ColorsAction.Unity.Voxel
                     Border = PackBorder(borders.At(c.Cell, c.X, c.Z))
                 });
                 var top = new Vector3(c.X, c.Y + c.Height + 0.3f, c.Z);
-                if (bounds.TryGetValue(key, out var b))
+                if (first)
                 {
-                    b.Encapsulate(new Vector3(c.X, c.Y, c.Z));
-                    b.Encapsulate(top);
-                    bounds[key] = b;
+                    bb = new Bounds(new Vector3(c.X, c.Y, c.Z), Vector3.zero);
+                    first = false;
                 }
                 else
-                    bounds[key] = new Bounds(new Vector3(c.X, c.Y, c.Z), Vector3.zero);
+                    bb.Encapsulate(new Vector3(c.X, c.Y, c.Z));
+                bb.Encapsulate(top);
             }
 
+            // перемешать по случайному числу пучка: первые N — равномерная доля куска
+            list.Sort((a, b) => a.Seed.CompareTo(b.Seed));
+            var chunk = new Chunk { Count = list.Count };
+            bb.Expand(new Vector3(0.6f, 0.6f, 0.6f));
+            chunk.Bounds = bb;
+            chunk.Instances = new GraphicsBuffer(GraphicsBuffer.Target.Structured, list.Count, Marshal.SizeOf<Instance>());
+            chunk.Instances.SetData(list);
+            chunk.Args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, Levels, GraphicsBuffer.IndirectDrawIndexedArgs.size);
             var indexCount = mesh.GetIndexCount(0);
-            var commands = new GraphicsBuffer.IndirectDrawIndexedArgs[Levels];
-            foreach (var kv in byChunk)
+            for (int i = 0; i < Levels; i++)
             {
-                var list = kv.Value;
-                // перемешать по случайному числу пучка: первые N — равномерная доля куска
-                list.Sort((a, b) => a.Seed.CompareTo(b.Seed));
-                var chunk = new Chunk { Count = list.Count };
-                var bb = bounds[kv.Key];
-                bb.Expand(new Vector3(0.6f, 0.6f, 0.6f));
-                chunk.Bounds = bb;
-                chunk.Instances = new GraphicsBuffer(GraphicsBuffer.Target.Structured, list.Count, Marshal.SizeOf<Instance>());
-                chunk.Instances.SetData(list);
-                chunk.Args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, Levels, GraphicsBuffer.IndirectDrawIndexedArgs.size);
-                for (int i = 0; i < Levels; i++)
-                {
-                    commands[i].indexCountPerInstance = indexCount;
-                    commands[i].instanceCount = (uint)Mathf.CeilToInt(list.Count * (i + 1) / (float)Levels);
-                    commands[i].startIndex = 0;
-                    commands[i].baseVertexIndex = 0;
-                    commands[i].startInstance = 0;
-                }
-                chunk.Args.SetData(commands);
-                chunk.Props = new MaterialPropertyBlock();
-                chunk.Props.SetBuffer(InstancesId, chunk.Instances);
-                chunks.Add(chunk);
-                Clumps += list.Count;
+                commands[i].indexCountPerInstance = indexCount;
+                commands[i].instanceCount = (uint)Mathf.CeilToInt(list.Count * (i + 1) / (float)Levels);
+                commands[i].startIndex = 0;
+                commands[i].baseVertexIndex = 0;
+                commands[i].startInstance = 0;
             }
+            chunk.Args.SetData(commands);
+            chunk.Props = new MaterialPropertyBlock();
+            chunk.Props.SetBuffer(InstancesId, chunk.Instances);
+            done(chunk);
         }
 
         /// <summary>Материал травы из шаблона Resources/Grass/Grass с параметрами Grass.json (null — нет шейдера).</summary>

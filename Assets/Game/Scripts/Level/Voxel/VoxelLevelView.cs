@@ -133,7 +133,14 @@ namespace ColorsAction.Unity.Voxel
                 {
                     if (cellsByChunk != null && cellsByChunk.TryGetValue(vk, out var cells))
                     {
-                        BuildChunk(vk, cells);
+                        // меш куска 16×16 — по частям кадров (MeshStepMs на шаг), а не одним куском
+                        foreach (var step in BuildChunkSteps(vk, cells))
+                        {
+                            StreamProbe.Label = "mesh";
+                            yield return step;
+                        }
+
+                        StreamProbe.Label = "mesh";
                         yield return 0;
                     }
 
@@ -147,6 +154,7 @@ namespace ColorsAction.Unity.Voxel
                 var collider = built.GetComponent<MeshCollider>();
                 if (ring == ChunkRing.Full && collider == null)
                 {
+                    StreamProbe.Label = "collider";
                     built.AddComponent<MeshCollider>().sharedMesh = built.GetComponent<MeshFilter>().sharedMesh;
                     yield return 0;
                 }
@@ -189,6 +197,7 @@ namespace ColorsAction.Unity.Voxel
             }
 
             fullRebuild = true;
+            blocksVersion++;
             Flush();
         }
 
@@ -294,6 +303,7 @@ namespace ColorsAction.Unity.Voxel
 
         private void OnBlocksChanged(IReadOnlyCollection<Int3> cells)
         {
+            blocksVersion++;
             if (TerrainRelief.Current != null && TerrainRelief.Current.Level == level)
                 TerrainRelief.Current.Invalidate();
             if (cells.Count > 4096)
@@ -333,6 +343,7 @@ namespace ColorsAction.Unity.Voxel
                 floorsSignature = sig;
                 zonesSignature = zonesSig;
                 fullRebuild = true;
+                blocksVersion++;
             }
         }
 
@@ -352,6 +363,55 @@ namespace ColorsAction.Unity.Voxel
 
                 return sig;
             }
+        }
+
+        /// <summary>Сколько миллисекунд меш куска строится за шаг стримера (<see cref="BuildChunkSteps"/>).</summary>
+        public const double MeshStepMs = 1.5;
+
+        /// <summary>Растёт при каждой правке блоков: постройка по шагам, заставшая правку, пересобирает кусок сразу.</summary>
+        private int blocksVersion;
+
+        /// <summary>
+        /// <see cref="BuildChunk"/> по шагам: клетки меша идут частями (<see cref="VoxelMesher.BuildSteps"/>), объект куска
+        /// появляется в последнем шаге. Правка уровня между шагами — кусок строится заново целиком.
+        /// </summary>
+        private IEnumerable<int> BuildChunkSteps((int cx, int cz, int floor) key, List<Int3> cells)
+        {
+            var version = blocksVersion;
+            var (from, to) = level.FloorRange(key.floor);
+            Func<Block, SurfaceLayers.Pair> layersOf = null;
+            Func<Int3, int> zoneOf = null;
+            if (painted)
+            {
+                layersOf = art.Layers.Of;
+                var zones = Zones();
+                zoneOf = c => zones.TryGetValue(Column.Of(c), out var z) ? z : 0;
+            }
+
+            VoxelMesher.Result result = null;
+            foreach (var step in VoxelMesher.BuildSteps(level, cells, c => c.Y >= from && c.Y < to,
+                         $"Voxel_{key.cx}_{key.cz}_f{key.floor}", layersOf, zoneOf, MeshStepMs, r => result = r))
+                yield return step;
+            if (version != blocksVersion || level == null)
+            {
+                if (result != null)
+                    DestroySafe(result.Mesh);
+                if (level != null)
+                    BuildChunk(key, cells);
+                yield break;
+            }
+
+            if (chunks.TryGetValue(key, out var old))
+            {
+                DestroyMesh(old);
+                DestroySafe(old);
+                chunks.Remove(key);
+                chunkColors.Remove(key);
+            }
+
+            if (result == null)
+                yield break;
+            AttachChunk(key, result);
         }
 
         private void BuildChunk((int cx, int cz, int floor) key, List<Int3> known = null)
@@ -387,7 +447,11 @@ namespace ColorsAction.Unity.Voxel
             var result = VoxelMesher.Build(level, cells, c => c.Y >= from && c.Y < to, $"Voxel_{key.cx}_{key.cz}_f{key.floor}", layersOf, zoneOf);
             if (result == null)
                 return;
+            AttachChunk(key, result);
+        }
 
+        private void AttachChunk((int cx, int cz, int floor) key, VoxelMesher.Result result)
+        {
             var go = new GameObject($"Chunk_{key.cx}_{key.cz}_f{key.floor}");
             go.hideFlags = gameObject.hideFlags;
             go.transform.SetParent(transform, false);

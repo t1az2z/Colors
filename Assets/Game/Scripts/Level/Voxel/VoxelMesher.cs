@@ -28,17 +28,58 @@ namespace ColorsAction.Unity.Voxel
         private sealed class Buffer
         {
             public readonly List<int> Triangles = new List<int>();
+            public bool Used;
         }
 
-        private static readonly List<Vector3> Verts = new List<Vector3>();
-        private static readonly List<Vector3> Normals = new List<Vector3>();
-        private static readonly List<Vector2> Uvs = new List<Vector2>();
-        private static readonly List<Vector4> Terrain = new List<Vector4>();
-        private static readonly List<Color> Ao = new List<Color>();
-        // UV2: сдвиг скоса вершины (xyz, м) — шейдер Terrain выпускает его при раскрытии (EdgeBevel, Reveal.json edges).
-        private static readonly List<Vector4> BevelOff = new List<Vector4>();
-        // UV3: градиент затухания неровного верха (xy, 1/м) — нормаль рельефа в шейдере; затухание — UV2.w.
-        private static readonly List<Vector2> ReliefGrad = new List<Vector2>();
+        /// <summary>
+        /// Вершины строящегося меша. У обычной постройки — общий набор; у постройки по шагам (<see cref="BuildSteps"/>)
+        /// — свой, он подставляется на время каждого шага (между шагами может пройти обычная постройка).
+        /// </summary>
+        private sealed class Lists
+        {
+            public readonly List<Vector3> Verts = new List<Vector3>();
+            public readonly List<Vector3> Normals = new List<Vector3>();
+            public readonly List<Vector2> Uvs = new List<Vector2>();
+            public readonly List<Vector4> Terrain = new List<Vector4>();
+            public readonly List<Color> Ao = new List<Color>();
+            // UV2: сдвиг скоса вершины (xyz, м) — шейдер Terrain выпускает его при раскрытии (EdgeBevel, Reveal.json edges).
+            public readonly List<Vector4> BevelOff = new List<Vector4>();
+            // UV3: градиент затухания неровного верха (xy, 1/м) — нормаль рельефа в шейдере; затухание — UV2.w.
+            public readonly List<Vector2> ReliefGrad = new List<Vector2>();
+            // треугольники по цвету (сабмеш) и порядок сабмешей; списки переиспользуются между постройками
+            public readonly Dictionary<string, Buffer> Buffers = new Dictionary<string, Buffer>();
+            public readonly List<string> Order = new List<string>();
+
+            public void Clear()
+            {
+                foreach (var b in Buffers.Values)
+                {
+                    b.Triangles.Clear();
+                    b.Used = false;
+                }
+
+                Order.Clear();
+                Verts.Clear();
+                Normals.Clear();
+                Uvs.Clear();
+                Terrain.Clear();
+                Ao.Clear();
+                BevelOff.Clear();
+                ReliefGrad.Clear();
+            }
+        }
+
+        private static readonly Lists Shared = new Lists();
+        // свои списки постройки по шагам — из запаса: меньше мусора, меньше пауз сборщика при стриминге
+        private static readonly Stack<Lists> Spare = new Stack<Lists>();
+        private static Lists cur = Shared;
+        private static List<Vector3> Verts => cur.Verts;
+        private static List<Vector3> Normals => cur.Normals;
+        private static List<Vector2> Uvs => cur.Uvs;
+        private static List<Vector4> Terrain => cur.Terrain;
+        private static List<Color> Ao => cur.Ao;
+        private static List<Vector4> BevelOff => cur.BevelOff;
+        private static List<Vector2> ReliefGrad => cur.ReliefGrad;
         private static VoxelLevel curLevel;
         private static Func<Int3, int> curZoneOf;
 
@@ -62,45 +103,110 @@ namespace ColorsAction.Unity.Voxel
         public static Result Build(VoxelLevel level, IEnumerable<Int3> cells, Func<Int3, bool> sameBand, string name,
             Func<Block, SurfaceLayers.Pair> layersOf = null, Func<Int3, int> zoneOf = null)
         {
-            Verts.Clear();
-            Normals.Clear();
-            Uvs.Clear();
-            Terrain.Clear();
-            Ao.Clear();
-            BevelOff.Clear();
-            ReliefGrad.Clear();
+            cur = Shared;
+            cur.Clear();
+            var buffers = cur.Buffers;
+            var order = cur.Order;
+            var probe = StreamProbe.Enabled ? System.Diagnostics.Stopwatch.StartNew() : null;
+            Enter(level, layersOf, zoneOf);
+            foreach (var cell in cells)
+                AddCell(level, cell, sameBand, layersOf, zoneOf, buffers, order);
+            if (probe != null)
+            {
+                StreamProbe.Note("~mesher", probe.Elapsed.TotalMilliseconds, "cells");
+                probe.Restart();
+            }
+
+            var result = Finish(name, buffers, order);
+            if (probe != null)
+                StreamProbe.Note("~mesher", probe.Elapsed.TotalMilliseconds, "upload");
+            Leave();
+            return result;
+        }
+
+        /// <summary>
+        /// То же по шагам (стример мира): клетки идут, пока шаг не займёт <paramref name="stepMs"/>, потом пауза до
+        /// следующего шага; в конце — <paramref name="done"/> с результатом (null — пусто). Свои списки вершин, поэтому
+        /// обычная постройка между шагами ничего не портит. Уровень между шагами не должен меняться (иначе меш
+        /// устареет: вызывающий пересобирает кусок, см. <c>VoxelLevelView</c>).
+        /// </summary>
+        public static IEnumerable<int> BuildSteps(VoxelLevel level, IReadOnlyList<Int3> cells, Func<Int3, bool> sameBand, string name,
+            Func<Block, SurfaceLayers.Pair> layersOf, Func<Int3, int> zoneOf, double stepMs, Action<Result> done)
+        {
+            var mine = Spare.Count > 0 ? Spare.Pop() : new Lists();
+            mine.Clear();
+            var buffers = mine.Buffers;
+            var order = mine.Order;
+            var watch = new System.Diagnostics.Stopwatch();
+            var i = 0;
+            while (i < cells.Count)
+            {
+                watch.Restart();
+                cur = mine;
+                Enter(level, layersOf, zoneOf);
+                // не меньше 16 клеток за шаг, чтобы не дробить на пустяки
+                for (var n = 0; i < cells.Count && (n < 16 || watch.Elapsed.TotalMilliseconds < stepMs); i++, n++)
+                    AddCell(level, cells[i], sameBand, layersOf, zoneOf, buffers, order);
+                Leave();
+                cur = Shared;
+                if (i < cells.Count)
+                    yield return 0;
+            }
+
+            cur = mine;
+            Enter(level, layersOf, zoneOf);
+            var result = Finish(name, buffers, order);
+            Leave();
+            cur = Shared;
+            mine.Clear();
+            Spare.Push(mine);
+            done(result);
+        }
+
+        private static void Enter(VoxelLevel level, Func<Block, SurfaceLayers.Pair> layersOf, Func<Int3, int> zoneOf)
+        {
             curLevel = level;
             curZoneOf = zoneOf;
             writeTerrain = layersOf != null;
-            var buffers = new Dictionary<string, Buffer>();
-            var order = new List<string>();
+        }
 
-            foreach (var cell in cells)
+        private static void Leave()
+        {
+            curLevel = null;
+            curZoneOf = null;
+        }
+
+        private static void AddCell(VoxelLevel level, Int3 cell, Func<Int3, bool> sameBand, Func<Block, SurfaceLayers.Pair> layersOf,
+            Func<Int3, int> zoneOf, Dictionary<string, Buffer> buffers, List<string> order)
+        {
+            if (!level.TryGet(cell, out var block))
+                return;
+            var key = block.Color ?? string.Empty;
+            if (!buffers.TryGetValue(key, out var buffer))
+                buffers[key] = buffer = new Buffer();
+            if (!buffer.Used)
             {
-                if (!level.TryGet(cell, out var block))
-                    continue;
-                var key = block.Color ?? string.Empty;
-                if (!buffers.TryGetValue(key, out var buffer))
-                {
-                    buffers[key] = buffer = new Buffer();
-                    order.Add(key);
-                }
-
-                if (writeTerrain)
-                {
-                    var pair = layersOf(block);
-                    if (block.Surface == null && block.Body == null)
-                        pair = InheritedFromAbove(level, cell, sameBand, layersOf, pair);
-                    curTop = pair.Top;
-                    curSide = pair.Side;
-                    curLip = pair.Top;
-                    curZone = zoneOf != null ? zoneOf(cell) : 0;
-                    curWallExtra = 0f;
-                }
-
-                AddBlock(level, cell, block, sameBand, buffer.Triangles);
+                buffer.Used = true;
+                order.Add(key);
             }
 
+            if (writeTerrain)
+            {
+                var pair = layersOf(block);
+                if (block.Surface == null && block.Body == null)
+                    pair = InheritedFromAbove(level, cell, sameBand, layersOf, pair);
+                curTop = pair.Top;
+                curSide = pair.Side;
+                curLip = pair.Top;
+                curZone = zoneOf != null ? zoneOf(cell) : 0;
+                curWallExtra = 0f;
+            }
+
+            AddBlock(level, cell, block, sameBand, buffer.Triangles);
+        }
+
+        private static Result Finish(string name, Dictionary<string, Buffer> buffers, List<string> order)
+        {
             if (Verts.Count == 0)
                 return null;
 
@@ -132,8 +238,6 @@ namespace ColorsAction.Unity.Voxel
 
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
-            curLevel = null;
-            curZoneOf = null;
             return result;
         }
 

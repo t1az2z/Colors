@@ -463,6 +463,8 @@ namespace ColorsAction.Unity
                 Shader.SetGlobalColor("_WorldGrey", worldMaterial.GetColor("_BaseColor"));
             // палитра листвы (Configs/Foliage.json): плющ кита замка и, если включено, листва кита природы
             FoliagePalette.Apply(foliage);
+            // палитры листвы по локациям мира (Foliage.json regions), в обычных картах — общая
+            FoliagePalette.ApplyRegions(foliage, worldBuild?.Map);
             // номера зон для шейдеров (в мире больше 63 зон — слоты RevealSlots)
             var zones = RevealSlots.ByColumn(source);
             // Разрушаемый реквизит (бочки, малые ящики) — не в общем запечённом куске: свой объект, модель и коллайдер.
