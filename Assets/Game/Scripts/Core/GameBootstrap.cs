@@ -77,6 +77,8 @@ namespace ColorsAction.Unity
                 WeaponWheel.Create(parent, host.Container);
             // Белый контур цели фиксации.
             LockOnOutline.Ensure();
+            // Счётчик FPS в левом верхнем углу.
+            FpsCounter.Ensure();
             if (inventoryPrefab == null)
                 inventoryPrefab = Resources.Load<InventoryView>(InventoryResource);
             // Меню костра: префаб Resources/UI/BonfireMenu, пока его не собрали в редакторе — строится кодом.
