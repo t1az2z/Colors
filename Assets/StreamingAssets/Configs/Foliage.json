@@ -3,14 +3,14 @@
   "kitLeaves": true,
   "spread": 1,
   "regions": {
-    "hub": ["#A8741A", "#D9A62E", "#EFD36A"],
-    "tutor": ["#3F7A24", "#6FA83A", "#A8CC4A"],
-    "river": ["#2E7A5E", "#4FA27A", "#8FC45A"],
-    "oldcastle": ["#9E2A14", "#D9531A", "#E3A21A"],
-    "newcastle": ["#4E2866", "#7E3A88", "#B4607E"],
-    "cemetery": ["#5C5A34", "#857B3E", "#B0A25E"],
-    "colliseum": ["#A0461E", "#C8782A", "#E3B04A"],
-    "church": ["#6A1026", "#A0222E", "#CC4E44"],
-    "belltower": ["#B98C3C", "#E0C470", "#F2E6B8"]
+    "hub": ["#B0581A", "#E0922C", "#F4BE4E"],
+    "tutor": ["#A8480C", "#E08A28", "#F2B54A"],
+    "river": ["#3A8A2A", "#68B834", "#A4DA52"],
+    "oldcastle": ["#A61E1A", "#DE5C1E", "#F0B02A"],
+    "newcastle": ["#A47818", "#D4A42A", "#F0D060"],
+    "cemetery": ["#3E3C36", "#56603A", "#78884A"],
+    "colliseum": ["#6E7230", "#98963E", "#C4B464"],
+    "church": ["#2C6428", "#4C8C34", "#80B048"],
+    "belltower": ["#3A302C", "#54463A", "#78644E"]
   }
 }
