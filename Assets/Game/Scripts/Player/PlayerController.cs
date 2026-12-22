@@ -559,6 +559,7 @@ namespace ColorsAction.Unity
             if (leaping && leapTime > 0f)
                 leaping = false;
             var hurt = damageReceiver != null && damageReceiver.ReceiveFallDamage(motor.LastFallHeight);
+            LandSmash();
             if (rolling)
                 return;
             // Приземление: с высоты (или с уроном от падения) — тяжёлое.
@@ -673,7 +674,7 @@ namespace ColorsAction.Unity
                 FinishRoll();
         }
 
-        private readonly Collider[] rollOverlap = new Collider[16];
+        private readonly Collider[] smashOverlap = new Collider[16];
 
         /// <summary>
         /// Кувырок ломает то, во что упирается (<see cref="IRollBreakable"/>: бочки, малые ящики): сфера чуть впереди куба
@@ -683,10 +684,24 @@ namespace ColorsAction.Unity
         {
             var half = config.ColliderHeight * 0.5f;
             var center = transform.position + Vector3.up * half + rollDirection * (half * 0.8f);
-            var count = Physics.OverlapSphereNonAlloc(center, half + 0.05f, rollOverlap, ~(1 << gameObject.layer),
+            var count = Physics.OverlapSphereNonAlloc(center, half + 0.05f, smashOverlap, ~(1 << gameObject.layer),
                 QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
-                rollOverlap[i].GetComponentInParent<IRollBreakable>()?.RollInto(rollDirection);
+                smashOverlap[i].GetComponentInParent<IRollBreakable>()?.RollInto(rollDirection);
+        }
+
+        /// <summary>
+        /// Приземление ломает то, на что встал куб (<see cref="ILandBreakable"/>: бочки, малые ящики): тонкая коробка
+        /// под подошвой, чуть уже куба — соседние предметы, которых он касается боком, целы.
+        /// </summary>
+        private void LandSmash()
+        {
+            const float depth = 0.05f;
+            var side = config.ColliderWidth * 0.5f - 0.03f;
+            var count = Physics.OverlapBoxNonAlloc(transform.position + Vector3.down * depth, new Vector3(side, depth, side),
+                smashOverlap, Quaternion.identity, motor.CollisionMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                smashOverlap[i].GetComponentInParent<ILandBreakable>()?.LandOn(motor.LastFallHeight);
         }
 
         private void FinishRoll()

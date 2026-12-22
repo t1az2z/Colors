@@ -51,6 +51,13 @@ namespace ColorsAction.Unity
         void RollInto(Vector3 direction);
     }
 
+    /// <summary>То, что ломается под приземлившимся игроком (бочки, малые ящики).</summary>
+    public interface ILandBreakable
+    {
+        /// <param name="fallHeight">С какой высоты упал игрок, м (<see cref="BoxMotor.LastFallHeight"/>).</param>
+        void LandOn(float fallHeight);
+    }
+
     /// <summary>Проверки <see cref="IWeaponGate"/> в местах, где игрок наносит урон.</summary>
     public static class HitGate
     {

@@ -48,6 +48,10 @@ namespace ColorsAction.Unity
             c.a = -1f;
             material.SetColor("_SpecColor", c);
         }
+
+        /// <summary>Серый цвет нераскрытого мира (в шейдерах — <c>_WorldGrey</c>).</summary>
+        public static Color WorldGrey { get; private set; } = new Color(0.86f, 0.86f, 0.88f);
+
         [SerializeField] private GameObject dummyPrefab;
         [SerializeField] private PlayerController player;
         [SerializeField] private TMP_FontAsset hintFont;
@@ -480,7 +484,11 @@ namespace ColorsAction.Unity
                 go.AddComponent<FloorCutView>().Init(source, floorCut);
             // серый мир до раскрытия для реквизита и листвы (ColorsAction/Foliage, режим «серое»)
             if (worldMaterial != null && worldMaterial.HasProperty("_BaseColor"))
-                Shader.SetGlobalColor("_WorldGrey", worldMaterial.GetColor("_BaseColor"));
+            {
+                WorldGrey = worldMaterial.GetColor("_BaseColor");
+                Shader.SetGlobalColor("_WorldGrey", WorldGrey);
+            }
+
             // палитра листвы (Configs/Foliage.json): плющ кита замка и, если включено, листва кита природы
             FoliagePalette.Apply(foliage);
             // палитры листвы по локациям мира (Foliage.json regions), в обычных картах — общая

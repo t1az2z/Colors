@@ -385,6 +385,27 @@ namespace ColorsAction.Unity.Editor
             Check(started, "player rolled", "rolling");
             Check(crate != null && crate.IsBroken && session.BrokenCrates.Contains("crate_small_2"), $"roll breaks the small crate (player z {player.transform.position.z:F2})", "broken");
             Check(Find("crate_small_1") != null && !Find("crate_small_1").IsBroken, "neighbour crate untouched", "intact");
+
+            // Приземление сверху: сход с высоты меньше порога не ломает, падение с высоты прыжка (0.5 м над верхом) — ломает.
+            var top = Find("crate_small_1");
+            if (top != null)
+            {
+                var lid = top.HitPoint + Vector3.up * 0.5f;
+                player.Teleport(lid + Vector3.up * 0.04f, 180f);
+                yield return 0.4f;
+                Check(!top.IsBroken && player.Grounded, $"standing on the crate does not break it: broken {top.IsBroken}, grounded {player.Grounded}", "intact, grounded");
+                Aim(shooter, new Vector3(10.5f, 3.4f, 10.5f), lid);
+                Shot(shooter, "14_crate_standing");
+                player.Teleport(lid + Vector3.up * 0.5f, 180f);
+                for (int i = 0; i < 60 && !top.IsBroken; i++)
+                    yield return 0.02f;
+                yield return 0.08f;
+                Shot(shooter, "15_crate_landed");
+                yield return 0.5f;
+                Check(top.IsBroken && session.BrokenCrates.Contains("crate_small_1"), $"landing from above breaks the small crate: broken {top.IsBroken}", "broken");
+                Check(player.transform.position.y < lid.y - 0.5f, $"player falls through the broken crate: y {player.transform.position.y:F2}, crate top {lid.y:F2}", "below the crate top");
+            }
+
             Aim(shooter, new Vector3(11f, 3.2f, 10.5f), new Vector3(13f, 1.4f, 6.5f));
             Shot(shooter, "13_crate_rolled");
             yield return 2f;

@@ -2,6 +2,7 @@ using System;
 using ColorsAction.Combat;
 using ColorsAction.Configs;
 using ColorsAction.Level;
+using ColorsAction.Unity.Voxel;
 using GameCore.Config;
 using GameCore.DI;
 using UnityEngine;
@@ -10,12 +11,13 @@ namespace ColorsAction.Unity
 {
     /// <summary>
     /// Разрушаемый реквизит карты (<see cref="PropConfig.Breakable"/>: бочки, малые ящики). Ломается любым оружием
-    /// (Configs/PropBreak.json: здоровье, каждый удар снимает не меньше 1) и кувырком игрока (<see cref="IRollBreakable"/>).
+    /// (Configs/PropBreak.json: здоровье, каждый удар снимает не меньше 1), кувырком игрока (<see cref="IRollBreakable"/>)
+    /// и приземлением сверху (<see cref="ILandBreakable"/>).
     /// Модель — свой кусок (<c>PropArtView.BuildOne</c>, не общий запечённый), коллайдер — коробка реквизита.
-    /// Разбитый разлетается досками цвета <see cref="PropConfig.Icon"/> и пропадает навсегда: id попадает в
+    /// Разбитый разлетается досками цвета <see cref="PropConfig.Icon"/> (в нераскрытой зоне — серыми, как сама модель) и пропадает навсегда: id попадает в
     /// <see cref="GameSession.BrokenCrates"/> (сохраняется, как ящики), карта пути врагов открывает клетку (барьер с id реквизита).
     /// </summary>
-    public sealed class BreakableProp : GameBehaviour, IHittable, IWeaponGate, IRollBreakable
+    public sealed class BreakableProp : GameBehaviour, IHittable, IWeaponGate, IRollBreakable, ILandBreakable
     {
         private string id;
         private PropBox box;
@@ -41,6 +43,10 @@ namespace ColorsAction.Unity
         private Vector3 LocalCenter => new Vector3(box.CenterX, box.Base + box.Size.H * 0.5f, box.CenterZ);
 
         public bool ShowsDamageNumbers => false;
+
+        /// <summary>Цвет обломков: дерево, а пока место не раскрыто — серый мир, как у целой модели.</summary>
+        private Color DebrisColor =>
+            WorldRevealView.IsPainted(transform.TransformPoint(new Vector3(box.CenterX, box.Base, box.CenterZ))) ? wood : LevelBuilder.WorldGrey;
 
         /// <summary>Вызвать до Inject: id и коробка реквизита, цвет досок, модель (может быть null — тогда серый блок).</summary>
         public void Init(PropBox propBox, Color woodColor, GameObject model, Material greybox)
@@ -118,7 +124,7 @@ namespace ColorsAction.Unity
             if (result == BreakHitResult.Ignored)
                 return;
             GameAudio.Play(config.HitSound, HitPoint);
-            Debris.Burst(HitPoint - direction * 0.35f, wood, 3, 0.06f, 2.5f, 1f);
+            Debris.Burst(HitPoint - direction * 0.35f, DebrisColor, 3, 0.06f, 2.5f, 1f, true);
             shakeDirection = direction;
             shakeTimer = config.ShakeTime;
         }
@@ -128,6 +134,14 @@ namespace ColorsAction.Unity
             if (state == null || state.Broken || !config.Roll)
                 return;
             Break(Flat(direction));
+        }
+
+        public void LandOn(float fallHeight)
+        {
+            if (state == null || state.Broken || !config.BreaksOnLanding(fallHeight))
+                return;
+            // Удар сверху: доски разлетаются во все стороны поровну.
+            Break(Vector3.zero);
         }
 
         private static Vector3 Flat(Vector3 v)
@@ -147,10 +161,13 @@ namespace ColorsAction.Unity
             hull = null;
             DestroyArt();
 
+            var color = DebrisColor;
             debrisMaterial = new Material(CurvedWorld.FindLit()) { name = "PropDebris" };
+            // Свет закрытых зон — тот же, что у целой модели.
+            debrisMaterial.EnableKeyword(LevelBuilder.RevealLightKeyword);
             if (debrisMaterial.HasProperty("_BaseColor"))
-                debrisMaterial.SetColor("_BaseColor", wood);
-            debrisMaterial.color = wood;
+                debrisMaterial.SetColor("_BaseColor", color);
+            debrisMaterial.color = color;
             var root = new GameObject("Debris").transform;
             root.SetParent(transform, false);
             var center = HitPoint;
@@ -179,7 +196,7 @@ namespace ColorsAction.Unity
                 piece.AddComponent<FadeAndDie>().Life = config.DebrisLife * UnityEngine.Random.Range(0.8f, 1.2f);
             }
 
-            Debris.Burst(center, wood, config.Chips, 0.07f, 3.5f, 1.3f);
+            Debris.Burst(center, color, config.Chips, 0.07f, 3.5f, 1.3f, true);
             Destroy(gameObject, config.DebrisLife * 1.25f + 0.5f);
         }
 

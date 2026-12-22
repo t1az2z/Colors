@@ -93,6 +93,18 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void PropBreakConfig_BreaksWhenPlayerLandsFromAJump()
+        {
+            // Прыжок 1.5 м на ящик 1 м — падение 0.5 м; сход с той же высоты (почти без падения) не ломает.
+            var service = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
+            var config = service.Load<PropBreakConfig>(PropBreakConfig.Key);
+            Assert.That(config.Roll, Is.True);
+            Assert.That(config.BreaksOnLanding(0.5f), Is.True);
+            Assert.That(config.BreaksOnLanding(0.02f), Is.False);
+            Assert.That(new PropBreakConfig { Land = false }.BreaksOnLanding(3f), Is.False);
+        }
+
+        [Test]
         public void CratesConfig_RejectsNonPositiveHitDamage()
         {
             Assert.Throws<System.InvalidOperationException>(() => new CrateConfig { HitDamage = 0f }.OnConfigLoaded());

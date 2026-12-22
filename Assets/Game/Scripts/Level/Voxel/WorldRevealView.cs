@@ -186,6 +186,11 @@ namespace ColorsAction.Unity.Voxel
             return TopRelief.RevealScale(inside / Mathf.Max(zone.w, 0.01f), config.PunchDuration, config.PunchOvershoot);
         }
 
+        /// <summary>
+        /// Раскрашена ли точка сейчас (кольцо уже прошло или рядом костёр); y — верх пола. Карты без раскрытия — всегда да.
+        /// </summary>
+        public static bool IsPainted(Vector3 floor) => Current == null || Current.ReliefScale(floor.x, floor.y, floor.z) > 0f;
+
         /// <summary>Reveal.hlsl RevealNoise.</summary>
         private static float RevealNoise(float x, float z) =>
             Mathf.Sin(x * 1.3f + Mathf.Sin(z * 0.7f) * 2f) * 0.6f + Mathf.Sin(z * 2.9f - x * 1.7f) * 0.4f;

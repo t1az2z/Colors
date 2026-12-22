@@ -1,6 +1,8 @@
 {
   "hp": 1,
   "roll": true,
+  "land": true,
+  "landMinFall": 0.1,
   "pieces": 9,
   "chips": 8,
   "force": 4,

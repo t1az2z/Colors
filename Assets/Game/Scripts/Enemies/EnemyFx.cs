@@ -297,12 +297,30 @@ namespace ColorsAction.Unity
             }
         }
 
+        private static Material worldMaterial;
+
+        /// <summary>Осколки объектов уровня: свет закрытых зон, как у самих объектов (ключ _REVEAL_LIGHT).</summary>
+        private static Material WorldMaterial
+        {
+            get
+            {
+                if (worldMaterial == null)
+                {
+                    worldMaterial = new Material(Material) { name = "Debris world (runtime)" };
+                    worldMaterial.EnableKeyword(LevelBuilder.RevealLightKeyword);
+                }
+
+                return worldMaterial;
+            }
+        }
+
         /// <summary>Слой осколков: не мешают движению кубов (их коллизия этот слой не видит).</summary>
         public const int Layer = 2; // Ignore Raycast
 
         internal static ComponentPool<DebrisChip> Pool => pool ??= new ComponentPool<DebrisChip>("Debris", DebrisChip.Create);
 
-        public static List<DebrisChip> Burst(Vector3 at, Color color, int count, float size, float force = 3f, float life = 1.6f)
+        /// <param name="world">Осколки объекта уровня: в нераскрытых зонах освещены как серый мир.</param>
+        public static List<DebrisChip> Burst(Vector3 at, Color color, int count, float size, float force = 3f, float life = 1.6f, bool world = false)
         {
             var list = new List<DebrisChip>(count);
             block ??= new MaterialPropertyBlock();
@@ -310,6 +328,7 @@ namespace ColorsAction.Unity
             for (int i = 0; i < count; i++)
             {
                 var chip = Pool.Get();
+                chip.SetMaterial(world ? WorldMaterial : Material);
                 chip.Launch(at + Random.insideUnitSphere * size, Random.rotation, Vector3.one * size * Random.Range(0.7f, 1.3f), block,
                     (Random.onUnitSphere + Vector3.up * 1.2f).normalized * force * Random.Range(0.6f, 1.2f),
                     Random.onUnitSphere * 10f, life * Random.Range(0.8f, 1.2f));
@@ -357,6 +376,8 @@ namespace ColorsAction.Unity
             chip.body.mass = 0.05f;
             return chip;
         }
+
+        internal void SetMaterial(Material material) => view.sharedMaterial = material;
 
         internal void Launch(Vector3 position, Quaternion rotation, Vector3 size, MaterialPropertyBlock color, Vector3 velocityChange,
             Vector3 torque, float lifetime)

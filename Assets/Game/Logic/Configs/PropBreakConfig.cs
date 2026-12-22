@@ -6,7 +6,7 @@ namespace ColorsAction.Configs
 {
     /// <summary>
     /// Configs/PropBreak.json — разрушаемый реквизит (<see cref="PropConfig.Breakable"/>: бочки, малые ящики).
-    /// Ломается любым оружием и кувырком игрока, осколки — доски цвета <see cref="PropConfig.Icon"/>.
+    /// Ломается любым оружием, кувырком и приземлением игрока сверху, осколки — доски цвета <see cref="PropConfig.Icon"/>.
     /// </summary>
     [Preserve]
     public sealed class PropBreakConfig : IConfigPostLoad
@@ -18,6 +18,15 @@ namespace ColorsAction.Configs
 
         /// <summary>Ломается ли кувырком (и коротким отскоком) игрока.</summary>
         public bool Roll { get; set; } = true;
+
+        /// <summary>Ломается ли, когда игрок приземляется сверху (прыжок, падение).</summary>
+        public bool Land { get; set; } = true;
+
+        /// <summary>С какой высоты (м) надо упасть, чтобы сломать: сход с соседней ступеньки не ломает.</summary>
+        public float LandMinFall { get; set; } = 0.1f;
+
+        /// <summary>Ломает ли приземление с высоты <paramref name="fallHeight"/>.</summary>
+        public bool BreaksOnLanding(float fallHeight) => Land && fallHeight >= LandMinFall;
 
         /// <summary>Сколько досок-обломков разлетается при разрушении.</summary>
         public int Pieces { get; set; } = 9;
@@ -44,6 +53,7 @@ namespace ColorsAction.Configs
         {
             if (Hp <= 0f)
                 throw new InvalidOperationException("PropBreak: hp must be > 0");
+            LandMinFall = Math.Max(0f, LandMinFall);
             Pieces = Math.Max(0, Pieces);
             Chips = Math.Max(0, Chips);
         }
