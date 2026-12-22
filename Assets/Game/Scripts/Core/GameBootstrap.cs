@@ -89,6 +89,9 @@ namespace ColorsAction.Unity
             LockOnOutline.Ensure();
             // Счётчик FPS в левом верхнем углу.
             FpsCounter.Ensure();
+            // Визуальные варианты на F1/F2/F3 (Configs/VisualPresets.json).
+            var visual = host.Container.Resolve<GameCore.Config.ConfigService>();
+            VisualPresets.Ensure(visual.Exists(VisualPresetsConfig.Key) ? visual.Load<VisualPresetsConfig>(VisualPresetsConfig.Key) : new VisualPresetsConfig());
             if (inventoryPrefab == null)
                 inventoryPrefab = Resources.Load<InventoryView>(InventoryResource);
             // Меню костра: префаб Resources/UI/BonfireMenu, пока его не собрали в редакторе — строится кодом.

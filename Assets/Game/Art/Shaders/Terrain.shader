@@ -72,6 +72,7 @@ Shader "ColorsAction/Terrain"
             // Стохастический тайлинг верха (Surfaces.json look.stochastic): SurfaceArt включает не на телефоне.
             #pragma multi_compile_local_fragment _ _TERRAIN_STOCHASTIC
             #pragma multi_compile_fragment _ _FLOOR_CUT
+            #pragma multi_compile_fragment _ _VISUAL_NORMALS _VISUAL_PIXELTEX // пресеты F1, F3 (VisualPreset.hlsl)
 
             #include "Assets/Game/Art/Shaders/TerrainForwardPass.hlsl"
             ENDHLSL

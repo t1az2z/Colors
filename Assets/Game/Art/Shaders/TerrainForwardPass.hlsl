@@ -25,6 +25,8 @@
 #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
 #include "Assets/Game/Art/Shaders/GroundGlow.hlsl"
 #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
+// визуальные пресеты F1 (карты нормалей) и F3 (пиксель-арт текстуры) — только с их ключевыми словами
+#include "Assets/Game/Art/Shaders/VisualTerrain.hlsl"
 
 struct TerrainAttributes
 {
@@ -189,12 +191,18 @@ half4 SampleStochastic(float slice, float2 uv, float2 dx, float2 dy)
     float2 v1 = base + float2(1.0 - s, 1.0 - s);
     float2 v2 = base + float2(1.0 - s, s);
     float2 v3 = base + float2(s, 1.0 - s);
+#if defined(_VISUAL_PIXELTEX)
+    // пиксели не смешиваются: одна выборка у ближайшей вершины
+    float2 v = w.x >= w.y && w.x >= w.z ? v1 : (w.y >= w.z ? v2 : v3);
+    return SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv + LookHash2(v), slice, dx, dy);
+#else
     half4 c1 = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv + LookHash2(v1), slice, dx, dy);
     half4 c2 = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv + LookHash2(v2), slice, dx, dy);
     half4 c3 = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv + LookHash2(v3), slice, dx, dy);
     float3 b = w * w * w * (0.25 + float3(c1.a, c2.a, c3.a));
     b /= b.x + b.y + b.z;
     return c1 * b.x + c2 * b.y + c3 * b.z;
+#endif
 }
 #endif
 
@@ -255,9 +263,19 @@ half4 SampleTop(float layer, float2 xz, float2 dx, float2 dy, half4 grey)
     {
         half4 v = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceArray, sampler_SurfaceArray, uv, variant - 1.0, gx, gy);
         float t = saturate((edge + (v.a - c.a) * 0.3) / 0.06 + 0.5);
+#if defined(_VISUAL_PIXELTEX)
+        t = step(0.5, t);
+#endif
         c = lerp(c, v, t);
         variantWeight = t;
     }
+
+#if defined(_VISUAL_NORMALS)
+    // Сам рельеф берётся один раз на пиксель — у победившего слоя (VisualTopSlope в конце TopAlbedo).
+    g_visualPick.uv = float4(uv, layer < 0.5 ? -1.0 : slice, plate ? 0.0 : variantWeight);
+    g_visualPick.look = float4(variant - 1.0, flags >= 2.0 ? 1.0 : 0.0, plate ? float2(cr, sr) : float2(1.0, 0.0));
+    g_visualPick.grad = float4(gx, gy);
+#endif
 
     // Оттенок и яркость: у плитки — своя на клетку, у сплошной — плавным шумом (~3 м), без шахматки.
     float2 jitter = plate ? LookHash2(cell + 41.0) : float2(GrainNoise(xz * 0.33 + 3.1), GrainNoise(xz * 0.33 + 19.7));
@@ -296,24 +314,39 @@ half4 TopAlbedo(float3 flatWS, float own, float2 dx, float2 dy, half4 grey)
     float l2 = NeighbourLayer(c0 + float2(0, 1), ownCell, own, flatWS.y);
     float l3 = NeighbourLayer(c0 + float2(1, 1), ownCell, own, flatWS.y);
 
+#if defined(_VISUAL_PIXELTEX)
+    // пиксели слоёв не смешиваются: слой ближайшей клетки, кромка рваная от EdgeGrain
+    return SampleTop(f.x < 0.5 ? (f.y < 0.5 ? l0 : l2) : (f.y < 0.5 ? l1 : l3), flatWS.xz, dx, dy, grey);
+#else
     half4 result = SampleTop(l0, flatWS.xz, dx, dy, grey);
+    VISUAL_KEEP_PICK(n0)
     // Почти везде все 4 клетки одного слоя — одна выборка; на границе — смешивание по высоте текстур.
     UNITY_BRANCH
     if (l0 != l1 || l0 != l2 || l0 != l3)
     {
         half4 s1 = SampleTop(l1, flatWS.xz, dx, dy, grey);
+        VISUAL_KEEP_PICK(n1)
         half4 s2 = SampleTop(l2, flatWS.xz, dx, dy, grey);
+        VISUAL_KEEP_PICK(n2)
         half4 s3 = SampleTop(l3, flatWS.xz, dx, dy, grey);
+        VISUAL_KEEP_PICK(n3)
         float4 w = float4((1 - f.x) * (1 - f.y), f.x * (1 - f.y), (1 - f.x) * f.y, f.x * f.y);
         // Где вес почти равный, побеждает «выпуклая» текстура (альфа — высота).
         float4 h = w * (0.4 + float4(result.a, s1.a, s2.a, s3.a));
         float top = max(max(h.x, h.y), max(h.z, h.w)) - _BlendWidth;
         float4 b = max(h - top, 0.0);
         b /= max(1e-4, b.x + b.y + b.z + b.w);
+#if defined(_VISUAL_NORMALS)
+        n0 = VisualPicked(n0, n1, n2, n3, b);
+#endif
         result = result * b.x + s1 * b.y + s2 * b.z + s3 * b.w;
     }
 
+#if defined(_VISUAL_NORMALS)
+    g_visualTop = VisualTopSlope(n0);
+#endif
     return result;
+#endif
 }
 
 half4 SideAlbedo(float4 terrain, float y, float2 uv, float2 along, float2 dx, float2 dy, half4 grey)
@@ -323,6 +356,9 @@ half4 SideAlbedo(float4 terrain, float y, float2 uv, float2 along, float2 dx, fl
     half4 c = SampleLayer(side, uv, dx, dy, grey);
     float4 sl = LookTint(_SurfaceSideLook[(int)min(side, SURFACE_LOOK_LAYERS - 1.0)]);
     c.rgb = side > 0.5 ? ApplyTint(c.rgb, sl.rgb, sl.w) : c.rgb;
+#if defined(_VISUAL_NORMALS)
+    g_visualSide = VisualLayerSlope(side, uv, dx, dy);
+#endif
     float depth = terrain.z - y; // глубина под верхней кромкой
     UNITY_BRANCH
     if (lip > 0.5 && lip != side && depth < _LipWidth * 1.6)
@@ -439,12 +475,29 @@ void TerrainFragment(TerrainVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
     inner = back || _FloorCutSection > 0.5;
 #endif
     // Грейбокс: цвет мира × потёртости, стыки, сколы, подтёки (Greybox.hlsl); сетка _BaseMap больше не рисуется.
+#if defined(_VISUAL_PIXELTEX)
+    // F3: вся раскраска, граница раскрытия, тени и свет костров считаются в центре «пикселя» текстуры
+    float texel = VisualTexel(input.flatWS);
+    float3 snapped = VisualSnap(input.flatWS, normalWS, texel);
+    float3 snapMove = snapped - input.flatWS;
+    input.uv += (normalWS.y > 0.5 ? snapMove.xz : float2(snapMove.x + snapMove.z, snapMove.y)) * _BaseMap_ST.xy;
+    input.positionWS += snapMove;
+    input.flatWS = snapped;
+    half4 grey = half4(VisualPixelGrey(_BaseColor.rgb, snapped, normalWS, input.terrain.z, texel), 0.5);
+    float2 sideUV = input.uv * _SurfaceTiling;
+    float2 tdx = float2(texel * 0.5, 0.0), tdy = float2(0.0, texel * 0.5);
+    float2 sdx = tdx * _SurfaceTiling, sdy = tdy * _SurfaceTiling;
+#else
     half4 grey = half4(GreyboxAlbedo(_BaseColor.rgb, input.flatWS, normalWS, input.terrain.z), 0.5);
 
     // Производные — до ветвлений (внутри ветки их нет).
     float2 sideUV = input.uv * _SurfaceTiling;
     float2 tdx = ddx(input.flatWS.xz), tdy = ddy(input.flatWS.xz);
     float2 sdx = ddx(sideUV), sdy = ddy(sideUV);
+#endif
+#if defined(_VISUAL_NORMALS)
+    g_visualGrey = VisualGreySlope(input.flatWS, normalWS);
+#endif
 
     // Верх и бок считаются оба и выбираются по нормали: с [branch] между ними FXC падал (Lost connection with shader
     // compiler). Цена — лишняя выборка боковой текстуры на верхе и наоборот.
@@ -507,16 +560,28 @@ void TerrainFragment(TerrainVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
     half aoT = saturate((1.0h - input.ao) * 1.5h);
     half occ = 1.0h - _VoxelAO * aoT * aoT;
     albedo.rgb *= lerp(1.0h, occ, _VoxelAODirect);
+#if defined(_VISUAL_NORMALS)
+    // F1: наклон рельефа → нормаль, впадины темнее, камень с бликом
+    float4 relief = lerp(g_visualGrey, isTop ? g_visualTop : g_visualSide, revealed);
+    inputData.normalWS = VisualTerrainNormal(normalWS, relief.xy * _VisualNormal.x);
+    albedo.rgb *= lerp(1.0, relief.z, _VisualNormal.w);
+#endif
     surface.albedo = albedo.rgb;
     surface.metallic = _Metallic;
     surface.specular = half3(0, 0, 0);
     surface.smoothness = _Smoothness;
+#if defined(_VISUAL_NORMALS)
+    surface.smoothness = max(_Smoothness, relief.w * _VisualNormal.z);
+#endif
     surface.occlusion = occ;
     surface.alpha = 1;
     surface.normalTS = half3(0, 0, 1);
 
     half4 color = UniversalFragmentPBR(inputData, surface);
-    color.rgb += albedo.rgb * GroundGlow(input.flatWS, normalWS);
+    color.rgb += albedo.rgb * GroundGlow(input.flatWS, inputData.normalWS);
+#if defined(_VISUAL_PIXELTEX)
+    color.rgb = VisualSteps(color.rgb, albedo.rgb);
+#endif
     // свет закрытых зон: холоднее и ровнее, раскрытых — теплее (той же долей раскрытия, что и краска)
     color.rgb = RevealLightGrade(color.rgb, albedo.rgb, revealed);
     color.rgb += glow;

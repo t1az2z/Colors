@@ -121,6 +121,7 @@ Shader "ColorsAction/Lit"
             #pragma vertex CurvedLitPassVertex
             #pragma shader_feature_local_fragment _REVEAL_LIGHT
             #pragma shader_feature_local_fragment _REVEAL_PAINT
+            #pragma multi_compile_fragment _ _VISUAL_NORMALS _VISUAL_PIXELTEX
             #pragma fragment FoggedRevealedLitPassFragment
 
             // -------------------------------------
@@ -191,6 +192,7 @@ Shader "ColorsAction/Lit"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Assets/Game/Art/Shaders/VisualLit.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             // ColorsAction: искривление мира (см. CurvedWorld.hlsl)
             #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"

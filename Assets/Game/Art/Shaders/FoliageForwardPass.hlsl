@@ -16,6 +16,7 @@
 #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
 #include "Assets/Game/Art/Shaders/GroundGlow.hlsl"
 #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
+#include "Assets/Game/Art/Shaders/VisualPreset.hlsl"
 
 struct FoliageAttributes
 {
@@ -79,7 +80,17 @@ void FoliageFragment(FoliageVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
     FloorCutClip(CurvedWorldUnbendWS(input.positionWS), input.positionCS.xy);
 #endif
 
+#if defined(_VISUAL_PIXELTEX)
+    // F3: текстура крупными пикселями
+    float2 texSize;
+    _BaseMap.GetDimensions(texSize.x, texSize.y);
+    half4 tex = VisualPixelSample(TEXTURE2D_ARGS(_BaseMap, sampler_PointRepeat), input.uv, texSize,
+        input.positionWS, VisualTexel(input.positionWS));
+    // вырез листа — по обычной текстуре: он обязан совпасть с проходом DepthNormals (проверка глубины — Equal)
+    tex.a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
+#else
     half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+#endif
     half4 albedo = tex * _BaseColor;
     clip(albedo.a - _Cutoff);
     if (FoliageRecolors(input.reveal.w))
@@ -92,6 +103,13 @@ void FoliageFragment(FoliageVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
     inputData.positionCS = input.positionCS;
     // двусторонняя листва: изнанка освещается своей нормалью
     inputData.normalWS = NormalizeNormalPerPixel(IS_FRONT_VFACE(frontFace, input.normalWS, -input.normalWS));
+#if defined(_VISUAL_NORMALS)
+    // F1: рельеф из яркости текстуры (кора, камень, кладка; у листвы слабее)
+    float2 uvx = ddx(input.uv), uvy = ddy(input.uv);
+    float2 lift = float2(VisualLuma(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv + uvx).rgb),
+                         VisualLuma(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv + uvy).rgb)) - VisualLuma(tex.rgb);
+    inputData.normalWS = VisualBump(inputData.normalWS, input.positionWS, lift * _VisualNormal.y * (_Cutoff > 0.01 ? 0.4 : 1.0));
+#endif
     inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
 #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
     inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
@@ -116,6 +134,9 @@ void FoliageFragment(FoliageVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
     half4 color = UniversalFragmentPBR(inputData, surface);
     // свет костров — как у земли под листвой
     color.rgb += albedo.rgb * GroundGlow(CurvedWorldUnbendWS(input.positionWS), inputData.normalWS);
+#if defined(_VISUAL_PIXELTEX)
+    color.rgb = VisualSteps(color.rgb, albedo.rgb);
+#endif
     // свет закрытых зон (Reveal.hlsl): холоднее и ровнее до раскрытия
     color.rgb = RevealLightGrade(color.rgb, albedo.rgb, input.reveal.y);
     // серый реквизит (режим 1) в закрытом — под тон закрытого мира

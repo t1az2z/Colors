@@ -42,6 +42,7 @@ Shader "ColorsAction/Grass"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _LIGHT_COOKIES // тени облаков
+            #pragma multi_compile_fragment _ _VISUAL_PIXELTEX // пресет F3 (VisualPreset.hlsl)
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
 
             #include "Assets/Game/Art/Shaders/GrassInput.hlsl"
@@ -50,6 +51,7 @@ Shader "ColorsAction/Grass"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
             #include "Assets/Game/Art/Shaders/GroundGlow.hlsl"
+            #include "Assets/Game/Art/Shaders/VisualPreset.hlsl"
             // срез перекрытий над игроком (FloorCut.hlsl)
             #pragma multi_compile_fragment _ _FLOOR_CUT
             #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
@@ -105,6 +107,10 @@ Shader "ColorsAction/Grass"
             #ifdef _FLOOR_CUT
                 FloorCutClip(CurvedWorldUnbendWS(input.positionWS), input.positionCS.xy);
             #endif
+            #if defined(_VISUAL_PIXELTEX)
+                // F3: цвет травинки — четыре ступени по высоте
+                input.color *= 0.8 + 0.4 * floor(saturate(input.data.x) * 3.99) / 3.0;
+            #endif
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;
                 inputData.positionCS = input.positionCS;
@@ -130,6 +136,9 @@ Shader "ColorsAction/Grass"
 
                 half4 color = UniversalFragmentPBR(inputData, surface);
                 color.rgb += input.color * GroundGlow(CurvedWorldUnbendWS(input.positionWS), inputData.normalWS);
+            #if defined(_VISUAL_PIXELTEX)
+                color.rgb = VisualSteps(color.rgb, input.color);
+            #endif
                 // свет закрытых зон (Reveal.hlsl): холоднее и ровнее до раскрытия
                 color.rgb = RevealLightGrade(color.rgb, input.color, input.data.z);
                 color.rgb += _RevealEdgeColor.rgb * (_RevealEdge.y * input.data.y);

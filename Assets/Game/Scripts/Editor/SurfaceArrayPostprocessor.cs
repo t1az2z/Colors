@@ -14,9 +14,14 @@ namespace ColorsAction.Unity.Editor
     {
         public const string ArrayPath = "Assets/Game/Resources/Surfaces/SurfaceArray.png";
 
+        // Полосы визуальных пресетов F1 и F3 (Tools/Art/make_visual_presets.py)
+        public const string NormalsPath = "Assets/Game/Resources/Visual/SurfaceNormals.png";
+        public const string PixelsPath = "Assets/Game/Resources/Visual/SurfacePixels.png";
+
         private void OnPreprocessTexture()
         {
-            if (assetPath.Replace('\\', '/') != ArrayPath)
+            var path = assetPath.Replace('\\', '/');
+            if (path != ArrayPath && path != NormalsPath && path != PixelsPath)
                 return;
             var importer = (TextureImporter)assetImporter;
             var rows = RowsFromFile();
@@ -27,14 +32,16 @@ namespace ColorsAction.Unity.Editor
             settings.flipbookRows = rows;
             importer.SetTextureSettings(settings);
             importer.textureType = TextureImporterType.Default;
-            importer.sRGBTexture = true;
+            importer.sRGBTexture = path != NormalsPath;
             importer.alphaSource = TextureImporterAlphaSource.FromInput;
             importer.alphaIsTransparency = false;
             importer.mipmapEnabled = true;
             importer.wrapMode = TextureWrapMode.Repeat;
-            importer.filterMode = FilterMode.Trilinear;
+            importer.filterMode = path == PixelsPath ? FilterMode.Point : FilterMode.Trilinear;
             importer.anisoLevel = 2;
-            importer.textureCompression = TextureImporterCompression.Compressed;
+            // BC7 у нормалей (без него — полосы на гладком камне), точные цвета палитры у пикселей
+            importer.textureCompression = path == ArrayPath ? TextureImporterCompression.Compressed
+                : path == NormalsPath ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
             importer.maxTextureSize = 8192;
         }
 

@@ -1,0 +1,5 @@
+{
+  "normals": { "strength": 1.0, "props": 0.05, "gloss": 1.0, "cavity": 0.6 },
+  "pixelArt": { "height": 270, "levels": 14, "dither": 0.22, "outline": 0.6, "edge": 0.25, "pixelPerfect": true },
+  "pixelTextures": { "texelsPerMeter": 16, "lightSteps": 3, "speckle": 0.18 }
+}

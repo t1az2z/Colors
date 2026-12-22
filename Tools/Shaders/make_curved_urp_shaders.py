@@ -177,6 +177,11 @@ CUT_DEPTH_NORMALS_WRAPPER = """
 """
 
 
+# Lit forward only: visual presets F1/F3 (normal maps, pixel textures) — VisualLit.hlsl swaps URP's lighting call.
+VISUAL_KEYWORD = "#pragma multi_compile_fragment _ _VISUAL_NORMALS _VISUAL_PIXELTEX\n            "
+VISUAL_INCLUDE = '#include "Assets/Game/Art/Shaders/VisualLit.hlsl"\n            '
+
+
 def convert(src_path, name, dst_path):
     text = open(src_path, encoding="utf-8").read()
     text = re.sub(r'Shader\s+"[^"]+"', f'Shader "{name}"', text, count=1)
@@ -198,7 +203,9 @@ def convert(src_path, name, dst_path):
             frag = fm.group(1)
             if "/LitForwardPass.hlsl" in part:
                 # Lit: свет закрытых зон, поверх него туман (FoggedRevealed…)
-                part = part.replace(fm.group(0), REVEAL_LIGHT_KEYWORD + f"#pragma fragment FoggedRevealed{frag}", 1)
+                part = part.replace(fm.group(0), REVEAL_LIGHT_KEYWORD + VISUAL_KEYWORD + f"#pragma fragment FoggedRevealed{frag}", 1)
+                forward = re.search(r'#include "[^"]*/LitForwardPass\.hlsl"', part).group(0)
+                part = part.replace(forward, VISUAL_INCLUDE + forward, 1)
                 extra += REVEAL_WRAPPER.format(entry=frag).lstrip("\n")
                 frag = "Revealed" + frag
             else:

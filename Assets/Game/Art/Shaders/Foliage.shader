@@ -56,6 +56,7 @@ Shader "ColorsAction/Foliage"
 
             // срез перекрытий над игроком (FloorCut.hlsl)
             #pragma multi_compile_fragment _ _FLOOR_CUT
+            #pragma multi_compile_fragment _ _VISUAL_NORMALS _VISUAL_PIXELTEX // пресеты F1, F3 (VisualPreset.hlsl)
             #include "Assets/Game/Art/Shaders/FoliageForwardPass.hlsl"
             ENDHLSL
         }
