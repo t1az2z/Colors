@@ -55,6 +55,48 @@
       "volumeDrift": 0.25,
       "driven": true
     },
+    "day_birds": {
+      "clip": "Ambience/day_birds_loop",
+      "volume": 0.16,
+      "volumeDrift": 0.2,
+      "driftSpeed": 0.05,
+      "driven": true
+    },
+    "high_wind": {
+      "clip": "Ambience/high_wind_loop",
+      "volume": 0.2,
+      "volumeDrift": 0.3,
+      "driftSpeed": 0.05,
+      "driven": true
+    },
+    "tower_howl": {
+      "clip": "Ambience/tower_howl_loop",
+      "volume": 0.2,
+      "volumeDrift": 0.3,
+      "driftSpeed": 0.05,
+      "driven": true
+    },
+    "church_drips": {
+      "clip": "Ambience/church_drips_loop",
+      "volume": 0.16,
+      "volumeDrift": 0.2,
+      "driftSpeed": 0.05,
+      "driven": true
+    },
+    "drizzle": {
+      "clip": "Ambience/drizzle_loop",
+      "volume": 0.14,
+      "volumeDrift": 0.15,
+      "driftSpeed": 0.05,
+      "driven": true
+    },
+    "storm_hum": {
+      "clip": "Ambience/storm_hum_loop",
+      "volume": 0.2,
+      "volumeDrift": 0.3,
+      "driftSpeed": 0.05,
+      "driven": true
+    },
     "cemetery_night": {
       "clip": "Ambience/cemetery_night_loop",
       "volume": 0.2,
@@ -64,6 +106,27 @@
     }
   },
   "events": {
+    "ambient.crow": {
+      "clips": [
+        "Ambience/crow_01",
+        "Ambience/crow_02"
+      ],
+      "volume": 0.25,
+      "pitch": 0.06,
+      "priority": 10,
+      "category": "World"
+    },
+    "ambient.thunder": {
+      "clips": [
+        "Ambience/thunder_01",
+        "Ambience/thunder_02",
+        "Ambience/thunder_03"
+      ],
+      "volume": 0.3,
+      "pitch": 0.06,
+      "priority": 10,
+      "category": "World"
+    },
     "ambient.owl": {
       "clips": [
         "Ambience/owl_01",

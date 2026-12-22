@@ -20,6 +20,13 @@
   "dryColor": "#C9C46A",
   "dryShare": 0.15,
   "regions": {
+    "tutor": { "root": "#6E8A2A", "tip": "#C4D85A", "dry": "#F0A850", "dryShare": 0.15 },
+    "river": { "root": "#4E8A1E", "tip": "#B4D83E", "dry": "#D8E070", "dryShare": 0.12 },
+    "oldcastle": { "root": "#84902C", "tip": "#D4DC5C", "dry": "#F0B050", "dryShare": 0.2 },
+    "colliseum": { "root": "#8A7A3C", "tip": "#D8C880", "dry": "#E8B878", "dryShare": 0.4 },
+    "church": { "root": "#2A4A2A", "tip": "#6A8E4C", "dry": "#8C9A58", "dryShare": 0.12 },
+    "belltower": { "root": "#3A342A", "tip": "#80725A", "dry": "#9A7A50", "dryShare": 0.35 },
+    "newcastle": { "root": "#5A4E20", "tip": "#C0A048", "dry": "#E0C060", "dryShare": 0.3 },
     "hub": { "root": "#8A7A2A", "tip": "#E0C25A", "dry": "#F0A850", "dryShare": 0.25 },
     "cemetery": { "root": "#2E3A2C", "tip": "#77875A", "dry": "#8F8A6A", "dryShare": 0.25 }
   },

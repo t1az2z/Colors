@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 564f7d47f6687274684ffa43c431e521, type: 3}
+  m_Name: Mood_NewCastle
+  m_EditorClassIdentifier: ColorsAction.Unity::ColorsAction.Unity.AtmospherePreset
+  skybox: {fileID: 2100000, guid: 2f0dca6f33d045b2876cbd8656f2c2e9, type: 2}
+  background: {r: 0.85, g: 0.85, b: 0.83, a: 1}
+  sunColor: {r: 0.871, g: 0.863, b: 0.847, a: 1}
+  sunIntensity: 1.45
+  sunPitch: 48
+  sunYaw: -38
+  shadowStrength: 0.6
+  ambientMode: 1
+  ambientSky: {r: 0.635, g: 0.635, b: 0.667, a: 1}
+  ambientEquator: {r: 0.573, g: 0.557, b: 0.549, a: 1}
+  ambientGround: {r: 0.424, g: 0.400, b: 0.376, a: 1}
+  ambientIntensity: 1
+  reflectionIntensity: 1
+  distanceFog: 1
+  distanceColor: {r: 0.424, g: 0.424, b: 0.447, a: 1}
+  distanceSkyBlend: 0.35
+  distanceStart: 16
+  distanceEnd: 64
+  distanceMax: 0.88
+  distanceCurve: 1.5
+  heightFog: 1
+  heightColor: {r: 0.478, g: 0.478, b: 0.502, a: 1}
+  heightSkyBlend: 0.2
+  heightBase: 19
+  heightThickness: 9
+  heightMax: 0.92
+  horizonBend: 1
+  skyBrightness: 1
+  skyLift: 0.05
+  postProcess: {fileID: 11400000, guid: dfd365652de5bfc499c25c129de57df5, type: 2}
+  postProcessLight: {fileID: 11400000, guid: c9db963617f05f64fb579943582b60ae, type: 2}
+  lightQualityLevel: Mobile

@@ -89,6 +89,12 @@ namespace ColorsAction.Configs
         /// </summary>
         public Dictionary<string, string> Paint { get; set; } = new Dictionary<string, string>();
 
+        /// <summary>
+        /// То же, но только для тела столбца, чей верх — другая поверхность (склон под травой или дорожкой); id нет
+        /// здесь — берётся <see cref="Paint"/>. Так камень стен отличается от скал: у Церкви стены кирпичные, обрывы — нет.
+        /// </summary>
+        public Dictionary<string, string> PaintBody { get; set; } = new Dictionary<string, string>();
+
         /// <summary>Частицы над раскрытой землёй.</summary>
         public List<MoodFx> Fx { get; set; } = new List<MoodFx>();
 
@@ -98,10 +104,19 @@ namespace ColorsAction.Configs
         /// <summary>Редкие разовые звуки (сова).</summary>
         public List<MoodSound> Sounds { get; set; } = new List<MoodSound>();
 
+        /// <summary>Дождь над локацией; null — сухо.</summary>
+        public MoodRain Rain { get; set; }
+
+        /// <summary>Вспышки молний; null — нет.</summary>
+        public MoodLightning Lightning { get; set; }
+
         internal void Validate(string region)
         {
+            Rain?.Validate(region);
+            Lightning?.Validate();
             Clouds = Math.Max(0f, Math.Min(1f, Clouds));
             Paint ??= new Dictionary<string, string>();
+            PaintBody ??= new Dictionary<string, string>();
             Fx ??= new List<MoodFx>();
             Ambience ??= new Dictionary<string, float>();
             Sounds ??= new List<MoodSound>();
@@ -156,6 +171,9 @@ namespace ColorsAction.Configs
         /// <summary>Блуждание (шум скорости), м/с.</summary>
         public float Wander { get; set; }
 
+        /// <summary>Вращение, градусов в секунду в обе стороны (листья).</summary>
+        public float Spin { get; set; }
+
         /// <summary>Лежит плашмя (туман над землёй), а не лицом к камере.</summary>
         public bool Flat { get; set; }
 
@@ -171,6 +189,102 @@ namespace ColorsAction.Configs
             MaxSize = Math.Max(MinSize, MaxSize);
             MaxHeight = Math.Max(MinHeight, MaxHeight);
             Radius = Math.Max(1f, Radius);
+        }
+    }
+
+    /// <summary>
+    /// Мелкий дождь локации: идёт и над нераскрытым миром. Рисует RainFx, капли и круги — материалы Fx/RainDrop и Fx/RainSplash.
+    /// </summary>
+    [Preserve]
+    public sealed class MoodRain
+    {
+        /// <summary>Капель в секунду вокруг точки взгляда.</summary>
+        public float Rate { get; set; } = 260f;
+
+        public string Color { get; set; } = "#B8C8E8";
+        public float Alpha { get; set; } = 0.4f;
+
+        /// <summary>Радиус вокруг точки взгляда и высота, с которой падают капли, м.</summary>
+        public float Radius { get; set; } = 16f;
+
+        public float Height { get; set; } = 8f;
+
+        /// <summary>Скорость падения и снос ветром, м/с.</summary>
+        public float Speed { get; set; } = 11f;
+
+        public float Wind { get; set; } = 0.8f;
+
+        /// <summary>Толщина и длина капли, м.</summary>
+        public float Width { get; set; } = 0.025f;
+
+        public float Length { get; set; } = 0.35f;
+
+        /// <summary>Фоновый луп дождя (Audio.json ambience, driven): громкость — от доли дождливой земли вокруг.</summary>
+        public string Sound { get; set; }
+
+        /// <summary>Где сухо, хотя это та же локация: прямоугольники мира «minX,minZ,maxX,maxZ» (клетки).</summary>
+        public List<string> Except { get; set; } = new List<string>();
+
+        private readonly List<float[]> dry = new List<float[]>();
+
+        public bool IsExcluded(float x, float z)
+        {
+            foreach (var r in dry)
+                if (x >= r[0] && z >= r[1] && x < r[2] && z < r[3])
+                    return true;
+            return false;
+        }
+
+        internal void Validate(string region)
+        {
+            if (!Level.SurfaceColor.TryParse(Color, out _))
+                throw new InvalidOperationException($"region mood '{region}': rain color '{Color}' is not #RRGGBB");
+            Rate = Math.Max(1f, Math.Min(2000f, Rate));
+            Radius = Math.Max(1f, Radius);
+            Height = Math.Max(1f, Height);
+            Speed = Math.Max(1f, Speed);
+            Width = Math.Max(0.005f, Width);
+            Length = Math.Max(Width, Length);
+            dry.Clear();
+            foreach (var text in Except ?? new List<string>())
+            {
+                var parts = text.Split(',');
+                var r = new float[4];
+                var ok = parts.Length == 4;
+                for (int i = 0; ok && i < 4; i++)
+                    ok = float.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out r[i]);
+                if (!ok || r[0] >= r[2] || r[1] >= r[3])
+                    throw new InvalidOperationException($"region mood '{region}': rain except '{text}' is not minX,minZ,maxX,maxZ");
+                dry.Add(r);
+            }
+        }
+    }
+
+    /// <summary>Зарницы и далёкий гром (<see cref="Level.Lightning"/>).</summary>
+    [Preserve]
+    public sealed class MoodLightning
+    {
+        /// <summary>Пауза между вспышками, с.</summary>
+        public float MinDelay { get; set; } = 9f;
+
+        public float MaxDelay { get; set; } = 24f;
+
+        /// <summary>Яркость вспышки, 0..1.</summary>
+        public float Strength { get; set; } = 0.8f;
+
+        /// <summary>Гром — событие Audio.json, через сколько секунд после вспышки.</summary>
+        public string Thunder { get; set; }
+
+        public float MinThunder { get; set; } = 1.5f;
+        public float MaxThunder { get; set; } = 4f;
+
+        internal void Validate()
+        {
+            MinDelay = Math.Max(4f, MinDelay);
+            MaxDelay = Math.Max(MinDelay, MaxDelay);
+            Strength = Math.Max(0f, Math.Min(1f, Strength));
+            MinThunder = Math.Max(0f, MinThunder);
+            MaxThunder = Math.Max(MinThunder, MaxThunder);
         }
     }
 

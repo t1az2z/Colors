@@ -4,10 +4,45 @@
   "snapDistance": 30,
   "clouds": { "cloudSize": 18, "speed": 1.2, "cover": 0.45, "softness": 0.09 },
   "regions": {
-    "tutor": { "clouds": 0.65 },
-    "river": { "clouds": 0.7 },
-    "oldcastle": { "clouds": 0.7 },
-    "colliseum": { "clouds": 0.7 },
+    "tutor": {
+      "atmosphere": "Moods/Mood_Tutor",
+      "clouds": 0.65,
+      "paint": { "ruins": "tutor_terracotta", "cobble": "tutor_terracotta", "dirt": "tutor_terracotta" },
+      "fx": [
+        { "material": "Fx/AmbientWisp", "color": "#FFE9B8", "alpha": 0.45, "count": 16, "minLife": 6, "maxLife": 11, "minSize": 0.05, "maxSize": 0.1, "minHeight": 0.4, "maxHeight": 3, "radius": 18, "drift": 0.3, "rise": 0.05, "wander": 0.25 }
+      ],
+      "ambience": { "hub_wind": 0.6, "day_birds": 0.7 }
+    },
+    "river": {
+      "atmosphere": "Moods/Mood_River",
+      "clouds": 0.7,
+      "paint": { "stone": "river_slate", "dirt": "river_path", "cobble": "river_path" },
+      "fx": [
+        { "material": "Fx/AmbientWisp", "color": "#FFF6C8", "alpha": 0.6, "count": 30, "minLife": 6, "maxLife": 11, "minSize": 0.05, "maxSize": 0.11, "minHeight": 0.3, "maxHeight": 2.8, "radius": 18, "drift": 0.35, "rise": 0.04, "wander": 0.35 }
+      ],
+      "ambience": { "day_birds": 1 }
+    },
+    "oldcastle": {
+      "atmosphere": "Moods/Mood_OldCastle",
+      "clouds": 0.7,
+      "paint": { "stone": "oldcastle_sandstone", "dirt": "river_path", "cobble": "river_path", "grass": "hub_grass" },
+      "fx": [
+        { "material": "Fx/AmbientLeaf", "color": "#D8431E", "alpha": 1, "count": 16, "minLife": 5, "maxLife": 9, "minSize": 0.16, "maxSize": 0.26, "minHeight": 2.5, "maxHeight": 6, "radius": 18, "drift": 0.7, "rise": -0.55, "wander": 0.5, "spin": 120 },
+        { "material": "Fx/AmbientLeaf", "color": "#F09A2A", "alpha": 1, "count": 14, "minLife": 5, "maxLife": 9, "minSize": 0.16, "maxSize": 0.26, "minHeight": 2.5, "maxHeight": 6, "radius": 18, "drift": 0.7, "rise": -0.55, "wander": 0.5, "spin": 120 }
+      ],
+      "ambience": { "hub_wind": 1 },
+      "sounds": [ { "event": "ambient.crow", "minDelay": 16, "maxDelay": 40 } ]
+    },
+    "colliseum": {
+      "atmosphere": "Moods/Mood_Colliseum",
+      "clouds": 0.7,
+      "paint": { "stone": "colliseum_limestone", "sand": "colliseum_sand", "cobble": "hub_cobble", "dirt": "colliseum_sand", "grass": "hub_grass" },
+      "fx": [
+        { "material": "Fx/AmbientMist", "color": "#F2C8A0", "alpha": 0.13, "count": 26, "minLife": 3, "maxLife": 6, "minSize": 2.5, "maxSize": 5.5, "minHeight": 0.2, "maxHeight": 0.7, "radius": 20, "drift": 2.4, "flat": true },
+        { "material": "Fx/AmbientWisp", "color": "#FFD9A8", "alpha": 0.6, "count": 34, "minLife": 2.5, "maxLife": 5, "minSize": 0.03, "maxSize": 0.07, "minHeight": 0.2, "maxHeight": 1.8, "radius": 16, "drift": 2.8, "wander": 0.5 }
+      ],
+      "ambience": { "high_wind": 1 }
+    },
     "hub": {
       "atmosphere": "Moods/Mood_Hub",
       "clouds": 0.7,
@@ -22,10 +57,41 @@
       "paint": { "stone": "cem_slate", "cobble": "cem_cobble", "dirt": "cem_dirt", "grass": "cem_grass" },
       "fx": [
         { "material": "Fx/AmbientMist", "color": "#8C9AC8", "alpha": 0.16, "count": 46, "minLife": 9, "maxLife": 15, "minSize": 5, "maxSize": 9, "minHeight": 0.25, "maxHeight": 0.9, "radius": 22, "drift": 0.35, "flat": true },
-        { "material": "Fx/AmbientWisp", "color": "#3FB4FF", "alpha": 0.9, "count": 16, "minLife": 6, "maxLife": 11, "minSize": 0.12, "maxSize": 0.26, "minHeight": 0.5, "maxHeight": 1.6, "radius": 18, "drift": 0.1, "rise": 0.04, "wander": 0.45 }
+        { "material": "Fx/AmbientWisp", "color": "#7CFF5A", "alpha": 0.9, "count": 16, "minLife": 6, "maxLife": 11, "minSize": 0.07, "maxSize": 0.14, "minHeight": 0.5, "maxHeight": 1.6, "radius": 18, "drift": 0.1, "rise": 0.04, "wander": 0.45 }
       ],
       "ambience": { "cemetery_night": 1 },
       "sounds": [ { "event": "ambient.owl", "minDelay": 14, "maxDelay": 34 } ]
+    },
+    "belltower": {
+      "atmosphere": "Moods/Mood_BellTower",
+      "paint": { "stone": "brick_floor", "ruins": "red_brick", "cobble": "cem_cobble", "dirt": "cem_dirt", "grass": "cem_grass" },
+      "paintBody": { "stone": "cem_slate" },
+      "fx": [
+        { "material": "Fx/AmbientMist", "color": "#6A84AE", "alpha": 0.15, "count": 50, "minLife": 8, "maxLife": 14, "minSize": 5, "maxSize": 10, "minHeight": 0.25, "maxHeight": 1.2, "radius": 22, "drift": 0.7, "flat": true },
+        { "material": "Fx/AmbientWisp", "color": "#FF6A1E", "alpha": 0.95, "count": 26, "minLife": 3, "maxLife": 7, "minSize": 0.04, "maxSize": 0.1, "minHeight": 0.1, "maxHeight": 1.5, "radius": 16, "drift": 0.35, "rise": 0.45, "wander": 0.5 }
+      ],
+      "ambience": { "tower_howl": 1 }
+    },
+    "church": {
+      "atmosphere": "Moods/Mood_Church",
+      "paint": { "stone": "brick_floor", "ruins": "red_brick", "cobble": "red_brick", "grass": "cem_grass" },
+      "paintBody": { "stone": "cem_slate" },
+      "fx": [
+        { "material": "Fx/AmbientMist", "color": "#7C88B0", "alpha": 0.13, "count": 36, "minLife": 9, "maxLife": 15, "minSize": 5, "maxSize": 9, "minHeight": 0.25, "maxHeight": 0.9, "radius": 22, "drift": 0.3, "flat": true }
+      ],
+      "ambience": { "church_drips": 1 },
+      "rain": { "rate": 260, "color": "#B8C8E8", "alpha": 0.5, "radius": 16, "height": 8, "speed": 11, "wind": 0.8, "width": 0.03, "length": 0.35, "sound": "drizzle", "except": [ "-153,6,-130,36" ] }
+    },
+    "newcastle": {
+      "atmosphere": "Moods/Mood_NewCastle",
+      "paint": { "stone": "newcastle_marble", "ruins": "newcastle_marble", "cobble": "newcastle_marble", "grass": "hub_grass" },
+      "paintBody": { "stone": "newcastle_rock" },
+      "fx": [
+        { "material": "Fx/AmbientMist", "color": "#9A9AA2", "alpha": 0.1, "count": 30, "minLife": 8, "maxLife": 14, "minSize": 5, "maxSize": 9, "minHeight": 0.25, "maxHeight": 0.9, "radius": 22, "drift": 0.6, "flat": true },
+        { "material": "Fx/AmbientWisp", "color": "#FFC94A", "alpha": 0.7, "count": 24, "minLife": 5, "maxLife": 9, "minSize": 0.03, "maxSize": 0.08, "minHeight": 0.3, "maxHeight": 3, "radius": 18, "drift": 0.3, "rise": 0.05, "wander": 0.3 }
+      ],
+      "ambience": { "storm_hum": 1 },
+      "lightning": { "minDelay": 9, "maxDelay": 24, "strength": 0.8, "thunder": "ambient.thunder", "minThunder": 1.5, "maxThunder": 4 }
     }
   }
 }

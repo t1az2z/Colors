@@ -102,6 +102,13 @@ namespace ColorsAction.Unity
                 noise.quality = ParticleSystemNoiseQuality.Low;
             }
 
+            if (fx.Spin > 0f)
+            {
+                var spin = ps.rotationOverLifetime;
+                spin.enabled = true;
+                spin.z = new ParticleSystem.MinMaxCurve(-fx.Spin * Mathf.Deg2Rad, fx.Spin * Mathf.Deg2Rad);
+            }
+
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = material;
             // клочья тумана лежат плашмя: вертикальный квад резался бы о пол видимой линией

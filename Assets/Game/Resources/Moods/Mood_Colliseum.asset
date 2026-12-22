@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 564f7d47f6687274684ffa43c431e521, type: 3}
+  m_Name: Mood_Colliseum
+  m_EditorClassIdentifier: ColorsAction.Unity::ColorsAction.Unity.AtmospherePreset
+  skybox: {fileID: 2100000, guid: 22d77766a5bc41deb77e5d13197c50e1, type: 2}
+  background: {r: 0.85, g: 0.85, b: 0.83, a: 1}
+  sunColor: {r: 1.000, g: 0.902, b: 0.737, a: 1}
+  sunIntensity: 2.0
+  sunPitch: 56
+  sunYaw: -38
+  shadowStrength: 0.92
+  ambientMode: 1
+  ambientSky: {r: 0.659, g: 0.690, b: 0.863, a: 1}
+  ambientEquator: {r: 0.706, g: 0.659, b: 0.722, a: 1}
+  ambientGround: {r: 0.549, g: 0.478, b: 0.463, a: 1}
+  ambientIntensity: 1
+  reflectionIntensity: 1
+  distanceFog: 1
+  distanceColor: {r: 0.831, g: 0.800, b: 0.910, a: 1}
+  distanceSkyBlend: 0.35
+  distanceStart: 28
+  distanceEnd: 92
+  distanceMax: 0.7
+  distanceCurve: 1.5
+  heightFog: 1
+  heightColor: {r: 0.769, g: 0.753, b: 0.902, a: 1}
+  heightSkyBlend: 0.2
+  heightBase: 21
+  heightThickness: 6
+  heightMax: 0.95
+  horizonBend: 1
+  skyBrightness: 1
+  skyLift: 0.05
+  postProcess: {fileID: 11400000, guid: dfd365652de5bfc499c25c129de57df5, type: 2}
+  postProcessLight: {fileID: 11400000, guid: c9db963617f05f64fb579943582b60ae, type: 2}
+  lightQualityLevel: Mobile

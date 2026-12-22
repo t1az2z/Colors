@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using ColorsAction.Configs;
 
 namespace ColorsAction.Level
@@ -21,10 +22,11 @@ namespace ColorsAction.Level
                 var b = kv.Value;
                 if (b.Surface == null && b.Body == null)
                     continue;
-                var paint = moods.Of(map.RegionAt(kv.Key.X, kv.Key.Z))?.Paint;
-                if (paint == null || paint.Count == 0)
+                var mood = moods.Of(map.RegionAt(kv.Key.X, kv.Key.Z));
+                if (mood == null || mood.Paint.Count == 0 && mood.PaintBody.Count == 0)
                     continue;
-                var painted = b.WithSurface(Map(paint, b.Surface)).WithBody(Map(paint, b.Body));
+                var body = b.Body != null && mood.PaintBody.TryGetValue(b.Body, out var own) && UnderOther(level, map, kv.Key, b.Body) ? own : Map(mood.Paint, b.Body);
+                var painted = b.WithSurface(Map(mood.Paint, b.Surface)).WithBody(body);
                 if (!painted.Equals(b))
                     changes.Add(new KeyValuePair<Int3, Block?>(kv.Key, painted));
             }
@@ -32,6 +34,10 @@ namespace ColorsAction.Level
             level.SetMany(changes);
             return changes.Count;
         }
+
+        /// <summary>Верх столбца покрыт не тем же материалом, что тело: склон под травой, а не стена или пол.</summary>
+        private static bool UnderOther(VoxelLevel level, WorldMap map, Int3 cell, string body) =>
+            level.TryGet(new Int3(cell.X, map.TopAt(cell.X, cell.Z) - 1, cell.Z), out var top) && top.Surface != null && top.Surface != body;
 
         private static string Map(Dictionary<string, string> paint, string surface) =>
             surface != null && paint.TryGetValue(surface, out var to) ? to : surface;
@@ -43,7 +49,7 @@ namespace ColorsAction.Level
             if (moods == null || surfaces == null)
                 return result;
             foreach (var region in moods.Regions)
-            foreach (var kv in region.Value.Paint)
+            foreach (var kv in region.Value.Paint.Concat(region.Value.PaintBody))
             {
                 if (!surfaces.ContainsKey(kv.Key))
                     result.Add($"{region.Key}: поверхности «{kv.Key}» нет в Surfaces.json");

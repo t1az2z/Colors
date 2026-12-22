@@ -15,14 +15,36 @@ MonoBehaviour:
   entries:
   - Key: Ambience/cemetery_night_loop
     Clip: {fileID: 8300000, guid: b332bba67b2fb4040af0137c7114aa15, type: 3}
+  - Key: Ambience/church_drips_loop
+    Clip: {fileID: 8300000, guid: cf91f53ff6a42af469e73735ee31eee3, type: 3}
+  - Key: Ambience/crow_01
+    Clip: {fileID: 8300000, guid: 5baae4780f68329408b12db380f7890e, type: 3}
+  - Key: Ambience/crow_02
+    Clip: {fileID: 8300000, guid: f317b93120f20cd4692dab8cae61d9c6, type: 3}
+  - Key: Ambience/day_birds_loop
+    Clip: {fileID: 8300000, guid: ee7045daf41da8046a62036768fa13c8, type: 3}
+  - Key: Ambience/drizzle_loop
+    Clip: {fileID: 8300000, guid: 0e73194b10719434291d22dc17f02efa, type: 3}
+  - Key: Ambience/high_wind_loop
+    Clip: {fileID: 8300000, guid: 34e03993556377941ab913470f720d67, type: 3}
   - Key: Ambience/hub_wind_loop
     Clip: {fileID: 8300000, guid: 5b7eaeb61bd919444b53b9999d164edc, type: 3}
   - Key: Ambience/owl_01
     Clip: {fileID: 8300000, guid: 4d81ac91298836346b7e24f74000c6ad, type: 3}
   - Key: Ambience/owl_02
     Clip: {fileID: 8300000, guid: a6b4da23340955846ac7db64f8c3185d, type: 3}
+  - Key: Ambience/storm_hum_loop
+    Clip: {fileID: 8300000, guid: a25d53200e6c78046b8bf369127abd2e, type: 3}
   - Key: Ambience/swamp_loop
     Clip: {fileID: 8300000, guid: 75616b3a9bfb514488e7982e6fce9efb, type: 3}
+  - Key: Ambience/thunder_01
+    Clip: {fileID: 8300000, guid: 6cc6cd53ba9d587408f3c903defb8683, type: 3}
+  - Key: Ambience/thunder_02
+    Clip: {fileID: 8300000, guid: 62b6d0916a9ebae43af5195fac3feef4, type: 3}
+  - Key: Ambience/thunder_03
+    Clip: {fileID: 8300000, guid: 66fad8d9365dffd44a1bf73bab49dcc5, type: 3}
+  - Key: Ambience/tower_howl_loop
+    Clip: {fileID: 8300000, guid: c6f54b07170cb4d4f8a78aba9a196d32, type: 3}
   - Key: Ambience/wind_loop
     Clip: {fileID: 8300000, guid: 405119c65ecb2b346bc72ceaf5c2d1da, type: 3}
   - Key: BossBattle/01_Stone_Golem_Loop

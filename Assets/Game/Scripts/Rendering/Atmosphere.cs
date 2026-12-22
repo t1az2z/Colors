@@ -66,6 +66,9 @@ namespace ColorsAction.Unity
             }
         }
 
+        /// <summary>Вспышка молнии, 0..1: на это время свет ярче и холоднее, туман и тени светлеют. Ставит <see cref="RegionMoodDriver"/>.</summary>
+        public float Flash { get; set; }
+
         /// <summary>Заданы настроения локаций (<see cref="SetMoods"/>).</summary>
         public bool HasMoods => moods.Count > 0;
 
@@ -265,12 +268,27 @@ namespace ColorsAction.Unity
                     main = moods[i];
             }
 
+            if (Flash > 0.001f)
+                values = AtmosphereValues.Lerp(values, Flashed(values), Mathf.Clamp01(Flash));
             hasValues = true;
             var sky = MoodSky(main.Preset);
             ApplyLighting(main.Preset, 1f);
             ApplyCamera(sky);
             MoodPostProcess();
             SetGlobals(sky);
+        }
+
+        private static AtmosphereValues Flashed(AtmosphereValues v)
+        {
+            var cold = new Color(0.86f, 0.9f, 1f);
+            v.SunColor = cold;
+            v.SunIntensity += 2.6f;
+            v.AmbientSky = Color.Lerp(v.AmbientSky, cold, 0.6f);
+            v.AmbientEquator = Color.Lerp(v.AmbientEquator, cold, 0.5f);
+            v.AmbientGround = Color.Lerp(v.AmbientGround, cold, 0.3f);
+            v.DistanceColor = Color.Lerp(v.DistanceColor, cold, 0.45f);
+            v.HeightColor = Color.Lerp(v.HeightColor, cold, 0.45f);
+            return v;
         }
 
         private Material MoodSky(AtmospherePreset main)

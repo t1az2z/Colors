@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using ColorsAction.Level;
+using ColorsAction.States;
 using ColorsAction.Unity.Voxel;
 using UnityEditor;
 using UnityEngine;
@@ -31,8 +32,34 @@ namespace ColorsAction.Unity.Editor
         private static readonly StringBuilder report = new StringBuilder();
         private static int failures;
 
+        /// <summary>Кадры локаций: null — обычный прогон, иначе список регионов через запятую (пусто — все).</summary>
+        private const string ShotsKey = "RegionMoods.Shots";
+        private const string ShotsPresetsKey = "RegionMoods.ShotsPresets";
+
         [MenuItem("ColorsAction/Debug/Run Region Moods")]
         public static void RunFresh()
+        {
+            SessionState.EraseString(ShotsKey);
+            Launch();
+        }
+
+        /// <summary>
+        /// По два кадра каждой локации в обычном виде и в трёх визуальных вариантах (F1, F2, F3) из одной точки и в один
+        /// момент времени — для сравнения ползунком. Кадры — Temp/LocationShots.
+        /// </summary>
+        [MenuItem("ColorsAction/Debug/Shoot Locations In All Presets")]
+        public static void ShootAll() => Shoot("", true);
+
+        /// <param name="regions">Id через запятую, пусто — все.</param>
+        /// <param name="presets">Три визуальных варианта; false — только обычный вид.</param>
+        public static void Shoot(string regions, bool presets)
+        {
+            SessionState.SetString(ShotsKey, "@" + regions);
+            SessionState.SetBool(ShotsPresetsKey, presets);
+            Launch();
+        }
+
+        private static void Launch()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -66,7 +93,7 @@ namespace ColorsAction.Unity.Editor
                     PlayModeStepper.Enable();
                 report.Clear();
                 failures = 0;
-                routine = Sequence();
+                routine = SessionState.GetString(ShotsKey, null) is { Length: > 0 } list ? LocationShots(list.Substring(1)) : Sequence();
                 waitUntil = Time.frameCount + 10;
                 EditorApplication.update -= Tick;
                 EditorApplication.update += Tick;
@@ -134,6 +161,7 @@ namespace ColorsAction.Unity.Editor
             var rt = RenderTexture.GetTemporary(desc);
             camera.targetTexture = rt;
             camera.Render();
+            camera.Render();
             camera.targetTexture = null;
             var previous = RenderTexture.active;
             RenderTexture.active = rt;
@@ -142,8 +170,11 @@ namespace ColorsAction.Unity.Editor
             tex.Apply();
             RenderTexture.active = previous;
             RenderTexture.ReleaseTemporary(rt);
-            File.WriteAllBytes(Path.Combine(ShotDir, name + ".jpg"), tex.EncodeToJPG(88));
+            if (name != null)
+                File.WriteAllBytes(Path.Combine(ShotDir, name + ".jpg"), tex.EncodeToJPG(92)); // полный путь ShotDir заменяет
             Object.DestroyImmediate(tex);
+            if (name == null)
+                return;
             report.AppendLine($"  shot {name}.jpg {width}x{height}");
         }
 
@@ -195,6 +226,22 @@ namespace ColorsAction.Unity.Editor
             report.AppendLine($"  grey cemetery: particles {mood.Fx.Alive}");
             Shot(Camera.main, "cemetery_grey", 1600, 900);
 
+            // дождь Церкви: идёт на сером мире, на мостике к Хабу сухо
+            var church = level.FindObject("church/bonfire_1");
+            var rain = mood.Rains.Count > 0 ? mood.Rains[0] : null;
+            Check(church != null && rain != null, "church bonfire and rain exist");
+            if (failures > 0)
+                yield break;
+            for (var go = Go(new Vector3(church.Cell.X + 2.5f, church.Cell.Y, church.Cell.Z + 0.5f)); go.MoveNext();)
+                yield return go.Current;
+            Check(rain.Alive > 60 && rain.Share > 0.6f, $"rain on the grey church ({rain.Alive} drops, share {rain.Share:F2})");
+            Shot(Camera.main, "church_grey", 1600, 900);
+            mood.PointOverride = new Vector3(-141f, 10f, 20f);
+            for (var until = Time.time + 4f; Time.time < until;)
+                yield return 1;
+            Check(rain.Share < 0.25f, $"dry on the way to the hub (share {rain.Share:F2})");
+            mood.PointOverride = null;
+
             // раскрыть всё
             var session = bootstrap.Resolver.Resolve<GameSession>();
             foreach (var z in level.Zones)
@@ -215,7 +262,7 @@ namespace ColorsAction.Unity.Editor
             for (var until = Time.time + 6f; Time.time < until;)
                 yield return 1;
             Shot(Camera.main, "hub_clouds_later", 1600, 900);
-            foreach (var id in new[] { "river", "oldcastle", "colliseum" })
+            foreach (var id in new[] { "tutor", "river", "oldcastle", "colliseum" })
             {
                 var fire = level.FindObject(id + "/bonfire_1");
                 Check(fire != null, id + " bonfire exists");
@@ -224,7 +271,39 @@ namespace ColorsAction.Unity.Editor
                 for (var go = Go(new Vector3(fire.Cell.X + 2.5f, fire.Cell.Y, fire.Cell.Z + 0.5f)); go.MoveNext();)
                     yield return go.Current;
                 Check(mood.Clouds.Strength > 0.3f, $"cloud shadows in {id} ({mood.Clouds.Strength:F2})");
+                Check(Weight(id) > 0.9f && mood.Fx.Alive > 3, $"{id} mood ({Weight(id):F2}) and particles ({mood.Fx.Alive})");
                 Shot(Camera.main, "clouds_" + id, 1600, 900);
+            }
+
+            foreach (var id in new[] { "church", "belltower", "newcastle" })
+            {
+                var fire = level.FindObject(id + "/bonfire_1");
+                for (var go = Go(new Vector3(fire.Cell.X + 2.5f, fire.Cell.Y, fire.Cell.Z + 0.5f)); go.MoveNext();)
+                    yield return go.Current;
+                Check(Weight(id) > 0.9f && mood.Fx.Alive > 5, $"{id} mood ({Weight(id):F2}) and particles ({mood.Fx.Alive})");
+                Check(atmosphere.Sun.cookie == null, $"no cloud shadows in {id}");
+                Shot(Camera.main, id, 1600, 900);
+            }
+
+            var storm = mood.Storm("newcastle");
+            Check(storm != null, "newcastle storm exists");
+            if (storm != null)
+            {
+                var calm = atmosphere.Values.SunIntensity;
+                var peak = 0f;
+                var shot = false;
+                storm.Strike();
+                for (var until = Time.time + 1.5f; Time.time < until;)
+                {
+                    yield return 1;
+                    peak = Mathf.Max(peak, atmosphere.Values.SunIntensity);
+                    if (shot || atmosphere.Values.SunIntensity < calm + 0.4f)
+                        continue;
+                    shot = true;
+                    Shot(Camera.main, "newcastle_flash", 1600, 900);
+                }
+
+                Check(peak > calm + 0.4f && atmosphere.Values.SunIntensity < calm + 0.05f, $"lightning flashes and fades ({calm:F2} to {peak:F2})");
             }
 
             for (var go = Go(b); go.MoveNext();)
@@ -260,6 +339,91 @@ namespace ColorsAction.Unity.Editor
                 yield return go.Current;
             report.AppendLine($"  border: hub {Weight("hub"):F2}, cemetery {Weight("cemetery"):F2}");
             Shot(Camera.main, "border", 1600, 900);
+        }
+
+        // Точки съёмки (x, z мира): костёр и узнаваемое место локации.
+        private static readonly (string region, float x, float z)[] Spots =
+        {
+            ("tutor", -85.5f, 31.5f), ("tutor", -105.5f, 20.5f),
+            ("hub", 10.5f, -7.5f), ("hub", 14.5f, 4.5f),
+            ("river", -17.5f, -67.5f), ("river", -91.5f, -37.5f),
+            ("oldcastle", 52.5f, 5.5f), ("oldcastle", 82.5f, -41.5f),
+            ("cemetery", 2.5f, 42.5f), ("cemetery", 56.5f, 98.5f),
+            ("colliseum", -77.5f, 131.5f), ("colliseum", -95.5f, 138.5f),
+            ("church", -157.5f, -31.5f), ("church", -167.5f, 16.5f),
+            ("belltower", 108.5f, 38.5f), ("belltower", 136.5f, 22.5f),
+            ("newcastle", 170.5f, -15.5f), ("newcastle", 190.5f, 18.5f)
+        };
+
+        private static IEnumerator LocationShots(string only)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            PlayerController player = null;
+            VoxelLevelView view = null;
+            GameBootstrap bootstrap = null;
+            while (clock.Elapsed.TotalSeconds < 90 &&
+                   ((player = Object.FindAnyObjectByType<PlayerController>()) == null ||
+                    (bootstrap = Object.FindAnyObjectByType<GameBootstrap>()) == null ||
+                    (view = Object.FindAnyObjectByType<VoxelLevelView>()) == null || view.Level == null || RegionMoodDriver.Current == null ||
+                    !(bootstrap.Host?.States.Current is PlayState)))
+            {
+                bootstrap?.SkipMainMenu();
+                yield return 5;
+            }
+
+            var presets = VisualPresets.Current;
+            var rig = Object.FindAnyObjectByType<CameraRig>();
+            Check(player != null && view?.Level != null && presets != null && rig != null, "world, camera and presets loaded");
+            if (failures > 0)
+                yield break;
+            ShaderUtil.allowAsyncCompilation = false;
+            var session = bootstrap.Resolver.Resolve<GameSession>();
+            foreach (var z in view.Level.Zones)
+                session.RevealedZones.Add(z.Id);
+            var reveal = Object.FindAnyObjectByType<WorldRevealView>();
+            if (reveal != null)
+                reveal.enabled = false;
+            WorldRevealView.PushAllOpen();
+
+            var dir = Path.Combine(Root, "Temp", "LocationShots");
+            Directory.CreateDirectory(dir);
+            var variants = SessionState.GetBool(ShotsPresetsKey, false)
+                ? new[] { VisualPreset.Off, VisualPreset.Normals, VisualPreset.PixelArt, VisualPreset.PixelTextures }
+                : new[] { VisualPreset.Off };
+            var filter = only.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            var number = new Dictionary<string, int>();
+            foreach (var (region, x, z) in Spots)
+            {
+                var n = number[region] = number.TryGetValue(region, out var had) ? had + 1 : 1;
+                if (filter.Length > 0 && Array.IndexOf(filter, region) < 0)
+                    continue;
+                presets.Set(VisualPreset.Off, false);
+                var at = new Vector3(x, 0f, z);
+                at.y = WorldTop(view.Level, at);
+                player.Teleport(at, 200f);
+                rig.Warp();
+                WorldStreamView.Current?.Prime(at);
+                for (var until = Time.time + 3.5f; Time.time < until;)
+                    yield return 1;
+                foreach (var p in variants) // новый свет — новые варианты шейдеров: первый кадр не сохраняется
+                {
+                    presets.Set(p, false);
+                    Shot(Camera.main, null, 1920, 1080);
+                    yield return 5;
+                }
+
+                // все варианты в один игровой кадр: облака, трава, вода и частицы стоят на месте
+                foreach (var p in variants)
+                {
+                    presets.Set(p, false);
+                    Shot(Camera.main, Path.Combine(dir, $"{region}_{n}_{p}"), 1920, 1080);
+                }
+
+                var weight = RegionMoodDriver.Current.Weights.TryGetValue(region, out var w) ? w : 0f;
+                Check(weight > 0.8f, $"{region} {n} at {at}: mood {weight:F2}, particles {RegionMoodDriver.Current.Fx.Alive}");
+            }
+
+            presets.Set(VisualPreset.Off, false);
         }
 
         private static float WorldTop(VoxelLevel level, Vector3 p)

@@ -114,6 +114,34 @@ namespace ColorsAction.Tests
         }
 
         [Test]
+        public void PaintBody_OnlyUnderOtherSurface()
+        {
+            var level = new VoxelLevel();
+            var owner = new Dictionary<Int3, string>();
+            var blocks = new List<KeyValuePair<Int3, Block?>>();
+            for (int x = 0; x < 2; x++)
+            for (int y = 0; y < 3; y++)
+            {
+                var c = new Int3(x, y, 0);
+                owner[c] = "a";
+                // столбец 0 — скала под травой, столбец 1 — каменная стена
+                blocks.Add(new KeyValuePair<Int3, Block?>(c, new Block(BlockShape.Full, 0, null,
+                    y < 2 ? null : x == 0 ? "grass" : "stone", ScatterDensity.Dense, "stone")));
+            }
+
+            level.SetMany(blocks);
+            var moods = new RegionMoodsConfig();
+            moods.Regions["a"] = new RegionMood { Paint = { ["stone"] = "brick" }, PaintBody = { ["stone"] = "rock" } };
+            RegionPaint.Apply(level, WorldMap.Build(level.Blocks, owner), moods);
+            for (int y = 0; y < 3; y++)
+            {
+                level.TryGet(new Int3(0, y, 0), out var cliff);
+                level.TryGet(new Int3(1, y, 0), out var wall);
+                Assert.That((cliff.Body, wall.Body), Is.EqualTo(("rock", "brick")), $"y {y}");
+            }
+        }
+
+        [Test]
         public void RealConfig_ReferencesExist()
         {
             var configs = Configs();
@@ -131,11 +159,61 @@ namespace ColorsAction.Tests
                     Assert.That(System.IO.File.Exists(System.IO.Path.Combine(root, fx.Material + ".mat")), fx.Material);
                 foreach (var id in kv.Value.Ambience.Keys)
                     Assert.That(audio.Ambience.TryGetValue(id, out var a) && a.Driven, $"{kv.Key}: луп {id}");
+                if (kv.Value.Rain != null)
+                    Assert.That(audio.Ambience.TryGetValue(kv.Value.Rain.Sound, out var r) && r.Driven, kv.Value.Rain.Sound);
+                if (kv.Value.Lightning != null)
+                    Assert.That(audio.Events.ContainsKey(kv.Value.Lightning.Thunder), kv.Value.Lightning.Thunder);
                 foreach (var s in kv.Value.Sounds)
                     Assert.That(audio.Events.ContainsKey(s.Event), s.Event);
             }
 
             Assert.That(moods.Regions.ContainsKey("hub") && moods.Regions.ContainsKey("cemetery"), Is.True);
+        }
+
+        [Test]
+        public void Lightning_FlashesRarely_ThunderFollows_OnlyWhenActive()
+        {
+            var config = new MoodLightning { MinDelay = 9f, MaxDelay = 20f, Strength = 0.8f, MinThunder = 1.5f, MaxThunder = 4f };
+            var storm = new Lightning(config, 7);
+            for (int i = 0; i < 6000; i++)
+                Assert.That(storm.Tick(0.01f, false) || storm.Level > 0f, Is.False, "не над локацией — тихо");
+            int flashes = 0, thunders = 0;
+            float lastFlash = -100f, peak = 0f;
+            var dark = true;
+            for (int i = 0; i < 30000; i++)
+            {
+                var t = i * 0.01f;
+                if (storm.Tick(0.01f, true))
+                {
+                    thunders++;
+                    Assert.That(t - lastFlash, Is.InRange(1.4f, 4.1f), "гром — после своей вспышки");
+                }
+
+                if (dark && storm.Level > 0f)
+                {
+                    Assert.That(t - lastFlash, Is.GreaterThan(8.9f));
+                    lastFlash = t;
+                    flashes++;
+                }
+
+                dark = t - lastFlash > Lightning.Duration;
+                peak = System.Math.Max(peak, storm.Level);
+            }
+
+            Assert.That(flashes, Is.InRange(15, 34));
+            Assert.That(thunders, Is.InRange(flashes - 1, flashes));
+            Assert.That(peak, Is.InRange(0.4f, 0.8f));
+        }
+
+        [Test]
+        public void RealConfig_RainOnlyInChurch_DryTowardsHub()
+        {
+            var moods = Configs().Load<RegionMoodsConfig>(RegionMoodsConfig.Key);
+            Assert.That(moods.Regions.Where(r => r.Value.Rain != null).Select(r => r.Key), Is.EquivalentTo(new[] { "church" }));
+            Assert.That(moods.Regions.Where(r => r.Value.Lightning != null).Select(r => r.Key), Is.EquivalentTo(new[] { "newcastle" }));
+            var rain = moods.Of("church").Rain;
+            Assert.That(rain.IsExcluded(-145f, 20f), "мостик за терновником к Хабу — сухой");
+            Assert.That(rain.IsExcluded(-160f, -32f) || rain.IsExcluded(-184f, 14f), Is.False, "костёр и зал — под дождём");
         }
 
         [Test]
