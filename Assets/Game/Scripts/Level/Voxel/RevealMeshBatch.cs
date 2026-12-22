@@ -11,6 +11,8 @@ namespace ColorsAction.Unity.Voxel
     /// клеток, этаж, материал и тень; у каждой вершины в UV1 — точка штуки (xyz, её низ) и номер её зоны раскрытия (w),
     /// в UV2 — граница с другой зоной (россыпь у неё реже и меньше, пока та закрыта; у реквизита — нули).
     /// Каждый подмеш исходного меша идёт со своим материалом (у куста с цветами — листья и цветы).
+    /// У моделей с Mesh LOD (деревья) в меш куска кладутся <see cref="LodLevels"/> уровня: стволы — уровнями Mesh LOD, листва —
+    /// каждой n-й карточкой, увеличенной под ту же площадь кроны; уровень выбирает <see cref="MeshLodByDistance"/>.
     /// </summary>
     public sealed class RevealMeshBatch
     {
@@ -92,7 +94,7 @@ namespace ColorsAction.Unity.Voxel
                     for (int tris = 0; i < kv.Value.Count; i++)
                     {
                         var source = SourceOf(kv.Value[i].Mesh, kv.Value[i].SubMesh, kv.Key.material);
-                        tris += source.Tris.Length / 3;
+                        tris += source.Tris[0].Length / 3;
                         if (tris > MaxTriangles && pieces.Count > 0)
                             break;
                         pieces.Add(kv.Value[i]);
@@ -114,7 +116,7 @@ namespace ColorsAction.Unity.Voxel
                     tasks[k] = Task.Run(() => Compute(pieces, sources));
                 }
 
-                var job = (jobs[n].name, jobs[n].material, jobs[n].shadows, count: jobs[n].pieces.Count, task: tasks[n]);
+                var job = (jobs[n].name, jobs[n].material, jobs[n].shadows, count: jobs[n].pieces.Count, lods: HasLods(jobs[n].sources), task: tasks[n]);
                 while (!job.task.IsCompleted)
                     yield return WorldStreamView.WaitFrame;
                 if (root == null)
@@ -127,6 +129,7 @@ namespace ColorsAction.Unity.Voxel
 
                 StreamProbe.Label = prefix + " bake";
                 var data = job.task.Result;
+                var triangles = data.Tris[0].Count / 3; // подробный уровень; Upload дописывает остальные
                 var mesh = Upload(data, job.name);
                 BakedMeshes.Own(root.gameObject, mesh);
                 if (Spare.Count < Ahead + 2)
@@ -142,11 +145,13 @@ namespace ColorsAction.Unity.Voxel
                 r.receiveShadows = true;
                 r.lightProbeUsage = LightProbeUsage.Off;
                 r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                if (job.lods)
+                    MeshLodByDistance.Add(root.gameObject, r, mesh.bounds);
                 if (stats != null)
                 {
                     stats.Renderers++;
                     stats.Vertices += mesh.vertexCount;
-                    stats.Triangles += (int)(mesh.GetIndexCount(0) / 3);
+                    stats.Triangles += triangles;
                     stats.Instances += job.count;
                 }
 
@@ -162,7 +167,7 @@ namespace ColorsAction.Unity.Voxel
             public Vector3[] Verts;
             public Vector3[] Normals;
             public Vector2[] Uvs;
-            public int[] Tris;
+            public int[][] Tris; // по уровням; у моделей без уровней — один
         }
 
         private static readonly Dictionary<(Mesh, int), SourceData> Sources = new Dictionary<(Mesh, int), SourceData>();
@@ -178,12 +183,80 @@ namespace ColorsAction.Unity.Voxel
         {
             if (Sources.TryGetValue((mesh, subMesh), out var data))
                 return data;
-            // листва — карточки с вырезкой, их не упрощаем; у ствола на камере игры разницы не видно
             var wood = !material.HasProperty(CutoffId) || material.GetFloat(CutoffId) <= 0f;
-            var lod = wood ? Mathf.Min(WoodLod, mesh.lodCount - 1) : 0;
-            data = new SourceData { Verts = mesh.vertices, Normals = mesh.normals, Uvs = mesh.uv, Tris = mesh.GetTriangles(subMesh, lod, true) };
+            data = new SourceData { Verts = mesh.vertices, Normals = mesh.normals, Uvs = mesh.uv };
+            int[] Level(int lod) => mesh.GetTriangles(subMesh, Mathf.Min(lod, mesh.lodCount - 1), true);
+            if (mesh.lodCount < 2)
+                data.Tris = new[] { Level(0) };
+            else if (wood)
+                data.Tris = System.Array.ConvertAll(WoodLods, Level);
+            else
+            {
+                // листву-карточки Mesh LOD съедает целиком — прореживаем сами; хвоя — не карточки, ей уровни подходят
+                var full = Level(0);
+                data.Tris = new int[LodLevels][];
+                data.Tris[0] = full;
+                for (int l = 1; l < LodLevels; l++)
+                    data.Tris[l] = ThinCards(data, full, CardSteps[l]) ?? Level(LeafLods[l]);
+            }
+
             Sources[(mesh, subMesh)] = data;
             return data;
+        }
+
+        private static bool HasLods(SourceData[] sources)
+        {
+            foreach (var s in sources)
+                if (s.Tris.Length > 1)
+                    return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Каждая <paramref name="step"/>-я карточка листвы (отдельный четырёхугольник), увеличенная вокруг своего центра, чтобы
+        /// крона осталась такой же плотной. Новые вершины дописываются в <paramref name="data"/>. null — меш не из карточек.
+        /// </summary>
+        private static int[] ThinCards(SourceData data, int[] tris, int step)
+        {
+            if (tris.Length % 6 != 0)
+                return null;
+            var verts = new List<Vector3>(data.Verts);
+            var normals = new List<Vector3>(data.Normals);
+            var uvs = new List<Vector2>(data.Uvs);
+            var result = new List<int>(tris.Length / step + 6);
+            var scale = Mathf.Sqrt(step) * CardFill;
+            var corners = new Dictionary<int, int>();
+            for (int i = 0, card = 0; i < tris.Length; i += 6, card++)
+            {
+                corners.Clear();
+                var center = Vector3.zero;
+                for (int k = 0; k < 6; k++)
+                    if (corners.TryAdd(tris[i + k], 0))
+                        center += data.Verts[tris[i + k]];
+                if (corners.Count != 4)
+                    return null;
+                if (card % step != 0)
+                    continue;
+                center /= 4f;
+                for (int k = 0; k < 6; k++)
+                {
+                    var t = tris[i + k];
+                    if (corners[t] == 0)
+                    {
+                        corners[t] = verts.Count;
+                        verts.Add(center + (data.Verts[t] - center) * scale);
+                        normals.Add(t < data.Normals.Length ? data.Normals[t] : Vector3.up);
+                        uvs.Add(t < data.Uvs.Length ? data.Uvs[t] : Vector2.zero);
+                    }
+
+                    result.Add(corners[t]);
+                }
+            }
+
+            data.Verts = verts.ToArray();
+            data.Normals = normals.ToArray();
+            data.Uvs = uvs.ToArray();
+            return result.ToArray();
         }
 
         /// <summary>Вершины группы, готовые к отдаче в Mesh.</summary>
@@ -194,7 +267,8 @@ namespace ColorsAction.Unity.Voxel
             public readonly List<Vector2> Uvs = new List<Vector2>();
             public readonly List<Vector4> Pivots = new List<Vector4>();
             public readonly List<Vector2> Borders = new List<Vector2>();
-            public readonly List<int> Tris = new List<int>();
+            public readonly List<int>[] Tris = { new List<int>(), new List<int>(), new List<int>() }; // по уровням
+            public int Levels;
             public readonly Dictionary<int, int> Remap = new Dictionary<int, int>();
 
             public void Clear()
@@ -204,13 +278,25 @@ namespace ColorsAction.Unity.Voxel
                 Uvs.Clear();
                 Pivots.Clear();
                 Borders.Clear();
-                Tris.Clear();
+                foreach (var t in Tris)
+                    t.Clear();
                 Remap.Clear();
             }
         }
 
-        /// <summary>Уровень Mesh LOD для стволов (каждый — примерно вдвое легче); у моделей без уровней берётся полный меш.</summary>
-        private const int WoodLod = 3;
+        /// <summary>Сколько уровней детализации у склеенных деревьев.</summary>
+        public const int LodLevels = 3;
+
+        /// <summary>
+        /// Уровни Mesh LOD (каждый — примерно вдвое легче) для стволов и хвои по нашим уровням и шаг прореживания карточек листвы.
+        /// Стволы и вблизи не полные: на камере игры разницы не видно.
+        /// </summary>
+        private static readonly int[] WoodLods = { 3, 4, 6 };
+        private static readonly int[] LeafLods = { 0, 3, 5 };
+        private static readonly int[] CardSteps = { 1, 3, 8 };
+
+        /// <summary>Доля от «той же площади» у увеличенных карточек: ровно та же площадь раздувает силуэт кроны.</summary>
+        private const float CardFill = 0.9f;
         private static readonly int CutoffId = Shader.PropertyToID("_Cutoff");
 
         /// <summary>Больше треугольников в один меш не склеивается (одна штука тяжелее — отдельным мешем).</summary>
@@ -231,24 +317,27 @@ namespace ColorsAction.Unity.Voxel
             d.Clear();
             var remap = d.Remap;
             var tris = 0;
+            d.Levels = HasLods(sources) ? LodLevels : 1;
             foreach (var src in sources)
-                tris += src.Tris.Length;
-            if (d.Tris.Capacity < tris)
+                tris += src.Tris[0].Length;
+            if (d.Tris[0].Capacity < tris)
             {
-                d.Tris.Capacity = tris;
+                d.Tris[0].Capacity = tris;
                 d.Verts.Capacity = tris;
                 d.Normals.Capacity = tris;
                 d.Uvs.Capacity = tris;
                 d.Pivots.Capacity = tris;
                 d.Borders.Capacity = tris;
             }
+
             for (int p = 0; p < pieces.Count; p++)
             {
                 var piece = pieces[p];
                 var src = sources[p];
                 var normalMatrix = piece.Matrix.inverse.transpose;
                 remap.Clear();
-                foreach (var t in src.Tris)
+                for (int l = 0; l < d.Levels; l++)
+                foreach (var t in src.Tris[Mathf.Min(l, src.Tris.Length - 1)])
                 {
                     if (!remap.TryGetValue(t, out var index))
                     {
@@ -261,7 +350,7 @@ namespace ColorsAction.Unity.Voxel
                         d.Borders.Add(piece.Border);
                     }
 
-                    d.Tris.Add(index);
+                    d.Tris[l].Add(index);
                 }
             }
 
@@ -281,7 +370,21 @@ namespace ColorsAction.Unity.Voxel
             combined.SetUVs(0, d.Uvs);
             combined.SetUVs(1, d.Pivots);
             combined.SetUVs(2, d.Borders);
-            combined.SetTriangles(d.Tris, 0);
+            var ranges = new MeshLodRange[d.Levels];
+            ranges[0] = new MeshLodRange(0, (uint)d.Tris[0].Count);
+            for (int l = 1; l < d.Levels; l++)
+            {
+                ranges[l] = new MeshLodRange((uint)d.Tris[0].Count, (uint)d.Tris[l].Count);
+                d.Tris[0].AddRange(d.Tris[l]);
+            }
+
+            combined.SetTriangles(d.Tris[0], 0);
+            if (d.Levels > 1)
+            {
+                combined.lodCount = d.Levels;
+                combined.SetLods(ranges, 0, MeshUpdateFlags.DontRecalculateBounds);
+            }
+
             combined.RecalculateBounds();
             combined.UploadMeshData(true);
             return combined;

@@ -1,0 +1,27 @@
+{
+ "format": 1,
+ "name": "Тест леса",
+ "start": "newcastle",
+ "regions": [
+  {
+   "id": "river",
+   "level": "VoxelLevels/ForestStress_river",
+   "offset": "-128,0,-128"
+  },
+  {
+   "id": "oldcastle",
+   "level": "VoxelLevels/ForestStress_oldcastle",
+   "offset": "0,0,-128"
+  },
+  {
+   "id": "newcastle",
+   "level": "VoxelLevels/ForestStress_newcastle",
+   "offset": "0,0,0"
+  },
+  {
+   "id": "cemetery",
+   "level": "VoxelLevels/ForestStress_cemetery",
+   "offset": "-128,0,0"
+  }
+ ]
+}

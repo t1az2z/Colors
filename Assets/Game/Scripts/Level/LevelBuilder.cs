@@ -506,6 +506,7 @@ namespace ColorsAction.Unity
             if (view.Streamed)
             {
                 // мир по кускам: модели реквизита, россыпь и трава — в кольцах стримера (ArtStreamLayer)
+                MeshLodByDistance.Distances = streaming.TreeLodDistances;
                 artLayer = new ArtStreamLayer(source, props, whole, boxes, surfaces, scatter, grass, border,
                     revealConfig?.Edges?.Rubble, zones, root);
                 withArt = artLayer.WithArt;

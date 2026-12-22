@@ -46,6 +46,9 @@ namespace ColorsAction.Level
 
         /// <summary>Бюджет постройки за кадр, мс (работа сверх него переносится на следующий кадр).</summary>
         public float BudgetMs { get; set; } = 2.5f;
+
+        /// <summary>С какого расстояния от камеры (м) деревья куска 16×16 переходят на уровень детализации 1 и 2.</summary>
+        public float[] TreeLodDistances { get; set; } = { 40f, 80f };
     }
 
     /// <summary>Точка, вокруг которой строятся кольца: игрок (с его скоростью) или камера отлёта на раскрытие.</summary>
