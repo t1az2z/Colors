@@ -1,0 +1,495 @@
+# Контент-план объектов. Из него собираются два отдельных документа (python Tools/Art/make_object_plan_pdf.py):
+# Docs/ObjectPlan_ChatGPT.pdf — только английский, только промпты; Docs/ObjectPlacement.html — страница для пользователя на русском: густота деревьев, расстановка, частицы.
+# @loc ключ | концепт | название EN | название RU ... затем about — настроение для PDF по-английски, остальные поля по-русски для страницы расстановки; @sheet код | файл | заголовок EN | заголовок RU | картинки; строки «- RU | EN | размер»; note: — особые указания.
+# Картинки: concept:имя:x:y:w — вырезка в % кадра; img:путь[:x:y:w] — файл от корня проекта.
+
+@loc shared | | Shared set | Общий набор
+about: Props found almost everywhere. Neutral grey stone and warm wood.
+mood: Предметы, которые встречаются почти везде. Рисуются один раз в нейтральном сером камне и тёплом дереве; мох и листва перекрашиваются под локацию.
+have: Синие ящики, красный подъёмный мост, костёр, сундук, бочки, малый ящик, деревянная ограда, арки, колонны, стены и лестницы замкового кита.
+place: Мелочь ставится группами по 3–5 у стен, углов и входов, а не поодиночке посреди дороги. Проход шириной 3 клетки всегда свободен.
+trees: Пни, брёвна и саженцы ставятся рядом с деревьями и делают рощу рощей.
+fx: —
+pal: #A8A29A stone, #7C776F stone shadow, #6B4A30 wood, #8FA83C moss, #3E4048 iron
+
+@sheet S1 | shared_passages | Colour passages | Цветные проходы | concept:07_Church:4:50:32, concept:08_Bell_Tower:68:32:22
+- Балка с зелёным кольцом | hanging swing ring: two stone-footed timber posts with a crossbeam, one thick solid GREEN #2FBF5A ring on a rope | 3x1x5
+- Фиолетовый плот | log raft of 6 logs tied with two broad VIOLET #9B6BFF cloth straps | 3x2x0.5
+- Причал | short wooden pier: plank deck, four chunky mooring posts with rope | 3x4x1.5
+- Терновник | wall of thick thorny bramble, solid ORANGE #FF8A1F, fills a 3 m wide passage, chunky interlocking stems, few big thorns | 3x1x3
+- Зацепы для лазания | set of 5 YELLOW #FFD21F climbing holds: blocky wall notches, each a different simple chunk | 0.6x0.3x0.3 each
+- Подъёмник | lift platform: plank floor with low rails, timber crane arm, winch drum and two ropes | 4x4x5
+note: The coloured part of each object is one flat saturated colour, everything else stays neutral wood and stone.
+
+@sheet S2 | shared_props | Everyday props | Бытовая мелочь | img:Art/Concepts/Castle/Props.png, img:Art/Blender/Previews/CastleProps.png
+- Фонарный столб | wooden lamp post with an iron hanging lantern, warm glass | 0.5x0.5x2.5
+- Каменный фонарь | squat stone lantern with a glowing diamond-shaped core | 1x1x1.75
+- Указатель | signpost with two blank arrow boards, only a carved diamond on them | 1x0.5x2
+- Скамья | thick stone bench with chipped corners | 2x0.75x0.5
+- Мешки | pile of three tied sacks | 1x1x0.75
+- Горшки | group of three clay pots, one broken | 1x1x0.75
+- Поленница | small stack of split firewood | 1.5x0.75x0.75
+- Тележка | two-wheeled wooden hand cart, one wheel off | 2x1.25x1.25
+
+@sheet S3 | shared_rocks | Rocks and cliff dressing | Камни и оформление обрывов | img:Docs/ObjectPlan/kit_small.jpg:58:52:42, concept:03_River:62:58:26
+- Группа валунов | cluster of three faceted boulders of different size | 3x2x2
+- Плоский камень-уступ | flat layered ledge rock the hero can stand on | 2x2x0.5
+- Высокий камень | tall leaning standing rock | 1x1x3
+- Накладка на обрыв | irregular faceted rock slab that is fixed to a vertical cliff face to break its flat wall | 3x0.5x3
+- Нависающая трава | overhanging turf lip with grass and small roots that hangs over a cliff edge | 2x0.5x1
+- Осыпь | fan of rubble for the foot of a cliff | 2x1x0.75
+- Камни в воде | three wet stepping stones, dark waterline | 2x1x0.5
+- Корни из обрыва | bundle of thick roots coming out of a cliff face | 1.5x0.5x2
+
+@sheet S4 | shared_forest_floor | Forest floor | Лесная подстилка | img:Docs/ObjectPlan/kit_trees.jpg:0:0:52, concept:04_Old_Castle:56:66:20
+- Пень | wide old stump with three visible rings and moss on one side | 1x1x0.75
+- Поваленное бревно | fallen mossy log, hollow end | 3x1x0.75
+- Сломанный ствол | broken standing trunk with a splintered top | 1x1x2
+- Саженец | young sapling with one small crown | 0.5x0.5x1.5
+- Куча листвы | low heap of big fallen leaves | 1.5x1.5x0.3
+- Грибы у корня | cluster of five chunky mushrooms | 0.75x0.75x0.4
+- Ветки | three broken branches lying crossed | 1.5x1x0.25
+- Мшистая кочка | round moss mound with two fern leaves | 1x1x0.5
+
+@loc hub | 02_Hub_White_Tower | Hub, White Tower | Хаб, Белая башня
+about: A refuge on a windy plateau above a sea of clouds. Cream limestone, pink paving, golden leaves, low warm sun.
+mood: Убежище на ветреном плато над морем облаков. Кремовый камень, розовые плиты, золотая листва, низкое тёплое солнце.
+have: Дерево и куст в золотой палитре, цветы, малый ящик, арка и колонны замкового кита (их можно перекрасить в кремовый).
+place: Центр площади открыт: башня и костёр читаются издалека. Предметы собраны в три узла (лавка Алхимика, ворота кладбища, арка к замку) и вдоль балюстрады по краю.
+trees: 4 больших дерева-ориентира у входов плюс пары деревьев вдоль края плато. Свисающая зелень по всему обрыву.
+fx: Золотая пыльца в солнце, редкие листья по ветру, клочья облаков ниже края плато.
+pal: #E9A3A3 paving, #EDE0D6 limestone, #E0922C leaves, #F4BE4E leaf light, #7A5A3C wood, #C9A648 grass
+
+@sheet H1 | hub_white_tower | Landmark: White Tower | Ориентир: Белая башня | concept:02_Hub_White_Tower:27:0:39, concept:02_Hub_White_Tower:36:22:20
+- Белая башня | ruined round tower of cream limestone blocks: gothic windows glowing warm, oak door, spiral outer staircase with balustrade, broken crown with empty arches, a little ivy | base 7x7, height 28
+note: One object. Show it three times on one sheet: large 3/4 isometric view in the middle, front view on the left, back view on the right, same scale. The tower is slender: four times taller than wide, taller than in the concept.
+
+@sheet H2 | hub_large | Large objects | Крупные объекты | concept:02_Hub_White_Tower:9:37:23, concept:02_Hub_White_Tower:80:29:20, concept:02_Hub_White_Tower:6:0:26
+- Лавка Алхимика | alchemist's stall: timber frame, pale cloth awning, counter and shelf with four faceted flasks, two lanterns | 4x3x3.5
+- Арка к замку | free-standing round arch gate of cream limestone, keystone with a carved diamond | 5x1x5
+- Портал ворот | gatehouse front: iron-bound oak double door with a big padlock in a stone arch, a lantern on each side | 5x2x6
+- Балюстрада | cream stone balustrade, one straight section and one broken section with fallen balusters | 2x0.5x1 each
+- Угловой столбик | balustrade corner post with a geometric cube finial | 0.75x0.75x1.5
+- Пустой фонтан | dry round fountain with a cube on the central pillar | 4x4x2
+
+@sheet H3 | hub_small | Small props | Мелкие предметы | concept:02_Hub_White_Tower:14:44:16, img:Art/Blender/Previews/Flask.png
+- Стол с колбами | small table with a mortar, two faceted flasks and a folded cloth | 1.5x1x1.25
+- Перегонный куб | copper still on a brick base with one bent pipe | 1x1x1.5
+- Ящик с травами | open crate of dried herbs | 1x1x0.75
+- Кадка | cream stone planter with a small golden bush | 1x1x1.25
+- Коврик | lilac cloth rug with a diamond pattern and fringe, slightly crumpled | 2x1.25x0.1
+- Настенный фонарь | iron wall lantern on a bracket | 0.5x0.5x0.75
+- Полотнище | pale cloth pennant on a pole, moved by wind | 1x0.25x3
+- Обломки известняка | pile of cream limestone blocks from the tower | 2x1.5x1
+
+@sheet H4 | hub_plants | Trees and plants | Деревья и растения | concept:02_Hub_White_Tower:71:39:16, img:Docs/ObjectPlan/leaves_hub.jpg
+- Золотая липа | broad golden linden with a rounded crown of big leaf clusters and a short thick trunk | 5 crown, height 6
+- Молодая липа | slim young golden tree | 2.5 crown, height 4
+- Ветровое дерево | small tree bent by constant wind, crown swept to one side, for the plateau edge | 3 crown, height 3.5
+- Золотой куст | low round golden shrub | 1x1x0.75
+- Свисающий плющ | hanging yellow-green ivy curtain for cliff and tower walls | 2x0.25x3
+- Красные цветы | patch of small red flowers in golden grass | 1x1x0.5
+- Лаванда | clump of pale lilac lavender | 0.75x0.75x0.6
+
+@loc tutor | 01_Tutor | Tutor, the landing place | Tutor, место падения
+about: A quiet morning, the first circle of colour in an empty world. Terracotta slabs, an orange maple, bright yellow grass.
+mood: Тихое утро, первый цветной круг в пустом мире. Терракота, оранжевый клён, ярко-жёлтая трава.
+have: Дерево, сосна, куст, папоротник, растения и цветы кита; синие ящики; деревянная ограда.
+place: Первая комната почти пустая: один клён, воронка и постамент. Дальше по дороге предметов становится больше, игрок чувствует, как мир оживает.
+trees: Рощи по 3–7 деревьев на больших полях между дорогами: сейчас поля пустые, деревья стоят только по склонам.
+fx: Пух одуванчиков и пыльца над травой, пара бабочек, редкие листья у клёна.
+pal: #C8835A terracotta, #9A9AA4 grey stone, #E08A28 leaves, #F2B54A leaf light, #BD9E24 grass, #C4382E flowers
+
+@sheet T1 | tutor_large | Large objects | Крупные объекты | concept:01_Tutor:33:53:27, concept:01_Tutor:60:33:26
+- Воронка падения | shallow impact crater: ring of tilted cracked paving slabs around bare earth | 5x5x0.75
+- Обломок трубы | huge broken end of a riveted copper pipe stuck in the ground at an angle, the chute the hero fell from | 4x3x4
+- Постамент меча и щита | wide low stepped weapon plinth of grey blocks, empty | 3x3x1
+- Низкая руина | corner of a low ruined block wall with grass on top | 3x3x1.5
+- Каменные ворота | two rough stone pillars that mark the road, one lintel fallen | 5x1x3.5
+- Плита с пиктограммой | large floor slab with an engraved simple arrow | 2x2x0.25
+
+@sheet T2 | tutor_small | Small props | Мелкие предметы | concept:01_Tutor:18:44:24, concept:10_The_Sorting_Station:73:56:24
+- Серые фигуры | five fallen grey geometric shapes: cube, prism, cylinder, star, cross-shaped block, half sunk in earth | 1x1x0.75 each
+- Обломки меди | bent copper plate with rivets and a small gear | 1x1x0.5
+- Стопка камней | small balanced cairn of flat stones | 0.75x0.75x1
+- Пара плит | two broken terracotta paving tiles with grass between them | 1x1x0.2
+- Дорожный столбик | short stone marker with a carved diamond | 0.5x0.5x1
+- Секция белой ограды | low pale stone rail fence, two posts and two bars | 2x0.25x1
+- Сломанный щит | old cracked wooden shield leaning on a stone | 1x0.5x1
+
+@sheet T3 | tutor_plants | Trees and plants | Деревья и растения | concept:01_Tutor:19:25:20, img:Docs/ObjectPlan/leaves_tutor.jpg
+- Оранжевый клён | landmark orange maple with a dense round crown of big leaf clusters | 4.5 crown, height 6
+- Тонкая берёза | slim pale-bark tree with small orange crown clusters | 2.5 crown, height 5
+- Двойной клён | two maples growing from one root | 4 crown, height 5
+- Высокая трава с колосьями | tall bright grass clump with seed heads | 1x1x0.9
+- Маки | group of red poppies | 1x1x0.6
+- Одуванчики | dandelions, two yellow and two with white fluff | 0.75x0.75x0.4
+- Рыжий куст | round orange shrub | 1.25x1.25x1
+- Клевер | low clover carpet patch | 1x1x0.15
+
+@loc river | 03_River | River | Река
+about: A cool, lush lowland, the greenest part of the world. Water, waterfalls, mossy slate, warm dirt paths.
+mood: Прохладная сочная низина, самая зелёная часть мира. Вода, водопады, мшистый сланец, тёплые тропы.
+have: Дерево, сосна, куст, папоротник, цветы, растения кита; вода с пеной; синие ящики.
+place: Густая растительность по обе стороны троп, вода всегда просматривается. У каждого поворота реки свой ориентир: ива, мостик, лодка, водопад.
+trees: Самая плотная локация: рощи дубов на террасах, ивы и ольха прямо у воды, камыш полосами вдоль берега.
+fx: Стрекозы над водой, светлячки в тени под деревьями, пыльца, водяная пыль у водопадов, низкий бирюзовый туман.
+pal: #A1BE2F grass, #68B834 leaves, #A4DA52 leaf light, #6E7060 mossy slate, #DDB670 path, #2AC7C2 water
+
+@sheet R1 | river_large | Large objects | Крупные объекты | concept:03_River:33:6:34, concept:03_River:78:19:22
+- Камни водопада | waterfall rock frame: dark wet boulders on both sides and a flat lip, no water | 6x3x5
+- Портал туннеля | round stone tunnel entrance built into a cliff, mossy blocks | 5x2x5
+- Каменный мостик | small humpback stone bridge with low parapets | 3x6x2
+- Подпорная стена | mossy terrace retaining wall section, uneven top | 3x1x2
+- Лестница террасы | narrow curved flight of worn stone steps | 2x3x2
+- Каменный круг | small shrine: ring of four low stones around a flat pedestal | 4x4x1.25
+
+@sheet R2 | river_small | Small props | Мелкие предметы | concept:03_River:64:67:22, concept:03_River:4:55:20
+- Старая лодка | half-sunk rowing boat with a hole in the side | 3x1.25x1
+- Рыбацкая стойка | drying rack with a net | 2x0.75x1.75
+- Корзина | wicker fish basket with a lid | 0.75x0.75x0.6
+- Вёсла | two oars leaning on a mooring post | 0.75x0.5x2
+- Бухта верёвки | coil of thick rope | 0.75x0.75x0.3
+- Мостки | broken plank walkway section on short piles | 2x1x0.75
+- Коряга | driftwood log with two short branches | 2x0.75x0.75
+- Речной фонарь | reed-post lantern with a green-blue glass | 0.4x0.4x1.75
+
+@sheet R3 | river_trees | Trees | Деревья | concept:03_River:52:26:26, img:Docs/ObjectPlan/leaves_river.jpg
+- Раскидистый дуб | wide old oak with a thick trunk and several flat crown clusters | 7 crown, height 7
+- Плакучая ива | weeping willow with long hanging leaf strands, leaning over water | 6 crown, height 6
+- Ольха на корнях | alder standing on exposed arched roots at the bank | 3.5 crown, height 5.5
+- Молодой дуб | small round-crowned oak | 3 crown, height 4
+- Парные деревья | pair of slim trees with a shared crown | 4 crown, height 5
+- Полый ствол | dead hollow trunk covered with moss and shelf mushrooms | 1.5x1.5x3
+
+@sheet R4 | river_plants | Waterside plants | Растения у воды | concept:03_River:2:58:20, concept:07_Church:48:75:16
+- Рогоз | tall cattails with brown heads | 1x1x1.75
+- Камыш с метёлками | reed clump with golden plumes | 1x1x1.5
+- Кувшинки | water lily pads, one white flower | 1.5x1.5x0.2
+- Папоротник | big arching fern | 1.25x1.25x0.75
+- Белые луговые цветы | patch of small white meadow flowers | 1x1x0.4
+- Широкий куст | dense wide green shrub | 2x1.5x1.25
+- Мох и лозы со стены | hanging moss with two vines for a cliff face | 2x0.25x2
+- Лопухи | big-leaf butterbur group | 1.25x1.25x0.6
+
+@loc oldcastle | 04_Old_Castle | Old Castle | Старый замок
+about: Abandoned grandeur in evening light. Grey mossy stone, sandstone, red and orange ivy.
+mood: Заброшенное величие в вечернем свете. Серый камень с мхом, песчаник, красный и оранжевый плющ.
+have: Весь замковый кит: 4 арки, 4 колонны, стены, угол, лестницы, постамент, бочки, ящик, плющ и лианы. Повторять его не нужно, только дополнять.
+place: Каждый двор читается по одному крупному объекту: кузница, парадная лестница, галерея, башня моста. Обломки лежат под тем, от чего отвалились.
+trees: Красные клёны по углам дворов и деревья, проросшие сквозь кладку. Плющ на каждой второй стене.
+fx: Падающие красные и оранжевые листья (главная примета), искры у кузницы, пыль в лучах солнца.
+pal: #A8A29A stone, #D4A168 sandstone, #A61E1A leaves, #DE5C1E leaf mid, #F0B02A leaf light, #6B4A30 wood
+
+@sheet O1 | oldcastle_gallery | Landmark: ruined gallery and keep | Ориентир: галерея и донжон | concept:04_Old_Castle:30:0:41, concept:04_Old_Castle:47:0:24
+- Галерея | ruined two-bay vaulted gallery: rounded arches on columns, half of the vault collapsed | 9x4x7
+- Стена донжона | tall ruined keep wall with a row of narrow gothic windows and a stepped broken top | 9x2x10
+note: Two objects side by side, both in 3/4 isometric view. They must split into repeatable bays 4 m wide.
+
+@sheet O2 | oldcastle_large | Large objects | Крупные объекты | concept:04_Old_Castle:18:36:22, concept:04_Old_Castle:77:3:23, concept:04_Old_Castle:34:36:26
+- Кузница | blacksmith's forge in a stone alcove: furnace with glowing coals, chimney, plank canopy | 5x4x4.5
+- Башня моста | square bridgehead tower with battlements and an opening for chains | 4x4x9
+- Парадная лестница | wide ceremonial staircase with solid side parapets | 6x5x3
+- Стена с окном | wall section with an empty double gothic window | 4x1x4
+- Зубчатый парапет | battlement section, one merlon missing | 3x1x1.5
+- Контрфорс | stepped stone buttress | 1x2x4
+
+@sheet O3 | oldcastle_small | Small props | Мелкие предметы | concept:04_Old_Castle:22:46:16, img:Art/Concepts/Castle/Props.png
+- Наковальня | anvil on a stump with a hammer | 1x0.75x1
+- Меха | big leather and wood bellows | 1.5x0.75x1
+- Стойка инструментов | tool rack with tongs and hammers | 1.5x0.5x1.75
+- Ведро с водой | quenching bucket and a small coal heap | 1x1x0.6
+- Жаровня | iron brazier on three legs, embers inside | 0.75x0.75x1.25
+- Рваное знамя | torn faded banner with a diamond emblem on a wall bracket | 1x0.25x2.5
+- Каменный герб | fallen stone shield with a carved nested square | 1.25x0.5x1.25
+- Обломок карниза | broken cornice block with moss | 1.5x0.75x0.75
+
+@sheet O4 | oldcastle_plants | Trees and plants | Деревья и растения | concept:04_Old_Castle:57:67:16, concept:04_Old_Castle:55:31:22, img:Docs/ObjectPlan/leaves_oldcastle.jpg
+- Красный клён | low wide crimson maple with a twisted trunk | 5 crown, height 5
+- Оранжевый дуб | orange oak with a dense crown | 4.5 crown, height 6
+- Дерево в кладке | tree growing through a broken wall, roots wrapped around the blocks | 4x3x6
+- Рябина | slim rowan with red berry clusters | 2.5 crown, height 4.5
+- Занавес плюща | big hanging curtain of red-orange ivy, wider at the top | 3x0.3x4
+- Плющ по углу | ivy wrapping an outer corner | 1x1x3
+- Шиповник | rosehip bush with red berries | 1.5x1.25x1
+- Красные цветы у камней | red flowers growing between two fallen blocks | 1.25x1x0.5
+
+@loc cemetery | 05_Cemetery | Cemetery | Кладбище
+about: A still moonlit night. Blue-grey slate, dark ivy, gnarled dead trees. Only the bonfire is warm.
+mood: Неподвижная лунная ночь. Сине-серый сланец, тёмный плющ, корявые мёртвые деревья; тёплый только костёр.
+have: Сухое, кривое дерево и сосна, папоротник, грибы; стены замкового кита; 188 маленьких плит-заглушек уже стоят на местах надгробий, их заменят модели.
+place: Могилы рядами вдоль аллей, склеп замыкает каждую аллею, ворота и часовня видны издалека. Наклон и поворот надгробий разные.
+trees: Одно огромное мёртвое дерево на каждую террасу, рядом 2–3 маленьких. Тёмные кипарисы ставятся парами у входов.
+fx: Голубые блуждающие огоньки, стелющийся туман, мотыльки у свечей, светящиеся споры у грибов.
+pal: #484C66 slate, #303A56 deep shadow, #5E5A70 brick, #56603A dark leaves, #6B7048 grass, #3FB4FF wisps
+
+@sheet C1 | cemetery_landmarks | Landmarks: chapel and ossuary | Ориентиры: часовня и костница | concept:05_Cemetery:45:0:23, concept:05_Cemetery:37:30:22
+- Часовня | small gothic chapel of blue-grey stone: steep slate roof, rose window, pinnacles, heavy grated door | 7x9x11
+- Костница | ossuary facade: three arched niches filled with rows of cracked empty geometric shells (cubes, prisms, spheres), pinnacles on top | 9x2x7
+note: Replace the crosses of the concept with a diamond finial and the skulls with broken geometric shells: in this world the dead are shapes.
+
+@sheet C2 | cemetery_large | Large objects | Крупные объекты | concept:05_Cemetery:8:64:21, concept:05_Cemetery:69:33:16, concept:05_Cemetery:22:26:14
+- Кованые ворота | wrought iron double gate with spikes between two stone pillars, one leaf open | 6x1x5
+- Склеп с двускатной крышей | small mausoleum with a gable slate roof and a grated door | 4x4x5
+- Склеп с плоской крышей | low square crypt with corner pillars, half sunk in the ground | 4x3x3
+- Кованая ограда | iron fence section on a low stone base, one bar bent | 2x0.5x1.5
+- Столб ограды | stone fence pillar with a faceted finial | 0.75x0.75x2.25
+- Разрытая могила | open grave: earth heap, tilted stone lid, shovel | 3x2x1
+
+@sheet C3 | cemetery_small | Small props | Мелкие предметы | concept:05_Cemetery:36:68:22, concept:05_Cemetery:14:54:18
+- Надгробие круглое | round-topped gravestone with a carved diamond, slightly tilted | 0.75x0.4x1.25
+- Надгробие-призма | obelisk gravestone, four-sided, chipped tip | 0.75x0.75x1.75
+- Расколотое надгробие | gravestone broken in two | 1x0.75x1
+- Саркофаг | stone sarcophagus with a heavy lid | 2.5x1.25x1
+- Урна | stone urn on a small plinth | 0.6x0.6x1.25
+- Свечи | group of five melted candles on a flat stone, small flames | 0.6x0.6x0.4
+- Могильный фонарь | iron grave lantern with a cold blue flame | 0.4x0.4x0.75
+- Спящий куб | statue of a sleeping cube on a pedestal, no face | 1.25x1.25x1.75
+
+@sheet C4 | cemetery_plants | Trees and plants | Деревья и растения | concept:05_Cemetery:25:43:17, concept:05_Cemetery:62:26:12, img:Docs/ObjectPlan/leaves_cemetery.jpg
+- Древнее мёртвое дерево | huge gnarled dead tree with a thick twisted trunk, spreading roots and claw-like branches | 6 crown, height 7
+- Наклонное мёртвое дерево | smaller dead tree leaning strongly to one side | 4 crown, height 4.5
+- Тёмный кипарис | narrow dark cypress, dense and flame-shaped | 1.5 crown, height 6
+- Плакучий тис | drooping dark yew with sparse olive needles | 4 crown, height 5
+- Тёмный плющ | dark teal ivy hanging over a wall | 2x0.3x2.5
+- Белые цветы | pale white grave flowers | 1x1x0.4
+- Светящиеся грибы | group of mushrooms with faintly glowing blue caps | 0.75x0.75x0.4
+- Сухой куст | withered leafless shrub | 1x1x0.9
+
+@loc colliseum | 06_Colliseum | Colliseum | Колизей
+about: An ancient arena on a cliff: strong sun, wind, pale limestone, peach sand.
+mood: Древняя арена на обрыве: сильное солнце, ветер, светлый известняк, персиковый песок.
+have: Колонны и сломанные колонны, бочки, большой камень, дерево, сосна и куст.
+place: Сама арена пустая, это место боя. Всё интересное на трибунах, у входа и у торговца.
+trees: На арене деревьев нет. Пинии и кипарисы стоят за трибунами силуэтом на фоне неба, оливы у входа.
+fx: Порывы песка по арене, сухие травинки по ветру, пыль у входа.
+pal: #CFC6D6 limestone, #E8A884 arena sand, #98963E dry leaves, #C4B464 dry grass, #D2562C awning, #6B4A30 wood
+
+@sheet K1 | colliseum_modules | Arena modules | Модули арены | concept:06_Colliseum:48:0:34, concept:06_Colliseum:60:14:30
+- Секция трибуны | straight section of stone stands, four rows of seats | 4x5x3
+- Дуговая секция трибуны | curved section of the same stands | 5x5x3
+- Проход с лестницей | stair aisle between stands | 2x5x3
+- Секция аркады | upper arcade bay: arch on two columns with a cornice | 4x1.5x6
+- Обрушенная аркада | broken arcade end, one column standing | 4x1.5x6
+- Столб ворот | massive entrance pillar with a faceted vase finial | 2x2x6
+note: Sections must line up side by side without gaps: same seat height and depth in all of them.
+
+@sheet K2 | colliseum_props | Merchant and arena props | Торговец и предметы арены | concept:06_Colliseum:0:52:28, concept:06_Colliseum:44:34:12
+- Палатка торговца | merchant's tent: wooden poles, big torn orange-red cloth and a cream awning, counter with small boxes | 5x4x4
+- Постамент посоха | stepped square pedestal in the middle of the arena, empty | 3x3x1
+- Стойка оружия | rack with wooden training poles and a round shield | 2x0.75x1.75
+- Тренировочный столб | post wrapped with rope, cut marks | 0.75x0.75x2
+- Гонг | bronze gong in a timber frame | 2x0.75x2.5
+- Флаг на шесте | long wind-torn orange pennant on a pole | 2x0.25x5
+- Амфоры | three tall amphorae, one broken | 1.25x1x1.25
+- Занос песка | wind-blown sand drift against a stone block | 2x1.5x0.6
+
+@sheet K3 | colliseum_plants | Trees and plants | Деревья и растения | concept:06_Colliseum:27:56:18, concept:06_Colliseum:58:76:18, img:Docs/ObjectPlan/leaves_colliseum.jpg
+- Пиния | umbrella pine with a tall bare trunk and a flat wide crown | 5 crown, height 7
+- Старая олива | old olive with a thick twisted trunk and grey-green crown | 4 crown, height 4
+- Сухой кипарис | narrow dusty cypress | 1.25 crown, height 6
+- Ковыль | feather grass clump bent by wind | 1x1x0.9
+- Перекати-поле | round dry tumbleweed | 0.75x0.75x0.75
+- Чертополох | thistles with violet heads | 0.75x0.75x0.9
+- Каперсы на стене | dark green hanging caper vine with small red flowers | 1.5x0.3x2
+- Сухой кустарник | low thorny dry shrub | 1.25x1x0.75
+
+@loc church | 07_Church | Church | Церковь
+about: A thunderstorm outside, candles and coloured stained-glass light inside. Red brick, moss, dark greenery, water nearby.
+mood: Гроза снаружи, свечи и цветные пятна витражей внутри. Красный кирпич, мох, тёмная зелень, вода рядом.
+have: Колонны целые и сломанные, дерево, сосна, куст, папоротник; вода и камыш возьмём с Реки.
+place: Главный зал симметричный: ряды опор ведут к алтарю. Снаружи сад зарастает к воде, у дальнего выхода терновник.
+trees: Старые тёмные деревья вплотную к стенам, чтобы ветви заходили в разбитые окна. Со стороны Хаба светлее и реже.
+fx: Лучи света с пылинками, цветные пятна витражей на полу, мелкий дождь и круги от капель (не на стороне Хаба), дымок свечей.
+pal: #8A4A3A red brick, #745654 brick floor, #3B405A storm grey, #4C8C34 leaves, #80B048 leaf light, #FFB454 candle
+
+@sheet A1 | church_landmark | Landmark: church nave | Ориентир: неф церкви | concept:07_Church:28:0:46, concept:07_Church:6:8:26
+- Церковь | long ruined gothic church of dark red brick: open front so the nave is visible, pointed arches, stained-glass windows with abstract coloured facets, broken roof ribs, flying buttresses, side bell turret | 16x26x15
+note: One building. Main 3/4 isometric view with the front and the roof open, plus a small side view on the right. No crosses, use diamond finials. The building is assembled from repeatable bays 4 m wide.
+
+@sheet A2 | church_modules | Church modules | Модули церкви | concept:07_Church:37:11:18, concept:07_Church:78:26:14
+- Пролёт стены с витражом | nave wall bay with a tall pointed stained-glass window, some panes missing | 4x1x9
+- Опора | clustered brick pier with a stone base and capital | 1.5x1.5x7
+- Аркбутан | flying buttress with a pinnacle | 1x4x9
+- Рёбра крыши | broken timber roof truss with a few planks left | 8x1x4
+- Стрельчатый портал | pointed side doorway, empty, brick mouldings | 4x1.5x5
+- Обрушенный угол | collapsed brick wall corner with stepped edges | 3x3x3
+
+@sheet A3 | church_small | Small props | Мелкие предметы | concept:07_Church:51:37:14, concept:07_Church:22:38:16
+- Алтарь | long stone altar table with carved diamonds | 4x1.5x1.25
+- Свечи на тумбе | brick stand with a cluster of eight candles of different height | 1x1x1.75
+- Скамья | heavy wooden pew, one end broken | 3x1x1.25
+- Подсвечник | tall iron candelabrum with five candles | 0.75x0.75x2
+- Чаша | octagonal stone water basin | 1.25x1.25x1
+- Осколки витража | pile of coloured glass facets on the floor | 1x1x0.2
+- Трубы органа | broken row of organ pipes in a wooden case | 3x1x4
+- Подставка кадила | stone stand with an iron hook, empty | 0.75x0.75x1.75
+
+@sheet A4 | church_plants | Trees and plants | Деревья и растения | concept:07_Church:67:45:19, concept:07_Church:54:61:14, img:Docs/ObjectPlan/leaves_church.jpg
+- Старый каштан | old dark-green chestnut with heavy crown clusters and thick low branches | 6 crown, height 6
+- Дерево у стены | tree with a one-sided crown that grows against a wall | 4 crown, height 6
+- Моховая бахрома | dead branch with long hanging moss | 2x1x2.5
+- Плотный куст с ягодами | dense dark shrub with small red berries | 1.75x1.5x1.25
+- Плющ с карниза | dark green ivy hanging from a high ledge | 2x0.3x3.5
+- Хоста | broad-leaf shade plant group | 1x1x0.5
+- Красные колокольчики | dark red bell flowers | 0.75x0.75x0.6
+- Мшистые ступени | moss cushion that covers the edge of a stone step | 2x0.5x0.3
+
+@loc belltower | 08_Bell_Tower | Bell Tower | Колокольня
+about: The darkest corner of the world. Scorched red brick, dead branches, light only from a censer and embers.
+mood: Самый тёмный угол мира. Обгоревший красный кирпич, мёртвые ветви, свет только от кадила и углей.
+have: Сухое дерево, сосна, куст, сломанные колонны, красный мост; надгробия возьмём с Кладбища.
+place: Упавшая верхушка и колокол лежат цельной сценой у подножия башни. Силуэты читаются против тумана, мелочь видна только в круге света игрока.
+trees: Живых деревьев нет: обгоревшие стволы и чёрные колючие заросли группами по краям тропы.
+fx: Угли и искры, хлопья пепла, клубы тумана в провалах, летучие мыши изредка.
+pal: #8A3E2E red brick, #D8C8B8 brick trim, #3A3A4C dark stone, #54463A dead leaves, #78644E dry grass, #FF7A2E embers
+
+@sheet B1 | belltower_landmark | Landmark: broken bell tower | Ориентир: разрушенная колокольня | concept:08_Bell_Tower:44:27:24, concept:08_Bell_Tower:8:47:40
+- Башня | standing lower part of a red brick bell tower with pale stone trim, arched passage at the bottom, grated window, jagged broken top with charred beams | 6x6x16
+- Упавшая верхушка | fallen belfry lying on its side: broken brick arches, dark metal onion dome and spike | 12x6x5
+note: Two objects on one sheet, same scale. Replace the cross on the wall with a diamond.
+
+@sheet B2 | belltower_large | Large objects | Крупные объекты | concept:08_Bell_Tower:23:63:14, concept:08_Bell_Tower:60:36:31
+- Упавший колокол | huge cracked bronze bell lying on its side, clapper visible | 3x3x2.5
+- Пролёт виадука | viaduct bay: round arch, road with low parapet | 6x4x8
+- Обрыв виадука | broken viaduct end with a ragged edge | 4x4x8
+- Груда балок | heap of charred roof beams and bricks | 4x3x2
+- Арка-проход | brick arch passage, part of the wall missing | 4x1.5x5
+- Обгорелая сторожка | burned watchman's hut: two walls and half a roof | 4x4x3.5
+
+@sheet B3 | belltower_small | Small props | Мелкие предметы | concept:08_Bell_Tower:36:58:16, concept:08_Bell_Tower:7:66:16
+- Груда кирпича | pile of red bricks with pale trim pieces | 1.5x1.25x0.75
+- Обломок стены | leaning chunk of brick wall | 1.5x0.75x1.5
+- Малый колокол | small cracked bell half sunk in ash | 1x1x0.9
+- Колокольная верёвка | thick bell rope hanging with a frayed end | 0.3x0.3x4
+- Шестерни часов | two bent clock gears | 1.25x0.5x1.25
+- Погасший фонарь | broken unlit lantern on a crooked pole | 0.5x0.5x2
+- Кучка углей | glowing ember heap in ash | 1x1x0.3
+- Сгоревший ящик | charred crate, half collapsed | 1x1x0.75
+
+@sheet B4 | belltower_plants | Dead trees and plants | Мёртвые деревья и растения | concept:08_Bell_Tower:32:38:14, concept:08_Bell_Tower:25:80:14, img:Docs/ObjectPlan/leaves_belltower.jpg
+- Обгоревшее дерево | charred black tree with broken branches and thin ember cracks in the bark | 4 crown, height 5.5
+- Расколотое дерево | tree split in two by lightning | 3.5 crown, height 4.5
+- Паучье дерево | wide low dead tree with long thin horizontal branches | 6 crown, height 4.5
+- Чёрный терновник | low tangle of black thorny branches with dark red tips | 2x1.5x1
+- Сгоревший терновник | burned remains of the orange bramble, ash-grey stems | 3x1x1.25
+- Сухие стебли | clump of dead stalks | 0.75x0.75x1
+- Корни с виадука | dead roots hanging from a ledge | 2x0.4x3
+- Рыжая сухая трава | short rusty dead grass patch | 1x1x0.35
+
+@loc newcastle | 09_New_Castle | New Castle | Новый замок
+about: The only place that was in colour from the start. Black marble, gold, burgundy velvet, a cold grey sky. Clean and symmetrical, no ruins.
+mood: Единственное место, цветное с самого начала. Чёрный мрамор, золото, бордовый бархат, холодное серое небо.
+have: Колонны, постаменты, сосна, большой камень. Все постройки замка пока голые блоки.
+place: Строгая симметрия: статуи, колонны и вазоны парами вдоль ковра. Мусора и руин нет. Чем выше, тем больше золота.
+trees: Только стриженые деревья в вазонах вдоль подъёма; дикие тёмные сосны остаются на скалах вокруг.
+fx: Золотая пыль в воздухе, редкий пепел, полосы облаков ниже стен. Цветные струйки из сосудов с краской.
+pal: #D4A42A gold, #F0D060 gold light, #2A2628 black marble, #6E1420 velvet, #7A7A80 cloud grey, #A47818 dark gold
+
+@sheet N1 | newcastle_landmark | Landmark: throne hall and spire | Ориентир: тронный зал и шпиль | concept:09_New_Castle:46:0:34, concept:09_New_Castle:52:16:16
+- Тронный зал | open throne hall: great golden arch with a sunburst wall, golden throne with a flat seat, black marble steps, golden columns, a very tall sharp golden spire above | 18x12x30
+note: One building. Main 3/4 isometric view and a small front view on the left. The throne is empty.
+
+@sheet N2 | newcastle_large | Large objects | Крупные объекты | concept:09_New_Castle:25:35:24, concept:09_New_Castle:35:52:24, concept:09_New_Castle:68:28:14
+- Золотая стена | golden wall panel with chevron relief and a black marble base | 4x1x5
+- Золотая колонна | fluted golden column on a marble base | 1.5x1.5x6
+- Лестница с ковром | black marble stairs with a velvet carpet and golden side rails | 5x5x3
+- Башенка | slim corner turret with a golden spike roof | 3x3x10
+- Статуи фигур | three statues on marble plinths: golden sphere, golden pyramid, golden octahedron | 2x2x3.5 each
+- Бархатный занавес | huge velvet drape with a golden fringe falling over a wall | 4x1x7
+- Парадные ворота | tall double door of black marble with golden diamond inlays | 5x1.5x7
+
+@sheet N3 | newcastle_small | Small props | Мелкие предметы | concept:09_New_Castle:8:68:22, concept:09_New_Castle:28:50:14
+- Сосуды с цветом | row of three tall glass vessels in golden frames filled with glowing blue, green and red liquid colour: the stolen colour of the world | 2x0.75x2
+- Золотая жаровня | golden brazier on a black marble stand | 1x1x1.5
+- Столбик с цепью | marble post with a golden cap and a dark chain | 1x1x1.75
+- Вазон | black marble planter with golden edges, empty | 1.25x1.25x1
+- Знамя | long velvet banner with a golden nested square | 1.25x0.25x4
+- Золотые слитки | neat stack of golden cubes | 1x1x0.75
+- Канделябр | five-arm golden candelabrum | 1x1x2.25
+- Подушка с короной | crown on a velvet cushion on a small pillar | 0.75x0.75x1.25
+
+@sheet N4 | newcastle_plants | Trimmed trees and plants | Стриженые деревья и растения | img:Docs/ObjectPlan/leaves_newcastle.jpg, concept:09_New_Castle:64:28:20
+- Дерево-куб | topiary tree cut into a perfect cube, golden leaves, thin black trunk | 2x2x4
+- Дерево-шар | topiary tree cut into a sphere | 2x2x4
+- Дерево-пирамида | topiary cone with sharp edges | 2x2x5
+- Спираль | spiral-cut golden cypress | 1.5x1.5x5
+- Стриженая изгородь | straight box hedge, golden top and dark sides | 2x0.75x1
+- Бордовые розы | rose bush with dark red roses | 1x1x1
+- Гирлянда роз | rose garland for a railing | 2x0.3x0.6
+- Тёмная сосна | wild black pine with gold-tipped needles, for the cliffs | 3 crown, height 6
+note: Leaves are still leaf clusters as in the kit, only trimmed to clean geometric volumes.
+
+@loc sorting | 10_The_Sorting_Station | The Sorting Station (secret) | Сортировочная (секрет)
+about: A huge dark factory hall. Copper, black metal, gratings, streams of colour and a rain of grey shapes. No plants.
+mood: Огромный тёмный цех. Медь, чёрный металл, решётки, цветные струи и дождь серых фигур. Региона в мире пока нет, эти листы можно делать последними.
+have: Ничего. Из Tutor пригодятся обломок трубы и серые фигуры.
+place: Машина занимает всю заднюю стену, перед ней чистая площадка для боя. По бокам трубы и мостки.
+trees: Растений нет: сюда жизнь не проникает.
+fx: Падающие серые фигуры, пыль в косых лучах, искры от механизмов, тонкие цветные струи к ядру.
+pal: #A9673C copper, #462E23 dark metal, #C09A60 brass, #C9C7D6 grey shapes, #FFB03A core light
+
+@sheet Z1 | sorting_landmark | Landmark: the sorting machine | Ориентир: машина-сортировщик | concept:10_The_Sorting_Station:23:14:56, concept:10_The_Sorting_Station:34:48:26
+- Машина | colossal sorting machine: sloped copper panel with eight shaped slots (circle, triangle, square, oval, pentagon, star, cross, flower), riveted frame, glass drum with a glowing core below, pipe stubs on both sides | 24x8x16
+note: One object, front 3/4 view, plus a small side view on the right.
+
+@sheet Z2 | sorting_large | Large objects | Крупные объекты | concept:10_The_Sorting_Station:7:22:26, concept:10_The_Sorting_Station:77:22:23
+- Прямая труба | straight glass pipe section with brass rings, a grey shape inside | 4x2x2
+- Колено трубы | 90 degree copper pipe elbow | 3x3x2
+- Раструб | huge open pipe mouth of dark metal with a brass rim | 5x5x5
+- Мостки | metal catwalk section with rails on two legs | 4x2x4
+- Зубчатая стена | wall panel with three big interlocked gears | 5x1x5
+- Свалка фигур | large heap of discarded grey shapes | 5x4x2.5
+- Опора | riveted steel lattice column | 1.5x1.5x8
+
+@sheet Z3 | sorting_small | Small props | Мелкие предметы | concept:10_The_Sorting_Station:36:0:30, concept:10_The_Sorting_Station:4:68:26
+- Набор фигур | the eight basic shapes as thick solid grey blocks: disc, triangle, cube, oval, pentagon, star, cross, flower | 1x1x0.6 each
+- Вентиль | pipe with a red wheel valve | 1x0.75x1.25
+- Манометр | round pressure gauge on a stand, blank dial | 0.6x0.4x1.5
+- Рычаги | control stand with three levers | 1x0.75x1.25
+- Решётка пола | floor grate tile with brass corners | 2x2x0.2
+- Цеховая лампа | caged industrial wall lamp, warm | 0.5x0.4x0.75
+- Тележка с фигурами | small rail cart full of grey shapes | 2x1.25x1.25
+- Цепь с крюком | hanging heavy chain with a hook | 0.4x0.4x4
+
+@loc fx | | Ambient particles | Частицы
+about: Small sprites that float in the air.
+mood: Маленькие спрайты, которые живут в воздухе. Рисуются на ровном фоне, чтобы их можно было вырезать.
+have: В игре уже работают огоньки и стелющийся туман (Кладбище) и золотая пыльца (Хаб), пока с простыми заготовками.
+place: Частицы видны только над раскрашенной землёй. На серых участках их нет, поэтому раскраска сразу оживляет место. Исключение — дождь у Церкви.
+trees: —
+fx: Предел сразу на экране: около 250 частиц на телефоне, 400 на ПК, на все виды вместе.
+pal: #FFE08A pollen, #C6FF6A firefly, #3FB4FF wisp, #FF7A2E ember, #F0D060 gold dust
+
+@sheet P1 | fx_living | Leaves and small creatures | Листья и мелкая живность | concept:04_Old_Castle:18:40:20, img:Docs/ObjectPlan/leaves_oldcastle.jpg
+- Листья | four falling leaves: maple, oak, linden, willow, seen at different angles, in plain light grey | sprite
+- Лепестки | three flower petals, light grey | sprite
+- Пух одуванчика | dandelion seed with fluff | sprite
+- Бабочка | butterfly made of four simple facets, two poses: wings open and half closed | sprite, 2 frames
+- Стрекоза | dragonfly made of simple facets, two wing poses | sprite, 2 frames
+- Мотылёк | pale moth, two poses | sprite, 2 frames
+- Летучая мышь | bat silhouette made of angular facets, three wing poses | sprite, 3 frames
+- Травинка | dry grass blade and a feather-grass seed | sprite
+note: PLAIN WHITE background, no shadows, wide gaps. Leaves and petals stay light grey because the game tints them per location.
+
+@sheet P2 | fx_glow | Glowing particles | Светящиеся частицы | concept:01_Tutor:58:58:14, img:Docs/LocationVisuals/shots/cemetery.jpg
+- Светлячок | firefly: tiny bright yellow-green core with a soft round halo | sprite
+- Блуждающий огонёк | blue wisp: bright core, soft halo and a short curled tail, three shapes | sprite, 3 variants
+- Уголёк | small blocky glowing orange cube ember with a soft halo, three shapes | sprite, 3 variants
+- Искра | short bright orange spark streak | sprite
+- Пыльца | golden pollen mote, soft dot with a slightly angular core | sprite
+- Споры | pale blue glowing mushroom spore cluster | sprite
+- Золотая пыль | gold glint: small four-point facet star | sprite
+- Струя цвета | thin glowing ribbon of liquid colour, white, to be tinted | sprite
+note: PURE BLACK background, no floor, wide gaps. Every glow must fade to pure black before the next sprite begins.
+
+@sheet P3 | fx_weather | Mist, dust and light | Туман, пыль и свет | concept:03_River:34:14:24, concept:07_Church:48:14:28
+- Клочья тумана | three soft low mist puffs, wide and flat | sprite, 3 variants
+- Клок облака | torn cloud shred for below the plateau | sprite
+- Водяная пыль | waterfall spray puff | sprite
+- Порыв песка | long streak of wind-blown sand | sprite
+- Хлопья пепла | four ash flakes | sprite
+- Дождь | short thin rain streak and a small ring splash with three drops | sprite, 2 parts
+- Луч света | soft straight light shaft with fading edges | sprite
+- Пятно витража | light patch from a stained-glass window: pointed arch of soft coloured facets | sprite
+note: PURE BLACK background, everything else white or light grey except the stained-glass patch. Soft edges fade to pure black.
