@@ -222,8 +222,50 @@ namespace ColorsAction.Unity.Editor
 
             yield return Barriers();
             yield return Links();
+            yield return RaftRides();
             yield return Pickups();
             yield return Bonfires();
+        }
+
+        /// <summary>Плоты у воды в пути (не мгновенно): середина пути — на уровне воды, доска под игроком, в конце — на берегу.</summary>
+        private static IEnumerator RaftRides()
+        {
+            var water = Water.Active;
+            Check(water != null, "water in the world");
+            if (water == null)
+                yield break;
+            var surface = water.Layout.Surface;
+            var rafts = Object.FindObjectsByType<PassageLink>(FindObjectsSortMode.None)
+                .Where(l => l.Link.Action == "Raft" && l.IsA && Mathf.Max(l.Link.A.Y ?? 0f, l.Link.B.Y ?? 0f) - surface < 1.5f)
+                .OrderBy(l => l.Link.Id).ToList();
+            Check(rafts.Count == 2, $"rafts at the water: {rafts.Count} (river → church, cache 2)");
+            foreach (var end in rafts)
+            {
+                Inventory(end.Link.RequiredItem);
+                player.Teleport(end.transform.position + Vector3.up * 0.05f, 0f);
+                yield return 30;
+                var from = player.transform.position;
+                var to = new Vector3(end.Link.B.X + 0.5f, end.Link.B.Y ?? 0f, end.Link.B.Z + 0.5f);
+                end.Interact(from);
+                float low = float.MaxValue, midHigh = float.MinValue;
+                var deck = false;
+                var watch = Stopwatch.StartNew();
+                while (player.Frozen && watch.Elapsed.TotalSeconds < 30)
+                {
+                    var p = player.transform.position;
+                    var k = Vector3.Distance(p, from) / Vector3.Distance(from, to);
+                    low = Mathf.Min(low, p.y);
+                    if (k > 0.2f && k < 0.8f)
+                        midHigh = Mathf.Max(midHigh, p.y);
+                    deck |= GameObject.Find("Raft") != null;
+                    yield return 1;
+                }
+
+                yield return 30;
+                var at = player.transform.position;
+                Check(deck && low > surface && midHigh < surface + 0.3f && Vector3.Distance(at, to) < 0.6f && GameObject.Find("Raft") == null,
+                    $"raft ride {end.Link.Id}: height on the way {low:F2}…{midHigh:F2} (water {surface:F2}), board {deck}, landed {at.x:F1},{at.y:F2},{at.z:F1}");
+            }
         }
 
         private static IEnumerator Barriers()

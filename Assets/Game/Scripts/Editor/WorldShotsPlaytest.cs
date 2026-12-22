@@ -251,6 +251,11 @@ namespace ColorsAction.Unity.Editor
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.86f, 0.88f, 0.9f);
 
+            // Temp/world_shot_only.txt — id регионов через пробел: снять только их (и весь мир), остальные файлы не трогать
+            var onlyPath = Path.Combine(Root, "Temp", "world_shot_only.txt");
+            var only = File.Exists(onlyPath) ? File.ReadAllText(onlyPath).Split((char[])null, StringSplitOptions.RemoveEmptyEntries) : null;
+            bool Skip(string id) => only != null && Array.IndexOf(only, id.Split('/')[0]) < 0;
+
             var size = Frame(cam, world, Quaternion.Euler(90f, 0f, 0f), 3200);
             Shot(cam, "world_top", size.x, size.y);
             var iso = Quaternion.Euler(35f, 45f, 0f);
@@ -258,6 +263,8 @@ namespace ColorsAction.Unity.Editor
             Shot(cam, "world_iso", size.x, size.y);
             foreach (var r in regions)
             {
+                if (Skip(r.id))
+                    continue;
                 size = Frame(cam, r.b, iso, 2000);
                 Shot(cam, r.id, size.x, size.y);
                 size = Frame(cam, r.b, Quaternion.Euler(90f, 0f, 0f), 2000);
@@ -269,7 +276,7 @@ namespace ColorsAction.Unity.Editor
             QualitySettings.shadowDistance = 140f;
             foreach (var o in view.Level.Objects)
             {
-                if (o.Kind != LevelObjectKind.Bonfire && o.Kind != LevelObjectKind.WeaponPedestal)
+                if (Skip(o.Id) || o.Kind != LevelObjectKind.Bonfire && o.Kind != LevelObjectKind.WeaponPedestal)
                     continue;
                 cam.transform.SetPositionAndRotation(new Vector3(o.Cell.X + 0.5f, o.Cell.Y, o.Cell.Z + 0.5f) - iso * Vector3.forward * 80f, iso);
                 cam.orthographic = false;

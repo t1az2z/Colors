@@ -17,6 +17,7 @@ x — восток, z — север; высота h — уровень пола
 import json
 import math
 import os
+import subprocess
 import sys
 
 import numpy as np
@@ -90,7 +91,7 @@ def capsule(a, b, r):
 def flat(x, z, r=2.3, h=None):
     """Ровная площадка с целым уровнем под объектом."""
     i, j = ij(x, z)
-    h = round(H[i, j]) if h is None else h
+    h = max(1, round(H[i, j])) if h is None else h      # ниже 1 — вода
     m = (np.hypot(P.gx - x, P.gz - z) <= r) & ~np.isnan(H) & ~walls & (np.abs(H - h) <= 1.5)
     H[m], pinned[m] = h, True
     return int(h)
@@ -151,6 +152,21 @@ def climb_wall(a, b):
     report.append(f"дорожка {lo}→{hi} у ({x}, {z})")
 
 
+def beaches():
+    """Песок у воды: последние клетки к руслу сходят до 0.5, бортика и леса со стороны воды нет — упавший не заперт."""
+    dw = nd.distance_transform_edt(~water)
+    for n in P.BEACHES:
+        m = (P.sid == n) & ~np.isnan(H) & ~walls & (H <= 1.01)
+        free = m & ~pinned
+        for far, h in ((5, 1), (3.2, 0.75), (1.8, 0.5)) if n == P.BEACHES[0] else ((5, 1), (1.8, 0.75)):     # причал ровнее
+            H[free & (dw <= far)] = h
+        pinned[:] |= free & (dw <= 5)
+        bridge[m] = False            # конец причала над руслом — песок, а не мост
+        side = nd.binary_dilation(m & (dw <= 3.2), np.ones((3, 3), bool), iterations=2) & np.isnan(H) & (dw <= 2.5)
+        opening[:] |= side
+        void[:] |= nd.binary_dilation(side, iterations=OPEN_R) & np.isnan(H)
+
+
 def traverse(a, b):
     """Горизонтальная дорожка над обрывом вдоль стены к северу от неё."""
     best = None
@@ -188,7 +204,7 @@ def point_links():
         if l["kind"] != "lift":
             way = [a, *l["via"], b]
             for p, q in zip(way, way[1:]):
-                opening[:] |= capsule(p, q, 2.5)
+                opening[:] |= capsule(p, q, 1.5 if l["kind"] == "raft" and max(ha, hb) <= 1 else 2.5)
                 void[:] |= capsule(p, q, OPEN_R) & np.isnan(H)
         if l["kind"] == "rings":
             n = math.dist(a, b)
@@ -455,6 +471,8 @@ def surfaces(top, kind, loc):
             su[fl & (P.sid == k)] = "sand"
         if s["t"] == "blob" and s["loc"] == "colliseum" and s["h"] == 38:
             su[fl & (P.sid == k)] = "stone"
+    low = fl & (H <= 1.01) & np.isin(loc, [L("river"), L("church")])     # низины у воды — песок, в залах Реки — полосой у русла
+    su[low & (nd.binary_dilation(np.isin(P.sid, P.BEACHES), iterations=5) | (nd.distance_transform_edt(~water) < 4 + n * 1.5))] = "sand"
     su[bridge & fl] = "stone"
     st = np.isin(loc, [L(l) for l in STONE])
     su[(kind == 2) | ((kind == 3) & st)] = "stone"
@@ -633,6 +651,21 @@ def blocks_of(top, kind, loc, su, sc, body):
     return out
 
 
+def committed(file):
+    """JSON из последнего коммита."""
+    name = os.path.relpath(file, ROOT).replace(os.sep, "/")
+    return json.loads(subprocess.run(["git", "-C", ROOT, "show", "HEAD:" + name], capture_output=True, check=True).stdout.decode("utf-8-sig"))
+
+
+def columns(blocks, ox, oz):
+    """(x, z) мира → блоки столбца, чтобы сравнить старый и новый регион."""
+    out = {}
+    for b in blocks:
+        x, y, z, rest = b.split(",", 3)
+        out.setdefault((int(x) + ox, int(z) + oz), []).append((y, rest))
+    return out
+
+
 def runs(cells):
     """Столбцы → отрезки "x,z,длина"."""
     out, rows = [], {}
@@ -670,6 +703,8 @@ def picture(top, kind, su, props):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
+    only = set(sys.argv[1:])           # python make_world_greybox.py river church — реквизит заново только в этих регионах
+    assert only <= set(REGIONS), only
     red_bridges()
     for l in P.LINKS:
         if l["kind"] == "climb":
@@ -679,6 +714,7 @@ def main():
     for l in P.LINKS:
         if l["kind"] == "traverse":
             traverse(l["a"], l["b"])
+    beaches()
     relax()
     standing()
     point_links()
@@ -731,6 +767,7 @@ def main():
         zone[caches == n] = len(trigger)
         trigger.append(f"{o['region']}/{o['id']}")
     # зоны накрывают и окружение: столбец берёт зону ближайшего пола
+    old_offset = {r["id"]: r["offset"] for r in committed(WORLD)["regions"]} if only else {}
     manifest = {"format": 1, "name": "Мир (драфт)", "start": START, "regions": []}
     total = 0
     for r, name in REGIONS.items():
@@ -767,7 +804,19 @@ def main():
         level = {"format": 7, "name": f"World_{name}", "floors": [{"id": "f0", "name": "Этаж 0"}],
                  "blocks": [f"{x - ox},{y},{z - oz},{s},0" + ("," + t if t else "") for x, y, z, s, t in sorted(bl, key=lambda b: (b[1], b[2], b[0]))],
                  "objects": objs, "points": pts, "props": prs, "zones": zs, "cutZones": [], "climbs": cls}
-        with open(os.path.join(LEVELS, f"World_{name}.json"), "w", encoding="utf-8", newline="\n") as f:
+        file = os.path.join(LEVELS, f"World_{name}.json")
+        if only and r not in only:       # регион не просили: реквизит последнего коммита остаётся везде, где столбец не изменился
+            old = committed(file)
+            px, _, pz = map(int, old_offset[r].split(","))
+            was, now = columns(old["blocks"], px, pz), columns(level["blocks"], ox, oz)
+            level["props"] = prs = []
+            for p in old["props"]:
+                x, y, z = map(int, p["cell"].split(","))
+                at = (x + px, z + pz)
+                if was.get(at) == now.get(at):
+                    prs.append({**p, "cell": f"{at[0] - ox},{y},{at[1] - oz}"})
+            print(f"  прежний реквизит: {len(prs)} из {len(old['props'])}")
+        with open(file, "w", encoding="utf-8", newline="\n") as f:
             json.dump(level, f, ensure_ascii=False, indent=1)
             f.write("\n")
         manifest["regions"].append({"id": r, "level": f"VoxelLevels/World_{name}", "offset": f"{ox},0,{oz}"})

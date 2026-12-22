@@ -11,12 +11,12 @@
     {
       "id": "tutor",
       "level": "VoxelLevels/World_Tutor",
-      "offset": "-227,0,-13"
+      "offset": "-227,0,-15"
     },
     {
       "id": "river",
       "level": "VoxelLevels/World_River",
-      "offset": "-150,0,-146"
+      "offset": "-149,0,-146"
     },
     {
       "id": "oldcastle",

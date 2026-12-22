@@ -19,6 +19,13 @@ namespace ColorsAction.Unity
         private const float Speed = 14f;
         private const float MinTime = 0.6f;
 
+        // плот у самой воды: оба конца не выше RaftReach над ней, доска плывёт верхом на RaftDeck выше воды
+        private const float RaftReach = 1.5f;
+        private const float RaftDeck = 0.15f;
+        private const float RaftSize = 1.8f;
+        private const float RaftThickness = 0.3f;
+        private const float RaftShoreTime = 0.35f;
+
         private LevelLink link;
         private bool fromA;
         private Vector3 target;
@@ -141,18 +148,47 @@ namespace ColorsAction.Unity
             var start = player.transform.position;
             var end = target + Vector3.up * 0.05f;
             var time = Mathf.Max(MinTime, Vector3.Distance(start, end) / Speed);
+            var raft = BuildRaft(start, end, out var deck);
             var arc = link.Action == "GrappleAnchor" ? 2f + Vector3.Distance(start, end) * 0.15f : 0f;
             for (var t = 0f; t < time; t += Time.deltaTime)
             {
                 var k = t / time;
                 var p = Vector3.Lerp(start, end, k * k * (3f - 2f * k)) + Vector3.up * (arc * 4f * k * (1f - k));
+                if (raft != null)
+                {
+                    // у берегов игрок спускается на доску и поднимается с неё, всё остальное время — на уровне воды
+                    var afloat = Mathf.SmoothStep(0f, 1f, Mathf.Min(t, time - t) / Mathf.Min(RaftShoreTime, time * 0.5f));
+                    p.y = Mathf.Lerp(p.y, deck, afloat);
+                    raft.position = new Vector3(p.x, deck - RaftThickness * 0.5f, p.z);
+                }
+
                 player.Teleport(p, targetYaw);
                 yield return null;
             }
 
+            if (raft != null)
+                Destroy(raft.gameObject);
             player.Teleport(end, targetYaw);
             player.Frozen = false;
             moving = false;
+        }
+
+        /// <summary>Доска-заглушка под игроком; null — это не плот или берег высоко над водой (тогда перенос прямо).</summary>
+        private Transform BuildRaft(Vector3 start, Vector3 end, out float deck)
+        {
+            var water = Water.Active;
+            deck = water != null ? water.Layout.Surface + RaftDeck : 0f;
+            if (water == null || link.Action != "Raft" || Mathf.Max(start.y, end.y) - water.Layout.Surface > RaftReach)
+                return null;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "Raft";
+            Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(transform.parent, false);
+            go.transform.rotation = Quaternion.Euler(0f, targetYaw, 0f);
+            go.transform.localScale = new Vector3(RaftSize, RaftThickness, RaftSize);
+            if (material != null)
+                go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            return go.transform;
         }
 
         /// <summary>Перенести сразу, без анимации (плейтест).</summary>
