@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Три вида локаций</title>
+<meta name="claude:search" content="Сравнение картинки игры ChromaQube: 9 локаций, по два кадра каждой. Ползунок под кадром переключает бамп, пиксель-арт и 3D пиксель-арт на месте, общий ползунок сверху меняет все кадры сразу. Большие скриншоты на тёмном фоне, before-after slider.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1b1a22;--bar:#262530;--ink:#f3f0f6;--dim:#b9b4c4;--hot:#ff8a5c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:130px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+header,main{max-width:1560px;margin:auto;padding:28px max(16px,3vw) 0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px}
+p{margin:0;max-width:68ch;color:var(--dim)}
+nav{position:sticky;top:0;z-index:5;background:var(--bar);margin-top:22px;padding:10px max(16px,3vw)}
+nav>div{max-width:1500px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center}
+.links{scrollbar-width:none;display:flex;gap:16px;overflow-x:auto;flex:1 1 300px}
+.links a{flex:none;color:var(--dim);text-decoration:none;padding:10px 0}.links a:hover{color:var(--ink)}
+nav .s{flex:0 1 420px}
+section{padding-top:34px}
+h2{font-size:28px;line-height:1.1;margin:0 0 14px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:26px 22px}
+figure{margin:0}
+.pic{position:relative;aspect-ratio:16/9;background:#0e0d13;border-radius:8px;overflow:hidden;cursor:pointer}
+.pic img{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
+.pic img.on{visibility:visible}
+.pic:fullscreen{border-radius:0}.pic:fullscreen img{object-fit:contain}
+.s{padding-top:6px}
+input{appearance:none;display:block;width:100%;height:34px;margin:0;background:none;cursor:pointer}
+input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#4a4758}
+input::-moz-range-track{height:8px;border-radius:4px;background:#4a4758}
+input::-webkit-slider-thumb{appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:7px;background:var(--hot)}
+input::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:7px;background:var(--hot)}
+input:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:8px}
+.t{display:grid;grid-template-columns:1fr 1fr 1fr}
+.t button{all:unset;cursor:pointer;color:var(--dim);font-size:15px;padding:4px 0 10px;text-align:center}
+.t button:first-child{text-align:left}.t button:last-child{text-align:right}
+.t button.on{color:var(--ink);font-weight:500}.t button:focus-visible{outline:2px solid var(--ink)}
+footer{height:60px}
+</style></head><body>
+<header><h1>Три вида локаций</h1>
+<p>Ползунок под кадром меняет вид: бамп, пиксель-арт, 3D пиксель-арт. Точка и момент времени во всех трёх положениях одни и те же. Ползунок сверху переключает сразу все кадры, нажатие на кадр открывает его на весь экран.</p></header>
+<nav><div><div class="links" id="links"></div><div class="s" id="all"></div></div></nav>
+<main id="list"></main><footer></footer>
+<script>{
+const V=[['Normals','Бамп'],['PixelArt','Пиксель-арт'],['PixelTextures','3D пиксель-арт']];
+const L=[['tutor','Туториал','у костра','площадка у стены'],['hub','Хаб','у костра','площадь'],['river','Река','у костра','под утёсом'],['oldcastle','Старый замок','у костра','двор у стены'],['cemetery','Кладбище','у костра','могилы'],['colliseum','Колизей','у костра','арена'],['church','Церковь','у костра','зал'],['belltower','Колокольня','у костра','вершина башни'],['newcastle','Новый замок','у костра','золотые стены']];
+const $=i=>document.getElementById(i);
+const ctl=(id,label)=>`<input type="range" id="${id}" min="0" max="2" step="1" value="0" aria-label="${label}"><div class="t">${V.map((v,i)=>`<button type="button" data-i="${i}" tabindex="-1">${v[1]}</button>`).join('')}</div>`;
+$('links').innerHTML=L.map(l=>`<a href="#${l[0]}">${l[1]}</a>`).join('');
+$('all').innerHTML=ctl('r-all','Вид всех кадров');
+$('list').innerHTML=L.map(l=>`<section id="${l[0]}"><h2>${l[1]}</h2><div class="pair">${[1,2].map(n=>`<figure class="s"><div class="pic">${V.map(v=>`<img loading="lazy" decoding="async" src="compare/${l[0]}_${n}_${v[0]}.jpg" alt="${l[1]}, ${l[n+1]}: ${v[1]}">`).join('')}</div>${ctl(`r-${l[0]}-${n}`,`${l[1]}, ${l[n+1]}: вид`)}</figure>`).join('')}</div></section>`).join('');
+const set=(box,i)=>{box.querySelector('input').value=i;for(const q of ['.t button','.pic img'])box.querySelectorAll(q).forEach((e,k)=>e.classList.toggle('on',k===i));};
+const all=$('all'),figs=[...document.querySelectorAll('figure')];
+const change=(box,i)=>{set(box,i);if(box===all)figs.forEach(f=>set(f,i));};
+for(const box of [all,...figs]){
+  change(box,0);
+  box.querySelector('input').addEventListener('input',e=>change(box,+e.target.value));
+  box.querySelectorAll('.t button').forEach(b=>b.addEventListener('click',()=>change(box,+b.dataset.i)));
+  box.querySelector('.pic')?.addEventListener('click',e=>{if(document.fullscreenElement)document.exitFullscreen();else e.currentTarget.requestFullscreen?.().catch(()=>{});});
+}
+addEventListener('keydown',e=>{const f=document.fullscreenElement?.closest('figure');if(!f)return;const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){e.preventDefault();change(f,Math.max(0,Math.min(2,+f.querySelector('input').value+d)));}});
+}</script></body></html>
