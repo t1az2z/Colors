@@ -115,6 +115,7 @@ namespace ColorsAction.Unity.Voxel
                 StreamProbe.Label = prefix + " bake";
                 var data = job.task.Result;
                 var mesh = Upload(data, job.name);
+                BakedMeshes.Own(root.gameObject, mesh);
                 if (Spare.Count < Ahead + 2)
                     Spare.Add(data);
                 var go = new GameObject(mesh.name);
