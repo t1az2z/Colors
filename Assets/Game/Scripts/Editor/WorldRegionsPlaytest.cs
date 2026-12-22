@@ -299,21 +299,6 @@ namespace ColorsAction.Unity.Editor
         /// Стриминг (шаг 3): пробежка 8 м/с из середины копии c4 через стык в копию c5 и дальше — куски строятся впереди
         /// по кадрам, под игроком всё время есть полное кольцо, бюджет кадра держится.
         /// </summary>
-        /// <summary>Верх ближайшего коллайдера под точкой (не игрок, не триггер); null — пусто.</summary>
-        private static float? Ground(PlayerController player, float x, float z)
-        {
-            float? best = null;
-            foreach (var h in Physics.RaycastAll(new Vector3(x, 40f, z), Vector3.down, 80f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (h.collider.transform.IsChildOf(player.transform))
-                    continue;
-                if (best == null || h.point.y > best.Value)
-                    best = h.point.y;
-            }
-
-            return best;
-        }
-
         private static IEnumerator Run(PlayerController player, VoxelLevel level, GameBootstrap bootstrap)
         {
             var stream = WorldStreamView.Current;
@@ -355,19 +340,17 @@ namespace ColorsAction.Unity.Editor
             const float speed = 8f;
             const float length = 170f;
             var watch = Stopwatch.StartNew();
-            var last = watch.Elapsed.TotalSeconds;
+            var glide = new PlaytestGlide(player);
             // последняя точка пробежки над землёй: конец пробежки может прийтись на пустоту между копиями среза
             var lastGround = start;
             while (dist < length && watch.Elapsed.TotalSeconds < 90)
             {
-                var now = watch.Elapsed.TotalSeconds;
-                dist += speed * (float)Math.Min(0.05, now - last);
-                last = now;
+                var dt = glide.NextStep();
+                dist += speed * dt;
                 var x = start.x + dist;
                 // высота земли — лучом по коллайдерам (полное кольцо), а не по данным: так проверяется и сам вид
-                var ground = Ground(player, x, start.z);
-                var y = ground ?? (player.transform.position.y - 0.05f);
-                player.Teleport(new Vector3(x, y + 0.05f, start.z), 90f);
+                var ground = glide.Ground(x, start.z);
+                glide.MoveTo(x, start.z, Vector3.right, dt);
                 if (ground.HasValue)
                     lastGround = new Vector3(x, ground.Value + 0.05f, start.z);
                 if (session?.Vitals != null && !session.Vitals.Health.IsDead)
@@ -379,6 +362,7 @@ namespace ColorsAction.Unity.Editor
                 yield return 1;
             }
 
+            glide.Dispose();
             Check(dist >= length, $"ran {dist:F0} m east across the seam c4 → c5 in {watch.Elapsed.TotalSeconds:F1}s ({frames} frames)");
             Check(stream.Primes == primes, $"no blocking builds on the run (primes {stream.Primes - primes})");
             Check(notReady == 0, $"full ring always ready within 24 m of the player ({notReady} frames not)");

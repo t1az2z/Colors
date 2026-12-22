@@ -202,7 +202,7 @@ namespace ColorsAction.Unity.Editor
             var buildFrames = new List<float>();
             var start = Time.realtimeSinceStartup;
             var travelled = 0f;
-            var y = points[0].y;
+            using var glide = new PlaytestGlide(player);
             for (int leg = 1; leg < points.Count && Time.realtimeSinceStartup - start < MaxSeconds; leg++)
             {
                 var from = points[leg - 1];
@@ -210,17 +210,13 @@ namespace ColorsAction.Unity.Editor
                 var flat = new Vector3(to.x - from.x, 0f, to.z - from.z);
                 var length = flat.magnitude;
                 var dir = length > 0.01f ? flat / length : Vector3.forward;
-                var yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
                 var along = 0f;
                 while (along < length && Time.realtimeSinceStartup - start < MaxSeconds)
                 {
-                    // шаг по реальному времени кадра (в редакторе кадр плавает), не больше 0.1 с
-                    along += speed * Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+                    var dt = glide.NextStep();
+                    along += speed * dt;
                     var p = from + dir * Mathf.Min(along, length);
-                    if (Physics.Raycast(new Vector3(p.x, 200f, p.z), Vector3.down, out var hit, 400f, ~0, QueryTriggerInteraction.Ignore) &&
-                        !hit.collider.transform.IsChildOf(player.transform))
-                        y = hit.point.y;
-                    player.Teleport(new Vector3(p.x, y + 0.05f, p.z), yaw);
+                    glide.MoveTo(p.x, p.z, dir, dt);
                     if (session?.Vitals != null && !session.Vitals.Health.IsDead)
                         session.Vitals.Health.Restore();
                     yield return 1;
