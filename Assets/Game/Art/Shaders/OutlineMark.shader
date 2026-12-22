@@ -1,5 +1,6 @@
 // Белый контур цели фиксации (LockOnOutline), проход 1 из 2: метит стенсилом (бит 128) все пиксели силуэта цели,
-// в том числе закрытые стенами, ничего не рисуя. Очередь — сразу после непрозрачных, раньше проходов контура
+// в том числе закрытые стенами, ничего не рисуя. Очередь — прозрачные (непрозрачным depth priming рендера подменяет
+// ZTest на Equal, и закрытые стеной пиксели не метились бы), раньше проходов контура
 // (OutlineHull), чтобы оружие врага и его тело метились до того, как рисуется контур любого из них.
 Shader "ColorsAction/OutlineMark"
 {
@@ -9,7 +10,7 @@ Shader "ColorsAction/OutlineMark"
 
     SubShader
     {
-        Tags { "Queue" = "Geometry+460" "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
+        Tags { "Queue" = "Transparent+50" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
 
         Pass
         {

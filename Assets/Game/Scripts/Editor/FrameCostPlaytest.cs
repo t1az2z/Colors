@@ -39,7 +39,7 @@ namespace ColorsAction.Unity.Editor
         private static readonly StringBuilder report = new StringBuilder();
 
         private static string Root => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-        private static string ResultPath => Path.Combine(Root, "Logs", Trees ? "tree_shots.txt" : Ground ? "frame_cost_ground.txt" : "frame_cost.txt");
+        private static string ResultPath => Path.Combine(Root, "Logs", Priming ? "priming_check.txt" : Trees ? "tree_shots.txt" : Ground ? "frame_cost_ground.txt" : "frame_cost.txt");
 
         [MenuItem("ColorsAction/Debug/Run Frame Cost")]
         public static void RunFrame() => Run(0);
@@ -52,6 +52,12 @@ namespace ColorsAction.Unity.Editor
         [MenuItem("ColorsAction/Debug/Run Tree Shots")]
         public static void RunTrees() => Run(2);
 
+        /// <summary>Depth priming (непрозрачное красится только там, где видно): тот же кадр без него и с ним попиксельно —
+        /// костры всех регионов и по врагу каждого вида с фиксацией. Кадры с отличиями — Temp/FrameCost/priming_*.</summary>
+        [MenuItem("ColorsAction/Debug/Run Depth Priming Check")]
+        public static void RunPriming() => Run(3);
+
+        private static bool Priming => SessionState.GetInt(GroundKey, 0) == 3;
         private static bool Ground => SessionState.GetInt(GroundKey, 0) == 1;
         private static bool Trees => SessionState.GetInt(GroundKey, 0) == 2;
 
@@ -256,6 +262,54 @@ namespace ColorsAction.Unity.Editor
             Object.DestroyImmediate(tex);
         }
 
+        private static Color32[] Pixels(Camera cam, RenderTexture rt, out double ms)
+        {
+            ms = Measure(cam, rt);
+            var active = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            RenderTexture.active = active;
+            var pixels = tex.GetPixels32();
+            Object.DestroyImmediate(tex);
+            return pixels;
+        }
+
+        private static int Delta(Color32 a, Color32 b) => Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Abs(a.g - b.g), Mathf.Abs(a.b - b.b));
+
+        /// <summary>Доля пикселей, отличающихся заметно (больше 12 из 255).</summary>
+        private static double Differ(Color32[] a, Color32[] b)
+        {
+            var n = 0;
+            for (int i = 0; i < a.Length; i++)
+                if (Delta(a[i], b[i]) > 12)
+                    n++;
+            return (double)n / a.Length;
+        }
+
+        /// <summary>Без режима | с ним | отличия — вдвое мельче кадра.</summary>
+        private static void Triptych(Color32[] a, Color32[] b, string name)
+        {
+            int w = W / 2, h = H / 2;
+            var tex = new Texture2D(w * 3, h, TextureFormat.RGB24, false);
+            var o = new Color32[w * 3 * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                var i = y * 2 * W + x * 2;
+                var d = (byte)Mathf.Min(255, Delta(a[i], b[i]) * 6);
+                o[y * w * 3 + x] = a[i];
+                o[y * w * 3 + w + x] = b[i];
+                o[y * w * 3 + w * 2 + x] = new Color32(d, d, d, 255);
+            }
+
+            tex.SetPixels32(o);
+            var dir = Path.Combine(Root, "Temp", "FrameCost");
+            Directory.CreateDirectory(dir);
+            File.WriteAllBytes(Path.Combine(dir, name.Replace(' ', '_').Replace('/', '_').Replace(':', '_') + ".jpg"), tex.EncodeToJPG(88));
+            Object.DestroyImmediate(tex);
+        }
+
         private static void ReportMemory()
         {
             string Mb(long b) => $"{b / 1048576.0:F0} MB";
@@ -319,6 +373,82 @@ namespace ColorsAction.Unity.Editor
                 var fire = view.Level.Objects.FirstOrDefault(o => o.Kind.ToString() == "Bonfire" && o.Id.StartsWith(region + "/"));
                 if (fire != null)
                     spots.Add(($"bonfire {region}", new Vector3(fire.Cell.X + 2.5f, fire.Cell.Y + 0.2f, fire.Cell.Z + 0.5f), 45));
+            }
+
+            if (Priming)
+            {
+                var was = data.depthPrimingMode;
+                data.depthPrimingMode = DepthPrimingMode.Disabled;
+                undo = () => data.depthPrimingMode = was;
+                foreach (var m in AssetDatabase.FindAssets("t:Material", new[] { "Assets" }).Select(g => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g)))
+                             .Where(m => m != null && m.shader != null && m.renderQueue <= 2500 && m.FindPass("DepthNormals") < 0 && m.FindPass("DepthNormalsOnly") < 0).GroupBy(m => m.shader.name))
+                    report.AppendLine($"  opaque without DepthNormals: {m.Key} ({string.Join(", ", m.Select(x => x.name).Distinct().Take(5))})");
+
+                var deformer = player.GetComponentInChildren<CubeDeformer>();
+                var body = deformer.SourceMesh != null ? deformer.SourceMesh : deformer.GetComponent<MeshFilter>().sharedMesh;
+                var skins = deformer.GetComponent<Renderer>().sharedMaterials;
+                var bad = 0;
+                foreach (var fire in view.Level.Objects.Where(o => o.Kind.ToString() == "Bonfire").GroupBy(o => o.Id.Split('/')[0]).Select(g => g.First()).ToList())
+                {
+                    var region = fire.Id.Split('/')[0];
+                    var at = new Vector3(fire.Cell.X + 2.5f, fire.Cell.Y + 0.2f, fire.Cell.Z + 0.5f);
+                    // в хабе и на реке (3 — вода у берега): 1 — враги с фиксацией, 2 — они же и игрок за стенкой (контур и силуэт сквозь неё)
+                    foreach (var act in region == "river" ? new[] { 0, 1, 2, 3 } : region == "hub" ? new[] { 0, 1, 2 } : new[] { 0 })
+                    foreach (var yaw in new[] { 45, 225 })
+                    {
+                        Time.timeScale = 1f;
+                        var look = act == 3 ? new Vector3(-27.5f, 3f, -45.5f) : at + Vector3.up * 0.5f;
+                        player.Teleport(at, 0f);
+                        for (int f = 0; f < 20 || (f < 600 && !stream.Idle); f++)
+                        {
+                            rig.SetShot(yaw, rig.Pitch, act == 1 || act == 2 ? 9f : 18f, look, centerWorld: true);
+                            yield return 1;
+                        }
+
+                        var extra = new List<GameObject>();
+                        if (act == 1 || act == 2)
+                        {
+                            extra.Add(EnemyController.Spawn("club_cube", at + new Vector3(1.6f, 0f, 0f), 270f, null, bootstrap, body, skins, null, 0.01f).gameObject);
+                            extra.Add(EnemyController.Spawn("elite_sword", at + new Vector3(0f, 0f, 1.8f), 180f, null, bootstrap, body, skins, null, 0.01f).gameObject);
+                            yield return 5;
+                            player.LockOn.Release();
+                            player.LockOn.Toggle();
+                        }
+
+                        if (act == 2)
+                        {
+                            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                            Object.DestroyImmediate(wall.GetComponent<Collider>());
+                            wall.GetComponent<Renderer>().sharedMaterial = lit;
+                            wall.transform.SetPositionAndRotation(at + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0.3f, -2.2f), Quaternion.Euler(0f, yaw, 0f));
+                            wall.transform.localScale = new Vector3(6f, 6f, 0.4f);
+                            extra.Add(wall);
+                        }
+
+                        yield return 25;
+                        var target = player.LockOn.Target;
+                        Time.timeScale = 0f;
+                        yield return 2;
+                        var off = Pixels(cam, big, out var msOff);
+                        var again = Pixels(cam, big, out _);
+                        data.depthPrimingMode = DepthPrimingMode.Forced;
+                        var on = Pixels(cam, big, out var msOn);
+                        data.depthPrimingMode = DepthPrimingMode.Disabled;
+                        double noise = Differ(off, again), diff = Differ(off, on);
+                        var ok = diff <= noise + 0.0002;
+                        if (!ok)
+                            bad++;
+                        report.AppendLine($"  {(ok ? "same" : "DIFFERS")} {region} yaw {yaw} {new[] { "", "enemies", "enemies behind wall", "water" }[act]}: {diff:P3} of pixels (noise {noise:P3}), {msOff:F1} -> {msOn:F1} ms, locked {(target != null ? target.name : "-")}");
+                        if (!ok || act > 0)
+                            Triptych(off, on, $"priming_{region}_{yaw}_{act}");
+                        extra.ForEach(Object.DestroyImmediate);
+                        Time.timeScale = 1f;
+                    }
+                }
+
+                report.AppendLine(bad == 0 ? "PASS" : $"FAIL: {bad}");
+                Undo();
+                yield break;
             }
 
             if (Trees)
@@ -417,10 +547,10 @@ namespace ColorsAction.Unity.Editor
                         return () => l.ForEach(x => x.enabled = true);
                     }),
                     ("no opaque texture copy", () => { urp.supportsCameraOpaqueTexture = false; return () => urp.supportsCameraOpaqueTexture = true; }),
-                    ("depth priming", () =>
+                    ("no depth priming", () =>
                     {
                         var was = data.depthPrimingMode;
-                        data.depthPrimingMode = DepthPrimingMode.Forced;
+                        data.depthPrimingMode = DepthPrimingMode.Disabled;
                         return () => data.depthPrimingMode = was;
                     }),
                     ("no ground", () => Hide(ground)),
