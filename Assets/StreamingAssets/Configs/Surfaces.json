@@ -287,5 +287,157 @@
       "value": 0.06,
       "macro": 0.1
     }
+  },
+  "tutor_terracotta": {
+    "name": "Туториал: терракота ёлочкой",
+    "icon": "#C67A52",
+    "top": "Surfaces/tutor_terracotta",
+    "side": "Surfaces/stone_side",
+    "look": {
+      "size": 4,
+      "hue": 0.012,
+      "value": 0.05,
+      "macro": 0.06,
+      "brightness": 1.15,
+      "saturation": 0.85
+    }
+  },
+  "river_slate": {
+    "name": "Река: сланец с мхом",
+    "icon": "#6F7A64",
+    "top": "Surfaces/river_slate",
+    "side": "Surfaces/river_slate",
+    "look": {
+      "size": 4,
+      "rotate": true,
+      "hue": 0.012,
+      "value": 0.05,
+      "macro": 0.06
+    }
+  },
+  "river_path": {
+    "name": "Река: песчаная тропа",
+    "icon": "#D8B06A",
+    "top": "Surfaces/river_path",
+    "side": "Surfaces/river_slate",
+    "look": {
+      "size": 4,
+      "stochastic": true,
+      "hue": 0.012,
+      "value": 0.05,
+      "macro": 0.06
+    }
+  },
+  "oldcastle_sandstone": {
+    "name": "Старый замок: песчаник",
+    "icon": "#CFA060",
+    "top": "Surfaces/oldcastle_sandstone",
+    "side": "Surfaces/oldcastle_sandstone",
+    "look": {
+      "size": 4,
+      "rotate": true,
+      "moss": {
+        "color": "#8E9A3C",
+        "amount": 0.35,
+        "height": 0.45,
+        "softness": 0.06,
+        "noiseScale": 2.5,
+        "strength": 0.8
+      },
+      "hue": 0.012,
+      "value": 0.05,
+      "macro": 0.06,
+      "brightness": 1.3,
+      "saturation": 0.6,
+      "sideTint": "#FFFFFF",
+      "sideSaturation": 0.6,
+      "sideBrightness": 1.3
+    }
+  },
+  "colliseum_limestone": {
+    "name": "Колизей: известняк",
+    "icon": "#C9A98E",
+    "top": "Surfaces/colliseum_limestone",
+    "side": "Surfaces/colliseum_limestone",
+    "look": {
+      "size": 4,
+      "rotate": true,
+      "tint": "#FFE0B4",
+      "hue": 0.012,
+      "value": 0.05,
+      "macro": 0.06,
+      "sideTint": "#FFE0B4"
+    }
+  },
+  "colliseum_sand": {
+    "name": "Колизей: песок арены",
+    "icon": "#EAA67C",
+    "top": "Surfaces/colliseum_sand",
+    "side": "Surfaces/colliseum_limestone",
+    "look": {
+      "size": 5,
+      "stochastic": true,
+      "hue": 0.012,
+      "value": 0.05,
+      "macro": 0.06,
+      "brightness": 0.92
+    }
+  },
+  "brick_floor": {
+    "name": "Плиты и кирпичные стены (Церковь, Колокольня)",
+    "icon": "#6E6066",
+    "top": "Surfaces/church_slab",
+    "side": "Surfaces/red_brick",
+    "look": {
+      "size": 4,
+      "rotate": true,
+      "hue": 0.012,
+      "value": 0.05,
+      "macro": 0.06,
+      "moss": {
+        "color": "#4A6A34",
+        "amount": 0.35,
+        "height": 0.45,
+        "softness": 0.06,
+        "noiseScale": 2.5,
+        "strength": 0.8
+      }
+    }
+  },
+  "red_brick": {
+    "name": "Красный кирпич",
+    "icon": "#8A4032",
+    "top": "Surfaces/red_brick",
+    "side": "Surfaces/red_brick",
+    "look": {
+      "size": 3,
+      "hue": 0.012,
+      "value": 0.05,
+      "macro": 0.06
+    }
+  },
+  "newcastle_marble": {
+    "name": "Новый замок: мрамор, золотые стены",
+    "icon": "#2A2630",
+    "top": "Surfaces/newcastle_marble",
+    "side": "Surfaces/newcastle_gold",
+    "look": {
+      "size": 8,
+      "hue": 0.012,
+      "value": 0.05,
+      "macro": 0.06
+    }
+  },
+  "newcastle_rock": {
+    "name": "Новый замок: мраморные скалы",
+    "icon": "#26232A",
+    "top": "Surfaces/newcastle_marble",
+    "side": "Surfaces/newcastle_marble",
+    "look": {
+      "size": 8,
+      "hue": 0.012,
+      "value": 0.05,
+      "macro": 0.06
+    }
   }
 }

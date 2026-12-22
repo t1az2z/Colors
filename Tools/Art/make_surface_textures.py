@@ -279,6 +279,31 @@ def black_marble(rng):
     return col + (np.array(hex_rgb("#D8B25A")) - col) * (vein * 0.8)[..., None], h
 
 
+def gold_panels(rng):
+    """Золотые панели стен Нового замка: большие плиты с рамкой и ромбом (картинки от автора нет)."""
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE].astype(float)
+    half = SIZE / 2
+    bx, by = xx % half, yy % half
+    d = np.minimum(np.minimum(bx, half - bx), np.minimum(by, half - by))
+    diamond = np.abs(np.abs(bx - half / 2) + np.abs(by - half / 2) - half * 0.27)
+    groove = np.clip(1 - np.abs(d - 11) / 2.2, 0, 1) + np.clip(1 - diamond / 2.2, 0, 1)
+    edge = np.clip(d / 2.5, 0, 1)
+    n, fine = fbm(rng, 4, 4), fbm(rng, 20, 2)
+    col = lerp_color(hex_rgb("#A8761E"), hex_rgb("#E8BC4C"), np.clip(n * 1.5 - 0.25, 0, 1)) * (0.92 + 0.16 * fine)[..., None]
+    col = col * (0.5 + 0.5 * edge)[..., None] * (1 - 0.45 * np.clip(groove, 0, 1))[..., None]
+    return col, np.clip(edge * 0.8 - 0.35 * groove, 0, 1)
+
+
+def recolored(source, target):
+    """Текстура автора из Art/Textures в другом цвете: рисунок и рельеф те же, средний цвет — target."""
+    def run(rng):
+        img = Image.open(os.path.join(TEXTURES, source + ".png")).convert("RGB")
+        height = np.asarray(flat_height(img, source).resize((SIZE, SIZE), Image.LANCZOS), dtype=float) / 255
+        grey = np.asarray(img.convert("L").resize((SIZE, SIZE), Image.LANCZOS), dtype=float)
+        return np.array(hex_rgb(target)) * np.clip(1 + (grey / grey.mean() - 1) * 1.5, 0.2, 1.6)[..., None], height
+    return run
+
+
 def soft_height(draw, sigma=2.2, depth=0.45):
     """Рельеф заглушки мягче (размытие по кругу и меньшая глубина): на резких швах нормаль даёт белые и чёрные точки."""
     def run(rng):
@@ -306,6 +331,8 @@ REGION_STUBS = {
     "colliseum_sand": lambda r: ground(r, "#D88E68", "#F2B894", "#F8D0B0", 120, 1.5),
     "red_brick": lambda r: tiles(r, "#6E3428", "#A05444", 4, 8, brick=True, gap=2.5, chips=0.3, grout=0.45),
     "newcastle_marble": black_marble,
+    "newcastle_gold": gold_panels,
+    "church_slab": recolored("colliseum_limestone", "#6E6066"),
     "tutor_terracotta": terracotta,
 }
 
@@ -363,11 +390,23 @@ def write_stub(key):
     print("stub", path)
 
 
+def flat_height(rgb, name):
+    """Высота текстуры локации из яркости: вокруг 0.62 независимо от того, тёмная картинка или светлая, — иначе на стыке
+    тёмный сланец всегда уходил бы под светлую плитку. Золотые прожилки мрамора рельефа не дают."""
+    a = np.asarray(rgb.convert("L"), dtype=np.float64)
+    low, mid, high = np.percentile(a, (2, 50, 98))
+    if name == "newcastle_marble":
+        a = np.minimum(a, mid)
+    h = 0.62 + (a - mid) / max(24.0, high - low) * 0.5
+    return Image.fromarray((np.clip(h, 0, 1) * 255).astype(np.uint8), "L")
+
+
 def load_tile(path, size):
     img = Image.open(path)
     if img.mode != "RGBA":
         rgb = img.convert("RGB")
-        height = rgb.convert("L")
+        name = os.path.splitext(os.path.basename(path))[0]
+        height = flat_height(rgb, name) if name in REGION_STUBS else rgb.convert("L")
         img = rgb.copy()
         img.putalpha(height)
     if img.size != (size, size):
