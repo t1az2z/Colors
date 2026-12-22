@@ -7,8 +7,11 @@
 #ifndef COLORSACTION_FOLIAGE_FORWARD_INCLUDED
 #define COLORSACTION_FOLIAGE_FORWARD_INCLUDED
 
-#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Assets/Game/Art/Shaders/FoliageInput.hlsl"
+// листья (материалы с вырезом) — четверть SSAO, кора и камни — полное
+#define SOFT_OCCLUSION_STRENGTH (_Cutoff > 0.01 ? half(0.25) : half(1.0))
+#include "Assets/Game/Art/Shaders/SoftOcclusion.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
 #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
 #include "Assets/Game/Art/Shaders/GroundGlow.hlsl"

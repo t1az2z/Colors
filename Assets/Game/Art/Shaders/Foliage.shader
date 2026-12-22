@@ -187,6 +187,82 @@ Shader "ColorsAction/Foliage"
             }
             ENDHLSL
         }
+
+        // Снимок глубины и нормалей для SSAO: без него на листву и камни ложится затенение углов того, что за ними.
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex FoliageDepthNormalsVertex
+            #pragma fragment FoliageDepthNormalsFragment
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+
+            #include "Assets/Game/Art/Shaders/FoliageInput.hlsl"
+            #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
+            // срез перекрытий над игроком (FloorCut.hlsl)
+            #pragma multi_compile_fragment _ _FLOOR_CUT
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
+
+            #include "Assets/Game/Art/Shaders/DepthNormalOutput.hlsl"
+
+            struct DepthNormalsAttributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                float2 texcoord   : TEXCOORD0;
+                float4 pivot      : TEXCOORD1;
+                float2 border     : TEXCOORD2;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct DepthNormalsVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv         : TEXCOORD0;
+                float3 flatWS     : TEXCOORD1; // плоская позиция — для среза перекрытий
+                half3 normalWS    : TEXCOORD2;
+            };
+
+            DepthNormalsVaryings FoliageDepthNormalsVertex(DepthNormalsAttributes input)
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                DepthNormalsVaryings o;
+                float amount, glow;
+                float3 p = FoliagePosition(input.positionOS.xyz, input.pivot, input.border, amount, glow);
+                o.positionCS = TransformObjectToHClip(CurvedWorldBendOS(p));
+                o.flatWS = TransformObjectToWorld(p);
+                o.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
+                o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                return o;
+            }
+
+            void FoliageDepthNormalsFragment(DepthNormalsVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FACE_SEMANTIC
+                , out half4 outNormalWS : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {
+            #ifdef _FLOOR_CUT
+                FloorCutClip(input.flatWS, input.positionCS.xy);
+            #endif
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a * _BaseColor.a - _Cutoff);
+                float3 normalWS = normalize(IS_FRONT_VFACE(frontFace, input.normalWS, -input.normalWS));
+                outNormalWS = PackDepthNormal(normalWS);
+            #ifdef _WRITE_RENDERING_LAYERS
+                outRenderingLayers = EncodeMeshRenderingLayer();
+            #endif
+            }
+            ENDHLSL
+        }
     }
 
     FallBack "Hidden/Universal Render Pipeline/FallbackError"

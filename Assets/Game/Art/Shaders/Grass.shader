@@ -45,6 +45,8 @@ Shader "ColorsAction/Grass"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
 
             #include "Assets/Game/Art/Shaders/GrassInput.hlsl"
+            #define SOFT_OCCLUSION_STRENGTH half(0.25)
+            #include "Assets/Game/Art/Shaders/SoftOcclusion.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/Game/Art/Shaders/AtmosphereFog.hlsl"
             #include "Assets/Game/Art/Shaders/GroundGlow.hlsl"
@@ -179,6 +181,65 @@ Shader "ColorsAction/Grass"
                 FloorCutClip(input.flatWS, input.positionCS.xy);
             #endif
                 return input.positionCS.z;
+            }
+            ENDHLSL
+        }
+
+        // Снимок глубины и нормалей для SSAO: без него на траву ложится затенение углов того, что за ней.
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex GrassDepthVertex
+            #pragma fragment GrassDepthFragment
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+
+            #include "Assets/Game/Art/Shaders/GrassInput.hlsl"
+            #pragma multi_compile_fragment _ _FLOOR_CUT
+            #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
+
+            #include "Assets/Game/Art/Shaders/DepthNormalOutput.hlsl"
+
+            struct GrassDepthVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 flatWS     : TEXCOORD0; // плоская позиция — для среза перекрытий
+                half3 normalWS    : TEXCOORD1;
+            };
+
+            GrassDepthVaryings GrassDepthVertex(GrassAttributes input)
+            {
+                float3 n;
+                float t, glow, seed;
+                float3 p = GrassVertex(input, n, t, glow, seed);
+                GrassDepthVaryings o;
+                o.flatWS = p;
+                o.normalWS = n;
+                o.positionCS = TransformWorldToHClip(CurvedWorldBendWS(p));
+                return o;
+            }
+
+            void GrassDepthFragment(GrassDepthVaryings input
+                , out half4 outNormalWS : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {
+            #ifdef _FLOOR_CUT
+                FloorCutClip(input.flatWS, input.positionCS.xy);
+            #endif
+                outNormalWS = PackDepthNormal(normalize(input.normalWS));
+            #ifdef _WRITE_RENDERING_LAYERS
+                outRenderingLayers = EncodeMeshRenderingLayer();
+            #endif
             }
             ENDHLSL
         }
