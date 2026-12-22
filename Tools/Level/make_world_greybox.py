@@ -37,6 +37,8 @@ YAW = {(0, 1): 0, (1, 0): 90, (0, -1): 180, (-1, 0): 270}        # сторон�
 FACE = {(0, 1): 0, (1, 0): 1, (0, -1): 2, (-1, 0): 3}            # грань стены для дорожки кинжалов
 SOLID_RIM = 2      # бортик выше пола: прыжок 1.5
 OPEN_R = 9         # вокруг проёмов без бортика на столько клеток нет леса — только вода
+FOREST_NEAR = 12   # до стольких клеток от площадки лес сомкнутый (шаг 2), дальше шаг 3
+FOREST_HIDE = 3    # столько клеток пола у края лес может заслонить от камеры
 rnd = np.random.default_rng(11)
 
 P.layout()
@@ -465,6 +467,48 @@ def surfaces(top, kind, loc):
     return su, sc, body
 
 
+# Породы по концептам локаций (Docs/LocationVisuals); нет в списке — круглые лиственные цвета локации (Foliage.json).
+SPECIES = {"cemetery": ("dead_tree", "dead_tree", "dead_tree", "twisted_tree"), "belltower": ("dead_tree",),
+           "church": ("tree", "tree", "twisted_tree"), "colliseum": ("tree", "tree", "twisted_tree"),
+           "newcastle": ("tree", "tree", "tree", "pine")}
+
+
+def forest(top, kind, loc, d, taken, add):
+    """Густой лес за бортиком: закрывает задник, но не героя. Внутри игровой зоны деревьев нет.
+
+    Рядом с площадкой деревья ниже: верхушка не выше линии взгляда камеры (35°) на пол в FOREST_HIDE клетках от края.
+    Свой генератор случайных чисел — остальной реквизит от густоты леса не зависит.
+    """
+    rng = np.random.default_rng(23)
+    idx = nd.distance_transform_edt(np.isnan(H), return_distances=False, return_indices=True)
+    floor = nd.minimum_filter(np.where(np.isnan(H), 99, H), 7)
+    floor = np.where(floor < 99, floor, H[tuple(idx)])
+    clear = np.zeros_like(walls)                      # траектории колец, крюков и плота
+    for _, a, b, _ in points:
+        clear |= capsule((a[0], a[2]), (b[0], b[2]), 3)
+    light = {"tree": (1, 2, 3, 4), "pine": (1, 3, 4, 4), "dead_tree": (0, 1, 2, 3, 4), "twisted_tree": (0, 1, 2, 3, 4)}
+    cells = np.argwhere((kind == 4) & (d >= 2.8) & ~clear)
+    rng.shuffle(cells)
+    n = 0
+    for i, j in cells:
+        if not 1 < i < P.H - 2 or not 1 < j < P.W - 2 or top[i, j] <= 1 and rng.random() < 0.8:
+            continue
+        gap = 1 if d[i, j] < FOREST_NEAR else 2
+        if taken[i - gap:i + gap + 1, j - gap:j + gap + 1].any():
+            continue
+        around = top[i - 1:i + 2, j - 1:j + 2]
+        if np.isnan(around).any() or around.max() - around.min() > 3:
+            continue
+        tall = min(3.5 + rng.integers(11) * 0.25, floor[i, j] + 0.7 * (d[i, j] + FOREST_HIDE) - top[i, j])
+        if tall < 2.5:
+            continue
+        taken[i, j] = True
+        t = str(rng.choice(SPECIES.get(P.LOCS[loc[i, j]], ("tree",))))
+        add(t, i, j, "1,1,%g" % (math.floor(tall * 4) / 4), rng.integers(4) * 90, variant=int(rng.choice(light[t])))
+        n += 1
+    report.append(f"лес за бортиком: +{n} деревьев")
+
+
 def make_props(top, kind, loc, d):
     """Лес и горы вокруг, немного реквизита у стен внутри. Основной путь и объекты остаются чистыми."""
     out = []
@@ -485,13 +529,13 @@ def make_props(top, kind, loc, d):
                 m[c] = True
             busy |= nd.binary_dilation(m, iterations=3)
 
-    def add(t, i, j, size=None, yaw=0, variants=1):
+    def add(t, i, j, size=None, yaw=0, variants=1, variant=None):
         p = {"type": t, "cell": (j + P.X0, int(top[i, j]), i + P.Z0)}
         if size:
             p["size"] = size
         if yaw:
             p["yaw"] = int(yaw)
-        v = int(rnd.integers(variants))
+        v = int(rnd.integers(variants)) if variant is None else variant
         if v:
             p["variant"] = v
         out.append(p)
@@ -513,6 +557,10 @@ def make_props(top, kind, loc, d):
         if np.isnan(around).any() or around.max() - around.min() > 2:
             continue
         t = rnd.choice(trees.get(name(i, j), ("tree", "tree", "tree", "pine", "bush")))
+        if t in ("tree", "pine"):                    # порода — по концепту; бросок выше не трогаем, чтобы не сдвинуть остальное
+            own = SPECIES.get(name(i, j), ("tree",))
+            t = own[(i * 7 + j * 3) % len(own)]
+            t = "dead_tree" if t == "twisted_tree" else t
         taken[i, j] = True
         if t in ("rock_big", "twisted_tree"):
             if around.max() != around.min():
@@ -543,6 +591,9 @@ def make_props(top, kind, loc, d):
         if t == "rock_small":
             continue
         taken[i, j] = True
+        if t == "tree":      # деревья внутри мешают ходить — они только за бортиком; место остаётся пустым
+            rnd.integers(4), rnd.integers(v)
+            continue
         soft = t in ("bush", "fern", "flowers", "plant", "mushroom")
         add(t, i, j, size, rnd.integers(24) * 15 if soft else rnd.integers(4) * 90, v)
     # надгробия рядами по всему кладбищу
@@ -550,6 +601,7 @@ def make_props(top, kind, loc, d):
         if (i % 5 == 0) and (j % 4 == 0) and not taken[i - 1:i + 2, j - 1:j + 2].any() and rnd.random() < 0.6:
             taken[i, j] = True
             add("castle_wall", i, j, "0.75,0.25,%g" % (0.75 + rnd.integers(3) * 0.25), 0, 2)
+    forest(top, kind, loc, d, taken, add)
     return out
 
 

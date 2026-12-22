@@ -43,6 +43,9 @@ namespace ColorsAction.Unity.Editor
 
             /// <summary>Листва под палитру Configs/Foliage.json (если там kitLeaves): цвет — палитра, свет — яркость текстуры.</summary>
             public bool Palette;
+
+            /// <summary>Только палитра локации (без неё — своя текстура) и насколько темнее палитры: хвоя.</summary>
+            public float RegionShade;
         }
 
         // Текстуры камней кита тёмные (их осветляет фирменный шейдер кита) — поднимаем до светлого мшистого камня.
@@ -54,7 +57,7 @@ namespace ColorsAction.Unity.Editor
             ["Nature_Bark_Dead"] = new Mat { Texture = "Bark_DeadTree", Mode = 1, TwoSided = false },
             ["Nature_Bark_Twisted"] = new Mat { Texture = "Bark_TwistedTree", Mode = 1, TwoSided = false },
             ["Nature_Leaves_Tree"] = new Mat { Texture = "Leaves_NormalTree_C", Cutoff = 0.5f, Wind = 0.1f, WindHeight = 4f, Flutter = 0.02f, Palette = true },
-            ["Nature_Leaves_Pine"] = new Mat { Texture = "Leaf_Pine_C", Cutoff = 0.5f, Wind = 0.08f, WindHeight = 4.5f, Flutter = 0.015f },
+            ["Nature_Leaves_Pine"] = new Mat { Texture = "Leaf_Pine_C", Cutoff = 0.5f, Wind = 0.08f, WindHeight = 4.5f, Flutter = 0.015f, RegionShade = 0.4f },
             ["Nature_Leaves_Twisted"] = new Mat { Texture = "Leaves_TwistedTree_C", Cutoff = 0.5f, Wind = 0.12f, WindHeight = 6f, Flutter = 0.02f, Palette = true },
             ["Nature_Leaves_Bush"] = new Mat { Texture = "Leaves_TwistedTree", Tint = new Color(0.36f, 0.55f, 0.16f, 1f), Cutoff = 0.5f, Wind = 0.04f, WindHeight = 0.9f, Flutter = 0.01f, Palette = true },
             ["Nature_Leaves_BushFlowers"] = new Mat { Texture = "Leaves_NormalTree_C", Cutoff = 0.5f, Wind = 0.04f, WindHeight = 0.9f, Flutter = 0.01f, Palette = true },
@@ -143,9 +146,12 @@ namespace ColorsAction.Unity.Editor
                     var path = AssetDatabase.GUIDToAssetPath(guid);
                     if (!(AssetImporter.GetAtPath(path) is ModelImporter mi))
                         continue;
-                    if (mi.isReadable && !mi.importAnimation && mi.animationType == ModelImporterAnimationType.None && !mi.importCameras && !mi.importLights)
+                    // стволы деревьев тяжелее листвы: запекание берёт у них упрощённый Mesh LOD (RevealMeshBatch.WoodLod)
+                    var tree = System.IO.Path.GetFileName(path).Contains("Tree_") || System.IO.Path.GetFileName(path).StartsWith("Pine_");
+                    if (mi.generateMeshLods == tree && mi.isReadable && !mi.importAnimation && mi.animationType == ModelImporterAnimationType.None && !mi.importCameras && !mi.importLights)
                         continue;
                     mi.isReadable = true;
+                    mi.generateMeshLods = tree;
                     mi.importAnimation = false;
                     mi.animationType = ModelImporterAnimationType.None;
                     mi.importCameras = false;
@@ -198,8 +204,8 @@ namespace ColorsAction.Unity.Editor
                 m.SetFloat("_WindFlutter", d.Flutter);
                 m.SetFloat("_Cull", d.TwoSided ? 0f : 2f);
                 // палитра листвы: средний свет непрозрачной части текстуры → 1 (лист ни темнее, ни светлее палитры)
-                m.SetFloat("_Recolor", d.Palette ? 1f : 0f);
-                m.SetFloat("_RecolorGain", d.Palette ? 1f / Mathf.Max(0.05f, MeanLuminance(tex)) : 1f);
+                m.SetFloat("_Recolor", d.Palette ? 1f : d.RegionShade > 0f ? 3f : 0f);
+                m.SetFloat("_RecolorGain", d.Palette || d.RegionShade > 0f ? (d.Palette ? 1f : d.RegionShade) / Mathf.Max(0.05f, MeanLuminance(tex)) : 1f);
                 m.enableInstancing = false;
                 EditorUtility.SetDirty(m);
                 result[kv.Key] = m;

@@ -282,6 +282,23 @@ namespace ColorsAction.Unity.Editor
                 Shot(cam, "near_" + o.Id.Replace('/', '_'), 1600, 900);
             }
 
+            // свои точки игровой камерой: Temp/world_shot_spots.txt, строка — «имя x y z» (y — уровень пола)
+            var spots = Path.Combine(Root, "Temp", "world_shot_spots.txt");
+            foreach (var line in File.Exists(spots) ? File.ReadAllLines(spots) : Array.Empty<string>())
+            {
+                var p = line.Split(' ');
+                if (p.Length < 4)
+                    continue;
+                cam.transform.SetPositionAndRotation(new Vector3(int.Parse(p[1]) + 0.5f, int.Parse(p[2]) + 0.5f, int.Parse(p[3]) + 0.5f) - iso * Vector3.forward * 30f, iso);
+                cam.orthographic = false;
+                cam.fieldOfView = 25f;
+                cam.aspect = 16f / 9f;
+                cam.nearClipPlane = 0.3f;
+                cam.ResetCullingMatrix();
+                yield return 2;
+                Shot(cam, "spot_" + p[0], 1600, 900);
+            }
+
             RenderSettings.fog = fog;
             QualitySettings.shadowDistance = shadowDistance;
             Object.Destroy(cam.gameObject);

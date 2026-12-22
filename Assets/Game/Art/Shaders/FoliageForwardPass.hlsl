@@ -79,7 +79,7 @@ void FoliageFragment(FoliageVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
     half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
     half4 albedo = tex * _BaseColor;
     clip(albedo.a - _Cutoff);
-    if (FoliageRecolors())
+    if (FoliageRecolors(input.reveal.w))
         albedo.rgb = FoliageLeafColor(tex, input.reveal.z, input.reveal.w);
     if (_RevealMode > 0.5)
         albedo.rgb = lerp(FoliageGrey(), albedo.rgb, input.reveal.y);

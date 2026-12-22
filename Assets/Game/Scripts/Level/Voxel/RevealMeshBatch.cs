@@ -72,7 +72,7 @@ namespace ColorsAction.Unity.Voxel
         }
 
         /// <summary>
-        /// То же по шагам: шаг — один рендерер (кусок 16×16, этаж, материал). Стример мира делит шаги по кадрам.
+        /// То же по шагам: шаг — один рендерер (кусок 16×16, этаж, материал; тяжёлая группа — несколько). Стример мира делит шаги по кадрам.
         /// Вершины групп считаются в фоновых задачах (чистая математика над прочитанными заранее мешами), не больше
         /// <see cref="Ahead"/> групп вперёд; главный поток ждёт готовую группу (<see cref="WorldStreamView.WaitFrame"/>)
         /// и отдаёт её в Mesh.
@@ -83,11 +83,24 @@ namespace ColorsAction.Unity.Voxel
             var jobs = new List<(string name, Material material, bool shadows, List<Piece> pieces, SourceData[] sources)>(groups.Count);
             foreach (var kv in groups)
             {
-                var pieces = kv.Value;
-                var sources = new SourceData[pieces.Count];
-                for (int i = 0; i < pieces.Count; i++)
-                    sources[i] = SourceOf(pieces[i].Mesh, pieces[i].SubMesh);
-                jobs.Add(($"{prefix}_{kv.Key.cx}_{kv.Key.cz}_f{kv.Key.floor}", kv.Key.material, kv.Key.shadows, pieces, sources));
+                // густой лес: группа тяжелее MaxTriangles делится на несколько мешей, иначе отдача одного меша — заметный рывок
+                var name = $"{prefix}_{kv.Key.cx}_{kv.Key.cz}_f{kv.Key.floor}";
+                for (int i = 0; i < kv.Value.Count;)
+                {
+                    var pieces = new List<Piece>();
+                    var sources = new List<SourceData>();
+                    for (int tris = 0; i < kv.Value.Count; i++)
+                    {
+                        var source = SourceOf(kv.Value[i].Mesh, kv.Value[i].SubMesh, kv.Key.material);
+                        tris += source.Tris.Length / 3;
+                        if (tris > MaxTriangles && pieces.Count > 0)
+                            break;
+                        pieces.Add(kv.Value[i]);
+                        sources.Add(source);
+                    }
+
+                    jobs.Add((name, kv.Key.material, kv.Key.shadows, pieces, sources.ToArray()));
+                }
             }
 
             var tasks = new Task<MeshData>[jobs.Count];
@@ -161,11 +174,14 @@ namespace ColorsAction.Unity.Voxel
         /// </summary>
         public static void ClearSourceCache() => Sources.Clear();
 
-        private static SourceData SourceOf(Mesh mesh, int subMesh)
+        private static SourceData SourceOf(Mesh mesh, int subMesh, Material material)
         {
             if (Sources.TryGetValue((mesh, subMesh), out var data))
                 return data;
-            data = new SourceData { Verts = mesh.vertices, Normals = mesh.normals, Uvs = mesh.uv, Tris = mesh.GetTriangles(subMesh) };
+            // листва — карточки с вырезкой, их не упрощаем; у ствола на камере игры разницы не видно
+            var wood = !material.HasProperty(CutoffId) || material.GetFloat(CutoffId) <= 0f;
+            var lod = wood ? Mathf.Min(WoodLod, mesh.lodCount - 1) : 0;
+            data = new SourceData { Verts = mesh.vertices, Normals = mesh.normals, Uvs = mesh.uv, Tris = mesh.GetTriangles(subMesh, lod, true) };
             Sources[(mesh, subMesh)] = data;
             return data;
         }
@@ -192,6 +208,13 @@ namespace ColorsAction.Unity.Voxel
                 Remap.Clear();
             }
         }
+
+        /// <summary>Уровень Mesh LOD для стволов (каждый — примерно вдвое легче); у моделей без уровней берётся полный меш.</summary>
+        private const int WoodLod = 3;
+        private static readonly int CutoffId = Shader.PropertyToID("_Cutoff");
+
+        /// <summary>Больше треугольников в один меш не склеивается (одна штука тяжелее — отдельным мешем).</summary>
+        private const int MaxTriangles = 30000;
 
         /// <summary>Сколько групп считается в фоне впереди той, что отдаётся в Mesh.</summary>
         private const int Ahead = 3;

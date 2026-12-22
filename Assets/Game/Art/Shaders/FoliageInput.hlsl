@@ -15,7 +15,7 @@ half _RevealMode;   // 0 — скрыто до кольца, вырастает 
 float _Wind;        // ветер: смещение верхушки, м
 float _WindHeight;  // высота над точкой штуки, на которой ветер достигает _Wind, м
 float _WindFlutter; // мелкое дрожание листвы, м
-half _Recolor;      // палитра листвы: 0 — нет, 1 — листва кита (свет — яркость текстуры), 2 — кит замка (R — свет, G — сдвиг)
+half _Recolor;      // палитра листвы: 0 — нет, 1 — листва кита (свет — яркость текстуры), 2 — кит замка (R — свет, G — сдвиг), 3 — как 1, но только палитрой локации (хвоя)
 half _RecolorGain;  // яркость листа после перекраски (средний свет текстуры → 1)
 CBUFFER_END
 
@@ -60,9 +60,11 @@ float FoliageHash(float3 pivot)
 }
 
 // Красить ли этот материал палитрой: кит замка — всегда (без конфига — осень по умолчанию), листва кита — если включено.
-bool FoliageRecolors()
+bool FoliageRecolors(float slot)
 {
-    return _Recolor > 1.5 || (_Recolor > 0.5 && _LeafPaletteParams.x > 0.5 && _LeafPaletteParams.y > 0.5);
+    if (_Recolor > 2.5 && slot < 0.5)
+        return false;
+    return (_Recolor > 1.5 && _Recolor < 2.5) || (_Recolor > 0.5 && _LeafPaletteParams.x > 0.5 && _LeafPaletteParams.y > 0.5);
 }
 
 // Цвет листа: позиция на палитре = оттенок штуки + сдвиг листа (G у кита замка), туда-обратно по трём цветам;
@@ -74,7 +76,7 @@ half3 FoliageLeafColor(half4 tex, float hash, float slot)
     half3 c0 = set ? (half3)_LeafPalette0.rgb : half3(0.36, 0.03, 0.02);
     half3 c1 = set ? (half3)_LeafPalette1.rgb : half3(0.69, 0.12, 0.01);
     half3 c2 = set ? (half3)_LeafPalette2.rgb : half3(0.76, 0.40, 0.02);
-    int s = (int)slot;
+    int s = (int)(slot + 0.5); // slot приходит интерполированным (4.9999): без округления — палитра соседней локации
     if (s > 0 && s <= 15)
     {
         int i = (s - 1) * 3;
@@ -83,7 +85,7 @@ half3 FoliageLeafColor(half4 tex, float hash, float slot)
         c2 = (half3)_LeafPalettes[i + 2].rgb;
     }
     float spread = set ? _LeafPaletteParams.z : 1.0;
-    bool castle = _Recolor > 1.5;
+    bool castle = _Recolor > 1.5 && _Recolor < 2.5;
     half shade = castle ? tex.r : dot(tex.rgb, half3(0.299, 0.587, 0.114));
     float x = hash * spread + (castle ? tex.g : 0.0) * 0.75;
     half t = 1.0 - abs(frac(x) * 2.0 - 1.0);

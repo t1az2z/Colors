@@ -51189,8 +51189,8 @@
  ],
  "props": [
   {
-   "id": "pine_1",
-   "type": "pine",
+   "id": "tree_1",
+   "type": "tree",
    "cell": "48,18,8",
    "size": "1,1,3.5",
    "variant": 4
@@ -51202,15 +51202,15 @@
    "variant": 1
   },
   {
-   "id": "pine_2",
-   "type": "pine",
+   "id": "tree_2",
+   "type": "tree",
    "cell": "102,33,50",
    "size": "1,1,4.75",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_3",
+   "id": "pine_1",
    "type": "pine",
    "cell": "13,30,89",
    "size": "1,1,5.5",
@@ -51218,8 +51218,8 @@
    "variant": 3
   },
   {
-   "id": "pine_4",
-   "type": "pine",
+   "id": "tree_3",
+   "type": "tree",
    "cell": "84,31,68",
    "size": "1,1,5.5",
    "yaw": 90,
@@ -51232,23 +51232,23 @@
    "yaw": 180
   },
   {
-   "id": "pine_5",
-   "type": "pine",
+   "id": "tree_4",
+   "type": "tree",
    "cell": "58,24,163",
    "size": "1,1,5.5",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "pine_6",
-   "type": "pine",
+   "id": "tree_5",
+   "type": "tree",
    "cell": "67,23,58",
    "size": "1,1,4.25",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_7",
+   "id": "pine_2",
    "type": "pine",
    "cell": "82,39,160",
    "size": "1,1,4.25",
@@ -51256,8 +51256,8 @@
    "variant": 4
   },
   {
-   "id": "pine_8",
-   "type": "pine",
+   "id": "tree_6",
+   "type": "tree",
    "cell": "80,26,53",
    "size": "1,1,4",
    "yaw": 180,
@@ -51270,60 +51270,60 @@
    "variant": 2
   },
   {
-   "id": "pine_9",
-   "type": "pine",
+   "id": "tree_7",
+   "type": "tree",
    "cell": "39,25,174",
    "size": "1,1,4.5",
    "yaw": 90,
    "variant": 2
   },
   {
-   "id": "pine_10",
-   "type": "pine",
+   "id": "tree_8",
+   "type": "tree",
    "cell": "104,41,96",
    "size": "1,1,5.5",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_11",
-   "type": "pine",
+   "id": "tree_9",
+   "type": "tree",
    "cell": "4,19,57",
    "size": "1,1,4",
    "yaw": 90
   },
   {
-   "id": "pine_12",
+   "id": "pine_3",
    "type": "pine",
    "cell": "79,22,19",
    "size": "1,1,4.5",
    "variant": 3
   },
   {
-   "id": "pine_13",
-   "type": "pine",
+   "id": "tree_10",
+   "type": "tree",
    "cell": "86,24,19",
    "size": "1,1,4.75",
    "yaw": 90,
    "variant": 3
   },
   {
-   "id": "pine_14",
-   "type": "pine",
+   "id": "tree_11",
+   "type": "tree",
    "cell": "84,46,171",
    "size": "1,1,4.75",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_15",
-   "type": "pine",
+   "id": "tree_12",
+   "type": "tree",
    "cell": "12,22,99",
    "size": "1,1,3.75",
    "variant": 3
   },
   {
-   "id": "pine_16",
+   "id": "pine_4",
    "type": "pine",
    "cell": "40,23,10",
    "size": "1,1,5.5",
@@ -51331,38 +51331,38 @@
    "variant": 2
   },
   {
-   "id": "pine_17",
-   "type": "pine",
+   "id": "tree_13",
+   "type": "tree",
    "cell": "12,20,17",
    "size": "1,1,5.25",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_18",
-   "type": "pine",
+   "id": "tree_14",
+   "type": "tree",
    "cell": "6,18,54",
    "size": "1,1,4.75",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_19",
-   "type": "pine",
+   "id": "tree_15",
+   "type": "tree",
    "cell": "85,26,24",
    "size": "1,1,5",
    "yaw": 90,
    "variant": 3
   },
   {
-   "id": "pine_20",
-   "type": "pine",
+   "id": "tree_16",
+   "type": "tree",
    "cell": "37,20,15",
    "size": "1,1,4.25",
    "yaw": 180
   },
   {
-   "id": "pine_21",
+   "id": "pine_5",
    "type": "pine",
    "cell": "108,42,102",
    "size": "1,1,3.5",
@@ -51370,37 +51370,37 @@
    "variant": 4
   },
   {
-   "id": "pine_22",
-   "type": "pine",
+   "id": "tree_17",
+   "type": "tree",
    "cell": "16,30,88",
    "size": "1,1,4.75",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_23",
-   "type": "pine",
+   "id": "tree_18",
+   "type": "tree",
    "cell": "105,35,60",
    "size": "1,1,3.75",
    "yaw": 90
   },
   {
-   "id": "pine_24",
-   "type": "pine",
+   "id": "tree_19",
+   "type": "tree",
    "cell": "25,20,14",
    "size": "1,1,4",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_25",
-   "type": "pine",
+   "id": "tree_20",
+   "type": "tree",
    "cell": "103,44,152",
    "size": "1,1,4.5",
    "yaw": 270
   },
   {
-   "id": "pine_26",
+   "id": "pine_6",
    "type": "pine",
    "cell": "54,19,8",
    "size": "1,1,5.5",
@@ -51408,7 +51408,7 @@
    "variant": 2
   },
   {
-   "id": "pine_27",
+   "id": "pine_7",
    "type": "pine",
    "cell": "75,21,15",
    "size": "1,1,5.5",
@@ -51416,14 +51416,14 @@
    "variant": 4
   },
   {
-   "id": "pine_28",
-   "type": "pine",
+   "id": "tree_21",
+   "type": "tree",
    "cell": "100,44,155",
    "size": "1,1,3.5",
    "variant": 2
   },
   {
-   "id": "pine_29",
+   "id": "pine_8",
    "type": "pine",
    "cell": "86,28,32",
    "size": "1,1,5",
@@ -51431,44 +51431,44 @@
    "variant": 3
   },
   {
-   "id": "pine_30",
-   "type": "pine",
+   "id": "tree_22",
+   "type": "tree",
    "cell": "76,34,75",
    "size": "1,1,5.5",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_31",
-   "type": "pine",
+   "id": "tree_23",
+   "type": "tree",
    "cell": "67,30,102",
    "size": "1,1,5.25",
    "variant": 1
   },
   {
-   "id": "pine_32",
-   "type": "pine",
+   "id": "tree_24",
+   "type": "tree",
    "cell": "111,45,114",
    "size": "1,1,5.25",
    "yaw": 270
   },
   {
-   "id": "pine_33",
-   "type": "pine",
+   "id": "tree_25",
+   "type": "tree",
    "cell": "97,39,104",
    "size": "1,1,3.5",
    "yaw": 90,
    "variant": 3
   },
   {
-   "id": "pine_34",
-   "type": "pine",
+   "id": "tree_26",
+   "type": "tree",
    "cell": "79,29,61",
    "size": "1,1,5.25",
    "yaw": 90
   },
   {
-   "id": "pine_35",
+   "id": "pine_9",
    "type": "pine",
    "cell": "81,37,157",
    "size": "1,1,3.5",
@@ -51476,37 +51476,37 @@
    "variant": 1
   },
   {
-   "id": "pine_36",
-   "type": "pine",
+   "id": "tree_27",
+   "type": "tree",
    "cell": "94,27,45",
    "size": "1,1,5",
    "yaw": 90,
    "variant": 2
   },
   {
-   "id": "pine_37",
-   "type": "pine",
+   "id": "tree_28",
+   "type": "tree",
    "cell": "30,20,19",
    "size": "1,1,4",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_38",
-   "type": "pine",
+   "id": "tree_29",
+   "type": "tree",
    "cell": "13,16,160",
    "size": "1,1,5.25",
    "yaw": 90
   },
   {
-   "id": "pine_39",
+   "id": "pine_10",
    "type": "pine",
    "cell": "8,17,22",
    "size": "1,1,5.5",
    "variant": 2
   },
   {
-   "id": "pine_40",
+   "id": "pine_11",
    "type": "pine",
    "cell": "33,19,13",
    "size": "1,1,3.5",
@@ -51514,14 +51514,14 @@
    "variant": 3
   },
   {
-   "id": "pine_41",
-   "type": "pine",
+   "id": "tree_30",
+   "type": "tree",
    "cell": "11,20,66",
    "size": "1,1,4.75",
    "variant": 3
   },
   {
-   "id": "pine_42",
+   "id": "pine_12",
    "type": "pine",
    "cell": "28,19,50",
    "size": "1,1,3.5",
@@ -51529,7 +51529,7 @@
    "variant": 3
   },
   {
-   "id": "pine_43",
+   "id": "pine_13",
    "type": "pine",
    "cell": "55,38,83",
    "size": "1,1,5.5",
@@ -51537,7 +51537,7 @@
    "variant": 2
   },
   {
-   "id": "pine_44",
+   "id": "pine_14",
    "type": "pine",
    "cell": "78,23,36",
    "size": "1,1,3.75",
@@ -51545,22 +51545,22 @@
    "variant": 2
   },
   {
-   "id": "pine_45",
-   "type": "pine",
+   "id": "tree_31",
+   "type": "tree",
    "cell": "92,25,36",
    "size": "1,1,5",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_46",
-   "type": "pine",
+   "id": "tree_32",
+   "type": "tree",
    "cell": "98,29,55",
    "size": "1,1,4.5",
    "yaw": 180
   },
   {
-   "id": "pine_47",
+   "id": "pine_15",
    "type": "pine",
    "cell": "93,38,101",
    "size": "1,1,3.5",
@@ -51568,60 +51568,60 @@
    "variant": 2
   },
   {
-   "id": "pine_48",
-   "type": "pine",
+   "id": "tree_33",
+   "type": "tree",
    "cell": "67,34,96",
    "size": "1,1,4.25",
    "variant": 1
   },
   {
-   "id": "pine_49",
-   "type": "pine",
+   "id": "tree_34",
+   "type": "tree",
    "cell": "99,31,44",
    "size": "1,1,3.5",
    "yaw": 90,
    "variant": 4
   },
   {
-   "id": "pine_50",
-   "type": "pine",
+   "id": "tree_35",
+   "type": "tree",
    "cell": "10,9,119",
    "size": "1,1,3.75",
    "yaw": 180,
    "variant": 4
   },
   {
-   "id": "pine_51",
-   "type": "pine",
+   "id": "tree_36",
+   "type": "tree",
    "cell": "72,24,59",
    "size": "1,1,4.25",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "pine_52",
-   "type": "pine",
+   "id": "tree_37",
+   "type": "tree",
    "cell": "59,25,102",
    "size": "1,1,4",
    "yaw": 90
   },
   {
-   "id": "pine_53",
-   "type": "pine",
+   "id": "tree_38",
+   "type": "tree",
    "cell": "5,18,20",
    "size": "1,1,5.25",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_54",
+   "id": "pine_16",
    "type": "pine",
    "cell": "93,26,41",
    "size": "1,1,3.75",
    "yaw": 90
   },
   {
-   "id": "pine_55",
+   "id": "pine_17",
    "type": "pine",
    "cell": "79,38,103",
    "size": "1,1,3.75",
@@ -51629,29 +51629,29 @@
    "variant": 2
   },
   {
-   "id": "pine_56",
+   "id": "pine_18",
    "type": "pine",
    "cell": "42,20,168",
    "size": "1,1,5.5",
    "yaw": 90
   },
   {
-   "id": "pine_57",
-   "type": "pine",
+   "id": "tree_39",
+   "type": "tree",
    "cell": "16,20,167",
    "size": "1,1,4.25",
    "yaw": 270
   },
   {
-   "id": "pine_58",
-   "type": "pine",
+   "id": "tree_40",
+   "type": "tree",
    "cell": "99,30,61",
    "size": "1,1,4.25",
    "yaw": 90
   },
   {
-   "id": "pine_59",
-   "type": "pine",
+   "id": "tree_41",
+   "type": "tree",
    "cell": "48,3,133",
    "size": "1,1,3.5",
    "yaw": 90,
@@ -51664,59 +51664,59 @@
    "yaw": 90
   },
   {
-   "id": "pine_60",
-   "type": "pine",
+   "id": "tree_42",
+   "type": "tree",
    "cell": "37,25,6",
    "size": "1,1,4.75",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "pine_61",
-   "type": "pine",
+   "id": "tree_43",
+   "type": "tree",
    "cell": "53,7,139",
    "size": "1,1,5",
    "yaw": 270
   },
   {
-   "id": "pine_62",
+   "id": "pine_19",
    "type": "pine",
    "cell": "12,26,94",
    "size": "1,1,5.25"
   },
   {
-   "id": "pine_63",
-   "type": "pine",
+   "id": "tree_44",
+   "type": "tree",
    "cell": "113,46,102",
    "size": "1,1,5",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_64",
-   "type": "pine",
+   "id": "tree_45",
+   "type": "tree",
    "cell": "41,22,6",
    "size": "1,1,4.75",
    "yaw": 180,
    "variant": 2
   },
   {
-   "id": "pine_65",
-   "type": "pine",
+   "id": "tree_46",
+   "type": "tree",
    "cell": "82,28,57",
    "size": "1,1,5.5",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_66",
+   "id": "pine_20",
    "type": "pine",
    "cell": "11,15,155",
    "size": "1,1,3.75",
    "yaw": 90
   },
   {
-   "id": "pine_67",
+   "id": "pine_21",
    "type": "pine",
    "cell": "62,22,60",
    "size": "1,1,4.75",
@@ -51724,66 +51724,66 @@
    "variant": 2
   },
   {
-   "id": "pine_68",
-   "type": "pine",
+   "id": "tree_47",
+   "type": "tree",
    "cell": "44,24,172",
    "size": "1,1,4.5",
    "variant": 2
   },
   {
-   "id": "pine_69",
-   "type": "pine",
+   "id": "tree_48",
+   "type": "tree",
    "cell": "33,19,18",
    "size": "1,1,4.25",
    "yaw": 90
   },
   {
-   "id": "pine_70",
-   "type": "pine",
+   "id": "tree_49",
+   "type": "tree",
    "cell": "20,25,13",
    "size": "1,1,4.5",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_71",
-   "type": "pine",
+   "id": "tree_50",
+   "type": "tree",
    "cell": "24,20,24",
    "size": "1,1,3.75",
    "variant": 2
   },
   {
-   "id": "pine_72",
+   "id": "pine_22",
    "type": "pine",
    "cell": "51,22,67",
    "size": "1,1,3.5",
    "variant": 2
   },
   {
-   "id": "pine_73",
-   "type": "pine",
+   "id": "tree_51",
+   "type": "tree",
    "cell": "28,24,172",
    "size": "1,1,5.5",
    "variant": 4
   },
   {
-   "id": "pine_74",
-   "type": "pine",
+   "id": "tree_52",
+   "type": "tree",
    "cell": "48,23,1",
    "size": "1,1,4.25",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_75",
-   "type": "pine",
+   "id": "tree_53",
+   "type": "tree",
    "cell": "8,13,115",
    "size": "1,1,4.5",
    "yaw": 270,
    "variant": 3
   },
   {
-   "id": "pine_76",
+   "id": "pine_23",
    "type": "pine",
    "cell": "104,34,74",
    "size": "1,1,4",
@@ -51791,7 +51791,7 @@
    "variant": 2
   },
   {
-   "id": "pine_77",
+   "id": "pine_24",
    "type": "pine",
    "cell": "53,21,5",
    "size": "1,1,4.5",
@@ -51799,7 +51799,7 @@
    "variant": 4
   },
   {
-   "id": "pine_78",
+   "id": "pine_25",
    "type": "pine",
    "cell": "80,22,14",
    "size": "1,1,5",
@@ -51807,15 +51807,15 @@
    "variant": 2
   },
   {
-   "id": "pine_79",
-   "type": "pine",
+   "id": "tree_54",
+   "type": "tree",
    "cell": "15,19,20",
    "size": "1,1,5",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "pine_80",
+   "id": "pine_26",
    "type": "pine",
    "cell": "52,6,134",
    "size": "1,1,4.25",
@@ -51823,30 +51823,30 @@
    "variant": 3
   },
   {
-   "id": "pine_81",
-   "type": "pine",
+   "id": "tree_55",
+   "type": "tree",
    "cell": "56,10,135",
    "size": "1,1,4.25",
    "yaw": 180,
    "variant": 2
   },
   {
-   "id": "pine_82",
-   "type": "pine",
+   "id": "tree_56",
+   "type": "tree",
    "cell": "108,35,81",
    "size": "1,1,4.75",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_83",
+   "id": "pine_27",
    "type": "pine",
    "cell": "78,22,32",
    "size": "1,1,3.75",
    "variant": 4
   },
   {
-   "id": "pine_84",
+   "id": "pine_28",
    "type": "pine",
    "cell": "47,19,63",
    "size": "1,1,4",
@@ -51854,8 +51854,8 @@
    "variant": 4
   },
   {
-   "id": "pine_85",
-   "type": "pine",
+   "id": "tree_57",
+   "type": "tree",
    "cell": "24,23,171",
    "size": "1,1,4.75",
    "yaw": 90,
@@ -51868,23 +51868,23 @@
    "yaw": 90
   },
   {
-   "id": "pine_86",
-   "type": "pine",
+   "id": "tree_58",
+   "type": "tree",
    "cell": "66,37,91",
    "size": "1,1,5",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_87",
-   "type": "pine",
+   "id": "tree_59",
+   "type": "tree",
    "cell": "89,27,27",
    "size": "1,1,3.5",
    "yaw": 90,
    "variant": 4
   },
   {
-   "id": "pine_88",
+   "id": "pine_29",
    "type": "pine",
    "cell": "109,36,85",
    "size": "1,1,4.25",
@@ -51892,22 +51892,22 @@
    "variant": 2
   },
   {
-   "id": "pine_89",
+   "id": "pine_30",
    "type": "pine",
    "cell": "31,19,51",
    "size": "1,1,3.5",
    "variant": 3
   },
   {
-   "id": "pine_90",
-   "type": "pine",
+   "id": "tree_60",
+   "type": "tree",
    "cell": "55,16,154",
    "size": "1,1,4",
    "yaw": 90,
    "variant": 3
   },
   {
-   "id": "pine_91",
+   "id": "pine_31",
    "type": "pine",
    "cell": "53,7,129",
    "size": "1,1,5",
@@ -51915,37 +51915,37 @@
    "variant": 3
   },
   {
-   "id": "pine_92",
-   "type": "pine",
+   "id": "tree_61",
+   "type": "tree",
    "cell": "58,20,109",
    "size": "1,1,4.5",
    "yaw": 90
   },
   {
-   "id": "pine_93",
-   "type": "pine",
+   "id": "tree_62",
+   "type": "tree",
    "cell": "28,18,47",
    "size": "1,1,3.75",
    "yaw": 180,
    "variant": 4
   },
   {
-   "id": "pine_94",
-   "type": "pine",
+   "id": "tree_63",
+   "type": "tree",
    "cell": "101,40,102",
    "size": "1,1,5.5",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_95",
-   "type": "pine",
+   "id": "tree_64",
+   "type": "tree",
    "cell": "100,33,68",
    "size": "1,1,5.5",
    "yaw": 180
   },
   {
-   "id": "pine_96",
+   "id": "pine_32",
    "type": "pine",
    "cell": "65,27,161",
    "size": "1,1,4.25",
@@ -51953,7 +51953,7 @@
    "variant": 1
   },
   {
-   "id": "pine_97",
+   "id": "pine_33",
    "type": "pine",
    "cell": "69,27,109",
    "size": "1,1,4.75",
@@ -51961,76 +51961,76 @@
    "variant": 1
   },
   {
-   "id": "pine_98",
-   "type": "pine",
+   "id": "tree_65",
+   "type": "tree",
    "cell": "12,19,20",
    "size": "1,1,5",
    "yaw": 90
   },
   {
-   "id": "pine_99",
-   "type": "pine",
+   "id": "tree_66",
+   "type": "tree",
    "cell": "81,33,71",
    "size": "1,1,3.5",
    "yaw": 90
   },
   {
-   "id": "pine_100",
-   "type": "pine",
+   "id": "tree_67",
+   "type": "tree",
    "cell": "56,10,132",
    "size": "1,1,4.5",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_101",
-   "type": "pine",
+   "id": "tree_68",
+   "type": "tree",
    "cell": "61,29,98",
    "size": "1,1,4",
    "yaw": 90,
    "variant": 4
   },
   {
-   "id": "pine_102",
-   "type": "pine",
+   "id": "tree_69",
+   "type": "tree",
    "cell": "93,39,104",
    "size": "1,1,5.5",
    "yaw": 90,
    "variant": 2
   },
   {
-   "id": "pine_103",
-   "type": "pine",
+   "id": "tree_70",
+   "type": "tree",
    "cell": "37,22,170",
    "size": "1,1,5.25",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_104",
+   "id": "pine_34",
    "type": "pine",
    "cell": "87,26,39",
    "size": "1,1,4.75",
    "yaw": 270
   },
   {
-   "id": "pine_105",
-   "type": "pine",
+   "id": "tree_71",
+   "type": "tree",
    "cell": "10,18,105",
    "size": "1,1,5.5",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "pine_106",
-   "type": "pine",
+   "id": "tree_72",
+   "type": "tree",
    "cell": "47,19,69",
    "size": "1,1,4",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_107",
+   "id": "pine_35",
    "type": "pine",
    "cell": "32,22,170",
    "size": "1,1,3.75",
@@ -52038,22 +52038,22 @@
    "variant": 1
   },
   {
-   "id": "pine_108",
-   "type": "pine",
+   "id": "tree_73",
+   "type": "tree",
    "cell": "102,33,53",
    "size": "1,1,4.5"
   },
   {
-   "id": "pine_109",
-   "type": "pine",
+   "id": "tree_74",
+   "type": "tree",
    "cell": "72,35,81",
    "size": "1,1,3.5",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_110",
-   "type": "pine",
+   "id": "tree_75",
+   "type": "tree",
    "cell": "110,45,141",
    "size": "1,1,4",
    "yaw": 180,
@@ -52067,15 +52067,15 @@
    "variant": 1
   },
   {
-   "id": "pine_111",
-   "type": "pine",
+   "id": "tree_76",
+   "type": "tree",
    "cell": "17,32,82",
    "size": "1,1,4.25",
    "yaw": 180,
    "variant": 4
   },
   {
-   "id": "pine_112",
+   "id": "pine_36",
    "type": "pine",
    "cell": "103,44,155",
    "size": "1,1,4.25",
@@ -52083,62 +52083,62 @@
    "variant": 1
   },
   {
-   "id": "pine_113",
-   "type": "pine",
+   "id": "tree_77",
+   "type": "tree",
    "cell": "62,36,89",
    "size": "1,1,3.75",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_114",
-   "type": "pine",
+   "id": "tree_78",
+   "type": "tree",
    "cell": "81,40,164",
    "size": "1,1,4",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_115",
-   "type": "pine",
+   "id": "tree_79",
+   "type": "tree",
    "cell": "82,23,26",
    "size": "1,1,3.75",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_116",
-   "type": "pine",
+   "id": "tree_80",
+   "type": "tree",
    "cell": "105,35,87",
    "size": "1,1,3.5",
    "yaw": 180
   },
   {
-   "id": "pine_117",
-   "type": "pine",
+   "id": "tree_81",
+   "type": "tree",
    "cell": "108,43,115",
    "size": "1,1,4",
    "yaw": 90,
    "variant": 4
   },
   {
-   "id": "pine_118",
-   "type": "pine",
+   "id": "tree_82",
+   "type": "tree",
    "cell": "108,34,76",
    "size": "1,1,3.5",
    "yaw": 180,
    "variant": 2
   },
   {
-   "id": "pine_119",
-   "type": "pine",
+   "id": "tree_83",
+   "type": "tree",
    "cell": "112,44,148",
    "size": "1,1,4",
    "yaw": 90,
    "variant": 2
   },
   {
-   "id": "pine_120",
+   "id": "pine_37",
    "type": "pine",
    "cell": "103,34,67",
    "size": "1,1,5.25",
@@ -52146,62 +52146,62 @@
    "variant": 1
   },
   {
-   "id": "pine_121",
-   "type": "pine",
+   "id": "tree_84",
+   "type": "tree",
    "cell": "74,31,157",
    "size": "1,1,4.5"
   },
   {
-   "id": "pine_122",
-   "type": "pine",
+   "id": "tree_85",
+   "type": "tree",
    "cell": "11,18,54",
    "size": "1,1,5",
    "yaw": 180,
    "variant": 4
   },
   {
-   "id": "pine_123",
-   "type": "pine",
+   "id": "tree_86",
+   "type": "tree",
    "cell": "9,19,19",
    "size": "1,1,3.75",
    "yaw": 180,
    "variant": 2
   },
   {
-   "id": "pine_124",
+   "id": "pine_38",
    "type": "pine",
    "cell": "77,37,93",
    "size": "1,1,4.75",
    "variant": 1
   },
   {
-   "id": "pine_125",
+   "id": "pine_39",
    "type": "pine",
    "cell": "112,42,118",
    "size": "1,1,4.75"
   },
   {
-   "id": "pine_126",
-   "type": "pine",
+   "id": "tree_87",
+   "type": "tree",
    "cell": "110,45,137",
    "size": "1,1,4.75"
   },
   {
-   "id": "pine_127",
+   "id": "pine_40",
    "type": "pine",
    "cell": "104,41,102",
    "size": "1,1,5.25",
    "variant": 3
   },
   {
-   "id": "pine_128",
+   "id": "pine_41",
    "type": "pine",
    "cell": "99,31,47",
    "size": "1,1,5.5",
    "variant": 2
   },
   {
-   "id": "pine_129",
+   "id": "pine_42",
    "type": "pine",
    "cell": "82,29,60",
    "size": "1,1,4.25",
@@ -52209,14 +52209,14 @@
    "variant": 1
   },
   {
-   "id": "pine_130",
-   "type": "pine",
+   "id": "tree_88",
+   "type": "tree",
    "cell": "111,47,110",
    "size": "1,1,4.75",
    "variant": 2
   },
   {
-   "id": "pine_131",
+   "id": "pine_43",
    "type": "pine",
    "cell": "81,23,29",
    "size": "1,1,5.5",
@@ -52224,14 +52224,14 @@
    "variant": 2
   },
   {
-   "id": "pine_132",
-   "type": "pine",
+   "id": "tree_89",
+   "type": "tree",
    "cell": "74,33,105",
    "size": "1,1,4.5",
    "yaw": 180
   },
   {
-   "id": "pine_133",
+   "id": "pine_44",
    "type": "pine",
    "cell": "106,43,108",
    "size": "1,1,3.75",
@@ -52239,52 +52239,52 @@
    "variant": 3
   },
   {
-   "id": "pine_134",
+   "id": "pine_45",
    "type": "pine",
    "cell": "73,40,173",
    "size": "1,1,5.5",
    "variant": 4
   },
   {
-   "id": "pine_135",
-   "type": "pine",
+   "id": "tree_90",
+   "type": "tree",
    "cell": "85,44,167",
    "size": "1,1,3.75",
    "yaw": 270
   },
   {
-   "id": "pine_136",
-   "type": "pine",
+   "id": "tree_91",
+   "type": "tree",
    "cell": "99,38,96",
    "size": "1,1,4.5",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_137",
-   "type": "pine",
+   "id": "tree_92",
+   "type": "tree",
    "cell": "9,19,58",
    "size": "1,1,4",
    "yaw": 180,
    "variant": 2
   },
   {
-   "id": "pine_138",
-   "type": "pine",
+   "id": "tree_93",
+   "type": "tree",
    "cell": "97,39,100",
    "size": "1,1,4",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "pine_139",
+   "id": "pine_46",
    "type": "pine",
    "cell": "71,32,103",
    "size": "1,1,5",
    "yaw": 270
   },
   {
-   "id": "pine_140",
+   "id": "pine_47",
    "type": "pine",
    "cell": "44,22,2",
    "size": "1,1,5",
@@ -52292,60 +52292,60 @@
    "variant": 3
   },
   {
-   "id": "pine_141",
-   "type": "pine",
+   "id": "tree_94",
+   "type": "tree",
    "cell": "105,34,82",
    "size": "1,1,5.25",
    "variant": 1
   },
   {
-   "id": "pine_142",
-   "type": "pine",
+   "id": "tree_95",
+   "type": "tree",
    "cell": "46,21,5",
    "size": "1,1,3.5",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_143",
-   "type": "pine",
+   "id": "tree_96",
+   "type": "tree",
    "cell": "100,37,93",
    "size": "1,1,5.25",
    "yaw": 90
   },
   {
-   "id": "pine_144",
-   "type": "pine",
+   "id": "tree_97",
+   "type": "tree",
    "cell": "94,29,30",
    "size": "1,1,4.75",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_145",
+   "id": "pine_48",
    "type": "pine",
    "cell": "6,16,112",
    "size": "1,1,5",
    "variant": 2
   },
   {
-   "id": "pine_146",
-   "type": "pine",
+   "id": "tree_98",
+   "type": "tree",
    "cell": "101,32,58",
    "size": "1,1,4.25",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_147",
-   "type": "pine",
+   "id": "tree_99",
+   "type": "tree",
    "cell": "19,4,118",
    "size": "1,1,5.5",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_148",
+   "id": "pine_49",
    "type": "pine",
    "cell": "42,17,164",
    "size": "1,1,3.5",
@@ -52353,7 +52353,7 @@
    "variant": 1
   },
   {
-   "id": "pine_149",
+   "id": "pine_50",
    "type": "pine",
    "cell": "2,20,20",
    "size": "1,1,5",
@@ -52361,44 +52361,44 @@
    "variant": 4
   },
   {
-   "id": "pine_150",
-   "type": "pine",
+   "id": "tree_100",
+   "type": "tree",
    "cell": "59,20,156",
    "size": "1,1,4.5",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_151",
-   "type": "pine",
+   "id": "tree_101",
+   "type": "tree",
    "cell": "112,36,89",
    "size": "1,1,5",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_152",
+   "id": "pine_51",
    "type": "pine",
    "cell": "17,3,121",
    "size": "1,1,4.25"
   },
   {
-   "id": "pine_153",
-   "type": "pine",
+   "id": "tree_102",
+   "type": "tree",
    "cell": "105,36,90",
    "size": "1,1,4.25",
    "variant": 3
   },
   {
-   "id": "pine_154",
-   "type": "pine",
+   "id": "tree_103",
+   "type": "tree",
    "cell": "46,15,159",
    "size": "1,1,4.5",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_155",
+   "id": "pine_52",
    "type": "pine",
    "cell": "89,48,169",
    "size": "1,1,4",
@@ -52406,30 +52406,30 @@
    "variant": 1
   },
   {
-   "id": "pine_156",
-   "type": "pine",
+   "id": "tree_104",
+   "type": "tree",
    "cell": "79,21,26",
    "size": "1,1,5",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_157",
-   "type": "pine",
+   "id": "tree_105",
+   "type": "tree",
    "cell": "110,45,154",
    "size": "1,1,4",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_158",
-   "type": "pine",
+   "id": "tree_106",
+   "type": "tree",
    "cell": "108,44,128",
    "size": "1,1,4.5",
    "variant": 2
   },
   {
-   "id": "pine_159",
+   "id": "pine_53",
    "type": "pine",
    "cell": "98,30,52",
    "size": "1,1,4",
@@ -52444,14 +52444,14 @@
    "variant": 2
   },
   {
-   "id": "pine_160",
-   "type": "pine",
+   "id": "tree_107",
+   "type": "tree",
    "cell": "57,11,140",
    "size": "1,1,4.5",
    "variant": 4
   },
   {
-   "id": "pine_161",
+   "id": "pine_54",
    "type": "pine",
    "cell": "78,35,108",
    "size": "1,1,4.25"
@@ -52463,43 +52463,43 @@
    "variant": 1
   },
   {
-   "id": "pine_162",
-   "type": "pine",
+   "id": "tree_108",
+   "type": "tree",
    "cell": "86,40,154",
    "size": "1,1,5.25"
   },
   {
-   "id": "pine_163",
-   "type": "pine",
+   "id": "tree_109",
+   "type": "tree",
    "cell": "70,39,90",
    "size": "1,1,3.75",
    "yaw": 270,
    "variant": 3
   },
   {
-   "id": "pine_164",
-   "type": "pine",
+   "id": "tree_110",
+   "type": "tree",
    "cell": "79,33,74",
    "size": "1,1,5.5",
    "yaw": 90
   },
   {
-   "id": "pine_165",
-   "type": "pine",
+   "id": "tree_111",
+   "type": "tree",
    "cell": "12,19,61",
    "size": "1,1,4",
    "yaw": 180,
    "variant": 4
   },
   {
-   "id": "pine_166",
+   "id": "pine_55",
    "type": "pine",
    "cell": "96,54,170",
    "size": "1,1,5",
    "yaw": 180
   },
   {
-   "id": "pine_167",
+   "id": "pine_56",
    "type": "pine",
    "cell": "71,23,55",
    "size": "1,1,4.25",
@@ -52507,83 +52507,83 @@
    "variant": 4
   },
   {
-   "id": "pine_168",
-   "type": "pine",
+   "id": "tree_112",
+   "type": "tree",
    "cell": "76,39,168",
    "size": "1,1,4.5",
    "yaw": 270,
    "variant": 3
   },
   {
-   "id": "pine_169",
-   "type": "pine",
+   "id": "tree_113",
+   "type": "tree",
    "cell": "46,19,59",
    "size": "1,1,4.75",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_170",
-   "type": "pine",
+   "id": "tree_114",
+   "type": "tree",
    "cell": "56,21,59",
    "size": "1,1,4.5",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_171",
-   "type": "pine",
+   "id": "tree_115",
+   "type": "tree",
    "cell": "103,38,36",
    "size": "1,1,4.75",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_172",
-   "type": "pine",
+   "id": "tree_116",
+   "type": "tree",
    "cell": "100,44,152",
    "size": "1,1,4.5",
    "yaw": 270
   },
   {
-   "id": "pine_173",
-   "type": "pine",
+   "id": "tree_117",
+   "type": "tree",
    "cell": "107,34,73",
    "size": "1,1,4.25",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "pine_174",
-   "type": "pine",
+   "id": "tree_118",
+   "type": "tree",
    "cell": "68,22,55",
    "size": "1,1,4.5"
   },
   {
-   "id": "pine_175",
-   "type": "pine",
+   "id": "tree_119",
+   "type": "tree",
    "cell": "84,30,65",
    "size": "1,1,5.25",
    "yaw": 90,
    "variant": 2
   },
   {
-   "id": "pine_176",
-   "type": "pine",
+   "id": "tree_120",
+   "type": "tree",
    "cell": "18,20,19",
    "size": "1,1,4.25",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_177",
+   "id": "pine_57",
    "type": "pine",
    "cell": "80,37,94",
    "size": "1,1,5.25",
    "variant": 3
   },
   {
-   "id": "pine_178",
+   "id": "pine_58",
    "type": "pine",
    "cell": "36,20,18",
    "size": "1,1,4",
@@ -52591,23 +52591,23 @@
    "variant": 3
   },
   {
-   "id": "pine_179",
-   "type": "pine",
+   "id": "tree_121",
+   "type": "tree",
    "cell": "49,16,159",
    "size": "1,1,3.75",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_180",
+   "id": "pine_59",
    "type": "pine",
    "cell": "111,44,151",
    "size": "1,1,3.75",
    "variant": 3
   },
   {
-   "id": "pine_181",
-   "type": "pine",
+   "id": "tree_122",
+   "type": "tree",
    "cell": "79,37,161",
    "size": "1,1,4.5",
    "yaw": 270,
@@ -52620,14 +52620,14 @@
    "variant": 1
   },
   {
-   "id": "pine_182",
-   "type": "pine",
+   "id": "tree_123",
+   "type": "tree",
    "cell": "81,22,22",
    "size": "1,1,4.25",
    "variant": 4
   },
   {
-   "id": "pine_183",
+   "id": "pine_60",
    "type": "pine",
    "cell": "98,34,72",
    "size": "1,1,4.5",
@@ -52635,125 +52635,125 @@
    "variant": 4
   },
   {
-   "id": "pine_184",
-   "type": "pine",
+   "id": "tree_124",
+   "type": "tree",
    "cell": "12,12,152",
    "size": "1,1,4.75",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_185",
-   "type": "pine",
+   "id": "tree_125",
+   "type": "tree",
    "cell": "109,44,131",
    "size": "1,1,5.5",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_186",
-   "type": "pine",
+   "id": "tree_126",
+   "type": "tree",
    "cell": "14,32,85",
    "size": "1,1,5.5",
    "yaw": 90
   },
   {
-   "id": "pine_187",
-   "type": "pine",
+   "id": "tree_127",
+   "type": "tree",
    "cell": "69,29,106",
    "size": "1,1,5",
    "variant": 2
   },
   {
-   "id": "pine_188",
-   "type": "pine",
+   "id": "tree_128",
+   "type": "tree",
    "cell": "38,23,2",
    "size": "1,1,4.25",
    "yaw": 90
   },
   {
-   "id": "pine_189",
-   "type": "pine",
+   "id": "tree_129",
+   "type": "tree",
    "cell": "67,20,8",
    "size": "1,1,4"
   },
   {
-   "id": "pine_190",
-   "type": "pine",
+   "id": "tree_130",
+   "type": "tree",
    "cell": "72,36,85",
    "size": "1,1,4.5",
    "yaw": 90
   },
   {
-   "id": "pine_191",
-   "type": "pine",
+   "id": "tree_131",
+   "type": "tree",
    "cell": "72,31,160",
    "size": "1,1,3.75",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "pine_192",
-   "type": "pine",
+   "id": "tree_132",
+   "type": "tree",
    "cell": "108,42,124",
    "size": "1,1,3.75",
    "variant": 2
   },
   {
-   "id": "pine_193",
-   "type": "pine",
+   "id": "tree_133",
+   "type": "tree",
    "cell": "109,44,134",
    "size": "1,1,4.25",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_194",
-   "type": "pine",
+   "id": "tree_134",
+   "type": "tree",
    "cell": "86,26,35",
    "size": "1,1,5.25",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_195",
-   "type": "pine",
+   "id": "tree_135",
+   "type": "tree",
    "cell": "8,10,147",
    "size": "1,1,4.75",
    "yaw": 180,
    "variant": 2
   },
   {
-   "id": "pine_196",
-   "type": "pine",
+   "id": "tree_136",
+   "type": "tree",
    "cell": "14,6,119",
    "size": "1,1,3.5",
    "yaw": 180
   },
   {
-   "id": "pine_197",
-   "type": "pine",
+   "id": "tree_137",
+   "type": "tree",
    "cell": "29,31,180",
    "size": "1,1,4",
    "variant": 2
   },
   {
-   "id": "pine_198",
+   "id": "pine_61",
    "type": "pine",
    "cell": "107,43,111",
    "size": "1,1,4.25",
    "variant": 3
   },
   {
-   "id": "pine_199",
-   "type": "pine",
+   "id": "tree_138",
+   "type": "tree",
    "cell": "68,29,161",
    "size": "1,1,5.5",
    "yaw": 90,
    "variant": 4
   },
   {
-   "id": "pine_200",
+   "id": "pine_62",
    "type": "pine",
    "cell": "63,21,7",
    "size": "1,1,4.25",
@@ -52761,7 +52761,7 @@
    "variant": 1
   },
   {
-   "id": "pine_201",
+   "id": "pine_63",
    "type": "pine",
    "cell": "109,44,105",
    "size": "1,1,5",
@@ -52769,29 +52769,29 @@
    "variant": 3
   },
   {
-   "id": "pine_202",
-   "type": "pine",
+   "id": "tree_139",
+   "type": "tree",
    "cell": "31,20,25",
    "size": "1,1,4.25",
    "yaw": 270
   },
   {
-   "id": "pine_203",
-   "type": "pine",
+   "id": "tree_140",
+   "type": "tree",
    "cell": "45,20,72",
    "size": "1,1,4.75",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_204",
-   "type": "pine",
+   "id": "tree_141",
+   "type": "tree",
    "cell": "15,18,164",
    "size": "1,1,4",
    "yaw": 90
   },
   {
-   "id": "pine_205",
+   "id": "pine_64",
    "type": "pine",
    "cell": "64,31,98",
    "size": "1,1,5.5",
@@ -52799,7 +52799,7 @@
    "variant": 1
   },
   {
-   "id": "pine_206",
+   "id": "pine_65",
    "type": "pine",
    "cell": "60,22,6",
    "size": "1,1,4.75",
@@ -52807,7 +52807,7 @@
    "variant": 2
   },
   {
-   "id": "pine_207",
+   "id": "pine_66",
    "type": "pine",
    "cell": "41,21,13",
    "size": "1,1,5.25",
@@ -52821,158 +52821,158 @@
    "variant": 1
   },
   {
-   "id": "pine_208",
+   "id": "pine_67",
    "type": "pine",
    "cell": "7,18,51",
    "size": "1,1,5.25",
    "variant": 1
   },
   {
-   "id": "pine_209",
+   "id": "pine_68",
    "type": "pine",
    "cell": "14,8,116",
    "size": "1,1,5",
    "variant": 4
   },
   {
-   "id": "pine_210",
-   "type": "pine",
+   "id": "tree_142",
+   "type": "tree",
    "cell": "54,10,122",
    "size": "1,1,3.5",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_211",
-   "type": "pine",
+   "id": "tree_143",
+   "type": "tree",
    "cell": "39,17,165",
    "size": "1,1,4",
    "yaw": 90
   },
   {
-   "id": "pine_212",
-   "type": "pine",
+   "id": "tree_144",
+   "type": "tree",
    "cell": "16,19,23",
    "size": "1,1,4",
    "yaw": 180,
    "variant": 4
   },
   {
-   "id": "pine_213",
-   "type": "pine",
+   "id": "tree_145",
+   "type": "tree",
    "cell": "75,34,161",
    "size": "1,1,5.5",
    "variant": 2
   },
   {
-   "id": "pine_214",
-   "type": "pine",
+   "id": "tree_146",
+   "type": "tree",
    "cell": "94,45,163",
    "size": "1,1,5.25",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_215",
-   "type": "pine",
+   "id": "tree_147",
+   "type": "tree",
    "cell": "92,35,97",
    "size": "1,1,5.25",
    "yaw": 90,
    "variant": 2
   },
   {
-   "id": "pine_216",
-   "type": "pine",
+   "id": "tree_148",
+   "type": "tree",
    "cell": "93,45,159",
    "size": "1,1,5.5",
    "yaw": 180
   },
   {
-   "id": "pine_217",
-   "type": "pine",
+   "id": "tree_149",
+   "type": "tree",
    "cell": "84,39,157",
    "size": "1,1,4.75",
    "yaw": 90
   },
   {
-   "id": "pine_218",
-   "type": "pine",
+   "id": "tree_150",
+   "type": "tree",
    "cell": "36,21,11",
    "size": "1,1,5.5",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_219",
-   "type": "pine",
+   "id": "tree_151",
+   "type": "tree",
    "cell": "110,44,145",
    "size": "1,1,3.5",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_220",
-   "type": "pine",
+   "id": "tree_152",
+   "type": "tree",
    "cell": "62,38,86",
    "size": "1,1,3.5",
    "yaw": 90,
    "variant": 4
   },
   {
-   "id": "pine_221",
-   "type": "pine",
+   "id": "tree_153",
+   "type": "tree",
    "cell": "71,35,98",
    "size": "1,1,4.25",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_222",
-   "type": "pine",
+   "id": "tree_154",
+   "type": "tree",
    "cell": "37,29,178",
    "size": "1,1,3.75",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_223",
-   "type": "pine",
+   "id": "tree_155",
+   "type": "tree",
    "cell": "109,36,88",
    "size": "1,1,3.75",
    "yaw": 270,
    "variant": 3
   },
   {
-   "id": "pine_224",
-   "type": "pine",
+   "id": "tree_156",
+   "type": "tree",
    "cell": "59,21,62",
    "size": "1,1,4",
    "yaw": 180,
    "variant": 4
   },
   {
-   "id": "pine_225",
-   "type": "pine",
+   "id": "tree_157",
+   "type": "tree",
    "cell": "63,22,57",
    "size": "1,1,3.75",
    "variant": 1
   },
   {
-   "id": "pine_226",
-   "type": "pine",
+   "id": "tree_158",
+   "type": "tree",
    "cell": "76,20,12",
    "size": "1,1,5",
    "yaw": 90
   },
   {
-   "id": "pine_227",
-   "type": "pine",
+   "id": "tree_159",
+   "type": "tree",
    "cell": "51,19,8",
    "size": "1,1,4.5",
    "yaw": 90
   },
   {
-   "id": "pine_228",
+   "id": "pine_69",
    "type": "pine",
    "cell": "35,19,167",
    "size": "1,1,5",
@@ -52980,23 +52980,23 @@
    "variant": 3
   },
   {
-   "id": "pine_229",
-   "type": "pine",
+   "id": "tree_160",
+   "type": "tree",
    "cell": "3,18,53",
    "size": "1,1,5",
    "yaw": 90,
    "variant": 2
   },
   {
-   "id": "pine_230",
-   "type": "pine",
+   "id": "tree_161",
+   "type": "tree",
    "cell": "117,52,110",
    "size": "1,1,5.5",
    "yaw": 90,
    "variant": 3
   },
   {
-   "id": "pine_231",
+   "id": "pine_70",
    "type": "pine",
    "cell": "105,43,105",
    "size": "1,1,4.25",
@@ -53004,8 +53004,8 @@
    "variant": 2
   },
   {
-   "id": "pine_232",
-   "type": "pine",
+   "id": "tree_162",
+   "type": "tree",
    "cell": "76,36,72",
    "size": "1,1,4.5",
    "yaw": 90,
@@ -54007,6 +54007,4325 @@
    "type": "castle_pedestal",
    "cell": "23,42,115",
    "yaw": 180
+  },
+  {
+   "id": "tree_163",
+   "type": "tree",
+   "cell": "114,43,117",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_164",
+   "type": "tree",
+   "cell": "108,37,91",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_165",
+   "type": "tree",
+   "cell": "81,33,69",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_166",
+   "type": "tree",
+   "cell": "95,45,161",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_167",
+   "type": "tree",
+   "cell": "55,9,129",
+   "size": "1,1,4.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_168",
+   "type": "tree",
+   "cell": "71,38,88",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_169",
+   "type": "tree",
+   "cell": "66,30,164",
+   "size": "1,1,6",
+   "variant": 1
+  },
+  {
+   "id": "tree_170",
+   "type": "tree",
+   "cell": "83,32,71",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_171",
+   "type": "tree",
+   "cell": "73,35,101",
+   "size": "1,1,5",
+   "variant": 4
+  },
+  {
+   "id": "tree_172",
+   "type": "tree",
+   "cell": "77,33,156",
+   "size": "1,1,4",
+   "variant": 4
+  },
+  {
+   "id": "pine_71",
+   "type": "pine",
+   "cell": "63,28,164",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_173",
+   "type": "tree",
+   "cell": "12,18,103",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_174",
+   "type": "tree",
+   "cell": "14,26,93",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_175",
+   "type": "tree",
+   "cell": "11,19,59",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_72",
+   "type": "pine",
+   "cell": "14,22,15",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_176",
+   "type": "tree",
+   "cell": "82,25,33",
+   "size": "1,1,5.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_177",
+   "type": "tree",
+   "cell": "73,24,57",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_73",
+   "type": "pine",
+   "cell": "52,38,80",
+   "size": "1,1,3.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_178",
+   "type": "tree",
+   "cell": "78,39,97",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_179",
+   "type": "tree",
+   "cell": "93,44,161",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "pine_74",
+   "type": "pine",
+   "cell": "57,24,3",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_180",
+   "type": "tree",
+   "cell": "99,30,41",
+   "size": "1,1,5.75",
+   "variant": 3
+  },
+  {
+   "id": "tree_181",
+   "type": "tree",
+   "cell": "82,27,54",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_182",
+   "type": "tree",
+   "cell": "105,37,54",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_183",
+   "type": "tree",
+   "cell": "59,23,161",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_184",
+   "type": "tree",
+   "cell": "48,19,61",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_185",
+   "type": "tree",
+   "cell": "63,32,95",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_186",
+   "type": "tree",
+   "cell": "82,24,31",
+   "size": "1,1,4",
+   "variant": 4
+  },
+  {
+   "id": "tree_187",
+   "type": "tree",
+   "cell": "89,24,23",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_188",
+   "type": "tree",
+   "cell": "55,10,124",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_189",
+   "type": "tree",
+   "cell": "10,12,115",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_190",
+   "type": "tree",
+   "cell": "63,28,101",
+   "size": "1,1,5.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_191",
+   "type": "tree",
+   "cell": "113,45,150",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "pine_75",
+   "type": "pine",
+   "cell": "79,39,100",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_192",
+   "type": "tree",
+   "cell": "102,40,97",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_193",
+   "type": "tree",
+   "cell": "58,25,165",
+   "size": "1,1,5.75",
+   "variant": 2
+  },
+  {
+   "id": "pine_76",
+   "type": "pine",
+   "cell": "14,23,96",
+   "size": "1,1,4.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_194",
+   "type": "tree",
+   "cell": "55,20,160",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_195",
+   "type": "tree",
+   "cell": "105,37,52",
+   "size": "1,1,5.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_196",
+   "type": "tree",
+   "cell": "74,20,13",
+   "size": "1,1,6",
+   "variant": 3
+  },
+  {
+   "id": "tree_197",
+   "type": "tree",
+   "cell": "92,26,33",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_198",
+   "type": "tree",
+   "cell": "106,42,117",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_199",
+   "type": "tree",
+   "cell": "41,22,1",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_200",
+   "type": "tree",
+   "cell": "90,26,37",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "pine_77",
+   "type": "pine",
+   "cell": "13,18,53",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "pine_78",
+   "type": "pine",
+   "cell": "114,45,115",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_201",
+   "type": "tree",
+   "cell": "7,19,19",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_202",
+   "type": "tree",
+   "cell": "84,48,174",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_203",
+   "type": "tree",
+   "cell": "85,42,162",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_79",
+   "type": "pine",
+   "cell": "67,27,107",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_204",
+   "type": "tree",
+   "cell": "10,16,157",
+   "size": "1,1,3.5",
+   "variant": 3
+  },
+  {
+   "id": "tree_205",
+   "type": "tree",
+   "cell": "102,34,65",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_206",
+   "type": "tree",
+   "cell": "4,20,18",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_207",
+   "type": "tree",
+   "cell": "108,34,78",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_208",
+   "type": "tree",
+   "cell": "103,36,87",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_209",
+   "type": "tree",
+   "cell": "48,35,81",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_210",
+   "type": "tree",
+   "cell": "33,30,4",
+   "size": "1,1,4.25",
+   "variant": 1
+  },
+  {
+   "id": "tree_211",
+   "type": "tree",
+   "cell": "22,23,172",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_212",
+   "type": "tree",
+   "cell": "28,20,20",
+   "size": "1,1,5.25",
+   "variant": 1
+  },
+  {
+   "id": "pine_80",
+   "type": "pine",
+   "cell": "35,24,172",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_213",
+   "type": "tree",
+   "cell": "77,42,172",
+   "size": "1,1,4.25",
+   "variant": 4
+  },
+  {
+   "id": "tree_214",
+   "type": "tree",
+   "cell": "101,32,44",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_215",
+   "type": "tree",
+   "cell": "40,23,8",
+   "size": "1,1,5.25",
+   "variant": 1
+  },
+  {
+   "id": "pine_81",
+   "type": "pine",
+   "cell": "101,32,48",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_216",
+   "type": "tree",
+   "cell": "77,36,105",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_217",
+   "type": "tree",
+   "cell": "105,41,100",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_218",
+   "type": "tree",
+   "cell": "84,25,27",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_219",
+   "type": "tree",
+   "cell": "70,38,172",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_220",
+   "type": "tree",
+   "cell": "80,21,24",
+   "size": "1,1,3.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_221",
+   "type": "tree",
+   "cell": "10,15,110",
+   "size": "1,1,4",
+   "variant": 4
+  },
+  {
+   "id": "tree_222",
+   "type": "tree",
+   "cell": "13,5,121",
+   "size": "1,1,4",
+   "variant": 2
+  },
+  {
+   "id": "tree_223",
+   "type": "tree",
+   "cell": "32,20,15",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_82",
+   "type": "pine",
+   "cell": "94,45,155",
+   "size": "1,1,4",
+   "variant": 4
+  },
+  {
+   "id": "tree_224",
+   "type": "tree",
+   "cell": "11,18,162",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_225",
+   "type": "tree",
+   "cell": "86,40,156",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_83",
+   "type": "pine",
+   "cell": "9,11,149",
+   "size": "1,1,4.25",
+   "variant": 1
+  },
+  {
+   "id": "tree_226",
+   "type": "tree",
+   "cell": "100,32,66",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_227",
+   "type": "tree",
+   "cell": "95,26,38",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "pine_84",
+   "type": "pine",
+   "cell": "56,23,164",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_228",
+   "type": "tree",
+   "cell": "82,24,37",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_229",
+   "type": "tree",
+   "cell": "97,28,39",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_230",
+   "type": "tree",
+   "cell": "6,17,22",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_231",
+   "type": "tree",
+   "cell": "34,20,11",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_232",
+   "type": "tree",
+   "cell": "70,28,158",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_233",
+   "type": "tree",
+   "cell": "65,33,170",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_234",
+   "type": "tree",
+   "cell": "12,9,117",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "pine_85",
+   "type": "pine",
+   "cell": "66,32,98",
+   "size": "1,1,5.25",
+   "variant": 4
+  },
+  {
+   "id": "tree_235",
+   "type": "tree",
+   "cell": "66,24,60",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_236",
+   "type": "tree",
+   "cell": "79,39,164",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_237",
+   "type": "tree",
+   "cell": "90,43,161",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_238",
+   "type": "tree",
+   "cell": "74,37,91",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "pine_86",
+   "type": "pine",
+   "cell": "22,19,23",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_239",
+   "type": "tree",
+   "cell": "49,21,66",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_240",
+   "type": "tree",
+   "cell": "107,40,48",
+   "size": "1,1,4.25",
+   "variant": 3
+  },
+  {
+   "id": "tree_241",
+   "type": "tree",
+   "cell": "102,38,93",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_242",
+   "type": "tree",
+   "cell": "42,22,3",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "pine_87",
+   "type": "pine",
+   "cell": "106,35,57",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_88",
+   "type": "pine",
+   "cell": "67,36,93",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_243",
+   "type": "tree",
+   "cell": "106,34,75",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_244",
+   "type": "tree",
+   "cell": "28,21,15",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_245",
+   "type": "tree",
+   "cell": "77,21,14",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_246",
+   "type": "tree",
+   "cell": "85,25,38",
+   "size": "1,1,5.25",
+   "variant": 4
+  },
+  {
+   "id": "pine_89",
+   "type": "pine",
+   "cell": "104,35,84",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_90",
+   "type": "pine",
+   "cell": "61,28,100",
+   "size": "1,1,6",
+   "variant": 3
+  },
+  {
+   "id": "tree_247",
+   "type": "tree",
+   "cell": "17,25,76",
+   "size": "1,1,2.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "pine_91",
+   "type": "pine",
+   "cell": "65,26,159",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_248",
+   "type": "tree",
+   "cell": "10,19,61",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_249",
+   "type": "tree",
+   "cell": "96,45,157",
+   "size": "1,1,4.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_250",
+   "type": "tree",
+   "cell": "58,21,7",
+   "size": "1,1,5.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_251",
+   "type": "tree",
+   "cell": "62,25,161",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_252",
+   "type": "tree",
+   "cell": "76,33,108",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_253",
+   "type": "tree",
+   "cell": "47,20,166",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_254",
+   "type": "tree",
+   "cell": "99,40,104",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_255",
+   "type": "tree",
+   "cell": "104,35,63",
+   "size": "1,1,4.25",
+   "variant": 2
+  },
+  {
+   "id": "tree_256",
+   "type": "tree",
+   "cell": "93,53,172",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_257",
+   "type": "tree",
+   "cell": "77,22,34",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_258",
+   "type": "tree",
+   "cell": "68,32,100",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_259",
+   "type": "tree",
+   "cell": "111,36,87",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_92",
+   "type": "pine",
+   "cell": "10,20,17",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_260",
+   "type": "tree",
+   "cell": "60,22,107",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_261",
+   "type": "tree",
+   "cell": "65,29,102",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_262",
+   "type": "tree",
+   "cell": "55,17,156",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_93",
+   "type": "pine",
+   "cell": "62,34,92",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_263",
+   "type": "tree",
+   "cell": "7,15,153",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_264",
+   "type": "tree",
+   "cell": "61,31,95",
+   "size": "1,1,5.25",
+   "variant": 1
+  },
+  {
+   "id": "tree_265",
+   "type": "tree",
+   "cell": "75,24,57",
+   "size": "1,1,3.5",
+   "variant": 1
+  },
+  {
+   "id": "pine_94",
+   "type": "pine",
+   "cell": "30,22,170",
+   "size": "1,1,5.25",
+   "variant": 4
+  },
+  {
+   "id": "pine_95",
+   "type": "pine",
+   "cell": "92,44,157",
+   "size": "1,1,5.75",
+   "variant": 4
+  },
+  {
+   "id": "pine_96",
+   "type": "pine",
+   "cell": "25,26,175",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "pine_97",
+   "type": "pine",
+   "cell": "18,22,170",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_266",
+   "type": "tree",
+   "cell": "60,21,109",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_267",
+   "type": "tree",
+   "cell": "71,37,95",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_268",
+   "type": "tree",
+   "cell": "41,30,81",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_269",
+   "type": "tree",
+   "cell": "16,5,119",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_270",
+   "type": "tree",
+   "cell": "87,43,161",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_271",
+   "type": "tree",
+   "cell": "111,46,112",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_272",
+   "type": "tree",
+   "cell": "50,23,2",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_273",
+   "type": "tree",
+   "cell": "109,45,108",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_274",
+   "type": "tree",
+   "cell": "9,22,15",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_98",
+   "type": "pine",
+   "cell": "92,39,106",
+   "size": "1,1,5.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_275",
+   "type": "tree",
+   "cell": "50,36,79",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_276",
+   "type": "tree",
+   "cell": "84,40,160",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_277",
+   "type": "tree",
+   "cell": "73,36,87",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_99",
+   "type": "pine",
+   "cell": "76,36,163",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_278",
+   "type": "tree",
+   "cell": "82,31,67",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_279",
+   "type": "tree",
+   "cell": "83,29,62",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_280",
+   "type": "tree",
+   "cell": "72,38,92",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_281",
+   "type": "tree",
+   "cell": "115,49,106",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "pine_100",
+   "type": "pine",
+   "cell": "112,48,108",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "pine_101",
+   "type": "pine",
+   "cell": "106,41,98",
+   "size": "1,1,3.5",
+   "variant": 1
+  },
+  {
+   "id": "tree_282",
+   "type": "tree",
+   "cell": "78,22,16",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_283",
+   "type": "tree",
+   "cell": "103,34,59",
+   "size": "1,1,4.5",
+   "variant": 4
+  },
+  {
+   "id": "pine_102",
+   "type": "pine",
+   "cell": "46,19,10",
+   "size": "1,1,4",
+   "variant": 1
+  },
+  {
+   "id": "tree_284",
+   "type": "tree",
+   "cell": "51,21,4",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_103",
+   "type": "pine",
+   "cell": "43,19,166",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_285",
+   "type": "tree",
+   "cell": "61,26,102",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_286",
+   "type": "tree",
+   "cell": "110,44,103",
+   "size": "1,1,3.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_287",
+   "type": "tree",
+   "cell": "62,25,105",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_288",
+   "type": "tree",
+   "cell": "21,23,17",
+   "size": "1,1,5.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_289",
+   "type": "tree",
+   "cell": "88,26,37",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_104",
+   "type": "pine",
+   "cell": "86,28,27",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_290",
+   "type": "tree",
+   "cell": "52,6,127",
+   "size": "1,1,3.75",
+   "variant": 3
+  },
+  {
+   "id": "tree_291",
+   "type": "tree",
+   "cell": "37,18,166",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_292",
+   "type": "tree",
+   "cell": "54,8,127",
+   "size": "1,1,5.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_293",
+   "type": "tree",
+   "cell": "2,19,22",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_294",
+   "type": "tree",
+   "cell": "25,25,173",
+   "size": "1,1,6",
+   "variant": 2
+  },
+  {
+   "id": "tree_295",
+   "type": "tree",
+   "cell": "78,37,69",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_296",
+   "type": "tree",
+   "cell": "7,20,17",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_297",
+   "type": "tree",
+   "cell": "81,45,172",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_298",
+   "type": "tree",
+   "cell": "106,34,78",
+   "size": "1,1,5.75",
+   "variant": 3
+  },
+  {
+   "id": "tree_299",
+   "type": "tree",
+   "cell": "28,20,24",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "pine_105",
+   "type": "pine",
+   "cell": "92,26,39",
+   "size": "1,1,5.25",
+   "variant": 4
+  },
+  {
+   "id": "tree_300",
+   "type": "tree",
+   "cell": "11,19,57",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_301",
+   "type": "tree",
+   "cell": "69,31,163",
+   "size": "1,1,4.75",
+   "variant": 4
+  },
+  {
+   "id": "pine_106",
+   "type": "pine",
+   "cell": "13,20,165",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_302",
+   "type": "tree",
+   "cell": "60,38,85",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_303",
+   "type": "tree",
+   "cell": "12,7,119",
+   "size": "1,1,3.75",
+   "variant": 2
+  },
+  {
+   "id": "tree_304",
+   "type": "tree",
+   "cell": "107,35,86",
+   "size": "1,1,5.25",
+   "variant": 2
+  },
+  {
+   "id": "tree_305",
+   "type": "tree",
+   "cell": "65,23,58",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_306",
+   "type": "tree",
+   "cell": "39,23,5",
+   "size": "1,1,6",
+   "variant": 4
+  },
+  {
+   "id": "pine_107",
+   "type": "pine",
+   "cell": "89,44,159",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_307",
+   "type": "tree",
+   "cell": "23,18,26",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_308",
+   "type": "tree",
+   "cell": "83,24,24",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_108",
+   "type": "pine",
+   "cell": "61,27,164",
+   "size": "1,1,5.5",
+   "variant": 1
+  },
+  {
+   "id": "tree_309",
+   "type": "tree",
+   "cell": "73,36,166",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_109",
+   "type": "pine",
+   "cell": "98,37,94",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_310",
+   "type": "tree",
+   "cell": "73,35,79",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_311",
+   "type": "tree",
+   "cell": "47,22,3",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_312",
+   "type": "tree",
+   "cell": "99,39,101",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_313",
+   "type": "tree",
+   "cell": "42,22,9",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_314",
+   "type": "tree",
+   "cell": "105,43,110",
+   "size": "1,1,3.5",
+   "variant": 2
+  },
+  {
+   "id": "pine_110",
+   "type": "pine",
+   "cell": "44,15,161",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_315",
+   "type": "tree",
+   "cell": "13,17,162",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_316",
+   "type": "tree",
+   "cell": "50,18,161",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "pine_111",
+   "type": "pine",
+   "cell": "89,42,155",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_317",
+   "type": "tree",
+   "cell": "49,4,130",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_318",
+   "type": "tree",
+   "cell": "31,25,173",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_112",
+   "type": "pine",
+   "cell": "73,38,170",
+   "size": "1,1,5.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_319",
+   "type": "tree",
+   "cell": "16,29,80",
+   "size": "1,1,4",
+   "variant": 2
+  },
+  {
+   "id": "tree_320",
+   "type": "tree",
+   "cell": "9,18,53",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_321",
+   "type": "tree",
+   "cell": "10,18,21",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_322",
+   "type": "tree",
+   "cell": "65,20,9",
+   "size": "1,1,6",
+   "variant": 4
+  },
+  {
+   "id": "tree_323",
+   "type": "tree",
+   "cell": "65,28,104",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_324",
+   "type": "tree",
+   "cell": "46,33,80",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_325",
+   "type": "tree",
+   "cell": "32,31,180",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_326",
+   "type": "tree",
+   "cell": "34,19,15",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_327",
+   "type": "tree",
+   "cell": "108,42,122",
+   "size": "1,1,4",
+   "variant": 1
+  },
+  {
+   "id": "tree_328",
+   "type": "tree",
+   "cell": "89,50,172",
+   "size": "1,1,5.25",
+   "variant": 1
+  },
+  {
+   "id": "tree_329",
+   "type": "tree",
+   "cell": "96,28,46",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_330",
+   "type": "tree",
+   "cell": "97,29,43",
+   "size": "1,1,3.5",
+   "variant": 3
+  },
+  {
+   "id": "pine_113",
+   "type": "pine",
+   "cell": "26,19,27",
+   "size": "1,1,5",
+   "variant": 1
+  },
+  {
+   "id": "tree_331",
+   "type": "tree",
+   "cell": "74,26,61",
+   "size": "1,1,5.25",
+   "variant": 4
+  },
+  {
+   "id": "tree_332",
+   "type": "tree",
+   "cell": "67,28,105",
+   "size": "1,1,5",
+   "variant": 4
+  },
+  {
+   "id": "tree_333",
+   "type": "tree",
+   "cell": "18,24,172",
+   "size": "1,1,5.25",
+   "variant": 3
+  },
+  {
+   "id": "tree_334",
+   "type": "tree",
+   "cell": "84,28,32",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "pine_114",
+   "type": "pine",
+   "cell": "75,34,77",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_335",
+   "type": "tree",
+   "cell": "104,41,98",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "pine_115",
+   "type": "pine",
+   "cell": "33,24,172",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_336",
+   "type": "tree",
+   "cell": "101,44,157",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_337",
+   "type": "tree",
+   "cell": "29,20,10",
+   "size": "1,1,5",
+   "variant": 3
+  },
+  {
+   "id": "tree_338",
+   "type": "tree",
+   "cell": "57,19,9",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_339",
+   "type": "tree",
+   "cell": "29,20,17",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_340",
+   "type": "tree",
+   "cell": "85,26,21",
+   "size": "1,1,5.75",
+   "variant": 2
+  },
+  {
+   "id": "pine_116",
+   "type": "pine",
+   "cell": "17,32,85",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_117",
+   "type": "pine",
+   "cell": "15,22,169",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_341",
+   "type": "tree",
+   "cell": "80,23,33",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_342",
+   "type": "tree",
+   "cell": "64,36,91",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_343",
+   "type": "tree",
+   "cell": "4,18,50",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_344",
+   "type": "tree",
+   "cell": "35,22,170",
+   "size": "1,1,5.75",
+   "variant": 3
+  },
+  {
+   "id": "pine_118",
+   "type": "pine",
+   "cell": "107,41,44",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_345",
+   "type": "tree",
+   "cell": "39,19,167",
+   "size": "1,1,5.25",
+   "variant": 1
+  },
+  {
+   "id": "tree_346",
+   "type": "tree",
+   "cell": "5,18,52",
+   "size": "1,1,5.75",
+   "variant": 2
+  },
+  {
+   "id": "tree_347",
+   "type": "tree",
+   "cell": "81,39,162",
+   "size": "1,1,4.75",
+   "variant": 2
+  },
+  {
+   "id": "tree_348",
+   "type": "tree",
+   "cell": "107,43,104",
+   "size": "1,1,6",
+   "variant": 1
+  },
+  {
+   "id": "tree_349",
+   "type": "tree",
+   "cell": "46,19,57",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_119",
+   "type": "pine",
+   "cell": "19,23,17",
+   "size": "1,1,6",
+   "variant": 1
+  },
+  {
+   "id": "tree_350",
+   "type": "tree",
+   "cell": "92,46,166",
+   "size": "1,1,4.5",
+   "variant": 1
+  },
+  {
+   "id": "tree_351",
+   "type": "tree",
+   "cell": "92,25,43",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_352",
+   "type": "tree",
+   "cell": "71,24,57",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_353",
+   "type": "tree",
+   "cell": "54,8,132",
+   "size": "1,1,3.75",
+   "variant": 2
+  },
+  {
+   "id": "tree_354",
+   "type": "tree",
+   "cell": "98,45,157",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_355",
+   "type": "tree",
+   "cell": "13,18,22",
+   "size": "1,1,5.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_356",
+   "type": "tree",
+   "cell": "88,51,175",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "pine_120",
+   "type": "pine",
+   "cell": "66,25,157",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_121",
+   "type": "pine",
+   "cell": "38,24,8",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "pine_122",
+   "type": "pine",
+   "cell": "90,27,30",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_357",
+   "type": "tree",
+   "cell": "76,38,96",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_358",
+   "type": "tree",
+   "cell": "42,22,75",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_359",
+   "type": "tree",
+   "cell": "14,18,55",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "pine_123",
+   "type": "pine",
+   "cell": "99,46,163",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_124",
+   "type": "pine",
+   "cell": "102,40,99",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_360",
+   "type": "tree",
+   "cell": "110,43,100",
+   "size": "1,1,4.25",
+   "variant": 4
+  },
+  {
+   "id": "tree_361",
+   "type": "tree",
+   "cell": "29,26,174",
+   "size": "1,1,5.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_362",
+   "type": "tree",
+   "cell": "65,38,88",
+   "size": "1,1,6",
+   "variant": 3
+  },
+  {
+   "id": "tree_363",
+   "type": "tree",
+   "cell": "17,27,78",
+   "size": "1,1,4.5",
+   "variant": 3
+  },
+  {
+   "id": "tree_364",
+   "type": "tree",
+   "cell": "15,3,123",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_365",
+   "type": "tree",
+   "cell": "98,32,67",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_366",
+   "type": "tree",
+   "cell": "93,36,99",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_367",
+   "type": "tree",
+   "cell": "70,20,9",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_368",
+   "type": "tree",
+   "cell": "51,23,69",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "pine_125",
+   "type": "pine",
+   "cell": "7,19,58",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_369",
+   "type": "tree",
+   "cell": "46,3,124",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_126",
+   "type": "pine",
+   "cell": "12,16,158",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_370",
+   "type": "tree",
+   "cell": "27,21,17",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_371",
+   "type": "tree",
+   "cell": "17,21,17",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "pine_127",
+   "type": "pine",
+   "cell": "50,35,84",
+   "size": "1,1,3.5",
+   "variant": 3
+  },
+  {
+   "id": "tree_372",
+   "type": "tree",
+   "cell": "88,27,33",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_373",
+   "type": "tree",
+   "cell": "43,31,81",
+   "size": "1,1,4.75",
+   "variant": 1
+  },
+  {
+   "id": "pine_128",
+   "type": "pine",
+   "cell": "95,27,43",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_374",
+   "type": "tree",
+   "cell": "112,46,153",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_375",
+   "type": "tree",
+   "cell": "80,26,55",
+   "size": "1,1,3.75",
+   "variant": 3
+  },
+  {
+   "id": "tree_376",
+   "type": "tree",
+   "cell": "56,20,7",
+   "size": "1,1,4",
+   "variant": 3
+  },
+  {
+   "id": "tree_377",
+   "type": "tree",
+   "cell": "97,45,161",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_378",
+   "type": "tree",
+   "cell": "87,29,30",
+   "size": "1,1,4.75",
+   "variant": 4
+  },
+  {
+   "id": "pine_129",
+   "type": "pine",
+   "cell": "30,28,177",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_379",
+   "type": "tree",
+   "cell": "24,20,22",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_380",
+   "type": "tree",
+   "cell": "103,34,47",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_381",
+   "type": "tree",
+   "cell": "51,5,136",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_382",
+   "type": "tree",
+   "cell": "80,35,155",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_383",
+   "type": "tree",
+   "cell": "114,50,109",
+   "size": "1,1,4.75",
+   "variant": 2
+  },
+  {
+   "id": "tree_384",
+   "type": "tree",
+   "cell": "49,21,68",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_385",
+   "type": "tree",
+   "cell": "81,30,62",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_386",
+   "type": "tree",
+   "cell": "57,19,157",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_387",
+   "type": "tree",
+   "cell": "48,17,161",
+   "size": "1,1,3.75",
+   "variant": 2
+  },
+  {
+   "id": "pine_130",
+   "type": "pine",
+   "cell": "8,18,107",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_388",
+   "type": "tree",
+   "cell": "95,39,105",
+   "size": "1,1,4",
+   "variant": 3
+  },
+  {
+   "id": "pine_131",
+   "type": "pine",
+   "cell": "43,21,7",
+   "size": "1,1,5.25",
+   "variant": 3
+  },
+  {
+   "id": "tree_389",
+   "type": "tree",
+   "cell": "54,8,136",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_132",
+   "type": "pine",
+   "cell": "71,34,100",
+   "size": "1,1,4.75",
+   "variant": 4
+  },
+  {
+   "id": "pine_133",
+   "type": "pine",
+   "cell": "57,21,159",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_390",
+   "type": "tree",
+   "cell": "77,25,52",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_391",
+   "type": "tree",
+   "cell": "87,27,25",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_392",
+   "type": "tree",
+   "cell": "73,33,103",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_134",
+   "type": "pine",
+   "cell": "105,44,155",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_393",
+   "type": "tree",
+   "cell": "46,16,161",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_394",
+   "type": "tree",
+   "cell": "114,48,112",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "pine_135",
+   "type": "pine",
+   "cell": "15,27,91",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "pine_136",
+   "type": "pine",
+   "cell": "91,44,159",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_137",
+   "type": "pine",
+   "cell": "68,39,90",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_395",
+   "type": "tree",
+   "cell": "23,22,18",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_138",
+   "type": "pine",
+   "cell": "40,21,169",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "pine_139",
+   "type": "pine",
+   "cell": "105,44,153",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_140",
+   "type": "pine",
+   "cell": "103,42,104",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_396",
+   "type": "tree",
+   "cell": "110,36,90",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_397",
+   "type": "tree",
+   "cell": "38,30,81",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_398",
+   "type": "tree",
+   "cell": "26,20,22",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_399",
+   "type": "tree",
+   "cell": "11,22,15",
+   "size": "1,1,3.75",
+   "variant": 3
+  },
+  {
+   "id": "pine_141",
+   "type": "pine",
+   "cell": "20,23,19",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_400",
+   "type": "tree",
+   "cell": "42,21,11",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_142",
+   "type": "pine",
+   "cell": "83,24,21",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_143",
+   "type": "pine",
+   "cell": "39,21,13",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_144",
+   "type": "pine",
+   "cell": "69,23,57",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "pine_145",
+   "type": "pine",
+   "cell": "57,22,5",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_401",
+   "type": "tree",
+   "cell": "13,28,91",
+   "size": "1,1,5",
+   "variant": 1
+  },
+  {
+   "id": "tree_402",
+   "type": "tree",
+   "cell": "10,19,64",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_403",
+   "type": "tree",
+   "cell": "4,18,22",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_404",
+   "type": "tree",
+   "cell": "50,5,128",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_405",
+   "type": "tree",
+   "cell": "38,22,11",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_146",
+   "type": "pine",
+   "cell": "70,33,165",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_406",
+   "type": "tree",
+   "cell": "99,45,161",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_407",
+   "type": "tree",
+   "cell": "2,19,25",
+   "size": "1,1,4.25",
+   "variant": 3
+  },
+  {
+   "id": "tree_408",
+   "type": "tree",
+   "cell": "54,36,85",
+   "size": "1,1,5.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_409",
+   "type": "tree",
+   "cell": "81,23,20",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_147",
+   "type": "pine",
+   "cell": "32,21,10",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_410",
+   "type": "tree",
+   "cell": "84,33,74",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_411",
+   "type": "tree",
+   "cell": "72,35,83",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "pine_148",
+   "type": "pine",
+   "cell": "106,42,102",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_412",
+   "type": "tree",
+   "cell": "100,31,63",
+   "size": "1,1,5",
+   "variant": 4
+  },
+  {
+   "id": "tree_413",
+   "type": "tree",
+   "cell": "70,38,93",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_149",
+   "type": "pine",
+   "cell": "104,40,93",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_414",
+   "type": "tree",
+   "cell": "111,43,116",
+   "size": "1,1,5.25",
+   "variant": 4
+  },
+  {
+   "id": "pine_150",
+   "type": "pine",
+   "cell": "100,31,52",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_415",
+   "type": "tree",
+   "cell": "94,45,157",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "pine_151",
+   "type": "pine",
+   "cell": "111,37,80",
+   "size": "1,1,5.5",
+   "variant": 1
+  },
+  {
+   "id": "tree_416",
+   "type": "tree",
+   "cell": "97,29,50",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_417",
+   "type": "tree",
+   "cell": "33,20,168",
+   "size": "1,1,3.75",
+   "variant": 3
+  },
+  {
+   "id": "pine_152",
+   "type": "pine",
+   "cell": "73,23,54",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_418",
+   "type": "tree",
+   "cell": "111,42,120",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_419",
+   "type": "tree",
+   "cell": "47,20,71",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_420",
+   "type": "tree",
+   "cell": "27,26,174",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_153",
+   "type": "pine",
+   "cell": "56,10,137",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_421",
+   "type": "tree",
+   "cell": "74,35,164",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_422",
+   "type": "tree",
+   "cell": "8,18,55",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_154",
+   "type": "pine",
+   "cell": "37,20,13",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_423",
+   "type": "tree",
+   "cell": "55,24,2",
+   "size": "1,1,5.5",
+   "variant": 1
+  },
+  {
+   "id": "pine_155",
+   "type": "pine",
+   "cell": "77,39,99",
+   "size": "1,1,5.25",
+   "variant": 1
+  },
+  {
+   "id": "tree_424",
+   "type": "tree",
+   "cell": "91,38,103",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_156",
+   "type": "pine",
+   "cell": "15,4,121",
+   "size": "1,1,3.75",
+   "variant": 3
+  },
+  {
+   "id": "tree_425",
+   "type": "tree",
+   "cell": "108,43,126",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_426",
+   "type": "tree",
+   "cell": "50,5,133",
+   "size": "1,1,6",
+   "variant": 1
+  },
+  {
+   "id": "tree_427",
+   "type": "tree",
+   "cell": "15,27,78",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_428",
+   "type": "tree",
+   "cell": "81,37,96",
+   "size": "1,1,6",
+   "variant": 2
+  },
+  {
+   "id": "tree_429",
+   "type": "tree",
+   "cell": "95,26,36",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_430",
+   "type": "tree",
+   "cell": "82,23,16",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_431",
+   "type": "tree",
+   "cell": "83,38,155",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_432",
+   "type": "tree",
+   "cell": "26,20,11",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "pine_157",
+   "type": "pine",
+   "cell": "78,25,54",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_433",
+   "type": "tree",
+   "cell": "51,20,6",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_434",
+   "type": "tree",
+   "cell": "79,34,72",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_435",
+   "type": "tree",
+   "cell": "87,25,22",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_158",
+   "type": "pine",
+   "cell": "51,5,138",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_436",
+   "type": "tree",
+   "cell": "93,35,95",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_437",
+   "type": "tree",
+   "cell": "19,20,168",
+   "size": "1,1,5",
+   "variant": 3
+  },
+  {
+   "id": "tree_438",
+   "type": "tree",
+   "cell": "57,22,161",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "pine_159",
+   "type": "pine",
+   "cell": "76,43,175",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_439",
+   "type": "tree",
+   "cell": "26,30,179",
+   "size": "1,1,3.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_440",
+   "type": "tree",
+   "cell": "32,20,23",
+   "size": "1,1,4",
+   "variant": 4
+  },
+  {
+   "id": "tree_441",
+   "type": "tree",
+   "cell": "65,33,96",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_442",
+   "type": "tree",
+   "cell": "14,21,72",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_443",
+   "type": "tree",
+   "cell": "97,38,98",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_444",
+   "type": "tree",
+   "cell": "65,20,7",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_445",
+   "type": "tree",
+   "cell": "96,29,52",
+   "size": "1,1,4.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_446",
+   "type": "tree",
+   "cell": "99,30,50",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_447",
+   "type": "tree",
+   "cell": "101,32,60",
+   "size": "1,1,4.5",
+   "variant": 2
+  },
+  {
+   "id": "pine_160",
+   "type": "pine",
+   "cell": "107,44,153",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_161",
+   "type": "pine",
+   "cell": "101,32,46",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_448",
+   "type": "tree",
+   "cell": "110,44,143",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_449",
+   "type": "tree",
+   "cell": "65,35,93",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_450",
+   "type": "tree",
+   "cell": "96,39,102",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_451",
+   "type": "tree",
+   "cell": "81,47,176",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_452",
+   "type": "tree",
+   "cell": "101,32,56",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_453",
+   "type": "tree",
+   "cell": "14,23,75",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_454",
+   "type": "tree",
+   "cell": "9,11,117",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_162",
+   "type": "pine",
+   "cell": "107,44,106",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "pine_163",
+   "type": "pine",
+   "cell": "52,25,1",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_455",
+   "type": "tree",
+   "cell": "106,43,113",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_456",
+   "type": "tree",
+   "cell": "26,20,24",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_457",
+   "type": "tree",
+   "cell": "44,21,5",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_458",
+   "type": "tree",
+   "cell": "90,21,20",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_459",
+   "type": "tree",
+   "cell": "80,23,36",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_460",
+   "type": "tree",
+   "cell": "109,36,83",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "pine_164",
+   "type": "pine",
+   "cell": "12,20,101",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_461",
+   "type": "tree",
+   "cell": "57,18,155",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_462",
+   "type": "tree",
+   "cell": "107,42,120",
+   "size": "1,1,3.75",
+   "variant": 4
+  },
+  {
+   "id": "pine_165",
+   "type": "pine",
+   "cell": "102,40,95",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_166",
+   "type": "pine",
+   "cell": "104,34,80",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_167",
+   "type": "pine",
+   "cell": "112,46,104",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_168",
+   "type": "pine",
+   "cell": "48,35,83",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_463",
+   "type": "tree",
+   "cell": "77,26,58",
+   "size": "1,1,4.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_464",
+   "type": "tree",
+   "cell": "10,19,103",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_465",
+   "type": "tree",
+   "cell": "110,36,78",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_169",
+   "type": "pine",
+   "cell": "79,21,29",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_466",
+   "type": "tree",
+   "cell": "57,18,111",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_467",
+   "type": "tree",
+   "cell": "82,30,64",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "pine_170",
+   "type": "pine",
+   "cell": "94,26,26",
+   "size": "1,1,4.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_468",
+   "type": "tree",
+   "cell": "28,22,170",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_469",
+   "type": "tree",
+   "cell": "10,21,101",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_470",
+   "type": "tree",
+   "cell": "74,32,107",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_471",
+   "type": "tree",
+   "cell": "55,22,4",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_472",
+   "type": "tree",
+   "cell": "21,3,118",
+   "size": "1,1,5",
+   "variant": 4
+  },
+  {
+   "id": "tree_473",
+   "type": "tree",
+   "cell": "109,42,117",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "pine_171",
+   "type": "pine",
+   "cell": "95,38,99",
+   "size": "1,1,3.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_474",
+   "type": "tree",
+   "cell": "19,25,15",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "pine_172",
+   "type": "pine",
+   "cell": "77,35,160",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_475",
+   "type": "tree",
+   "cell": "72,32,105",
+   "size": "1,1,4",
+   "variant": 3
+  },
+  {
+   "id": "pine_173",
+   "type": "pine",
+   "cell": "84,23,16",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_476",
+   "type": "tree",
+   "cell": "84,28,58",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_477",
+   "type": "tree",
+   "cell": "69,36,95",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_478",
+   "type": "tree",
+   "cell": "15,31,82",
+   "size": "1,1,5.75",
+   "variant": 4
+  },
+  {
+   "id": "pine_174",
+   "type": "pine",
+   "cell": "70,30,161",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_175",
+   "type": "pine",
+   "cell": "52,37,82",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_479",
+   "type": "tree",
+   "cell": "50,6,125",
+   "size": "1,1,4",
+   "variant": 4
+  },
+  {
+   "id": "tree_480",
+   "type": "tree",
+   "cell": "45,19,166",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_481",
+   "type": "tree",
+   "cell": "47,19,164",
+   "size": "1,1,4.5",
+   "variant": 3
+  },
+  {
+   "id": "tree_482",
+   "type": "tree",
+   "cell": "59,25,4",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_483",
+   "type": "tree",
+   "cell": "103,34,72",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_484",
+   "type": "tree",
+   "cell": "53,16,156",
+   "size": "1,1,5.25",
+   "variant": 4
+  },
+  {
+   "id": "tree_485",
+   "type": "tree",
+   "cell": "79,37,105",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_486",
+   "type": "tree",
+   "cell": "53,19,160",
+   "size": "1,1,4.25",
+   "variant": 2
+  },
+  {
+   "id": "tree_487",
+   "type": "tree",
+   "cell": "31,19,21",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_488",
+   "type": "tree",
+   "cell": "94,27,47",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_489",
+   "type": "tree",
+   "cell": "79,35,67",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "pine_176",
+   "type": "pine",
+   "cell": "13,14,156",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_490",
+   "type": "tree",
+   "cell": "106,35,84",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_491",
+   "type": "tree",
+   "cell": "42,29,79",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "pine_177",
+   "type": "pine",
+   "cell": "106,43,115",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_492",
+   "type": "tree",
+   "cell": "22,25,174",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_493",
+   "type": "tree",
+   "cell": "84,25,35",
+   "size": "1,1,3.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_494",
+   "type": "tree",
+   "cell": "80,22,16",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_495",
+   "type": "tree",
+   "cell": "74,32,159",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_178",
+   "type": "pine",
+   "cell": "73,38,96",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_496",
+   "type": "tree",
+   "cell": "29,18,53",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_497",
+   "type": "tree",
+   "cell": "53,20,64",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_498",
+   "type": "tree",
+   "cell": "106,42,96",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_179",
+   "type": "pine",
+   "cell": "80,22,31",
+   "size": "1,1,6",
+   "variant": 3
+  },
+  {
+   "id": "tree_499",
+   "type": "tree",
+   "cell": "73,36,98",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_180",
+   "type": "pine",
+   "cell": "94,27,34",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_181",
+   "type": "pine",
+   "cell": "108,44,113",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_182",
+   "type": "pine",
+   "cell": "53,23,3",
+   "size": "1,1,5.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_500",
+   "type": "tree",
+   "cell": "51,20,163",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_501",
+   "type": "tree",
+   "cell": "85,28,29",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_502",
+   "type": "tree",
+   "cell": "72,25,61",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_503",
+   "type": "tree",
+   "cell": "26,19,29",
+   "size": "1,1,5.75",
+   "variant": 3
+  },
+  {
+   "id": "tree_504",
+   "type": "tree",
+   "cell": "66,32,167",
+   "size": "1,1,6",
+   "variant": 3
+  },
+  {
+   "id": "tree_505",
+   "type": "tree",
+   "cell": "70,24,60",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_183",
+   "type": "pine",
+   "cell": "75,37,94",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_506",
+   "type": "tree",
+   "cell": "12,23,97",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_507",
+   "type": "tree",
+   "cell": "41,18,166",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_508",
+   "type": "tree",
+   "cell": "95,26,41",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_509",
+   "type": "tree",
+   "cell": "55,9,139",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_510",
+   "type": "tree",
+   "cell": "17,19,21",
+   "size": "1,1,5.25",
+   "variant": 1
+  },
+  {
+   "id": "tree_511",
+   "type": "tree",
+   "cell": "104,36,65",
+   "size": "1,1,3.5",
+   "variant": 4
+  },
+  {
+   "id": "pine_184",
+   "type": "pine",
+   "cell": "88,45,166",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_512",
+   "type": "tree",
+   "cell": "69,34,97",
+   "size": "1,1,5",
+   "variant": 2
+  },
+  {
+   "id": "tree_513",
+   "type": "tree",
+   "cell": "64,23,61",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_514",
+   "type": "tree",
+   "cell": "11,7,121",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_185",
+   "type": "pine",
+   "cell": "14,20,18",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_515",
+   "type": "tree",
+   "cell": "46,19,61",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_516",
+   "type": "tree",
+   "cell": "20,25,173",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_517",
+   "type": "tree",
+   "cell": "106,34,80",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_518",
+   "type": "tree",
+   "cell": "58,21,107",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_519",
+   "type": "tree",
+   "cell": "14,21,167",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_520",
+   "type": "tree",
+   "cell": "105,34,72",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "pine_186",
+   "type": "pine",
+   "cell": "94,45,153",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_521",
+   "type": "tree",
+   "cell": "68,32,165",
+   "size": "1,1,5",
+   "variant": 2
+  },
+  {
+   "id": "tree_522",
+   "type": "tree",
+   "cell": "79,21,22",
+   "size": "1,1,6",
+   "variant": 3
+  },
+  {
+   "id": "tree_523",
+   "type": "tree",
+   "cell": "83,41,163",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_524",
+   "type": "tree",
+   "cell": "91,25,41",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_525",
+   "type": "tree",
+   "cell": "94,36,97",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_187",
+   "type": "pine",
+   "cell": "84,28,60",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_526",
+   "type": "tree",
+   "cell": "78,38,95",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_527",
+   "type": "tree",
+   "cell": "106,42,94",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_528",
+   "type": "tree",
+   "cell": "102,34,69",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_529",
+   "type": "tree",
+   "cell": "98,30,63",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_188",
+   "type": "pine",
+   "cell": "33,25,174",
+   "size": "1,1,6",
+   "variant": 3
+  },
+  {
+   "id": "tree_530",
+   "type": "tree",
+   "cell": "14,31,87",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_531",
+   "type": "tree",
+   "cell": "12,17,105",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_532",
+   "type": "tree",
+   "cell": "51,5,130",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "pine_189",
+   "type": "pine",
+   "cell": "48,19,58",
+   "size": "1,1,5.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_533",
+   "type": "tree",
+   "cell": "36,26,175",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_534",
+   "type": "tree",
+   "cell": "111,37,82",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "pine_190",
+   "type": "pine",
+   "cell": "16,6,117",
+   "size": "1,1,5.5",
+   "variant": 3
+  },
+  {
+   "id": "tree_535",
+   "type": "tree",
+   "cell": "11,11,150",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_536",
+   "type": "tree",
+   "cell": "77,25,56",
+   "size": "1,1,5.75",
+   "variant": 4
+  },
+  {
+   "id": "pine_191",
+   "type": "pine",
+   "cell": "55,21,162",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_537",
+   "type": "tree",
+   "cell": "65,30,100",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_538",
+   "type": "tree",
+   "cell": "98,34,70",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_539",
+   "type": "tree",
+   "cell": "75,35,103",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_540",
+   "type": "tree",
+   "cell": "18,31,80",
+   "size": "1,1,3.75",
+   "variant": 2
+  },
+  {
+   "id": "tree_541",
+   "type": "tree",
+   "cell": "69,30,104",
+   "size": "1,1,3.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_542",
+   "type": "tree",
+   "cell": "90,26,32",
+   "size": "1,1,3.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_543",
+   "type": "tree",
+   "cell": "19,20,21",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_544",
+   "type": "tree",
+   "cell": "71,20,11",
+   "size": "1,1,3.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_545",
+   "type": "tree",
+   "cell": "52,6,132",
+   "size": "1,1,4",
+   "variant": 2
+  },
+  {
+   "id": "pine_192",
+   "type": "pine",
+   "cell": "35,19,13",
+   "size": "1,1,5",
+   "variant": 4
+  },
+  {
+   "id": "tree_546",
+   "type": "tree",
+   "cell": "30,19,46",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_547",
+   "type": "tree",
+   "cell": "44,21,168",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_193",
+   "type": "pine",
+   "cell": "26,23,171",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_548",
+   "type": "tree",
+   "cell": "50,19,59",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_549",
+   "type": "tree",
+   "cell": "30,20,15",
+   "size": "1,1,4",
+   "variant": 2
+  },
+  {
+   "id": "tree_550",
+   "type": "tree",
+   "cell": "23,22,16",
+   "size": "1,1,4",
+   "variant": 3
+  },
+  {
+   "id": "pine_194",
+   "type": "pine",
+   "cell": "108,42,99",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "pine_195",
+   "type": "pine",
+   "cell": "70,37,85",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_551",
+   "type": "tree",
+   "cell": "88,42,157",
+   "size": "1,1,5.25",
+   "variant": 1
+  },
+  {
+   "id": "tree_552",
+   "type": "tree",
+   "cell": "16,22,15",
+   "size": "1,1,5",
+   "variant": 2
+  },
+  {
+   "id": "tree_553",
+   "type": "tree",
+   "cell": "25,20,17",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_554",
+   "type": "tree",
+   "cell": "97,37,96",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_555",
+   "type": "tree",
+   "cell": "36,23,9",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "pine_196",
+   "type": "pine",
+   "cell": "109,45,111",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_556",
+   "type": "tree",
+   "cell": "6,18,56",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_197",
+   "type": "pine",
+   "cell": "4,18,55",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_198",
+   "type": "pine",
+   "cell": "75,24,52",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_557",
+   "type": "tree",
+   "cell": "67,26,109",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "pine_199",
+   "type": "pine",
+   "cell": "64,23,157",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_558",
+   "type": "tree",
+   "cell": "9,8,145",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "pine_200",
+   "type": "pine",
+   "cell": "110,45,139",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "pine_201",
+   "type": "pine",
+   "cell": "107,36,88",
+   "size": "1,1,4",
+   "variant": 3
+  },
+  {
+   "id": "tree_559",
+   "type": "tree",
+   "cell": "66,22,56",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_560",
+   "type": "tree",
+   "cell": "50,22,166",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_561",
+   "type": "tree",
+   "cell": "46,23,1",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_562",
+   "type": "tree",
+   "cell": "8,17,109",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_563",
+   "type": "tree",
+   "cell": "77,22,18",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_564",
+   "type": "tree",
+   "cell": "69,31,102",
+   "size": "1,1,4.75",
+   "variant": 3
+  },
+  {
+   "id": "tree_565",
+   "type": "tree",
+   "cell": "40,23,76",
+   "size": "1,1,3",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_566",
+   "type": "tree",
+   "cell": "77,37,103",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_567",
+   "type": "tree",
+   "cell": "69,40,88",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "pine_202",
+   "type": "pine",
+   "cell": "18,22,74",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "pine_203",
+   "type": "pine",
+   "cell": "15,16,162",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_568",
+   "type": "tree",
+   "cell": "54,8,134",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_569",
+   "type": "tree",
+   "cell": "80,37,159",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_570",
+   "type": "tree",
+   "cell": "104,35,50",
+   "size": "1,1,4.25",
+   "variant": 1
+  },
+  {
+   "id": "tree_571",
+   "type": "tree",
+   "cell": "61,22,58",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_572",
+   "type": "tree",
+   "cell": "31,26,175",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_573",
+   "type": "tree",
+   "cell": "92,50,169",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_574",
+   "type": "tree",
+   "cell": "62,24,107",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_575",
+   "type": "tree",
+   "cell": "76,27,61",
+   "size": "1,1,5",
+   "variant": 1
+  },
+  {
+   "id": "tree_576",
+   "type": "tree",
+   "cell": "98,45,159",
+   "size": "1,1,5.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_577",
+   "type": "tree",
+   "cell": "37,20,168",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_578",
+   "type": "tree",
+   "cell": "81,23,18",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "pine_204",
+   "type": "pine",
+   "cell": "78,31,63",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "pine_205",
+   "type": "pine",
+   "cell": "76,33,158",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "pine_206",
+   "type": "pine",
+   "cell": "68,24,60",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_579",
+   "type": "tree",
+   "cell": "19,27,77",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_580",
+   "type": "tree",
+   "cell": "100,31,54",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_581",
+   "type": "tree",
+   "cell": "72,30,158",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_582",
+   "type": "tree",
+   "cell": "31,20,17",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_583",
+   "type": "tree",
+   "cell": "56,36,85",
+   "size": "1,1,4.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_584",
+   "type": "tree",
+   "cell": "22,22,170",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 2
   }
  ],
  "zones": [

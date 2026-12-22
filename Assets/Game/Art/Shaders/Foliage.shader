@@ -17,7 +17,7 @@ Shader "ColorsAction/Foliage"
         _WindHeight("Wind Full Height (m)", Range(0.1, 10.0)) = 1.0
         _WindFlutter("Leaf Flutter (m)", Range(0.0, 0.1)) = 0.0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 0
-        [Enum(Off, 0, Kit, 1, Castle, 2)] _Recolor("Leaf Palette", Float) = 0
+        [Enum(Off, 0, Kit, 1, Castle, 2, KitRegionOnly, 3)] _Recolor("Leaf Palette", Float) = 0
         _RecolorGain("Leaf Palette Gain", Range(0.0, 16.0)) = 1.0
     }
 

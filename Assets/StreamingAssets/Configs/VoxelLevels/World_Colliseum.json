@@ -19431,51 +19431,51 @@
  ],
  "props": [
   {
-   "id": "pine_1",
-   "type": "pine",
+   "id": "tree_1",
+   "type": "tree",
    "cell": "96,30,72",
    "size": "1,1,4.75",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "tree_1",
+   "id": "tree_2",
    "type": "tree",
    "cell": "87,22,33",
    "size": "1,1,5.25",
    "variant": 2
   },
   {
-   "id": "tree_2",
+   "id": "tree_3",
    "type": "tree",
    "cell": "108,27,57",
    "size": "1,1,4",
    "variant": 4
   },
   {
-   "id": "tree_3",
+   "id": "tree_4",
    "type": "tree",
    "cell": "83,28,42",
    "size": "1,1,4.25",
    "variant": 1
   },
   {
-   "id": "tree_4",
-   "type": "tree",
+   "id": "dead_tree_1",
+   "type": "dead_tree",
    "cell": "72,35,89",
    "size": "1,1,4.75",
    "yaw": 180
   },
   {
-   "id": "tree_5",
-   "type": "tree",
+   "id": "dead_tree_2",
+   "type": "dead_tree",
    "cell": "35,34,101",
    "size": "1,1,4.25",
    "variant": 1
   },
   {
-   "id": "pine_2",
-   "type": "pine",
+   "id": "tree_5",
+   "type": "tree",
    "cell": "89,8,6",
    "size": "1,1,4.75",
    "yaw": 90,
@@ -19498,81 +19498,81 @@
    "variant": 1
   },
   {
-   "id": "pine_3",
-   "type": "pine",
+   "id": "tree_8",
+   "type": "tree",
    "cell": "67,18,15",
    "size": "1,1,4.75",
    "variant": 1
   },
   {
-   "id": "tree_8",
-   "type": "tree",
+   "id": "dead_tree_3",
+   "type": "dead_tree",
    "cell": "60,34,92",
    "size": "1,1,4.5",
    "yaw": 180,
    "variant": 4
   },
   {
-   "id": "pine_4",
-   "type": "pine",
+   "id": "tree_9",
+   "type": "tree",
    "cell": "80,32,82",
    "size": "1,1,4.25",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_5",
-   "type": "pine",
+   "id": "tree_10",
+   "type": "tree",
    "cell": "65,34,94",
    "size": "1,1,5.5"
   },
   {
-   "id": "tree_9",
-   "type": "tree",
+   "id": "dead_tree_4",
+   "type": "dead_tree",
    "cell": "45,33,107",
    "size": "1,1,5",
    "yaw": 180,
    "variant": 2
   },
   {
-   "id": "pine_6",
-   "type": "pine",
+   "id": "tree_11",
+   "type": "tree",
    "cell": "27,35,90",
    "size": "1,1,3.75",
    "variant": 4
   },
   {
-   "id": "pine_7",
-   "type": "pine",
+   "id": "tree_12",
+   "type": "tree",
    "cell": "49,35,99",
    "size": "1,1,3.5",
    "variant": 3
   },
   {
-   "id": "pine_8",
-   "type": "pine",
+   "id": "dead_tree_5",
+   "type": "dead_tree",
    "cell": "109,26,53",
    "size": "1,1,3.5",
    "yaw": 270,
    "variant": 3
   },
   {
-   "id": "tree_10",
-   "type": "tree",
+   "id": "dead_tree_6",
+   "type": "dead_tree",
    "cell": "39,34,95",
    "size": "1,1,5.5",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "tree_11",
-   "type": "tree",
+   "id": "dead_tree_7",
+   "type": "dead_tree",
    "cell": "45,35,95",
    "size": "1,1,5",
    "variant": 4
   },
   {
-   "id": "tree_12",
+   "id": "tree_13",
    "type": "tree",
    "cell": "80,33,93",
    "size": "1,1,4.5",
@@ -19580,31 +19580,31 @@
    "variant": 4
   },
   {
-   "id": "tree_13",
-   "type": "tree",
+   "id": "dead_tree_8",
+   "type": "dead_tree",
    "cell": "40,35,98",
    "size": "1,1,5.25",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_9",
-   "type": "pine",
+   "id": "tree_14",
+   "type": "tree",
    "cell": "83,32,88",
    "size": "1,1,4.5",
    "yaw": 270,
    "variant": 3
   },
   {
-   "id": "pine_10",
-   "type": "pine",
+   "id": "dead_tree_9",
+   "type": "dead_tree",
    "cell": "105,27,53",
    "size": "1,1,4.75",
    "yaw": 270
   },
   {
-   "id": "tree_14",
-   "type": "tree",
+   "id": "dead_tree_10",
+   "type": "dead_tree",
    "cell": "100,30,65",
    "size": "1,1,4.25",
    "variant": 2
@@ -19626,37 +19626,37 @@
    "variant": 2
   },
   {
-   "id": "pine_11",
-   "type": "pine",
+   "id": "tree_17",
+   "type": "tree",
    "cell": "93,30,78",
    "size": "1,1,3.75",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "tree_17",
+   "id": "tree_18",
    "type": "tree",
    "cell": "94,31,81",
    "size": "1,1,4.25",
    "yaw": 270
   },
   {
-   "id": "pine_12",
-   "type": "pine",
+   "id": "tree_19",
+   "type": "tree",
    "cell": "76,34,94",
    "size": "1,1,5",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_13",
-   "type": "pine",
+   "id": "tree_20",
+   "type": "tree",
    "cell": "70,15,12",
    "size": "1,1,3.75",
    "variant": 1
   },
   {
-   "id": "tree_18",
+   "id": "tree_21",
    "type": "tree",
    "cell": "78,32,43",
    "size": "1,1,5.25",
@@ -19670,13 +19670,13 @@
    "variant": 1
   },
   {
-   "id": "pine_14",
-   "type": "pine",
+   "id": "dead_tree_11",
+   "type": "dead_tree",
    "cell": "96,31,65",
    "size": "1,1,3.75"
   },
   {
-   "id": "tree_19",
+   "id": "tree_22",
    "type": "tree",
    "cell": "16,33,81",
    "size": "1,1,4.75",
@@ -19684,7 +19684,7 @@
    "variant": 1
   },
   {
-   "id": "tree_20",
+   "id": "tree_23",
    "type": "tree",
    "cell": "89,31,88",
    "size": "1,1,5",
@@ -19692,59 +19692,59 @@
    "variant": 2
   },
   {
-   "id": "tree_21",
+   "id": "tree_24",
    "type": "tree",
    "cell": "93,5,7",
    "size": "1,1,5.5",
    "yaw": 180
   },
   {
-   "id": "pine_15",
-   "type": "pine",
+   "id": "tree_25",
+   "type": "tree",
    "cell": "83,31,82",
    "size": "1,1,4.25",
    "yaw": 270,
    "variant": 2
   },
   {
-   "id": "pine_16",
-   "type": "pine",
+   "id": "tree_26",
+   "type": "tree",
    "cell": "101,31,73",
    "size": "1,1,3.75",
    "variant": 4
   },
   {
-   "id": "pine_17",
-   "type": "pine",
+   "id": "tree_27",
+   "type": "tree",
    "cell": "71,26,33",
    "size": "1,1,4.75",
    "yaw": 90,
    "variant": 2
   },
   {
-   "id": "tree_22",
-   "type": "tree",
+   "id": "dead_tree_12",
+   "type": "dead_tree",
    "cell": "78,34,89",
    "size": "1,1,3.75",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "pine_18",
-   "type": "pine",
+   "id": "tree_28",
+   "type": "tree",
    "cell": "69,35,99",
    "size": "1,1,3.5"
   },
   {
-   "id": "pine_19",
-   "type": "pine",
+   "id": "tree_29",
+   "type": "tree",
    "cell": "102,29,84",
    "size": "1,1,5.5",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "tree_23",
+   "id": "tree_30",
    "type": "tree",
    "cell": "120,22,54",
    "size": "1,1,4.25",
@@ -19752,30 +19752,30 @@
    "variant": 2
   },
   {
-   "id": "pine_20",
-   "type": "pine",
+   "id": "dead_tree_13",
+   "type": "dead_tree",
    "cell": "96,31,92",
    "size": "1,1,3.5",
    "yaw": 270
   },
   {
-   "id": "tree_24",
-   "type": "tree",
+   "id": "dead_tree_14",
+   "type": "dead_tree",
    "cell": "60,18,14",
    "size": "1,1,4.5",
    "yaw": 90,
    "variant": 4
   },
   {
-   "id": "tree_25",
-   "type": "tree",
+   "id": "dead_tree_15",
+   "type": "dead_tree",
    "cell": "43,32,29",
    "size": "1,1,4",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "tree_26",
+   "id": "tree_31",
    "type": "tree",
    "cell": "68,35,94",
    "size": "1,1,4.75",
@@ -19790,15 +19790,15 @@
    "variant": 2
   },
   {
-   "id": "tree_27",
-   "type": "tree",
+   "id": "dead_tree_16",
+   "type": "dead_tree",
    "cell": "57,35,92",
    "size": "1,1,5",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "tree_28",
+   "id": "tree_32",
    "type": "tree",
    "cell": "83,27,39",
    "size": "1,1,5",
@@ -19806,29 +19806,29 @@
    "variant": 3
   },
   {
-   "id": "pine_21",
-   "type": "pine",
+   "id": "tree_33",
+   "type": "tree",
    "cell": "114,24,51",
    "size": "1,1,5.25",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_22",
-   "type": "pine",
+   "id": "tree_34",
+   "type": "tree",
    "cell": "100,28,52",
    "size": "1,1,4.75"
   },
   {
-   "id": "pine_23",
-   "type": "pine",
+   "id": "tree_35",
+   "type": "tree",
    "cell": "90,31,81",
    "size": "1,1,4.25",
    "yaw": 270
   },
   {
-   "id": "pine_24",
-   "type": "pine",
+   "id": "tree_36",
+   "type": "tree",
    "cell": "50,21,16",
    "size": "1,1,5.5",
    "yaw": 270,
@@ -19841,15 +19841,15 @@
    "yaw": 270
   },
   {
-   "id": "pine_25",
-   "type": "pine",
+   "id": "tree_37",
+   "type": "tree",
    "cell": "96,28,54",
    "size": "1,1,4.25",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "tree_29",
+   "id": "tree_38",
    "type": "tree",
    "cell": "77,33,85",
    "size": "1,1,4",
@@ -19857,14 +19857,14 @@
    "variant": 1
   },
   {
-   "id": "pine_26",
-   "type": "pine",
+   "id": "tree_39",
+   "type": "tree",
    "cell": "109,28,78",
    "size": "1,1,4.75",
    "yaw": 180
   },
   {
-   "id": "tree_30",
+   "id": "tree_40",
    "type": "tree",
    "cell": "109,25,49",
    "size": "1,1,4.75",
@@ -19872,43 +19872,43 @@
    "variant": 3
   },
   {
-   "id": "pine_27",
-   "type": "pine",
+   "id": "tree_41",
+   "type": "tree",
    "cell": "114,26,57",
    "size": "1,1,4.5",
    "variant": 3
   },
   {
-   "id": "pine_28",
-   "type": "pine",
+   "id": "dead_tree_17",
+   "type": "dead_tree",
    "cell": "86,18,29",
    "size": "1,1,4",
    "yaw": 180,
    "variant": 3
   },
   {
-   "id": "tree_31",
-   "type": "tree",
+   "id": "dead_tree_18",
+   "type": "dead_tree",
    "cell": "96,30,62",
    "size": "1,1,4.75",
    "yaw": 180
   },
   {
-   "id": "pine_29",
-   "type": "pine",
+   "id": "tree_42",
+   "type": "tree",
    "cell": "103,30,69",
    "size": "1,1,4"
   },
   {
-   "id": "pine_30",
-   "type": "pine",
+   "id": "tree_43",
+   "type": "tree",
    "cell": "104,28,60",
    "size": "1,1,4",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "tree_32",
+   "id": "tree_44",
    "type": "tree",
    "cell": "100,31,90",
    "size": "1,1,5",
@@ -19916,7 +19916,7 @@
    "variant": 4
   },
   {
-   "id": "tree_33",
+   "id": "tree_45",
    "type": "tree",
    "cell": "28,35,94",
    "size": "1,1,4",
@@ -19924,21 +19924,21 @@
    "variant": 2
   },
   {
-   "id": "pine_31",
-   "type": "pine",
+   "id": "tree_46",
+   "type": "tree",
    "cell": "100,29,60",
    "size": "1,1,4.75",
    "variant": 3
   },
   {
-   "id": "tree_34",
+   "id": "tree_47",
    "type": "tree",
    "cell": "70,29,36",
    "size": "1,1,4.25",
    "yaw": 90
   },
   {
-   "id": "tree_35",
+   "id": "tree_48",
    "type": "tree",
    "cell": "42,28,24",
    "size": "1,1,5.25",
@@ -19946,7 +19946,7 @@
    "variant": 1
   },
   {
-   "id": "tree_36",
+   "id": "tree_49",
    "type": "tree",
    "cell": "50,18,13",
    "size": "1,1,4.25",
@@ -19961,79 +19961,79 @@
    "variant": 2
   },
   {
-   "id": "pine_32",
-   "type": "pine",
+   "id": "dead_tree_19",
+   "type": "dead_tree",
    "cell": "64,34,98",
    "size": "1,1,4",
    "variant": 2
   },
   {
-   "id": "tree_37",
-   "type": "tree",
+   "id": "dead_tree_20",
+   "type": "dead_tree",
    "cell": "98,30,83",
    "size": "1,1,4.25",
    "yaw": 270,
    "variant": 1
   },
   {
-   "id": "tree_38",
+   "id": "tree_50",
    "type": "tree",
    "cell": "60,34,96",
    "size": "1,1,4.25",
    "variant": 4
   },
   {
-   "id": "pine_33",
-   "type": "pine",
+   "id": "tree_51",
+   "type": "tree",
    "cell": "54,16,10",
    "size": "1,1,3.5",
    "yaw": 180,
    "variant": 4
   },
   {
-   "id": "tree_39",
+   "id": "tree_52",
    "type": "tree",
    "cell": "95,30,75",
    "size": "1,1,5.25",
    "variant": 1
   },
   {
-   "id": "tree_40",
-   "type": "tree",
+   "id": "dead_tree_21",
+   "type": "dead_tree",
    "cell": "57,19,14",
    "size": "1,1,4",
    "variant": 2
   },
   {
-   "id": "tree_41",
-   "type": "tree",
+   "id": "dead_tree_22",
+   "type": "dead_tree",
    "cell": "58,16,11",
    "size": "1,1,3.5",
    "variant": 1
   },
   {
-   "id": "pine_34",
-   "type": "pine",
+   "id": "tree_53",
+   "type": "tree",
    "cell": "85,10,6",
    "size": "1,1,3.75",
    "yaw": 270
   },
   {
-   "id": "tree_42",
+   "id": "tree_54",
    "type": "tree",
    "cell": "63,32,103",
    "size": "1,1,5.25",
    "variant": 1
   },
   {
-   "id": "pine_35",
-   "type": "pine",
+   "id": "tree_55",
+   "type": "tree",
    "cell": "66,34,91",
    "size": "1,1,5.25",
    "variant": 4
   },
   {
-   "id": "tree_43",
+   "id": "tree_56",
    "type": "tree",
    "cell": "75,28,36",
    "size": "1,1,4.25",
@@ -20041,8 +20041,8 @@
    "variant": 1
   },
   {
-   "id": "pine_36",
-   "type": "pine",
+   "id": "tree_57",
+   "type": "tree",
    "cell": "37,30,27",
    "size": "1,1,5",
    "variant": 2
@@ -20055,30 +20055,30 @@
    "variant": 2
   },
   {
-   "id": "pine_37",
-   "type": "pine",
+   "id": "dead_tree_23",
+   "type": "dead_tree",
    "cell": "98,30,68",
    "size": "1,1,3.5",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "pine_38",
-   "type": "pine",
+   "id": "tree_58",
+   "type": "tree",
    "cell": "35,31,30",
    "size": "1,1,5.5",
    "yaw": 90
   },
   {
-   "id": "pine_39",
-   "type": "pine",
+   "id": "dead_tree_24",
+   "type": "dead_tree",
    "cell": "24,34,89",
    "size": "1,1,5.25",
    "yaw": 180,
    "variant": 2
   },
   {
-   "id": "tree_44",
+   "id": "tree_59",
    "type": "tree",
    "cell": "89,31,84",
    "size": "1,1,4.5",
@@ -20086,15 +20086,15 @@
    "variant": 3
   },
   {
-   "id": "tree_45",
-   "type": "tree",
+   "id": "dead_tree_25",
+   "type": "dead_tree",
    "cell": "102,28,56",
    "size": "1,1,5",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "tree_46",
+   "id": "tree_60",
    "type": "tree",
    "cell": "49,35,103",
    "size": "1,1,4.25",
@@ -20102,23 +20102,23 @@
    "variant": 3
   },
   {
-   "id": "pine_40",
-   "type": "pine",
+   "id": "dead_tree_26",
+   "type": "dead_tree",
    "cell": "106,26,50",
    "size": "1,1,4.5",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "tree_47",
-   "type": "tree",
+   "id": "dead_tree_27",
+   "type": "dead_tree",
    "cell": "95,30,68",
    "size": "1,1,4.25",
    "yaw": 90,
    "variant": 4
   },
   {
-   "id": "tree_48",
+   "id": "tree_61",
    "type": "tree",
    "cell": "80,32,78",
    "size": "1,1,3.75",
@@ -20126,7 +20126,7 @@
    "variant": 2
   },
   {
-   "id": "tree_49",
+   "id": "tree_62",
    "type": "tree",
    "cell": "73,12,10",
    "size": "1,1,4.5",
@@ -20139,16 +20139,16 @@
    "cell": "81,33,97"
   },
   {
-   "id": "tree_50",
-   "type": "tree",
+   "id": "dead_tree_28",
+   "type": "dead_tree",
    "cell": "92,30,92",
    "size": "1,1,4.25",
    "yaw": 180,
    "variant": 2
   },
   {
-   "id": "pine_41",
-   "type": "pine",
+   "id": "dead_tree_29",
+   "type": "dead_tree",
    "cell": "10,35,74",
    "size": "1,1,5.25",
    "yaw": 180,
@@ -20161,45 +20161,45 @@
    "variant": 1
   },
   {
-   "id": "pine_42",
-   "type": "pine",
+   "id": "tree_63",
+   "type": "tree",
    "cell": "105,29,64",
    "size": "1,1,4.75",
    "yaw": 90,
    "variant": 1
   },
   {
-   "id": "pine_43",
-   "type": "pine",
+   "id": "tree_64",
+   "type": "tree",
    "cell": "96,30,78",
    "size": "1,1,3.5",
    "variant": 2
   },
   {
-   "id": "pine_44",
-   "type": "pine",
+   "id": "tree_65",
+   "type": "tree",
    "cell": "118,24,58",
    "size": "1,1,3.5",
    "yaw": 180,
    "variant": 1
   },
   {
-   "id": "tree_51",
-   "type": "tree",
+   "id": "dead_tree_30",
+   "type": "dead_tree",
    "cell": "105,30,74",
    "size": "1,1,3.5",
    "yaw": 90,
    "variant": 3
   },
   {
-   "id": "tree_52",
+   "id": "tree_66",
    "type": "tree",
    "cell": "63,19,15",
    "size": "1,1,5.5",
    "variant": 2
   },
   {
-   "id": "tree_53",
+   "id": "tree_67",
    "type": "tree",
    "cell": "114,26,61",
    "size": "1,1,4",
@@ -20207,73 +20207,73 @@
    "variant": 1
   },
   {
-   "id": "tree_54",
+   "id": "tree_68",
    "type": "tree",
    "cell": "83,29,45",
    "size": "1,1,3.5"
   },
   {
-   "id": "pine_45",
-   "type": "pine",
+   "id": "dead_tree_31",
+   "type": "dead_tree",
    "cell": "75,35,89",
    "size": "1,1,5.5",
    "yaw": 90
   },
   {
-   "id": "pine_46",
-   "type": "pine",
+   "id": "dead_tree_32",
+   "type": "dead_tree",
    "cell": "72,35,95",
    "size": "1,1,5.25",
    "yaw": 90,
    "variant": 2
   },
   {
-   "id": "pine_47",
-   "type": "pine",
+   "id": "tree_69",
+   "type": "tree",
    "cell": "80,30,40",
    "size": "1,1,5",
    "yaw": 270,
    "variant": 3
   },
   {
-   "id": "tree_55",
-   "type": "tree",
+   "id": "dead_tree_33",
+   "type": "dead_tree",
    "cell": "49,26,26",
    "size": "1,1,4.25",
    "yaw": 180
   },
   {
-   "id": "pine_48",
-   "type": "pine",
+   "id": "tree_70",
+   "type": "tree",
    "cell": "81,10,7",
    "size": "1,1,5.25",
    "yaw": 270,
    "variant": 4
   },
   {
-   "id": "pine_49",
-   "type": "pine",
+   "id": "tree_71",
+   "type": "tree",
    "cell": "30,35,91",
    "size": "1,1,5.25",
    "yaw": 180
   },
   {
-   "id": "pine_50",
-   "type": "pine",
+   "id": "tree_72",
+   "type": "tree",
    "cell": "9,34,70",
    "size": "1,1,4.25",
    "yaw": 270
   },
   {
-   "id": "pine_51",
-   "type": "pine",
+   "id": "dead_tree_34",
+   "type": "dead_tree",
    "cell": "92,13,23",
    "size": "1,1,5.25",
    "variant": 1
   },
   {
-   "id": "pine_52",
-   "type": "pine",
+   "id": "tree_73",
+   "type": "tree",
    "cell": "111,21,28",
    "size": "1,1,4",
    "variant": 2
@@ -20856,6 +20856,2142 @@
    "type": "castle_column_broken",
    "cell": "42,38,91",
    "variant": 1
+  },
+  {
+   "id": "twisted_tree_1",
+   "type": "twisted_tree",
+   "cell": "102,30,66",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_74",
+   "type": "tree",
+   "cell": "98,29,60",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_75",
+   "type": "tree",
+   "cell": "91,18,27",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_76",
+   "type": "tree",
+   "cell": "90,31,97",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_77",
+   "type": "tree",
+   "cell": "45,16,13",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_2",
+   "type": "twisted_tree",
+   "cell": "33,34,95",
+   "size": "1,1,4.25",
+   "yaw": 270
+  },
+  {
+   "id": "tree_78",
+   "type": "tree",
+   "cell": "74,31,39",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_3",
+   "type": "twisted_tree",
+   "cell": "100,31,93",
+   "size": "1,1,3.5",
+   "yaw": 90
+  },
+  {
+   "id": "twisted_tree_4",
+   "type": "twisted_tree",
+   "cell": "101,30,68",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_79",
+   "type": "tree",
+   "cell": "45,35,102",
+   "size": "1,1,3.5",
+   "variant": 1
+  },
+  {
+   "id": "tree_80",
+   "type": "tree",
+   "cell": "93,29,76",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_81",
+   "type": "tree",
+   "cell": "104,27,51",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_82",
+   "type": "tree",
+   "cell": "77,34,91",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_83",
+   "type": "tree",
+   "cell": "55,35,98",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_5",
+   "type": "twisted_tree",
+   "cell": "85,22,34",
+   "size": "1,1,3.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_84",
+   "type": "tree",
+   "cell": "60,33,100",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_85",
+   "type": "tree",
+   "cell": "99,29,63",
+   "size": "1,1,5",
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_6",
+   "type": "twisted_tree",
+   "cell": "87,31,91",
+   "size": "1,1,4",
+   "yaw": 270
+  },
+  {
+   "id": "twisted_tree_7",
+   "type": "twisted_tree",
+   "cell": "81,27,37",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_86",
+   "type": "tree",
+   "cell": "85,31,86",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_87",
+   "type": "tree",
+   "cell": "82,32,80",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_8",
+   "type": "twisted_tree",
+   "cell": "112,26,52",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_88",
+   "type": "tree",
+   "cell": "82,22,34",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_9",
+   "type": "twisted_tree",
+   "cell": "55,35,100",
+   "size": "1,1,3.75",
+   "yaw": 90
+  },
+  {
+   "id": "twisted_tree_10",
+   "type": "twisted_tree",
+   "cell": "70,35,95",
+   "size": "1,1,4.25",
+   "yaw": 270
+  },
+  {
+   "id": "twisted_tree_11",
+   "type": "twisted_tree",
+   "cell": "52,18,13",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_89",
+   "type": "tree",
+   "cell": "42,30,26",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_90",
+   "type": "tree",
+   "cell": "77,33,80",
+   "size": "1,1,4",
+   "variant": 2
+  },
+  {
+   "id": "tree_91",
+   "type": "tree",
+   "cell": "62,34,97",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_12",
+   "type": "twisted_tree",
+   "cell": "44,17,15",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_92",
+   "type": "tree",
+   "cell": "106,27,55",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_93",
+   "type": "tree",
+   "cell": "62,34,93",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_13",
+   "type": "twisted_tree",
+   "cell": "62,15,11",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_14",
+   "type": "twisted_tree",
+   "cell": "99,31,86",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_94",
+   "type": "tree",
+   "cell": "95,18,26",
+   "size": "1,1,3.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_95",
+   "type": "tree",
+   "cell": "91,31,84",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_15",
+   "type": "twisted_tree",
+   "cell": "55,18,12",
+   "size": "1,1,4.25",
+   "yaw": 270
+  },
+  {
+   "id": "tree_96",
+   "type": "tree",
+   "cell": "41,35,100",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_16",
+   "type": "twisted_tree",
+   "cell": "48,22,18",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_97",
+   "type": "tree",
+   "cell": "33,34,97",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_98",
+   "type": "tree",
+   "cell": "29,31,30",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_99",
+   "type": "tree",
+   "cell": "38,33,104",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_100",
+   "type": "tree",
+   "cell": "105,28,58",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_17",
+   "type": "twisted_tree",
+   "cell": "86,15,26",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_18",
+   "type": "twisted_tree",
+   "cell": "9,32,65",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_19",
+   "type": "twisted_tree",
+   "cell": "51,16,10",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_101",
+   "type": "tree",
+   "cell": "62,33,99",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_102",
+   "type": "tree",
+   "cell": "48,25,23",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_103",
+   "type": "tree",
+   "cell": "96,28,57",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_20",
+   "type": "twisted_tree",
+   "cell": "49,28,30",
+   "size": "1,1,4.25",
+   "variant": 4
+  },
+  {
+   "id": "tree_104",
+   "type": "tree",
+   "cell": "44,20,17",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_21",
+   "type": "twisted_tree",
+   "cell": "99,30,76",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_105",
+   "type": "tree",
+   "cell": "62,34,95",
+   "size": "1,1,4.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_106",
+   "type": "tree",
+   "cell": "108,21,27",
+   "size": "1,1,5",
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_22",
+   "type": "twisted_tree",
+   "cell": "111,27,58",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_107",
+   "type": "tree",
+   "cell": "97,30,70",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_108",
+   "type": "tree",
+   "cell": "82,10,5",
+   "size": "1,1,5.5",
+   "variant": 4
+  },
+  {
+   "id": "tree_109",
+   "type": "tree",
+   "cell": "115,23,49",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_110",
+   "type": "tree",
+   "cell": "20,34,87",
+   "size": "1,1,3.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_111",
+   "type": "tree",
+   "cell": "50,34,96",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_112",
+   "type": "tree",
+   "cell": "70,13,10",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_23",
+   "type": "twisted_tree",
+   "cell": "92,31,87",
+   "size": "1,1,4.5",
+   "yaw": 270
+  },
+  {
+   "id": "tree_113",
+   "type": "tree",
+   "cell": "93,31,98",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_24",
+   "type": "twisted_tree",
+   "cell": "44,30,26",
+   "size": "1,1,5.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_114",
+   "type": "tree",
+   "cell": "46,23,20",
+   "size": "1,1,4.25",
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_25",
+   "type": "twisted_tree",
+   "cell": "110,26,51",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_26",
+   "type": "twisted_tree",
+   "cell": "83,32,92",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_115",
+   "type": "tree",
+   "cell": "46,35,97",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_116",
+   "type": "tree",
+   "cell": "26,33,34",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_27",
+   "type": "twisted_tree",
+   "cell": "35,30,28",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_117",
+   "type": "tree",
+   "cell": "111,26,54",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_118",
+   "type": "tree",
+   "cell": "84,33,96",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_28",
+   "type": "twisted_tree",
+   "cell": "75,35,91",
+   "size": "1,1,4.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_119",
+   "type": "tree",
+   "cell": "111,25,48",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_120",
+   "type": "tree",
+   "cell": "37,34,94",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_29",
+   "type": "twisted_tree",
+   "cell": "67,34,89",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_121",
+   "type": "tree",
+   "cell": "100,30,70",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_122",
+   "type": "tree",
+   "cell": "78,22,32",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_123",
+   "type": "tree",
+   "cell": "76,32,41",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_30",
+   "type": "twisted_tree",
+   "cell": "102,30,76",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_31",
+   "type": "twisted_tree",
+   "cell": "38,28,24",
+   "size": "1,1,5",
+   "yaw": 180
+  },
+  {
+   "id": "tree_124",
+   "type": "tree",
+   "cell": "96,31,95",
+   "size": "1,1,4",
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_32",
+   "type": "twisted_tree",
+   "cell": "65,34,96",
+   "size": "1,1,5.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_125",
+   "type": "tree",
+   "cell": "60,33,103",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_126",
+   "type": "tree",
+   "cell": "110,19,26",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_127",
+   "type": "tree",
+   "cell": "101,29,62",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_33",
+   "type": "twisted_tree",
+   "cell": "73,28,36",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_34",
+   "type": "twisted_tree",
+   "cell": "99,31,73",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_128",
+   "type": "tree",
+   "cell": "87,31,86",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_129",
+   "type": "tree",
+   "cell": "37,31,30",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_35",
+   "type": "twisted_tree",
+   "cell": "90,21,30",
+   "size": "1,1,5",
+   "yaw": 90
+  },
+  {
+   "id": "tree_130",
+   "type": "tree",
+   "cell": "104,28,56",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_131",
+   "type": "tree",
+   "cell": "47,35,99",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_132",
+   "type": "tree",
+   "cell": "54,34,95",
+   "size": "1,1,5.25",
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_36",
+   "type": "twisted_tree",
+   "cell": "42,18,17",
+   "size": "1,1,5.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_133",
+   "type": "tree",
+   "cell": "80,32,84",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_134",
+   "type": "tree",
+   "cell": "107,29,67",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_135",
+   "type": "tree",
+   "cell": "44,35,97",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_136",
+   "type": "tree",
+   "cell": "106,28,81",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_137",
+   "type": "tree",
+   "cell": "98,30,65",
+   "size": "1,1,4.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_37",
+   "type": "twisted_tree",
+   "cell": "91,30,79",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_138",
+   "type": "tree",
+   "cell": "77,29,37",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_38",
+   "type": "twisted_tree",
+   "cell": "96,30,81",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_139",
+   "type": "tree",
+   "cell": "74,11,8",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_140",
+   "type": "tree",
+   "cell": "58,34,94",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_39",
+   "type": "twisted_tree",
+   "cell": "81,32,86",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_141",
+   "type": "tree",
+   "cell": "94,31,85",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_142",
+   "type": "tree",
+   "cell": "47,16,12",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_143",
+   "type": "tree",
+   "cell": "80,18,29",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_144",
+   "type": "tree",
+   "cell": "46,21,17",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_40",
+   "type": "twisted_tree",
+   "cell": "99,28,54",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_145",
+   "type": "tree",
+   "cell": "93,31,83",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_146",
+   "type": "tree",
+   "cell": "94,30,71",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_41",
+   "type": "twisted_tree",
+   "cell": "43,35,95",
+   "size": "1,1,4.75",
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_42",
+   "type": "twisted_tree",
+   "cell": "79,28,37",
+   "size": "1,1,5.5",
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_43",
+   "type": "twisted_tree",
+   "cell": "80,33,88",
+   "size": "1,1,5",
+   "variant": 2
+  },
+  {
+   "id": "tree_147",
+   "type": "tree",
+   "cell": "74,34,83",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_148",
+   "type": "tree",
+   "cell": "73,35,92",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_149",
+   "type": "tree",
+   "cell": "76,34,98",
+   "size": "1,1,5",
+   "variant": 1
+  },
+  {
+   "id": "tree_150",
+   "type": "tree",
+   "cell": "88,18,28",
+   "size": "1,1,3",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_151",
+   "type": "tree",
+   "cell": "52,20,16",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_152",
+   "type": "tree",
+   "cell": "42,35,97",
+   "size": "1,1,5.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_153",
+   "type": "tree",
+   "cell": "94,29,73",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_154",
+   "type": "tree",
+   "cell": "48,35,101",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_155",
+   "type": "tree",
+   "cell": "78,33,87",
+   "size": "1,1,4.75",
+   "variant": 2
+  },
+  {
+   "id": "tree_156",
+   "type": "tree",
+   "cell": "106,30,70",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_157",
+   "type": "tree",
+   "cell": "56,34,94",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_158",
+   "type": "tree",
+   "cell": "68,35,97",
+   "size": "1,1,4",
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_44",
+   "type": "twisted_tree",
+   "cell": "103,28,53",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_159",
+   "type": "tree",
+   "cell": "22,28,38",
+   "size": "1,1,3.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_160",
+   "type": "tree",
+   "cell": "33,35,99",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_45",
+   "type": "twisted_tree",
+   "cell": "72,11,8",
+   "size": "1,1,4"
+  },
+  {
+   "id": "tree_161",
+   "type": "tree",
+   "cell": "104,29,87",
+   "size": "1,1,4.5",
+   "variant": 1
+  },
+  {
+   "id": "tree_162",
+   "type": "tree",
+   "cell": "40,28,24",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_163",
+   "type": "tree",
+   "cell": "73,13,12",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_46",
+   "type": "twisted_tree",
+   "cell": "8,30,63",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_164",
+   "type": "tree",
+   "cell": "104,28,62",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_47",
+   "type": "twisted_tree",
+   "cell": "99,19,26",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_165",
+   "type": "tree",
+   "cell": "91,29,77",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_166",
+   "type": "tree",
+   "cell": "66,34,102",
+   "size": "1,1,5.25",
+   "variant": 3
+  },
+  {
+   "id": "tree_167",
+   "type": "tree",
+   "cell": "33,29,27",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_168",
+   "type": "tree",
+   "cell": "26,31,31",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_169",
+   "type": "tree",
+   "cell": "104,30,67",
+   "size": "1,1,4.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_170",
+   "type": "tree",
+   "cell": "23,29,36",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_48",
+   "type": "twisted_tree",
+   "cell": "38,34,100",
+   "size": "1,1,3.75",
+   "variant": 1
+  },
+  {
+   "id": "tree_171",
+   "type": "tree",
+   "cell": "37,34,102",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_172",
+   "type": "tree",
+   "cell": "40,30,26",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_173",
+   "type": "tree",
+   "cell": "48,28,28",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_174",
+   "type": "tree",
+   "cell": "52,34,95",
+   "size": "1,1,5.25",
+   "variant": 1
+  },
+  {
+   "id": "tree_175",
+   "type": "tree",
+   "cell": "81,19,31",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_176",
+   "type": "tree",
+   "cell": "47,35,103",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_177",
+   "type": "tree",
+   "cell": "80,23,34",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_178",
+   "type": "tree",
+   "cell": "84,31,80",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_49",
+   "type": "twisted_tree",
+   "cell": "88,21,31",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_179",
+   "type": "tree",
+   "cell": "113,26,54",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_50",
+   "type": "twisted_tree",
+   "cell": "102,28,59",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_51",
+   "type": "twisted_tree",
+   "cell": "12,35,76",
+   "size": "1,1,5",
+   "yaw": 180
+  },
+  {
+   "id": "tree_180",
+   "type": "tree",
+   "cell": "51,35,100",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_181",
+   "type": "tree",
+   "cell": "98,30,81",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_182",
+   "type": "tree",
+   "cell": "95,13,23",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_183",
+   "type": "tree",
+   "cell": "27,35,92",
+   "size": "1,1,4",
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_52",
+   "type": "twisted_tree",
+   "cell": "66,35,98",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_53",
+   "type": "twisted_tree",
+   "cell": "52,34,103",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_184",
+   "type": "tree",
+   "cell": "6,30,64",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_185",
+   "type": "tree",
+   "cell": "9,29,61",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_54",
+   "type": "twisted_tree",
+   "cell": "30,35,94",
+   "size": "1,1,6",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_186",
+   "type": "tree",
+   "cell": "30,29,28",
+   "size": "1,1,4.75",
+   "variant": 2
+  },
+  {
+   "id": "tree_187",
+   "type": "tree",
+   "cell": "35,34,94",
+   "size": "1,1,5.25",
+   "variant": 2
+  },
+  {
+   "id": "tree_188",
+   "type": "tree",
+   "cell": "55,34,92",
+   "size": "1,1,4.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_55",
+   "type": "twisted_tree",
+   "cell": "82,32,84",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_189",
+   "type": "tree",
+   "cell": "35,34,99",
+   "size": "1,1,5.75",
+   "variant": 3
+  },
+  {
+   "id": "tree_190",
+   "type": "tree",
+   "cell": "60,34,94",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_191",
+   "type": "tree",
+   "cell": "98,28,52",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_192",
+   "type": "tree",
+   "cell": "108,27,55",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_193",
+   "type": "tree",
+   "cell": "71,35,92",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_56",
+   "type": "twisted_tree",
+   "cell": "93,16,25",
+   "size": "1,1,4.5",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_194",
+   "type": "tree",
+   "cell": "111,28,69",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_57",
+   "type": "twisted_tree",
+   "cell": "83,31,86",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 4
+  },
+  {
+   "id": "tree_195",
+   "type": "tree",
+   "cell": "48,20,16",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_58",
+   "type": "twisted_tree",
+   "cell": "72,30,38",
+   "size": "1,1,5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_196",
+   "type": "tree",
+   "cell": "80,31,45",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_197",
+   "type": "tree",
+   "cell": "93,18,27",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_198",
+   "type": "tree",
+   "cell": "65,17,14",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_199",
+   "type": "tree",
+   "cell": "51,27,31",
+   "size": "1,1,3",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_59",
+   "type": "twisted_tree",
+   "cell": "72,16,15",
+   "size": "1,1,3",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_200",
+   "type": "tree",
+   "cell": "50,22,18",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_201",
+   "type": "tree",
+   "cell": "117,24,54",
+   "size": "1,1,6",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_202",
+   "type": "tree",
+   "cell": "83,25,37",
+   "size": "1,1,4",
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_60",
+   "type": "twisted_tree",
+   "cell": "46,26,23",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_203",
+   "type": "tree",
+   "cell": "42,23,20",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_204",
+   "type": "tree",
+   "cell": "104,20,26",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_61",
+   "type": "twisted_tree",
+   "cell": "48,35,97",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_205",
+   "type": "tree",
+   "cell": "116,24,52",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_206",
+   "type": "tree",
+   "cell": "108,29,75",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_62",
+   "type": "twisted_tree",
+   "cell": "41,35,102",
+   "size": "1,1,5",
+   "variant": 4
+  },
+  {
+   "id": "tree_207",
+   "type": "tree",
+   "cell": "35,28,25",
+   "size": "1,1,4",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_63",
+   "type": "twisted_tree",
+   "cell": "80,31,43",
+   "size": "1,1,4",
+   "variant": 2
+  },
+  {
+   "id": "tree_208",
+   "type": "tree",
+   "cell": "39,34,102",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_64",
+   "type": "twisted_tree",
+   "cell": "87,9,5",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_209",
+   "type": "tree",
+   "cell": "58,34,96",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_65",
+   "type": "twisted_tree",
+   "cell": "87,30,79",
+   "size": "1,1,5",
+   "yaw": 180
+  },
+  {
+   "id": "twisted_tree_66",
+   "type": "twisted_tree",
+   "cell": "68,14,10",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_210",
+   "type": "tree",
+   "cell": "113,24,44",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_67",
+   "type": "twisted_tree",
+   "cell": "46,29,27",
+   "size": "1,1,3.5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_211",
+   "type": "tree",
+   "cell": "94,4,4",
+   "size": "1,1,3",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_212",
+   "type": "tree",
+   "cell": "84,17,29",
+   "size": "1,1,3",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_213",
+   "type": "tree",
+   "cell": "97,30,76",
+   "size": "1,1,5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_68",
+   "type": "twisted_tree",
+   "cell": "111,27,56",
+   "size": "1,1,4.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_214",
+   "type": "tree",
+   "cell": "113,24,49",
+   "size": "1,1,4.25",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "tree_215",
+   "type": "tree",
+   "cell": "22,34,88",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_216",
+   "type": "tree",
+   "cell": "115,23,47",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_217",
+   "type": "tree",
+   "cell": "56,16,10",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_218",
+   "type": "tree",
+   "cell": "43,35,101",
+   "size": "1,1,4.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_219",
+   "type": "tree",
+   "cell": "72,35,85",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_220",
+   "type": "tree",
+   "cell": "84,31,84",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_221",
+   "type": "tree",
+   "cell": "38,34,97",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "twisted_tree_69",
+   "type": "twisted_tree",
+   "cell": "57,33,105",
+   "size": "1,1,4",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_222",
+   "type": "tree",
+   "cell": "44,28,24",
+   "size": "1,1,5",
+   "variant": 2
+  },
+  {
+   "id": "tree_223",
+   "type": "tree",
+   "cell": "91,7,5",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_224",
+   "type": "tree",
+   "cell": "82,30,47",
+   "size": "1,1,5.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_225",
+   "type": "tree",
+   "cell": "79,32,80",
+   "size": "1,1,4.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_70",
+   "type": "twisted_tree",
+   "cell": "41,26,22",
+   "size": "1,1,5",
+   "variant": 2
+  },
+  {
+   "id": "tree_226",
+   "type": "tree",
+   "cell": "55,34,102",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_71",
+   "type": "twisted_tree",
+   "cell": "25,35,91",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "tree_227",
+   "type": "tree",
+   "cell": "101,28,54",
+   "size": "1,1,3.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_228",
+   "type": "tree",
+   "cell": "73,25,32",
+   "size": "1,1,4.25",
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_72",
+   "type": "twisted_tree",
+   "cell": "107,27,53",
+   "size": "1,1,3.75"
+  },
+  {
+   "id": "tree_229",
+   "type": "tree",
+   "cell": "89,16,26",
+   "size": "1,1,4.5",
+   "variant": 1
+  },
+  {
+   "id": "tree_230",
+   "type": "tree",
+   "cell": "30,33,32",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_231",
+   "type": "tree",
+   "cell": "60,16,11",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_73",
+   "type": "twisted_tree",
+   "cell": "9,34,72",
+   "size": "1,1,5.75",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_74",
+   "type": "twisted_tree",
+   "cell": "78,33,83",
+   "size": "1,1,5.25",
+   "variant": 3
+  },
+  {
+   "id": "tree_232",
+   "type": "tree",
+   "cell": "76,34,87",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_233",
+   "type": "tree",
+   "cell": "85,31,82",
+   "size": "1,1,4.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_234",
+   "type": "tree",
+   "cell": "84,16,27",
+   "size": "1,1,3",
+   "yaw": 90,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_75",
+   "type": "twisted_tree",
+   "cell": "92,31,81",
+   "size": "1,1,5.25",
+   "yaw": 180,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_76",
+   "type": "twisted_tree",
+   "cell": "78,31,41",
+   "size": "1,1,4.5",
+   "yaw": 270
+  },
+  {
+   "id": "tree_235",
+   "type": "tree",
+   "cell": "108,26,51",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_236",
+   "type": "tree",
+   "cell": "103,30,90",
+   "size": "1,1,5.75",
+   "variant": 4
+  },
+  {
+   "id": "tree_237",
+   "type": "tree",
+   "cell": "102,28,51",
+   "size": "1,1,6",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_238",
+   "type": "tree",
+   "cell": "77,26,35",
+   "size": "1,1,5.25",
+   "variant": 3
+  },
+  {
+   "id": "tree_239",
+   "type": "tree",
+   "cell": "83,10,7",
+   "size": "1,1,5",
+   "variant": 2
+  },
+  {
+   "id": "tree_240",
+   "type": "tree",
+   "cell": "102,30,71",
+   "size": "1,1,4.5",
+   "variant": 2
+  },
+  {
+   "id": "tree_241",
+   "type": "tree",
+   "cell": "62,17,13",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "tree_242",
+   "type": "tree",
+   "cell": "102,29,64",
+   "size": "1,1,4",
+   "variant": 3
+  },
+  {
+   "id": "tree_243",
+   "type": "tree",
+   "cell": "87,9,7",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_244",
+   "type": "tree",
+   "cell": "106,28,78",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_245",
+   "type": "tree",
+   "cell": "70,35,86",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_246",
+   "type": "tree",
+   "cell": "41,34,95",
+   "size": "1,1,3.75",
+   "yaw": 270,
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_77",
+   "type": "twisted_tree",
+   "cell": "72,35,87",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_247",
+   "type": "tree",
+   "cell": "78,30,39",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_248",
+   "type": "tree",
+   "cell": "32,32,32",
+   "size": "1,1,5.5",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_78",
+   "type": "twisted_tree",
+   "cell": "44,26,22",
+   "size": "1,1,5.5",
+   "yaw": 270
+  },
+  {
+   "id": "twisted_tree_79",
+   "type": "twisted_tree",
+   "cell": "106,20,26",
+   "size": "1,1,5.75",
+   "yaw": 90,
+   "variant": 1
+  },
+  {
+   "id": "tree_249",
+   "type": "tree",
+   "cell": "107,28,61",
+   "size": "1,1,4.25",
+   "variant": 3
+  },
+  {
+   "id": "twisted_tree_80",
+   "type": "twisted_tree",
+   "cell": "59,34,98",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_250",
+   "type": "tree",
+   "cell": "43,35,103",
+   "size": "1,1,4.5",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_251",
+   "type": "tree",
+   "cell": "17,33,83",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_81",
+   "type": "twisted_tree",
+   "cell": "76,10,7",
+   "size": "1,1,5",
+   "yaw": 270
+  },
+  {
+   "id": "tree_252",
+   "type": "tree",
+   "cell": "86,20,31",
+   "size": "1,1,4.25",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_253",
+   "type": "tree",
+   "cell": "89,31,86",
+   "size": "1,1,4.5",
+   "variant": 1
+  },
+  {
+   "id": "tree_254",
+   "type": "tree",
+   "cell": "20,26,39",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_82",
+   "type": "twisted_tree",
+   "cell": "85,25,38",
+   "size": "1,1,5.25",
+   "yaw": 270,
+   "variant": 2
+  },
+  {
+   "id": "tree_255",
+   "type": "tree",
+   "cell": "95,31,83",
+   "size": "1,1,5",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_256",
+   "type": "tree",
+   "cell": "91,15,25",
+   "size": "1,1,6",
+   "variant": 3
+  },
+  {
+   "id": "tree_257",
+   "type": "tree",
+   "cell": "74,35,87",
+   "size": "1,1,3.5",
+   "yaw": 270,
+   "variant": 1
+  },
+  {
+   "id": "tree_258",
+   "type": "tree",
+   "cell": "69,27,33",
+   "size": "1,1,3",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_259",
+   "type": "tree",
+   "cell": "53,35,99",
+   "size": "1,1,3.75",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "tree_260",
+   "type": "tree",
+   "cell": "97,18,26",
+   "size": "1,1,4",
+   "yaw": 270,
+   "variant": 4
+  },
+  {
+   "id": "tree_261",
+   "type": "tree",
+   "cell": "93,31,95",
+   "size": "1,1,3.5",
+   "yaw": 180,
+   "variant": 3
+  },
+  {
+   "id": "tree_262",
+   "type": "tree",
+   "cell": "97,30,74",
+   "size": "1,1,4.75",
+   "yaw": 180,
+   "variant": 1
+  },
+  {
+   "id": "tree_263",
+   "type": "tree",
+   "cell": "73,27,34",
+   "size": "1,1,4.5",
+   "variant": 4
+  },
+  {
+   "id": "twisted_tree_83",
+   "type": "twisted_tree",
+   "cell": "43,36,99",
+   "size": "1,1,5.5",
+   "yaw": 90,
+   "variant": 4
+  },
+  {
+   "id": "tree_264",
+   "type": "tree",
+   "cell": "24,30,34",
+   "size": "1,1,5.75",
+   "variant": 3
+  },
+  {
+   "id": "tree_265",
+   "type": "tree",
+   "cell": "115,25,54",
+   "size": "1,1,5.25",
+   "yaw": 90,
+   "variant": 2
+  },
+  {
+   "id": "twisted_tree_84",
+   "type": "twisted_tree",
+   "cell": "53,34,108",
+   "size": "1,1,5.75",
+   "yaw": 270,
+   "variant": 4
   }
  ],
  "zones": [
