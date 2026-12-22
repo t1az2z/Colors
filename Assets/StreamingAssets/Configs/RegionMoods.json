@@ -1,0 +1,31 @@
+{
+  "band": 24,
+  "smoothSeconds": 1.5,
+  "snapDistance": 30,
+  "clouds": { "cloudSize": 18, "speed": 1.2, "cover": 0.45, "softness": 0.09 },
+  "regions": {
+    "tutor": { "clouds": 0.65 },
+    "river": { "clouds": 0.7 },
+    "oldcastle": { "clouds": 0.7 },
+    "colliseum": { "clouds": 0.7 },
+    "hub": {
+      "atmosphere": "Moods/Mood_Hub",
+      "clouds": 0.7,
+      "paint": { "stone": "hub_slab", "ruins": "hub_cobble", "cobble": "hub_cobble", "grass": "hub_grass" },
+      "fx": [
+        { "material": "Fx/AmbientWisp", "color": "#FFC98A", "alpha": 0.5, "count": 22, "minLife": 5, "maxLife": 9, "minSize": 0.05, "maxSize": 0.11, "minHeight": 0.4, "maxHeight": 3.5, "radius": 18, "drift": 0.25, "rise": 0.05, "wander": 0.25 }
+      ],
+      "ambience": { "hub_wind": 1 }
+    },
+    "cemetery": {
+      "atmosphere": "Moods/Mood_Cemetery",
+      "paint": { "stone": "cem_slate", "cobble": "cem_cobble", "dirt": "cem_dirt", "grass": "cem_grass" },
+      "fx": [
+        { "material": "Fx/AmbientMist", "color": "#8C9AC8", "alpha": 0.16, "count": 46, "minLife": 9, "maxLife": 15, "minSize": 5, "maxSize": 9, "minHeight": 0.25, "maxHeight": 0.9, "radius": 22, "drift": 0.35, "flat": true },
+        { "material": "Fx/AmbientWisp", "color": "#3FB4FF", "alpha": 0.9, "count": 16, "minLife": 6, "maxLife": 11, "minSize": 0.12, "maxSize": 0.26, "minHeight": 0.5, "maxHeight": 1.6, "radius": 18, "drift": 0.1, "rise": 0.04, "wander": 0.45 }
+      ],
+      "ambience": { "cemetery_night": 1 },
+      "sounds": [ { "event": "ambient.owl", "minDelay": 14, "maxDelay": 34 } ]
+    }
+  }
+}

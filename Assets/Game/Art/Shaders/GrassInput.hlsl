@@ -23,12 +23,33 @@ float4 _GrassPush;    // x — сила, y — высота отсечки, м, 
 half _Smoothness;
 CBUFFER_END
 
+// Трава по локациям (Grass.json regions, ставит FoliagePalette.ApplyRegions): локация n — [3(n − 1)] корень (a = 1 — задана),
+// + 1 кончик, + 2 сухой кончик (a — доля).
+#include "Assets/Game/Art/Shaders/RegionMap.hlsl"
+float4 _GrassRegions[45];
+
 float4 _GrassPushers[GRASS_MAX_PUSHERS]; // xyz — точка (низ), w — радиус
 float4 _GrassPusherForce[GRASS_MAX_PUSHERS]; // x — сила 0..1 (след слабее)
 
 #include "Assets/Game/Art/Shaders/Reveal.hlsl"
 #include "Assets/Game/Art/Shaders/CurvedWorld.hlsl"
 #include "Assets/Game/Art/Shaders/FloorCut.hlsl"
+
+// Цвета травы под точкой корня: свои у локации, иначе — материала.
+void GrassColors(float3 root, out half3 low, out half3 tip, out half4 dry)
+{
+    low = _GrassRoot.rgb;
+    tip = _GrassTip.rgb;
+    dry = _GrassDry;
+    int slot = (int)RegionSlot(root);
+    if (slot > 0 && slot <= 15 && _GrassRegions[(slot - 1) * 3].a > 0.5)
+    {
+        int i = (slot - 1) * 3;
+        low = (half3)_GrassRegions[i].rgb;
+        tip = (half3)_GrassRegions[i + 1].rgb;
+        dry = (half4)_GrassRegions[i + 2];
+    }
+}
 
 struct GrassInstance
 {

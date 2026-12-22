@@ -36,21 +36,14 @@ float4 _LeafPalette1;
 float4 _LeafPalette2;
 float4 _LeafPaletteParams;
 
-// Палитры локаций мира (Foliage.json regions, ставит FoliagePalette.ApplyRegions): карта сверху «столбец → номер
-// палитры» (R8, клетка = тексель; 0 — общая палитра) и цвета: палитра n — _LeafPalettes[3(n − 1) .. 3(n − 1) + 2].
-// _LeafRegionParams: xy — клетка (x, z) угла карты, zw — 1 / ширина, 1 / глубина; z = 0 — карты нет.
-TEXTURE2D(_LeafRegionMap);
-SAMPLER(sampler_LeafRegionMap);
-float4 _LeafRegionParams;
+// Палитры локаций мира (Foliage.json regions, ставит FoliagePalette.ApplyRegions): палитра n —
+// _LeafPalettes[3(n − 1) .. 3(n − 1) + 2], номер под точкой штуки — RegionSlot (RegionMap.hlsl).
+#include "Assets/Game/Art/Shaders/RegionMap.hlsl"
 float4 _LeafPalettes[45];
 
-// Номер палитры локации под точкой штуки (0 — общая).
 float FoliageRegionSlot(float3 pivot)
 {
-    if (_LeafRegionParams.z <= 0.0)
-        return 0.0;
-    float2 uv = (floor(pivot.xz) - _LeafRegionParams.xy + 0.5) * _LeafRegionParams.zw;
-    return round(SAMPLE_TEXTURE2D_LOD(_LeafRegionMap, sampler_LeafRegionMap, uv, 0).r * 255.0);
+    return RegionSlot(pivot);
 }
 
 // Оттенок штуки по её точке: соседние деревья и кусты разного цвета.

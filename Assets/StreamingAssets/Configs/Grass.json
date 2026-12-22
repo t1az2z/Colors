@@ -1,5 +1,5 @@
 {
-  "surfaces": ["grass"],
+  "surfaces": ["grass", "hub_grass", "cem_grass"],
   "normal": 14,
   "dense": 63,
   "heightOpen": 0.6,
@@ -19,6 +19,10 @@
   "colorJitter": 0.12,
   "dryColor": "#C9C46A",
   "dryShare": 0.15,
+  "regions": {
+    "hub": { "root": "#8A7A2A", "tip": "#E0C25A", "dry": "#F0A850", "dryShare": 0.25 },
+    "cemetery": { "root": "#2E3A2C", "tip": "#77875A", "dry": "#8F8A6A", "dryShare": 0.25 }
+  },
   "wind": 0.12,
   "windSpeed": 2.2,
   "windWave": 7,

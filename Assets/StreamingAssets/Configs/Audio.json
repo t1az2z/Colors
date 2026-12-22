@@ -48,9 +48,32 @@
       "pitchDrift": 0.04,
       "driftSpeed": 0.07,
       "menu": true
+    },
+    "hub_wind": {
+      "clip": "Ambience/hub_wind_loop",
+      "volume": 0.16,
+      "volumeDrift": 0.25,
+      "driven": true
+    },
+    "cemetery_night": {
+      "clip": "Ambience/cemetery_night_loop",
+      "volume": 0.2,
+      "volumeDrift": 0.2,
+      "driftSpeed": 0.05,
+      "driven": true
     }
   },
   "events": {
+    "ambient.owl": {
+      "clips": [
+        "Ambience/owl_01",
+        "Ambience/owl_02"
+      ],
+      "volume": 0.3,
+      "pitch": 0.05,
+      "priority": 10,
+      "category": "World"
+    },
     "player.step": {
       "clips": [
         "Player/footstep_01",

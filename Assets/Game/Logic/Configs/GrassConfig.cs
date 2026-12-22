@@ -5,6 +5,16 @@ using GameCore.Config;
 
 namespace ColorsAction.Configs
 {
+    /// <summary>Цвета травы одной локации (Grass.json <c>regions</c>).</summary>
+    [Preserve]
+    public sealed class GrassColors
+    {
+        public string Root { get; set; } = "#3E6B2A";
+        public string Tip { get; set; } = "#A9C95C";
+        public string Dry { get; set; } = "#C9C46A";
+        public float DryShare { get; set; } = 0.15f;
+    }
+
     /// <summary>
     /// Configs/Grass.json — густая трава на поверхностях из <see cref="Surfaces"/> (раскладка — <see cref="Level.GrassLayout"/>,
     /// рисует GrassField через GPU instancing, шейдер ColorsAction/Grass). В открытом поле трава низкая, к подножию стены
@@ -73,6 +83,9 @@ namespace ColorsAction.Configs
 
         public float DryShare { get; set; } = 0.15f;
 
+        /// <summary>Цвета травы по локациям мира (id региона); без записи — общие.</summary>
+        public Dictionary<string, GrassColors> Regions { get; set; } = new Dictionary<string, GrassColors>();
+
         // ------------------------------------------------------------------ ветер
 
         /// <summary>Смещение кончика порывом, м.</summary>
@@ -117,6 +130,7 @@ namespace ColorsAction.Configs
         public void OnConfigLoaded()
         {
             Surfaces ??= new List<string>();
+            Regions ??= new Dictionary<string, GrassColors>();
             Normal = Math.Max(0f, Normal);
             Dense = Math.Max(0f, Dense);
             HeightOpen = Math.Max(0.01f, HeightOpen);

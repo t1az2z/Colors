@@ -55,6 +55,7 @@ Shader "ColorsAction/Water"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_local_fragment _ _SCREEN_REFLECTIONS
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES // тени облаков
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -212,7 +213,7 @@ Shader "ColorsAction/Water"
                 half3 color = lerp(_ShallowColor.rgb, _DeepColor.rgb, saturate(shore / max(0.01, _DepthFade)));
                 color *= 1.0 + i.wave * 0.06;
 
-                Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS), i.positionWS, half4(1, 1, 1, 1));
                 half shadow = lerp(0.55, 1.0, light.shadowAttenuation);
                 half ndl = saturate(dot(n, light.direction));
                 half3 lit = color * (0.55 + 0.45 * ndl) * shadow * lerp(half3(1, 1, 1), light.color, 0.5);

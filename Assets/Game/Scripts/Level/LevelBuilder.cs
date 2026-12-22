@@ -94,6 +94,7 @@ namespace ColorsAction.Unity
         private ColorsAction.Inventory.ItemDatabase items;
         private RevealConfig revealConfig;
         private FoliageConfig foliage;
+        private RegionMoodsConfig regionMoods;
 
         /// <summary>Раскрытие мира (зоны карты, <see cref="WorldReveal"/>) — только воксельные карты с раскраской.</summary>
         private WorldReveal reveal;
@@ -173,6 +174,12 @@ namespace ColorsAction.Unity
                         Debug.LogWarning($"Мир {key}: \n" + string.Join("\n", world.Problems), this);
                     voxel = world.Level;
                     worldBuild = world;
+                    // настроения локаций: своя земля — до любой постройки, свет и частицы — RegionMoodDriver
+                    if (configs.Exists(RegionMoodsConfig.Key))
+                    {
+                        regionMoods = configs.Load<RegionMoodsConfig>(RegionMoodsConfig.Key);
+                        RegionPaint.Apply(voxel, world.Map, regionMoods);
+                    }
                     if (configs.Exists(WorldNames.Key))
                         worldNames = configs.Load<WorldNames>(WorldNames.Key);
                     streaming = configs.Exists(StreamingConfig.Key) ? configs.Load<StreamingConfig>(StreamingConfig.Key) : new StreamingConfig();
@@ -477,7 +484,7 @@ namespace ColorsAction.Unity
             // палитра листвы (Configs/Foliage.json): плющ кита замка и, если включено, листва кита природы
             FoliagePalette.Apply(foliage);
             // палитры листвы по локациям мира (Foliage.json regions), в обычных картах — общая
-            FoliagePalette.ApplyRegions(foliage, worldBuild?.Map);
+            FoliagePalette.ApplyRegions(foliage, worldBuild?.Map, grass);
             // номера зон для шейдеров (в мире больше 63 зон — слоты RevealSlots)
             var zones = RevealSlots.ByColumn(source);
             // Разрушаемый реквизит (бочки, малые ящики) — не в общем запечённом куске: свой объект, модель и коллайдер.
@@ -1076,6 +1083,9 @@ namespace ColorsAction.Unity
 
             SpawnBossBonfireZones(config);
             BuildEdgeWalls(config);
+
+            if (worldBuild != null && regionMoods != null && Application.isPlaying && GetComponent<RegionMoodDriver>() == null)
+                gameObject.AddComponent<RegionMoodDriver>().Init(regionMoods, worldBuild, reveal);
 
             // Отладка мира: имя локации, имена костров, карта на M (только редактор и dev-сборка).
             if (worldBuild != null && worldDebug == null)

@@ -13,6 +13,14 @@ MonoBehaviour:
   m_Name: SoundLibrary
   m_EditorClassIdentifier: ColorsAction.Unity::ColorsAction.Unity.SoundLibrary
   entries:
+  - Key: Ambience/cemetery_night_loop
+    Clip: {fileID: 8300000, guid: b332bba67b2fb4040af0137c7114aa15, type: 3}
+  - Key: Ambience/hub_wind_loop
+    Clip: {fileID: 8300000, guid: 5b7eaeb61bd919444b53b9999d164edc, type: 3}
+  - Key: Ambience/owl_01
+    Clip: {fileID: 8300000, guid: 4d81ac91298836346b7e24f74000c6ad, type: 3}
+  - Key: Ambience/owl_02
+    Clip: {fileID: 8300000, guid: a6b4da23340955846ac7db64f8c3185d, type: 3}
   - Key: Ambience/swamp_loop
     Clip: {fileID: 8300000, guid: 75616b3a9bfb514488e7982e6fce9efb, type: 3}
   - Key: Ambience/wind_loop

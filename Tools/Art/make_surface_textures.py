@@ -8,6 +8,7 @@ Assets/Game/Resources/Surfaces/SurfaceArray.png (кадр под кадром), 
 
     python Tools/Art/make_surface_textures.py          # нарисовать заглушки для ключей без картинки и упаковать
     python Tools/Art/make_surface_textures.py --force  # перерисовать все заглушки
+                                                       (и заглушки локаций REGION_STUBS, даже если их ещё нет в каталоге)
     python Tools/Art/make_surface_textures.py --pack   # только упаковать (картинки положили руками)
     python Tools/Art/make_surface_textures.py --stats  # только средние цвета кадров (colors) в SurfaceArrayKeys.json
 
@@ -203,6 +204,112 @@ def sand_side(rng):
     return col, height
 
 
+# -------------------------------------------- заглушки локаций (Docs/LocationVisuals.html, промпты — Docs/SurfacePrompts_ChatGPT.md)
+
+def tiles(rng, low, high, cols=4, rows=4, brick=False, gap=3.0, chips=0.35, grout=0.5, tint=None):
+    """Плиты (cols×rows на картинку, швы по сетке) или кирпич (brick — ряды со сдвигом); tint — цвет части плит."""
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE].astype(float)
+    rh, bw = SIZE / rows, SIZE / cols
+    warp = (value_noise(rng, 8) - 0.5) * 3
+    row = np.floor(yy / rh).astype(int) % rows
+    x = (xx + (row % 2) * bw / 2 * (1 if brick else 0)) % SIZE
+    col_i = np.floor(x / bw).astype(int) % cols
+    bx, by = x % bw, yy % rh
+    d = np.minimum(np.minimum(bx, bw - bx), np.minimum(by, rh - by))
+    edge = np.clip((d + warp - gap * 0.5) / gap, 0, 1)
+    shade = rng.random((rows, cols))[row, col_i]
+    n, fine = fbm(rng, 6, 4), fbm(rng, 24, 2)
+    cracks = np.clip(1 - np.abs(fbm(rng, 5, 3) - 0.5) * 60, 0, 1) * (shade > 1 - chips)
+    col = lerp_color(hex_rgb(low), hex_rgb(high), np.clip(0.55 * shade + 0.45 * n, 0, 1))
+    if tint:
+        pick = rng.random((rows, cols))[row, col_i] > 0.75
+        col = col + (np.array(hex_rgb(tint)) - col) * (pick * 0.6)[..., None]
+    light = np.clip(1 - np.abs(d - gap * 1.8) / 3, 0, 1) * edge * 0.08   # светлая фаска
+    col = col * (0.92 + 0.16 * fine + light)[..., None]
+    col = col * (grout + (1 - grout) * edge)[..., None] * (1 - 0.25 * cracks)[..., None]
+    return col, np.clip(edge * (0.65 + 0.25 * shade + 0.1 * n) - 0.3 * cracks, 0, 1)
+
+
+def cobbles(rng, low, high, count=44, grout="#2A2C38", gap=5.0):
+    """Брусчатка: округлые камни с тёмными швами."""
+    d1, d2, idx = voronoi(rng, count)
+    edge = np.clip((d2 - d1 - 1.5) / gap, 0, 1)
+    edge = edge * edge * (3 - 2 * edge)
+    shade = rng.random(count)[idx]
+    fine = fbm(rng, 20, 2)
+    col = lerp_color(hex_rgb(low), hex_rgb(high), np.clip(0.7 * shade + 0.3 * fine, 0, 1)) * (0.9 + 0.2 * fine)[..., None]
+    col = np.array(hex_rgb(grout)) + (col - np.array(hex_rgb(grout))) * edge[..., None]
+    return col, np.clip(edge * (0.7 + 0.3 * shade), 0, 1)
+
+
+def ground(rng, low, high, pebble, pebbles=60, size=3.0):
+    n, fine = fbm(rng, 4, 4), fbm(rng, 22, 2)
+    m = speckles(rng, pebbles, size)
+    col = lerp_color(hex_rgb(low), hex_rgb(high), np.clip(n * 1.5 - 0.25, 0, 1)) * (0.9 + 0.2 * fine)[..., None]
+    col = col + (np.array(hex_rgb(pebble)) - col) * (np.clip(m * 1.6, 0, 1) * 0.6)[..., None]
+    return col, np.clip(0.25 + 0.35 * n + 0.4 * m, 0, 1)
+
+
+def grass(rng, low, high, blade):
+    return ground(rng, low, high, blade, 300, 2.2)
+
+
+def terracotta(rng):
+    """Терракота «ёлочкой»: кирпичи 1×2 под углом сетки, соседние пары повёрнуты."""
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE].astype(int)
+    u = SIZE // 8
+    cx, cy = xx // u, yy // u
+    k = (cx - cy) % 4                       # 0,1 — горизонтальный кирпич, 2,3 — вертикальный
+    left, right = (k == 0) | (k >= 2), (k == 1) | (k >= 2)
+    top, bottom = (k == 3) | (k < 2), (k == 2) | (k < 2)
+    fx, fy = xx % u, yy % u
+    big = 99
+    d = np.minimum(np.minimum(np.where(left, fx, big), np.where(right, u - 1 - fx, big)),
+                   np.minimum(np.where(top, fy, big), np.where(bottom, u - 1 - fy, big))).astype(float)
+    ox, oy = (cx - (k == 1)) % 8, (cy - (k == 2)) % 8
+    shade = rng.random((8, 8))[oy, ox]
+    edge, fine = np.clip(d / 2.5, 0, 1), fbm(rng, 16, 3)
+    col = lerp_color(hex_rgb("#B06A48"), hex_rgb("#DC9A70"), np.clip(0.7 * shade + 0.3 * fine, 0, 1))
+    return col * (0.55 + 0.45 * edge)[..., None], np.clip(edge * (0.7 + 0.3 * shade), 0, 1)
+
+
+def black_marble(rng):
+    col, h = tiles(rng, "#1E1B1E", "#34303A", 2, 2, gap=1.5, chips=0, grout=0.4)
+    vein = np.clip(1 - np.abs(fbm(rng, 3, 5) - 0.5) * 45, 0, 1) * fbm(rng, 4, 2)
+    return col + (np.array(hex_rgb("#D8B25A")) - col) * (vein * 0.8)[..., None], h
+
+
+def soft_height(draw, sigma=2.2, depth=0.45):
+    """Рельеф заглушки мягче (размытие по кругу и меньшая глубина): на резких швах нормаль даёт белые и чёрные точки."""
+    def run(rng):
+        col, h = draw(rng)
+        fy, fx = np.fft.fftfreq(SIZE)[:, None], np.fft.rfftfreq(SIZE)[None, :]
+        soft = np.fft.irfft2(np.fft.rfft2(h) * np.exp(-2 * (np.pi * sigma) ** 2 * (fx ** 2 + fy ** 2)), (SIZE, SIZE))
+        return col, np.clip(0.5 + (soft - 0.5) * depth, 0, 1)
+    return run
+
+
+REGION_STUBS = {
+    "hub_slab": lambda r: tiles(r, "#DE9290", "#F0AEA8", chips=0.15, grout=0.72),
+    "hub_cobble": lambda r: cobbles(r, "#D48C82", "#EDB0A2", grout="#A8706C"),
+    "hub_limestone": lambda r: tiles(r, "#D9BC9E", "#EED6BC", 2, 4, brick=True, chips=0.2, grout=0.72),
+    "hub_grass": lambda r: grass(r, "#9A8A34", "#C8A848", "#E8C868"),
+    "cem_slate": lambda r: tiles(r, "#3C4060", "#575C7C", chips=0.5, grout=0.45),
+    "cem_cobble": lambda r: cobbles(r, "#363A54", "#50567A", grout="#1E2030"),
+    "cem_brick": lambda r: tiles(r, "#4A4664", "#6C6688", 2, 4, brick=True, chips=0.4, grout=0.45),
+    "cem_dirt": lambda r: ground(r, "#3A322E", "#564A42", "#6E665E"),
+    "cem_grass": lambda r: grass(r, "#3E4A34", "#5E6A48", "#7C8A5C"),
+    "river_slate": lambda r: tiles(r, "#5A6250", "#7E8670", chips=0.4, tint="#6E8A3E"),
+    "river_path": lambda r: ground(r, "#C89C58", "#E6C082", "#F2DCAE", 40, 5.0),
+    "oldcastle_sandstone": lambda r: tiles(r, "#C08C54", "#E2B47C", chips=0.45, grout=0.6),
+    "colliseum_limestone": lambda r: tiles(r, "#BEB2C8", "#DCD2E0", chips=0.4, grout=0.6),
+    "colliseum_sand": lambda r: ground(r, "#D88E68", "#F2B894", "#F8D0B0", 120, 1.5),
+    "red_brick": lambda r: tiles(r, "#6E3428", "#A05444", 4, 8, brick=True, gap=2.5, chips=0.3, grout=0.45),
+    "newcastle_marble": black_marble,
+    "tutor_terracotta": terracotta,
+}
+
+
 def grey_stub(rng):
     n = fbm(rng, 4, 3)
     col = lerp_color((150, 150, 155), (185, 185, 190), n)
@@ -217,6 +324,7 @@ STUBS = {
     "stone_side": stone_side,
     "sand_top": sand_top,
     "sand_side": sand_side,
+    **{name: soft_height(draw) for name, draw in REGION_STUBS.items()},
 }
 
 
@@ -324,6 +432,10 @@ def main():
                 continue
             if "--force" in args or not os.path.exists(path):
                 write_stub(key)
+        # заглушки локаций, которых ещё нет в каталоге: рисуются, но в массив не идут, пока их не назовёт Surfaces.json
+        for name in REGION_STUBS:
+            if name not in [k.split("/")[-1] for k in keys] and ("--force" in args or not os.path.exists(source_path(name))):
+                write_stub(name)
     pack(keys)
 
 

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Визуал локаций по концептам</title>
+<meta name="claude:search" content="План смены визуала девяти локаций изометрической игры с кубами под концепт-арты: земля, свет, туман, небо, частицы и звук для каждой локации. Карточки локаций с концептом и палитрой, карта переходов, таблица текстур земли, схема техники и этапы работ. Похоже на арт-библию или дизайн-документ освещения.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ECEAF2,#12162A);--panel:light-dark(#FFFFFF,#1C2240);--ink:light-dark(#1E1B2E,#ECEAF4);--mute:light-dark(#5E5A73,#A9A6C4);
+--line:light-dark(#D6D2E2,#2E355A);--fire:#E8731C;--night:#1A2142}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+h1,h2,h3{line-height:1.08;margin:0 0 .5em;font-weight:700}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:21px}
+p{margin:0 0 1em;max-width:70ch}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:auto}
+.scroll{overflow-x:auto}
+code{font-size:.9em;overflow-wrap:anywhere;background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 5px;border-radius:4px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:6px;padding:8px max(5vw,16px);white-space:nowrap}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px}
+nav a:hover,nav a:focus-visible{background:var(--panel);outline:2px solid var(--fire)}
+/* hero */
+.hero{background:var(--night);color:#ECEAF4;padding-bottom:0}
+.hero .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:end}
+.hero p{color:#C9C6E0}
+.hero .lead{font-size:19px;color:#fff}
+.mosaic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mosaic img{aspect-ratio:3/2;width:100%;object-fit:cover;border-radius:6px}
+.mosaic img:first-child{grid-column:span 2;grid-row:span 2;height:100%;aspect-ratio:auto}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.keys div{background:#232B52;border-radius:10px;padding:14px 16px}
+.keys b{display:block;color:#FFB36B;margin-bottom:4px}
+@media(max-width:860px){.hero .grid,.keys{grid-template-columns:minmax(0,1fr)}}
+/* map */
+.map{position:relative;border-radius:12px;overflow:hidden;background:#94BEE0}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px;color:var(--mute)}
+/* cards */
+.loc{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(16px,2.5vw,32px);background:var(--panel);border-radius:14px;padding:clamp(14px,2vw,24px);margin-bottom:22px;border:1px solid var(--line)}
+.loc img{border-radius:10px;width:100%;height:auto}
+.loc h3{font-size:26px;margin-bottom:.2em}
+.loc .mood{color:var(--mute);margin-bottom:10px}
+.chips{display:flex;gap:4px;margin:10px 0 4px}
+.chips span{height:22px;border-radius:4px;flex:1}
+.cap{font-size:13px;color:var(--mute)}
+.loc dl{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:6px 12px;margin:12px 0 0;font-size:15px}
+.loc dt{font-weight:500;color:var(--fire)}
+.loc dd{margin:0}
+.sw{display:inline-block;width:.95em;height:.95em;border-radius:3px;vertical-align:-2px;margin-right:3px;border:1px solid #0002}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--fire) 16%,transparent);color:var(--ink);margin:6px 6px 0 0}
+@media(max-width:860px){.loc{grid-template-columns:minmax(0,1fr)}}
+/* ground matrix */
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:500}
+td .t{display:block;height:26px;border-radius:5px;margin-bottom:4px;border:1px solid #0002}
+/* arch */
+.arch{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.arch svg{width:100%;height:auto;min-width:720px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.cols>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.cols h3{font-size:18px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+ul{padding-left:1.2em;margin:0 0 1em}li{margin-bottom:.35em}
+/* phases */
+.ph{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:8px 16px;align-items:center}
+.ph .bar{height:30px;border-radius:6px;background:var(--fire);color:#fff;font-size:13px;display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}
+.ph .bar.m{background:#6B5FB5}
+.ph small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:600px){.ph{grid-template-columns:minmax(0,1fr)}}
+.q{counter-reset:q;list-style:none;padding:0}
+.q li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px 14px 56px;position:relative;margin-bottom:10px}
+.q li::before{counter-increment:q;content:counter(q);position:absolute;left:16px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--fire);color:#fff;font-weight:700;display:grid;place-items:center}
+.q b{display:block}
+.q i{color:var(--mute);font-style:normal;font-size:15px}
+footer{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+
+<section class="band hero">
+ <div class="wrap grid">
+  <div>
+   <h1>Визуал локаций по концептам</h1>
+   <p class="lead">Каждая из 9 локаций получает своё «настроение»: землю, свет, туман, небо, частицы и звук. Смена дня и ночи отключена: у каждой локации своё постоянное, контролируемое настроение.</p>
+   <p>Земля, трава и россыпь меняются по столбцам при постройке мира и в кадре ничего не стоят. Свет, туман, пост-процесс и звук смешиваются по положению камеры на полосе ~24 м у границы региона. План одобрен 22.12, первым идёт прототип Хаб ↔ Кладбище; в конце принятые решения.</p>
+  </div>
+  <div class="mosaic" id="mosaic"></div>
+ </div>
+ <div class="wrap keys">
+  <div><b>Настроение = свой пресет</b>У локации свои солнце, туман, небо и пост-процесс. Кладбище и Колокольня всегда ночные, Хаб всегда в тёплом низком солнце.</div>
+  <div><b>Земля — по регионам</b>Вы красите те же 6 поверхностей, игра сама берёт текстуру региона: «Камень» на кладбище — тёмная брусчатка, в Колизее — песчаник.</div>
+  <div><b>Эмбиент — по весам</b>Частицы над раскрытыми клетками рядом с камерой (листья, светлячки, огоньки, пыль), слой низкого тумана и звуковые лупы региона с перекрёстным затуханием.</div>
+ </div>
+ <div style="height:clamp(28px,4vw,56px)"></div>
+</section>
+
+<nav><div class="scroll">
+ <a href="#map">Карта переходов</a><a href="#time">Свет</a><a href="#locs">Локации</a><a href="#ground">Земля</a><a href="#tech">Техника</a><a href="#budget">Бюджет</a><a href="#phases">Этапы</a><a href="#questions">Решения</a>
+</div></nav>
+
+<section class="band" id="map">
+ <div class="wrap">
+  <h2>Мир делится на пятна настроения, переход — полоса у границы</h2>
+  <p>Ореол — основной тон локации. Пунктир — где настроения смешиваются: камера в 12 м от границы видит 50/50, дальше 24 м — только своё. Резких смен нет, кроме тоннелей и ворот, где граница сама прячется.</p>
+  <div class="map"><img src="WorldShapes/world_top.png" alt="Карта мира сверху с регионами" width="1754" height="1272"><svg id="mapsvg" viewBox="0 0 1754 1272"></svg></div>
+  <div class="legend" id="maplegend"></div>
+ </div>
+</section>
+
+<section class="band" id="time" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>Время суток не меняется, свет задаёт локация</h2>
+  <p>Решение 22.12: динамическая смена суток и промотка времени у костра отключены. На Кладбище всегда лунная ночь, в Хабе всегда тёплое низкое солнце, в Церкви мрачно и моросит, над Новым замком тучи и молнии.</p>
+ </div>
+</section>
+
+<section class="band" id="locs">
+ <div class="wrap">
+  <h2>По локациям: что видно на концепте и чем это сделать</h2>
+  <p>Палитра под картинкой снята с концепта автоматически (середина кадра, 7 цветов по доле). «Есть» — система уже в проекте, «нужно» — новая работа.</p>
+  <div id="cards"></div>
+ </div>
+</section>
+
+<section class="band" id="ground" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>Земля: 6 поверхностей редактора × 9 регионов</h2>
+  <p>Редактор и файлы карт не меняются. У локации есть своя запись поверхности в <code>Surfaces.json</code>, а <code>RegionMoods.json</code> говорит, какую поверхность карты на какую заменить при сборке мира. Пустая ячейка — общая текстура. 17 плейсхолдеров уже нарисованы, промпты для настоящих текстур лежат в <code>Docs/SurfacePrompts_ChatGPT.md</code>.</p>
+  <div class="scroll"><table id="gt"></table></div>
+ </div>
+</section>
+
+<section class="band" id="tech">
+ <div class="wrap">
+  <h2>Техника: одна логика весов, три потребителя</h2>
+  <p>Логика без движка считает веса регионов в точке камеры, Unity раздаёт их свету, частицам и звуку. Земля и трава решаются раньше, при постройке кусков мира, через уже существующие карты столбцов.</p>
+  <div class="arch scroll"><svg id="arch" viewBox="0 0 1180 470"></svg></div>
+  <div style="height:22px"></div>
+  <div class="cols">
+   <div><h3>Данные</h3><ul>
+    <li><code>RegionMoods.json</code> — на локацию: пресет света, тумана и неба (<code>Resources/Moods</code>), замены поверхностей, частицы, фоновые лупы и разовые звуки. Локация без записи выглядит как раньше.</li>
+    <li><code>Surfaces.json</code> — поверхности локаций, <code>Grass.json</code> <code>regions</code> — цвета травы, <code>Audio.json</code> — звуки.</li>
+   </ul></div>
+   <div><h3>Смешивание</h3><ul>
+    <li><code>RegionMoodBlend</code> считает доли локаций в точке камеры на полосе 24 м, сумма 1. Проверяется dotnet-тестами.</li>
+    <li>Доли сглаживаются по времени (1,5 с), чтобы перекат через границу не мигал.</li>
+    <li><code>Atmosphere</code> смешивает пресеты по долям: солнце, туман, небо, пост-процесс.</li>
+   </ul></div>
+   <div><h3>Что не меняется</h3><ul>
+    <li>Шейдеры земли, раскрытие зон, правило контраста закрытых/раскрытых: серое остаётся серым, на него ложатся только свет и туман.</li>
+    <li>Формат уровня и веб-редактор.</li>
+    <li>Загрузка ассетов: новые текстуры и звуки кладу туда, куда их положит параллельный тред Addressables, и по его API. Земля и звук идут после его слияния.</li>
+   </ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="budget" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>Бюджет на телефоне почти не растёт</h2>
+  <div class="cols" id="budgetcols"></div>
+ </div>
+</section>
+
+<section class="band" id="phases">
+ <div class="wrap">
+  <h2>Этапы: прототип на двух соседях, потом остальные</h2>
+  <p>Прототип — Хаб ↔ Кладбище: соседи, тёплый свет против лунной ночи, хорошо видно смешивание. Длина полосы — относительный объём.</p>
+  <div class="ph" id="ph"></div>
+  <p class="cap" style="margin-top:12px">Оранжевый — новая механика (High), фиолетовый — настройка и контент (Medium). Каждый этап кончается плейтестом «кадры по регионам» (костёр каждой локации) рядом с концептом.</p>
+ </div>
+</section>
+
+<section class="band" id="questions" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>Решения от 22.12</h2>
+  <ol class="q">
+   <li><b>Время суток</b><i>Динамическая смена и промотка у костра отключены, у каждой локации своё постоянное настроение.</i></li>
+   <li><b>Переход между локациями</b><i>Плавный, на полосе ~24 м.</i></li>
+   <li><b>Серые (закрытые) зоны</b><i>Свет и туман действуют и на них, частицы — только над раскрытыми клетками.</i></li>
+   <li><b>Текстуры земли</b><i>Плейсхолдеры рисует Claude, настоящие делаются в ChatGPT по промптам из <code>Docs/SurfacePrompts_ChatGPT.md</code>.</i></li>
+   <li><b>Звуки</b><i>Для прототипа процедурные заготовки: ветер, сверчки, сова. Источник настоящих звуков пока не выбран.</i></li>
+   <li><b>Погода</b><i>Церковь: небольшой крапающий дождь всегда, даже в нераскрытом мире, но не на том куске, которым она выходит в Хаб. Новый замок: только тучи и вспышки молний.</i></li>
+   <li><b>Прототип</b><i>Хаб ↔ Кладбище.</i></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band"><div class="wrap"><footer>Источники: концепты <code>ChromaQube_Location_Concepts.zip</code> (копии в <code>Docs/LocationVisuals</code>), <code>Docs/ConceptArtPrompt_ChatGPT.md</code>, <code>CODEMAP.md</code>, конфиги <code>Foliage.json</code>, <code>Surfaces.json</code>, <code>Grass.json</code>, <code>Reveal.json</code>, <code>Audio.json</code>, <code>DayNight.json</code>, пресеты <code>Art/Rendering</code>. Цвета настроений подбираются по скриншотам рядом с концептом. 18.12.2026, решения внесены 22.12.2026.</footer></div></section>
+
+<script>
+{
+const L=[
+ {id:'tutor',n:'Tutor',img:'01_Tutor',x:380,y:665,c:'#E9A35C',
+  mood:'Тихое утро, свежий старт. Чуть ниже Хаба.',
+  pal:['#CF8955','#6D661D','#BD9E24','#533D3E','#A96133','#C37F49','#CE8F4C'],sh:[35,17,16,12,9,7,4],
+  g:'Терракотовая брусчатка «ёлочкой» <span class="sw" style="background:#C8835A"></span>, кольца ярко-жёлто-зелёной травы, камни-кубы серые.',
+  l:'Мягкое тёплое утро: солнце розово-золотое <span class="sw" style="background:#FFD9B0"></span>, тени лиловые, контраст низкий.',
+  f:'Лёгкая лавандовая дымка вдали <span class="sw" style="background:#CDB8D8"></span>, у земли тумана нет.',
+  s:'Розовато-сиреневое небо.',
+  p:'Редкий пух и пыльца над травой.',
+  a:'Тихий ветер, редкие птицы утром.',
+  have:['листва региона','трава','костёр'],need:['брусчатка ёлочкой','пыльца']},
+ {id:'hub',n:'Хаб · Белая башня',img:'02_Hub_White_Tower',x:737,y:690,c:'#F0A0A6',
+  mood:'Убежище на ветреном плато над морем облаков.',
+  pal:['#ED9CA3','#CC7C68','#EE999D','#F09492','#795D73','#DC9195','#EFAE85'],sh:[34,14,14,11,11,10,5],
+  g:'Крупные плиты бледно-розового камня <span class="sw" style="background:#E9A3A3"></span>, башня и ограды — кремовый известняк <span class="sw" style="background:#EDE0D6"></span>.',
+  l:'«Золотой час»: солнце низкое, тёплое, тёплые фонари на башне (свечение на земле, как у костра).',
+  f:'Главное — море облаков внизу: слой высотного тумана под плато <span class="sw" style="background:#D9C4E8"></span>, плотный, верх на y≈8.',
+  s:'Лавандово-розовый градиент с солнечным пятном слева сверху.',
+  p:'Клочья облаков проплывают ниже края, редкие.',
+  a:'Высокий ветер, хлопки ткани у торговца.',
+  have:['туман по высоте','небо-градиент','свечение костра на земле'],need:['море облаков как слой','фонари в GroundGlow']},
+ {id:'river',n:'Река',img:'03_River',x:497,y:1016,c:'#7DC24A',
+  mood:'Прохладная сочная низина, шум воды, туман над водой.',
+  pal:['#A1BE2F','#636A43','#DDB670','#2AC7C2','#5B963A','#AE9964','#D6D255'],sh:[23,17,16,15,13,11,5],
+  g:'Яркая трава <span class="sw" style="background:#A1BE2F"></span>, тёплые тропы из брусчатки <span class="sw" style="background:#DDB670"></span>, берега — сланец с мхом <span class="sw" style="background:#6E7060"></span>.',
+  l:'Ясный день, самая насыщенная зелень мира.',
+  f:'Низкий белёсо-бирюзовый туман у воды <span class="sw" style="background:#CFEDEA"></span> (слой y≈1–4), брызги у водопадов.',
+  s:'Светлое сиреневое небо.',
+  p:'Пыльца, стрекозы, светлячки в тени, брызги у водопадов.',
+  a:'Вода (уже есть, громкость от расстояния), птицы, лягушки (болото уже есть).',
+  have:['вода и пена','звук воды и болота','зелёная листва'],need:['мшистый сланец берегов','светлячки','слой тумана у воды']},
+ {id:'oldcastle',n:'Старый замок',img:'04_Old_Castle',x:1050,y:616,c:'#E2702A',
+  mood:'Заброшенное величие, тёплый вечерний свет, осенний плющ.',
+  pal:['#894932','#827251','#ECCE8C','#AF965B','#AF7B52','#D4A168','#DCB474'],sh:[19,18,15,13,12,12,11],
+  g:'Плиты песчаника <span class="sw" style="background:#D4A168"></span>, стены — серый кирпич замкового кита с мхом, трава жёлто-зелёная.',
+  l:'Тёплый «послеобеденный» свет: солнце низкое и золотистое, длинные тени.',
+  f:'Белая долинная мгла под холмом <span class="sw" style="background:#E8E2E6"></span>, вдали тёплая дымка.',
+  s:'Бледное персиково-сиреневое небо с солнцем у горизонта.',
+  p:'Падающие красно-оранжевые листья (главная примета).',
+  a:'Ветер в руинах, вороны, скрип цепей у моста.',
+  have:['красно-оранжевая листва региона','кит руин замка','мох в швах'],need:['песчаник','падающие листья']},
+ {id:'cemetery',n:'Кладбище',img:'05_Cemetery',x:748,y:313,c:'#5A6EB8',
+  mood:'Неподвижная лунная ночь, низкий туман, жутко, но красиво.',
+  pal:['#303A56','#484C66','#8F86A1','#82758B','#636D73','#AEA2B9','#5F576D'],sh:[20,18,15,12,12,12,11],
+  g:'Тёмная сланцевая брусчатка <span class="sw" style="background:#484C66"></span>, приглушённая оливковая трава <span class="sw" style="background:#6B7048"></span>, тёмно-зелёный плющ.',
+  l:'Луна: холодный голубой ключ <span class="sw" style="background:#9DB2F0"></span>, единственное тёплое — костёр.',
+  f:'Стелющийся сине-лавандовый туман по низинам <span class="sw" style="background:#5A6690"></span>, плотный слой у земли, дальность короткая.',
+  s:'Глубокий синий с луной <span class="sw" style="background:#2B3A6E"></span>.',
+  p:'Блуждающие голубые огоньки, клочья тумана.',
+  a:'Сверчки, сова, низкий ветер.',
+  have:['ночной пресет с луной','тёмная листва региона'],need:['проверка в игре рядом с концептом','настоящие текстуры']},
+ {id:'colliseum',n:'Колизей',img:'06_Colliseum',x:441,y:344,c:'#F0B080',
+  mood:'Драматичный, солнечный, продуваемый, древний.',
+  pal:['#EEAD8B','#DF9F82','#EFC0A5','#C98768','#3D3B4F','#735156','#8F7673'],sh:[19,18,13,13,13,12,11],
+  g:'Песок арены, терракотово-персиковый <span class="sw" style="background:#E8A884"></span>; трибуны — светлый известняк <span class="sw" style="background:#CFC6D6"></span>; сухая трава.',
+  l:'Самый яркий день: сильное солнце, чёткие тени, высокий контраст.',
+  f:'Ясно рядом, дальняя дымка и море облаков под обрывом (y≈22).',
+  s:'Чистое сиренево-голубое небо, горы на горизонте.',
+  p:'Порывы песка и пыли по арене, сухие травинки.',
+  a:'Сильный ветер, хлопанье навеса, эхо.',
+  have:['песок (поверхность)','сухая трава в Grass.json'],need:['песок арены','песчаные порывы']},
+ {id:'church',n:'Церковь',img:'07_Church',x:152,y:890,c:'#B04A3C',
+  mood:'Торжественно, приглушённо, лучи сквозь витражи, святое и разрушенное.',
+  pal:['#293136','#3D3A47','#41514B','#7C7050','#745654','#A79661','#583C42'],sh:[23,16,15,13,12,11,10],
+  g:'Пол из красно-бурого кирпича <span class="sw" style="background:#745654"></span>, мох, стены красный кирпич; у воды — та же трава, что у Реки.',
+  l:'Пасмурные грозовые сумерки снаружи, внутри тёплые свечи и цветные пятна витражей на полу.',
+  f:'Тусклый сине-серый туман <span class="sw" style="background:#3B405A"></span>, внутри — пыльный воздух.',
+  s:'Тёмное грозовое небо <span class="sw" style="background:#3B405A"></span>.',
+  p:'Пылинки в световых лучах, капли; постоянный мелкий дождь, кроме куска, выходящего в Хаб.',
+  a:'Далёкий гром, капли, низкий гул органа.',
+  have:['вода и водопады','костёр'],need:['лучи-полосы (аддитивные карты)','витражные пятна','свечи в GroundGlow']},
+ {id:'belltower',n:'Колокольня',img:'08_Bell_Tower',x:998,y:279,c:'#23395C',
+  mood:'Тёмный угол мира: всегда ночь, свет — только кадило и угли.',
+  pal:['#23395C','#5D5A73','#6A352E','#362F39','#1F2230','#4C4B63','#81798A'],sh:[21,16,16,13,12,12,10],
+  g:'Тёмная брусчатка <span class="sw" style="background:#3A3A4C"></span>, красный кирпич башни <span class="sw" style="background:#8A3E2E"></span>, мёртвая трава.',
+  l:'Почти без окружающего света, холодный лунный контур по краям, тёплое пятно вокруг кадила и углей.',
+  f:'Самый плотный туман мира <span class="sw" style="background:#23395C"></span>, дальность ~18 м, клубы в провалах.',
+  s:'Тёмно-синее небо, полная луна, рваные облака.',
+  p:'Угли и искры, клубы тумана, летучие мыши.',
+  a:'Воющий ветер, скрип, далёкий удар колокола.',
+  have:['ночной пресет'],need:['вечная ночь','свет кадила на земле','угли и клубы']},
+ {id:'newcastle',n:'Новый замок',img:'09_New_Castle',x:1538,y:644,c:'#D4A42A',
+  mood:'Единственное место, цветное с самого начала: холодная давящая роскошь.',
+  pal:['#7B4C1C','#A26824','#583518','#2F2118','#250E0E','#4E1812','#D29A45'],sh:[20,17,16,12,12,11,10],
+  g:'Чёрный мрамор с золотыми вставками <span class="sw" style="background:#2A2628"></span><span class="sw" style="background:#D4A42A"></span>, бока — золотые панели, красные ковры — реквизит.',
+  l:'Холодный серый ключ из-под туч, тёплый золотой отсвет от стен; блики на золоте.',
+  f:'Серые тучи внизу и вокруг <span class="sw" style="background:#7A7A80"></span>, мир под замком обесцвечен.',
+  s:'Тяжёлое серо-чёрное грозовое небо <span class="sw" style="background:#4D4C4F"></span>.',
+  p:'Золотая пыль в воздухе, редкий пепел.',
+  a:'Низкий гул, далёкий гром.',
+  have:['золотая листва региона'],need:['мрамор и золото','блики (металл в шейдере)','зона раскрытия «start»']},
+ {id:'sorting',n:'Сортировочная (секрет)',img:'10_The_Sorting_Station',x:null,
+  mood:'Индустриальный жуткий интерьер, дождь серых фигур. Региона в мире пока нет.',
+  pal:['#804D32','#A9673C','#462E23','#2E221B','#6D3533','#1A1310','#C09A60'],sh:[18,17,16,13,13,12,10],
+  g:'Ржавые медные плиты, решётки.',
+  l:'Тусклый интерьер, косые лучи из окна, цветные трассы фигур.',
+  f:'Пыльная тёмная дымка.',
+  s:'Нет неба — потолок.',
+  p:'Падающие серые фигуры, пыль в лучах.',
+  a:'Гул машин, лязг, падение фигур.',
+  have:[],need:['отдельный регион, когда появится']},
+];
+const $=i=>document.getElementById(i);
+/* mosaic */
+$('mosaic').innerHTML=['11_World_overview','05_Cemetery','04_Old_Castle','07_Church','06_Colliseum','08_Bell_Tower','09_New_Castle','03_River','02_Hub_White_Tower'].map(f=>`<img src="LocationVisuals/${f}.jpg" alt="">`).join('');
+/* map */
+const reg=L.filter(r=>r.x!=null);
+const links=[['tutor','hub'],['hub','river'],['hub','cemetery'],['hub','oldcastle'],['river','church'],['tutor','church'],['cemetery','colliseum'],['cemetery','belltower'],['oldcastle','newcastle'],['belltower','oldcastle']];
+const by=Object.fromEntries(L.map(r=>[r.id,r]));
+$('mapsvg').innerHTML=`<defs>${reg.map(r=>`<radialGradient id="g${r.id}"><stop offset="0" stop-color="${r.c}" stop-opacity=".95"/><stop offset="1" stop-color="${r.c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>`+
+ reg.map(r=>`<circle cx="${r.x}" cy="${r.y}" r="190" fill="url(#g${r.id})"/>`).join('')+
+ links.map(([a,b])=>{const A=by[a],B=by[b],mx=(A.x+B.x)/2,my=(A.y+B.y)/2;return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#fff" stroke-width="5" stroke-dasharray="14 12" opacity=".8"/><circle cx="${mx}" cy="${my}" r="16" fill="#fff" stroke="${A.c}" stroke-width="6"/>`}).join('');
+$('maplegend').innerHTML=reg.map(r=>`<span><span class="sw" style="background:${r.c}"></span>${r.n}</span>`).join('')+'<span>белый кружок — полоса смешивания</span>';
+/* cards */
+const row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
+$('cards').innerHTML=L.map(r=>`<article class="loc" id="loc-${r.id}">
+ <div><img src="LocationVisuals/${r.img}.jpg" alt="Концепт: ${r.n}" loading="lazy" width="1280" height="853">
+ <div class="chips">${r.pal.map((c,i)=>`<span style="background:${c};flex:${r.sh[i]}"></span>`).join('')}</div><div class="cap">палитра концепта по доле</div></div>
+ <div><h3>${r.n}</h3><div class="mood">${r.mood}</div>
+ <dl>${row('Земля',r.g)}${row('Свет',r.l)}${row('Туман',r.f)}${row('Небо',r.s)}${row('Частицы',r.p)}${row('Звук',r.a)}</dl>
+ <div>${r.have.map(t=>`<span class="tag" style="background:color-mix(in srgb,#3FA35B 18%,transparent)">есть: ${t}</span>`).join('')}${r.need.map(t=>`<span class="tag">нужно: ${t}</span>`).join('')}</div></div>
+</article>`).join('');
+/* ground matrix */
+const S=['Трава','Земля','Камень','Песок','Руины','Брусчатка'];
+const G={tutor:[['','общая'],['',''],['#9A9AA4','серые плиты'],['',''],['',''],['#C8835A','терракота ёлочкой']],
+ hub:[['',''],['',''],['#E9A3A3','розовые плиты'],['',''],['#EDE0D6','известняк'],['#E2B0A8','розовая брусчатка']],
+ river:[['#A1BE2F','сочная'],['',''],['#6E7060','мшистый сланец'],['#D8C38E','общий'],['',''],['#DDB670','тёплая тропа']],
+ oldcastle:[['#B8C24A','жёлто-зелёная'],['',''],['#D4A168','песчаник'],['',''],['#A8A29A','кит замка'],['#C9A27A','песчаная брусчатка']],
+ cemetery:[['#6B7048','оливковая тёмная'],['#4A4038','тёмная земля'],['#484C66','тёмный сланец'],['',''],['#5E5A70','тёмный кирпич'],['#3E4258','тёмная брусчатка']],
+ colliseum:[['#B8B46A','сухая'],['',''],['#CFC6D6','известняк'],['#E8A884','песок арены'],['',''],['#D9B49A','светлая']],
+ church:[['#6A9A40','как у Реки'],['',''],['#7A6A60','серо-бурый'],['',''],['#8A4A3A','красный кирпич'],['#745654','кирпичный пол']],
+ belltower:[['#6A6248','мёртвая'],['#3A3430','тёмная'],['#3A3A4C','тёмный'],['',''],['#8A3E2E','красный кирпич'],['#33354A','тёмная брусчатка']],
+ newcastle:[['',''],['',''],['#2A2628','чёрный мрамор'],['',''],['#D4A42A','золотые панели'],['#3A2E26','мрамор с золотом']]};
+$('gt').innerHTML='<thead><tr><th>Регион</th>'+S.map(s=>`<th>${s}</th>`).join('')+'</tr></thead><tbody>'+
+ reg.map(r=>`<tr><td><b>${r.n.split(' · ')[0]}</b></td>`+G[r.id].map(([c,t])=>`<td>${c?`<span class="t" style="background:${c}"></span>${t}`:`<span class="cap">общая</span>`}</td>`).join('')+'</tr>').join('')+'</tbody>';
+/* arch diagram */
+const box=(x,y,w,h,t,s,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="currentColor" stroke-opacity=".25"/><text x="${x+14}" y="${y+28}" font-size="17" font-weight="700" fill="currentColor">${t}</text>${s.map((l,i)=>`<text x="${x+14}" y="${y+52+i*20}" font-size="14" fill="currentColor" opacity=".8">${l}</text>`).join('')}`;
+const ar=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#E8731C" stroke-width="3" marker-end="url(#ah)" fill="none"/>`;
+const P='color-mix(in srgb,#E8731C 12%,transparent)',Q='color-mix(in srgb,#6B5FB5 14%,transparent)';
+$('arch').innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E8731C"/></marker></defs>
+<text x="10" y="22" font-size="14" fill="currentColor" opacity=".7">ПРИ ПОСТРОЙКЕ КУСКА МИРА</text>
+${box(10,36,250,110,'WorldMap',['регион каждого столбца','(есть, WorldBuild.Map)'],Q)}
+${box(330,36,380,110,'Карты столбцов',['_LeafRegionMap — уже есть для листвы','+ палитры травы по тому же слоту','RegionPaint — замена поверхностей'],Q)}
+${box(780,36,390,110,'Земля, трава, россыпь, деревья',['слой текстуры в SurfaceMap — как сейчас','Grass/Scatter/Props по региону','в кадре 0 мс'],Q)}
+${ar(260,91,328,91)}${ar(710,91,778,91)}
+<text x="10" y="196" font-size="14" fill="currentColor" opacity=".7">КАЖДЫЙ КАДР</text>
+${box(10,210,250,120,'RegionMoodBlend',['Logic, без движка','расстояние до столбцов региона','доли в сумме 1'],P)}
+${box(330,210,250,120,'RegionMoodDriver',['точка FollowPoint/ShotLook','сглаживание 1,5 с','доли → пресеты'],P)}
+${box(650,192,520,60,'Atmosphere + Volume настроения',[],Q)}<text x="965" y="228" font-size="14" fill="currentColor" opacity=".8">пресеты по долям → _Atmo*</text>
+${box(650,262,520,60,'AmbientFx',[],Q)}<text x="965" y="298" font-size="14" fill="currentColor" opacity=".8">частицы и слой тумана</text>
+${box(650,332,520,60,'AudioService',[],Q)}<text x="965" y="368" font-size="14" fill="currentColor" opacity=".8">лупы и разовые звуки</text>
+${ar(260,270,328,270)}${ar(580,250,648,222)}${ar(580,270,648,292)}${ar(580,290,648,362)}
+${box(10,392,570,64,'RegionMoods.json + пресеты',['Resources/Moods/*.asset · Surfaces.json · Grass.json · Audio.json'],'none')}
+${ar(290,392,290,334)}`;
+/* budget */
+const B=[['Кадр','Свет и туман уже считаются в шейдерах из _Atmo*, меняются только числа. Второй Volume — пересчёт LUT 32³ при смене весов. Трава: одна выборка палитры по слоту, как у листвы.'],
+ ['Память','~12 слоёв массива текстур 512² сверх нынешних 11 ≈ +4–6 МБ со сжатием и мипами. Звуки — по 1–2 лупа на регион, в памяти только соседние.'],
+ ['Частицы','Общий лимит 256 живых на телефоне, 400 на ПК; одна система на вид частиц, общий атлас, шейдер Particle с туманом и изгибом мира. Без глубины: слой тумана гаснет по расстоянию до камеры, мягких частиц нет.']];
+$('budgetcols').innerHTML=B.map(([h,t])=>`<div><h3>${h}</h3><p>${t}</p></div>`).join('');
+/* phases */
+const F=[['0. Прототип Хаб ↔ Кладбище','собран, осталось проверить в игре: свет, туман, земля, трава, огоньки, звук',30,1],
+ ['1. Свет, туман, небо всех 9','подбор по концептам, кадры рядом с концептом',22,0],
+ ['2. Земля, трава, россыпь','остальные текстуры, замены поверхностей, правило контраста',26,0],
+ ['3. Частицы и слои тумана','листья, светлячки, угли, песок, облака под Хабом',22,0],
+ ['4. Звук','лупы и разовые по регионам, после Addressables',14,0],
+ ['5. Особые места','дождь и витражи Церкви, тьма Колокольни, тучи и молнии Нового замка',24,0]];
+$('ph').innerHTML=F.map(([n,d,w,h])=>`<div><b>${n}</b><small>${d}</small></div><div><div class="bar ${h?'':'m'}" style="width:${w*3}%">${h?'High':'Medium'}</div></div>`).join('');
+}
+</script>
+</body>
+</html>

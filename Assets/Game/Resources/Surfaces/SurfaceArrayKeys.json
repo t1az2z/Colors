@@ -11,7 +11,16 @@
     "Surfaces/sand_top",
     "Surfaces/sand_side",
     "Surfaces/Grass1",
-    "Surfaces/Stone2"
+    "Surfaces/Stone2",
+    "Surfaces/hub_slab",
+    "Surfaces/hub_limestone",
+    "Surfaces/hub_cobble",
+    "Surfaces/hub_grass",
+    "Surfaces/cem_slate",
+    "Surfaces/cem_brick",
+    "Surfaces/cem_cobble",
+    "Surfaces/cem_dirt",
+    "Surfaces/cem_grass"
   ],
   "colors": [
     "#506D28",
@@ -24,6 +33,15 @@
     "#D8C38E",
     "#C8B07A",
     "#A19471",
-    "#A39376"
+    "#A39376",
+    "#E09C98",
+    "#DBC0A4",
+    "#CF9086",
+    "#AF983D",
+    "#444866",
+    "#55506F",
+    "#393E59",
+    "#4A3F39",
+    "#515E40"
   ]
 }

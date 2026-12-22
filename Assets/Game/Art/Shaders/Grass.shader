@@ -41,6 +41,7 @@ Shader "ColorsAction/Grass"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES // тени облаков
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
 
             #include "Assets/Game/Art/Shaders/GrassInput.hlsl"
@@ -81,12 +82,16 @@ Shader "ColorsAction/Grass"
                 o.sh = SampleSH(half3(0, 1, 0));
 
                 float jitter = (GrassHash(seed) * 2.0 - 1.0) * _GrassPush.w;
-                half3 tip = GrassHash(seed + 0.37) < _GrassDry.a ? _GrassDry.rgb : _GrassTip.rgb;
-                half3 col = lerp(_GrassRoot.rgb, tip, smoothstep(0.0, 1.0, t));
+                GrassInstance gi = _GrassInstances[input.instanceID];
+                half3 low, tip;
+                half4 dry;
+                GrassColors(gi.position, low, tip, dry);
+                if (GrassHash(seed + 0.37) < dry.a)
+                    tip = dry.rgb;
+                half3 col = lerp(low, tip, smoothstep(0.0, 1.0, t));
                 col *= 1.0 + jitter;
                 col.r *= 1.0 + jitter * 0.5;
                 o.color = col;
-                GrassInstance gi = _GrassInstances[input.instanceID];
                 float revealed = gi.zone < 0.0 ? 1.0 : max(RevealAmount(RevealInside(RevealZone(gi.zone), gi.position.xz)),
                     RevealAmount(RevealSpotInside(gi.position.xz, gi.position.y)));
                 o.data = half3(t, glow, revealed);

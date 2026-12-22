@@ -14,6 +14,12 @@ namespace ColorsAction.Configs
     {
         public const string Key = "DayNight";
 
+        /// <summary>
+        /// Идёт ли время. false — часы стоят на <see cref="StartHour"/>, промотки у костра нет, час из сохранения не
+        /// берётся: вид задаёт настроение локации (<see cref="RegionMoodsConfig"/>).
+        /// </summary>
+        public bool Enabled { get; set; } = true;
+
         /// <summary>Полные сутки, реальные минуты игрового времени (пауза и замедления их растягивают).</summary>
         public float CycleMinutes { get; set; } = 15f;
 

@@ -8,7 +8,7 @@ namespace ColorsAction.WorldTime
     /// Игровое время суток — одно на весь мир (у каждой локации только свой вид часов, профиль суток в Unity).
     /// Идёт по игровому времени (пауза и сцена подбора его останавливают) и только пока <c>canRun</c> — в игре,
     /// инвентаре и у костра, но не в главном меню и паузе. Сутки — <see cref="DayNightConfig.CycleMinutes"/>.
-    /// <see cref="BeginSkip"/> — быстрая промотка (костёр): заданные часы за заданные секунды, потом обычный ход.
+    /// <see cref="DayNightConfig.Enabled"/> = false — часы стоят. <see cref="BeginSkip"/> — быстрая промотка (костёр): заданные часы за заданные секунды, потом обычный ход.
     /// </summary>
     public sealed class WorldClock : ITickable
     {
@@ -48,7 +48,7 @@ namespace ColorsAction.WorldTime
 
         public void Tick(float deltaTime)
         {
-            if (deltaTime <= 0f)
+            if (deltaTime <= 0f || !Config.Enabled)
                 return;
             if (IsSkipping)
             {
@@ -67,7 +67,7 @@ namespace ColorsAction.WorldTime
         /// <summary>Промотать <paramref name="hours"/> часов за <paramref name="seconds"/> секунд (0 — сразу).</summary>
         public void BeginSkip(float hours, float seconds)
         {
-            if (hours <= 0f)
+            if (hours <= 0f || !Config.Enabled)
                 return;
             if (seconds <= 0f)
             {
@@ -87,10 +87,10 @@ namespace ColorsAction.WorldTime
             skipLeft = 0f;
         }
 
-        /// <summary>Восстановить час и номер дня (загрузка сохранения), промотка сбрасывается.</summary>
+        /// <summary>Восстановить час и номер дня (загрузка сохранения), промотка сбрасывается. Часы выключены — час остаётся стартовым.</summary>
         public void Restore(float hour, int day)
         {
-            SetHour(hour);
+            SetHour(Config.Enabled ? hour : Config.StartHour);
             Day = Math.Max(0, day);
         }
 

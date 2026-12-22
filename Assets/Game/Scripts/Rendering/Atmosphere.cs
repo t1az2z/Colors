@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -9,6 +10,8 @@ namespace ColorsAction.Unity
     /// (Art/Shaders/AtmosphereFog.hlsl: их считают сами шейдеры мира, воды и частиц — без отдельного прохода).
     /// Без <see cref="dayNight"/> — один пресет (<see cref="Preset"/>). С профилем суток — два соседних по часу пресета
     /// смешиваются каждый кадр: числа, материал неба (Material.Lerp в свой экземпляр), пост-процесс (второй Volume с весом).
+    /// В мире из локаций вид задают их настроения (<see cref="SetMoods"/>, ведёт <see cref="RegionMoodDriver"/>): смешиваются
+    /// пресеты нескольких локаций с долями, час суток не участвует.
     /// Час — <see cref="ClockHour"/> (в игре его даёт <see cref="DayNightDriver"/>), в редакторе —
     /// <see cref="DayNightProfile.previewHour"/>. Окружение не пересчитывается каждый кадр: свет — тройной цвет, цвет неба для
     /// тумана и воды — из градиента (глобальные _AtmoSky*), поэтому цикл дешёвый и в веб-билде.
@@ -45,9 +48,45 @@ namespace ColorsAction.Unity
         private Material appliedSkybox;
         private bool environmentDirty = true;
         private Material skyInstance;
-        private Volume blendVolume;
+        private readonly List<Volume> blendVolumes = new List<Volume>();
+        private readonly List<Mood> moods = new List<Mood>();
         private AtmosphereValues values;
         private bool hasValues;
+
+        /// <summary>Доля пресета в смеси.</summary>
+        public readonly struct Mood
+        {
+            public readonly AtmospherePreset Preset;
+            public readonly float Weight;
+
+            public Mood(AtmospherePreset preset, float weight)
+            {
+                Preset = preset;
+                Weight = weight;
+            }
+        }
+
+        /// <summary>Заданы настроения локаций (<see cref="SetMoods"/>).</summary>
+        public bool HasMoods => moods.Count > 0;
+
+        /// <summary>Текущие смешанные числа (для автотестов).</summary>
+        public AtmosphereValues Values => values;
+
+        /// <summary>
+        /// Настроения локаций с долями (пустой пресет — <see cref="Preset"/> сцены); null или пусто — снова один пресет
+        /// или профиль суток. Порядок держать постоянным: от него зависит, какой Volume базовый.
+        /// </summary>
+        public void SetMoods(IReadOnlyList<Mood> list)
+        {
+            moods.Clear();
+            if (list != null)
+                foreach (var m in list)
+                {
+                    var p = m.Preset != null ? m.Preset : preset;
+                    if (p != null && m.Weight > 0f)
+                        moods.Add(new Mood(p, m.Weight));
+                }
+        }
 
         /// <summary>Атмосфера сцены (последняя включённая).</summary>
         public static Atmosphere Current { get; private set; }
@@ -123,9 +162,11 @@ namespace ColorsAction.Unity
             if (Current == this)
                 Current = null;
             Shader.SetGlobalVector(ParamsId, Vector4.zero);
-            if (blendVolume != null)
-                DestroyNow(blendVolume.gameObject);
-            blendVolume = null;
+            foreach (var v in blendVolumes)
+                if (v != null)
+                    DestroyNow(v.gameObject);
+            blendVolumes.Clear();
+            moods.Clear();
             if (skyInstance != null)
             {
                 if (RenderSettings.skybox == skyInstance)
@@ -169,6 +210,12 @@ namespace ColorsAction.Unity
         /// <summary>Перенести атмосферу в сцену (свойства меняются только при отличии, чтобы не пачкать сцену).</summary>
         public void Apply()
         {
+            if (moods.Count > 0)
+            {
+                ApplyMoods();
+                return;
+            }
+
             AtmospherePreset a = preset, b = preset;
             var t = 0f;
             var cycle = dayNight != null && dayNight.Evaluate(Hour, out a, out b, out t);
@@ -203,6 +250,110 @@ namespace ColorsAction.Unity
             }
         }
 
+        private void ApplyMoods()
+        {
+            // Последовательно: к накопленной смеси подмешивается следующий с долей w / (сумма с ним) — итог равен
+            // взвешенной сумме. То же у неба и у Volume.
+            var main = moods[0];
+            values = AtmosphereValues.From(main.Preset);
+            var sum = main.Weight;
+            for (int i = 1; i < moods.Count; i++)
+            {
+                sum += moods[i].Weight;
+                values = AtmosphereValues.Lerp(values, AtmosphereValues.From(moods[i].Preset), moods[i].Weight / sum);
+                if (moods[i].Weight > main.Weight)
+                    main = moods[i];
+            }
+
+            hasValues = true;
+            var sky = MoodSky(main.Preset);
+            ApplyLighting(main.Preset, 1f);
+            ApplyCamera(sky);
+            MoodPostProcess();
+            SetGlobals(sky);
+        }
+
+        private Material MoodSky(AtmospherePreset main)
+        {
+            var first = moods[0].Preset.skybox;
+            var same = true;
+            var mixable = first != null;
+            for (int i = 1; i < moods.Count; i++)
+            {
+                var s = moods[i].Preset.skybox;
+                same &= s == first;
+                mixable &= s != null && first != null && s.shader == first.shader;
+            }
+
+            var sky = main.skybox;
+            if (!same && mixable)
+            {
+                EnsureSky(first);
+                skyInstance.CopyPropertiesFromMaterial(first);
+                var sum = moods[0].Weight;
+                for (int i = 1; i < moods.Count; i++)
+                {
+                    sum += moods[i].Weight;
+                    skyInstance.Lerp(skyInstance, moods[i].Preset.skybox, moods[i].Weight / sum);
+                }
+
+                sky = skyInstance;
+            }
+
+            if (RenderSettings.skybox != sky)
+                RenderSettings.skybox = sky;
+            return sky;
+        }
+
+        private void EnsureSky(Material like)
+        {
+            if (skyInstance != null && skyInstance.shader == like.shader)
+                return;
+            if (skyInstance != null)
+                DestroyNow(skyInstance);
+            skyInstance = new Material(like) { name = "Sky (blend)", hideFlags = HideFlags.DontSave };
+        }
+
+        private void MoodPostProcess()
+        {
+            var first = moods[0].Preset.ActivePostProcess;
+            if (volume != null && volume.sharedProfile != first)
+                volume.sharedProfile = first;
+            var same = true;
+            var sum = moods[0].Weight;
+            for (int i = 1; i < moods.Count; i++)
+            {
+                var profile = moods[i].Preset.ActivePostProcess;
+                sum += moods[i].Weight;
+                same &= profile == first;
+                SetBlendVolume(i - 1, profile, same || profile == null ? 0f : moods[i].Weight / sum);
+            }
+
+            for (int i = Mathf.Max(0, moods.Count - 1); i < blendVolumes.Count; i++)
+                SetBlendVolume(i, null, 0f);
+        }
+
+        /// <summary>Глобальный Volume поверх базового: при большем приоритете итог = lerp(что под ним, профиль, вес).</summary>
+        private void SetBlendVolume(int index, VolumeProfile profile, float weight)
+        {
+            while (blendVolumes.Count <= index)
+            {
+                var go = new GameObject("Atmosphere Blend") { hideFlags = HideFlags.HideAndDontSave };
+                go.transform.SetParent(transform, false);
+                var v = go.AddComponent<Volume>();
+                v.isGlobal = true;
+                v.weight = 0f;
+                v.priority = (volume != null ? volume.priority : 0f) + 0.01f * (blendVolumes.Count + 1);
+                blendVolumes.Add(v);
+            }
+
+            var target = blendVolumes[index];
+            if (profile != null && target.sharedProfile != profile)
+                target.sharedProfile = profile;
+            if (target.weight != weight)
+                target.weight = weight;
+        }
+
         private Material ApplySky(AtmospherePreset a, AtmospherePreset b, float t, bool cycle)
         {
             Material sky;
@@ -212,12 +363,7 @@ namespace ColorsAction.Unity
             }
             else
             {
-                if (skyInstance == null || skyInstance.shader != a.skybox.shader)
-                {
-                    if (skyInstance != null)
-                        DestroyNow(skyInstance);
-                    skyInstance = new Material(a.skybox) { name = "Sky (day/night)", hideFlags = HideFlags.DontSave };
-                }
+                EnsureSky(a.skybox);
                 skyInstance.Lerp(a.skybox, b.skybox, t);
                 sky = skyInstance;
             }
@@ -288,26 +434,11 @@ namespace ColorsAction.Unity
             if (volume != null && volume.sharedProfile != pa)
                 volume.sharedProfile = pa;
 
+            for (int i = blendVolumes.Count - 1; i > 0; i--)
+                SetBlendVolume(i, null, 0f);
             var blend = pb != null && pb != pa && t > 0f;
-            if (!blend)
-            {
-                if (blendVolume != null && blendVolume.weight != 0f)
-                    blendVolume.weight = 0f;
-                return;
-            }
-
-            if (blendVolume == null)
-            {
-                // Второй глобальный Volume поверх первого: при равном приоритете итог = lerp(A, B, вес).
-                var go = new GameObject("Atmosphere Blend") { hideFlags = HideFlags.HideAndDontSave };
-                go.transform.SetParent(transform, false);
-                blendVolume = go.AddComponent<Volume>();
-                blendVolume.isGlobal = true;
-                blendVolume.priority = volume != null ? volume.priority + 0.01f : 0.01f;
-            }
-            if (blendVolume.sharedProfile != pb)
-                blendVolume.sharedProfile = pb;
-            blendVolume.weight = t;
+            if (blend || blendVolumes.Count > 0)
+                SetBlendVolume(0, blend ? pb : null, blend ? t : 0f);
         }
 
         private void SetGlobals(Material sky)

@@ -19,12 +19,12 @@ namespace ColorsAction.Tests
                 new ColorsActionInstaller());
 
         [Test]
-        public void Config_Loads_TwentyMinuteCycle()
+        public void Config_Loads_ClockIsOff_ItIsAlwaysDay()
         {
             var configs = new ConfigService(new FileConfigSource(TestPaths.ConfigsRoot()), new NewtonsoftConfigSerializer());
             var config = configs.Load<DayNightConfig>(DayNightConfig.Key);
-            Assert.That(config.CycleMinutes, Is.EqualTo(20f));
-            Assert.That(config.BonfireSkipHours, Is.EqualTo(6f));
+            Assert.That(config.Enabled, Is.False, "вид задаёт настроение локации, а не время суток");
+            Assert.That(config.StartHour, Is.InRange(9f, 16f), "часы стоят на дне");
             Assert.That(config.BonfireMenuFadeSeconds, Is.EqualTo(1f));
         }
 
@@ -66,11 +66,36 @@ namespace ColorsAction.Tests
         }
 
         [Test]
-        public void Bonfire_SkipsSixHours_ThenOpensMenu()
+        public void DisabledClock_StandsStill_AndIgnoresSkipAndSavedHour()
+        {
+            var clock = new WorldClock(new DayNightConfig { Enabled = false, StartHour = 11f });
+            clock.Tick(1000f);
+            clock.BeginSkip(6f, 3f);
+            Assert.That(clock.IsSkipping, Is.False);
+            clock.Restore(23f, 4);
+            Assert.That(clock.Hour, Is.EqualTo(11f));
+            Assert.That(clock.Day, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void Bonfire_ClockOff_OpensMenuAtOnce()
         {
             using var host = CreateHost();
             host.Start<BootState>();
             var clock = host.Container.Resolve<WorldClock>();
+            var hour = clock.Hour;
+            host.Events.Publish(new BonfireRestRequested("b"));
+            Assert.That(host.Screens.IsOpen<BonfireScreenViewModel>(), Is.True);
+            Assert.That(clock.Hour, Is.EqualTo(hour));
+        }
+
+        [Test]
+        public void Bonfire_ClockOn_SkipsSixHours_ThenOpensMenu()
+        {
+            using var host = CreateHost();
+            host.Start<BootState>();
+            var clock = host.Container.Resolve<WorldClock>();
+            clock.Config.Enabled = true;
             clock.SetHour(9f);
             host.Events.Publish(new BonfireRestRequested("b"));
             Assert.That(host.States.Current, Is.InstanceOf<BonfireState>());

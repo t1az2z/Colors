@@ -11,6 +11,7 @@ namespace ColorsAction.Unity.Voxel
     /// Без конфига — <see cref="Clear"/>: кит замка красится осенью по умолчанию, листва кита остаётся своей.
     /// <para>Палитры локаций (<see cref="FoliageConfig.Regions"/>) — <see cref="ApplyRegions"/>: карта сверху «столбец →
     /// номер палитры» (_LeafRegionMap, клетка = тексель, R8; 0 — общая палитра) и цвета _LeafPalettes[3 × номер].
+    /// Тем же номером — цвета травы локаций (Grass.json <c>regions</c>, _GrassRegions).
     /// Пустые столбцы (вода, провалы) берут палитру ближайшего непустого, чтобы дерево на краю не меняло цвет.</para>
     /// </summary>
     public static class FoliagePalette
@@ -25,6 +26,8 @@ namespace ColorsAction.Unity.Voxel
         private static readonly int Palettes = Shader.PropertyToID("_LeafPalettes");
         private static readonly int RegionMap = Shader.PropertyToID("_LeafRegionMap");
         private static readonly int RegionParams = Shader.PropertyToID("_LeafRegionParams");
+
+        private static readonly int GrassRegions = Shader.PropertyToID("_GrassRegions");
 
         private static Texture2D regionTexture;
 
@@ -52,7 +55,7 @@ namespace ColorsAction.Unity.Voxel
         /// Палитры по локациям мира: <paramref name="map"/> — карта мира сверху (<see cref="WorldBuild.Map"/>).
         /// Нет карты или палитр локаций — у всей листвы общая палитра (<see cref="ClearRegions"/>).
         /// </summary>
-        public static void ApplyRegions(FoliageConfig config, WorldMap map)
+        public static void ApplyRegions(FoliageConfig config, WorldMap map, GrassConfig grass = null)
         {
             if (config?.Regions == null || config.Regions.Count == 0 || map == null || map.Width == 0 || map.Depth == 0)
             {
@@ -63,6 +66,7 @@ namespace ColorsAction.Unity.Voxel
             // номер палитры региона: 1..MaxRegions по порядку регионов карты, 0 — общая
             var slotOf = new Dictionary<string, byte>();
             var colors = new Vector4[MaxRegions * 3];
+            var grassColors = new Vector4[MaxRegions * 3];
             foreach (var id in map.RegionIds)
             {
                 if (slotOf.Count >= MaxRegions || !config.Regions.TryGetValue(id, out var palette) || palette == null || palette.Count < 3)
@@ -71,6 +75,13 @@ namespace ColorsAction.Unity.Voxel
                 slotOf[id] = slot;
                 for (int k = 0; k < 3; k++)
                     colors[(slot - 1) * 3 + k] = Linear(palette[k]);
+                if (grass == null || !grass.Regions.TryGetValue(id, out var g) || g == null)
+                    continue;
+                grassColors[(slot - 1) * 3] = Linear(g.Root); // a = 1 — цвета заданы
+                grassColors[(slot - 1) * 3 + 1] = Linear(g.Tip);
+                var dry = Linear(g.Dry);
+                dry.w = g.DryShare;
+                grassColors[(slot - 1) * 3 + 2] = dry;
             }
 
             if (slotOf.Count == 0)
@@ -136,6 +147,7 @@ namespace ColorsAction.Unity.Voxel
             regionTexture.SetPixelData(cells, 0);
             regionTexture.Apply(false, false);
             Shader.SetGlobalVectorArray(Palettes, colors);
+            Shader.SetGlobalVectorArray(GrassRegions, grassColors);
             Shader.SetGlobalTexture(RegionMap, regionTexture);
             Shader.SetGlobalVector(RegionParams, new Vector4(map.MinX, map.MinZ, 1f / w, 1f / d));
         }
@@ -144,6 +156,7 @@ namespace ColorsAction.Unity.Voxel
         public static void ClearRegions()
         {
             Shader.SetGlobalVectorArray(Palettes, new Vector4[MaxRegions * 3]);
+            Shader.SetGlobalVectorArray(GrassRegions, new Vector4[MaxRegions * 3]);
             Shader.SetGlobalVector(RegionParams, Vector4.zero);
         }
 

@@ -189,7 +189,7 @@ namespace ColorsAction.Tests
             Assert.That(loaded.GroundKeys["door_b"].X, Is.EqualTo(3.5f));
             Assert.That(loaded.LastBonfire, Is.EqualTo("bf_2"));
             var clock = again.Container.Resolve<WorldClock>();
-            Assert.That(clock.Hour, Is.EqualTo(21.5f).Within(0.01f));
+            Assert.That(clock.Hour, Is.EqualTo(clock.Config.StartHour).Within(0.01f), "часы выключены: час из сохранения не берётся");
             Assert.That(clock.Day, Is.EqualTo(3));
             Assert.That(loaded.Vitals.Health.Current.Value, Is.EqualTo(loaded.Vitals.Health.Max));
         }
