@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using ColorsAction.Level;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -357,6 +359,40 @@ namespace ColorsAction.Unity.Voxel
             return d;
         }
 
+        /// <summary>Вершина на видеокарте: нормаль — байты, граница зоны — половинная точность (44 байта вместо 56). Точка штуки
+        /// (uv1) и uv0 — полные: по точке считается хеш цвета, uv коры уходит далеко за 1.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PackedVertex
+        {
+            public static readonly VertexAttributeDescriptor[] Layout =
+            {
+                new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+                new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float16, 2)
+            };
+
+            private readonly Vector3 position;
+            private readonly sbyte nx, ny, nz, nw;
+            private readonly Vector2 uv;
+            private readonly Vector4 pivot;
+            private readonly ushort borderX, borderY;
+
+            public PackedVertex(Vector3 position, Vector3 normal, Vector2 uv, Vector4 pivot, Vector2 border)
+            {
+                this.position = position;
+                nx = (sbyte)Mathf.RoundToInt(Mathf.Clamp(normal.x, -1f, 1f) * 127f);
+                ny = (sbyte)Mathf.RoundToInt(Mathf.Clamp(normal.y, -1f, 1f) * 127f);
+                nz = (sbyte)Mathf.RoundToInt(Mathf.Clamp(normal.z, -1f, 1f) * 127f);
+                nw = 0;
+                this.uv = uv;
+                this.pivot = pivot;
+                borderX = Mathf.FloatToHalf(border.x);
+                borderY = Mathf.FloatToHalf(border.y);
+            }
+        }
+
         private static Mesh Upload(MeshData d, string name)
         {
             var combined = new Mesh
@@ -365,11 +401,13 @@ namespace ColorsAction.Unity.Voxel
                 indexFormat = d.Verts.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16,
                 hideFlags = HideFlags.DontSave
             };
-            combined.SetVertices(d.Verts);
-            combined.SetNormals(d.Normals);
-            combined.SetUVs(0, d.Uvs);
-            combined.SetUVs(1, d.Pivots);
-            combined.SetUVs(2, d.Borders);
+            var count = d.Verts.Count;
+            var packed = new NativeArray<PackedVertex>(count, Allocator.Temp, NativeArrayOptions.UninitializedMemory);
+            for (int i = 0; i < count; i++)
+                packed[i] = new PackedVertex(d.Verts[i], d.Normals[i], d.Uvs[i], d.Pivots[i], d.Borders[i]);
+            combined.SetVertexBufferParams(count, PackedVertex.Layout);
+            combined.SetVertexBufferData(packed, 0, 0, count, 0, MeshUpdateFlags.DontRecalculateBounds);
+            packed.Dispose();
             var ranges = new MeshLodRange[d.Levels];
             ranges[0] = new MeshLodRange(0, (uint)d.Tris[0].Count);
             for (int l = 1; l < d.Levels; l++)

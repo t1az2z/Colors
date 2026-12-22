@@ -217,6 +217,18 @@ namespace ColorsAction.Unity.Editor
             return () => mats.ForEach(m => m.EnableKeyword(keyword));
         }
 
+        /// <summary>SSAO в половинном разрешении (настройка рендер-фичи, на время кадра).</summary>
+        private static Action HalfSsao(ScriptableRendererFeature ssao)
+        {
+            var settings = ssao.GetType().GetField("m_Settings", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(ssao);
+            var field = settings?.GetType().GetField("Downsample", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            if (field == null)
+                throw new InvalidOperationException("SSAO settings not found");
+            var was = field.GetValue(settings);
+            field.SetValue(settings, true);
+            return () => field.SetValue(settings, was);
+        }
+
         private static Action GlobalZero(string name)
         {
             var array = Shader.GetGlobalVectorArray(name);
@@ -314,6 +326,11 @@ namespace ColorsAction.Unity.Editor
         {
             string Mb(long b) => $"{b / 1048576.0:F0} MB";
             report.AppendLine($"\nmemory: graphics driver {Mb(UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver())}, total {Mb(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong())}, managed {Mb(GC.GetTotalMemory(false))}, video card {SystemInfo.graphicsMemorySize} MB");
+            foreach (var g in Resources.FindObjectsOfTypeAll<Mesh>().GroupBy(m => m.name.Split('_')[0]).Select(g => (g.Key, n: g.Count(), readable: g.Count(m => m.isReadable),
+                         verts: g.Sum(m => (long)m.vertexCount), gpu: g.Sum(m => { long b = 0; for (int s = 0; s < m.vertexBufferCount; s++) b += (long)m.GetVertexBufferStride(s) * m.vertexCount;
+                             for (int s = 0; s < m.subMeshCount; s++) b += (long)m.GetIndexCount(s) * (m.indexFormat == IndexFormat.UInt16 ? 2 : 4); return b; }), stride: g.Max(m => m.vertexBufferCount > 0 ? m.GetVertexBufferStride(0) : 0),
+                         size: g.Sum(m => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(m)))).OrderByDescending(x => x.size).Take(8))
+                report.AppendLine($"  mesh group {g.Key}: {g.n} ({g.readable} readable), {g.verts / 1000}k vertices x {g.stride} B, buffers {Mb(g.gpu)}, total {Mb(g.size)}");
             foreach (var group in Resources.FindObjectsOfTypeAll<Object>().Where(o => o is Texture || o is Mesh || o is ComputeShader || o is AudioClip)
                          .Select(o => (o, size: UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(o))).GroupBy(x => x.o.GetType().Name)
                          .OrderByDescending(g => g.Sum(x => x.size)).Take(6))
@@ -480,6 +497,7 @@ namespace ColorsAction.Unity.Editor
                                      data.depthPrimingMode = DepthPrimingMode.Forced;
                                      return () => data.depthPrimingMode = was;
                                  }),
+                                 ("ssaohalf", () => HalfSsao(ssao)),
                                  ("nossao", () => { ssao?.SetActive(false); return () => ssao?.SetActive(true); }),
                                  ("nodof", NoVolume<DepthOfField>),
                                  ("nolod", () =>
@@ -547,6 +565,7 @@ namespace ColorsAction.Unity.Editor
                         return () => l.ForEach(x => x.enabled = true);
                     }),
                     ("no opaque texture copy", () => { urp.supportsCameraOpaqueTexture = false; return () => urp.supportsCameraOpaqueTexture = true; }),
+                    ("SSAO half resolution", () => HalfSsao(ssao)),
                     ("no depth priming", () =>
                     {
                         var was = data.depthPrimingMode;

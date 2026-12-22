@@ -501,6 +501,7 @@ void TerrainFragment(TerrainVaryings input, FRONT_FACE_TYPE frontFace : FRONT_FA
 
     // Верх и бок считаются оба и выбираются по нормали: с [branch] между ними FXC падал (Lost connection with shader
     // compiler). Цена — лишняя выборка боковой текстуры на верхе и наоборот.
+    // Обход через [loop] собирается, но земля выходит на 1.4–2.6 мс дороже (22.12, RTX 4060 Laptop, 2560×1440) — не повторять.
     half4 topAlbedo = TopAlbedo(input.flatWS, round(input.terrain.x), tdx, tdy, grey);
     half4 sideAlbedo = SideAlbedo(input.terrain, input.flatWS.y, sideUV, input.flatWS.xz + input.flatWS.zx, sdx, sdy, grey);
     half4 albedo = normalWS.y > 0.5 ? topAlbedo : sideAlbedo;
