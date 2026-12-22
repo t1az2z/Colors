@@ -24,6 +24,9 @@ namespace ColorsAction.Unity
         public static Vector3 Center { get; private set; }
         public static bool Active => Curvature > 0f;
 
+        /// <summary>Не отсекать ничего по кадру — эталон для плейтеста кулинга (<c>ViewCullingPlaytest</c>).</summary>
+        public static bool CullNothing { get; set; }
+
         /// <summary>URP Lit/Unlit с изгибом (те же свойства; генератор — Tools/Shaders/make_curved_urp_shaders.py).</summary>
         public const string LitShader = "ColorsAction/Lit";
         public const string UnlitShader = "ColorsAction/Unlit";
@@ -191,6 +194,12 @@ namespace ColorsAction.Unity
         /// </summary>
         private void UpdateCulling(Camera cam)
         {
+            if (CullNothing)
+            {
+                cam.cullingMatrix = Matrix4x4.Ortho(-1000f, 1000f, -1000f, 1000f, -1000f, 1000f) * cam.worldToCameraMatrix;
+                return;
+            }
+
             var extra = Curvature > 0f ? Mathf.Clamp(config.CullingExtraAngle, 0f, 80f) : 0f;
             if (extra <= 0f || cam.orthographic)
             {

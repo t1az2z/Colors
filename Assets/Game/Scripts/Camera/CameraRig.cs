@@ -62,6 +62,9 @@ namespace ColorsAction.Unity
 
         public bool ShotActive => shotActive;
 
+        /// <summary>Кадр сцены переносит центр мира в точку взгляда (отлёт на раскрытие), а не показывает крупный план.</summary>
+        public bool ShotCentersWorld { get; private set; }
+
         /// <summary>Последний кадр сцены (<see cref="SetShot"/>): угол, наклон, расстояние, точка взгляда — следующая сцена продолжает с него.</summary>
         public float ShotYaw { get; private set; }
 
@@ -115,6 +118,7 @@ namespace ColorsAction.Unity
             ShotPitch = shotPitch;
             ShotDistance = shotDistance;
             ShotLook = lookAt;
+            ShotCentersWorld = centerWorld;
             if (curvedWorld != null)
             {
                 curvedWorld.CenterOverride = centerWorld ? lookAt : (Vector3?)null;

@@ -118,12 +118,84 @@ namespace ColorsAction.Tests
             Assert.That(s.BuiltChunks.Keys, Is.EqualTo(new[] { new ChunkKey(0, 0) }));
         }
 
+        // ------------------------------------------------------------------ вид с высоты
+
+        /// <summary>Игровая камера (наклон 35°, 22 м, обзор 25°) над игроком на высоте <paramref name="playerY"/>.</summary>
+        private static StreamView Look(float playerY, float curvature = 0.0035f) =>
+            new StreamView(32, 32, playerY + 12.6f, 18f, 35f, 25f, 16f / 9f, curvature, 6f, 0f);
+
+        private static WorldStreamer Seen(float playerY, float top = 4f, StreamingConfig config = null)
+        {
+            var s = Grid(config ?? new StreamingConfig { FullRadius = 48, MiddleRadius = 64, Hysteresis = 8, ViewFullRadius = 72, ViewRadius = 176 });
+            var heights = new Dictionary<ChunkKey, (float, float)>();
+            for (int z = -4; z <= 4; z++)
+            for (int x = -4; x <= 4; x++)
+                heights[new ChunkKey(x, z)] = (0f, top);
+            s.SetHeights(heights);
+            s.View = Look(playerY);
+            Settle(s, new StreamFocus(32, 32));
+            return s;
+        }
+
+        [Test]
+        public void View_OnGround_AddsNothing()
+        {
+            var s = Seen(0f);
+            Assert.That(s.Built(new ChunkKey(1, 0)), Is.EqualTo(ChunkRing.Full));
+            Assert.That(s.Built(new ChunkKey(2, 0)), Is.EqualTo(ChunkRing.None), "96 м: земля выше кадра или за горизонтом");
+        }
+
+        [Test]
+        public void View_FromHeight_BuildsWhatIsInFrame_AllAround()
+        {
+            var s = Seen(40f);
+            foreach (var key in new[] { new ChunkKey(2, 0), new ChunkKey(-2, 0), new ChunkKey(0, 2), new ChunkKey(0, -2) })
+                Assert.That(s.Built(key), Is.EqualTo(ChunkRing.Middle), $"{key}: 96 м, видно с высоты, в любую сторону");
+            Assert.That(s.Built(new ChunkKey(4, 0)), Is.EqualTo(ChunkRing.None), "224 м — дальше предела");
+        }
+
+        [Test]
+        public void View_TallThings_PeekOverHorizon()
+        {
+            var v = Look(20f);
+            var far = v.Horizon + 40f;
+            Assert.That(v.Sees(far, far, 0f, 1f), Is.False, "низкое за горизонтом не видно");
+            Assert.That(v.Sees(far, far, 0f, 40f), Is.True, "башня выглядывает");
+        }
+
+        [Test]
+        public void View_Horizon_GrowsWithHeight_AndShrinksWithCurvature()
+        {
+            Assert.That(Look(40f).Horizon, Is.GreaterThan(Look(10f).Horizon));
+            Assert.That(Look(40f, 0.005f).Horizon, Is.LessThan(Look(40f, 0.0035f).Horizon), "кривизна из конфига учитывается");
+        }
+
+        [Test]
+        public void View_Jump_DoesNotReloadChunks()
+        {
+            var s = Seen(40f);
+            var before = s.BuiltChunks.Count;
+            s.View = Look(37f);
+            s.Update(new[] { new StreamFocus(32, 32) });
+            Assert.That(s.Pending, Is.EqualTo(0), "спуск на 3 м ничего не выгружает");
+            Assert.That(s.BuiltChunks.Count, Is.EqualTo(before));
+        }
+
+        [Test]
+        public void View_FromHeight_ExtendsFullRing()
+        {
+            var s = Seen(40f, config: new StreamingConfig { FullRadius = 20, MiddleRadius = 64, Hysteresis = 0, ViewFullRadius = 72, ViewRadius = 176 });
+            Assert.That(s.Built(new ChunkKey(1, 0)), Is.EqualTo(ChunkRing.Full), "32 м: дальше полного радиуса, но в кадре — трава и враги на месте");
+        }
+
         [Test]
         public void Config_LoadsFromFile()
         {
             var c = WorldScaleBenchmark.Configs().Load<StreamingConfig>(StreamingConfig.Key);
             Assert.That(c.FullRadius, Is.GreaterThan(30f));
             Assert.That(c.MiddleRadius, Is.GreaterThan(c.FullRadius));
+            Assert.That(c.ViewFullRadius, Is.GreaterThanOrEqualTo(c.FullRadius));
+            Assert.That(c.ViewRadius, Is.GreaterThan(c.MiddleRadius));
         }
     }
 }

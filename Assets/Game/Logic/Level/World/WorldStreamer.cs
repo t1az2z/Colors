@@ -29,6 +29,15 @@ namespace ColorsAction.Level
         /// <summary>Среднее кольцо, м.</summary>
         public float MiddleRadius { get; set; } = 64f;
 
+        /// <summary>
+        /// Полное кольцо для кусков, которые видно с высоты (<see cref="StreamView"/>), м: трава, россыпь и враги не
+        /// пропадают в кадре. Дальше их прячет туман. Не меньше <see cref="FullRadius"/>.
+        /// </summary>
+        public float ViewFullRadius { get; set; } = 72f;
+
+        /// <summary>Среднее кольцо для кусков, которые видно с высоты, м (предел дальности). 0 — кольца без учёта вида.</summary>
+        public float ViewRadius { get; set; } = 128f;
+
         /// <summary>Запас при выгрузке, м: кусок опускается в кольцо ниже, только отойдя на столько дальше радиуса.</summary>
         public float Hysteresis { get; set; } = 8f;
 
@@ -92,7 +101,31 @@ namespace ColorsAction.Level
         private readonly Dictionary<ChunkKey, ChunkRing> built = new Dictionary<ChunkKey, ChunkRing>();
         private readonly Dictionary<ChunkKey, ChunkRing> target = new Dictionary<ChunkKey, ChunkRing>();
         private readonly List<(StreamJob job, float score)> pending = new List<(StreamJob, float)>();
+        private readonly Dictionary<ChunkKey, (float min, float max)> heights = new Dictionary<ChunkKey, (float, float)>();
         private int next;
+
+        /// <summary>Что видит камера: куски в кадре строятся и за пределами обычных радиусов. null — только радиусы.</summary>
+        public StreamView? View { get; set; }
+
+        /// <summary>Самый низкий блок мира (<see cref="SetHeights"/>) — земля для горизонта <see cref="StreamView"/>.</summary>
+        public float GroundY { get; private set; }
+
+        /// <summary>Высоты содержимого кусков (низ и верх, м); без них <see cref="View"/> не действует.</summary>
+        public void SetHeights(IEnumerable<KeyValuePair<ChunkKey, (float min, float max)>> values)
+        {
+            heights.Clear();
+            GroundY = float.MaxValue;
+            foreach (var kv in values)
+            {
+                if (!chunks.Contains(kv.Key))
+                    continue;
+                heights[kv.Key] = kv.Value;
+                GroundY = Math.Min(GroundY, kv.Value.min);
+            }
+
+            if (heights.Count == 0)
+                GroundY = 0f;
+        }
 
         public StreamingConfig Config { get; }
 
@@ -153,6 +186,9 @@ namespace ColorsAction.Level
                 }
             }
 
+            if (View.HasValue && Config.ViewRadius > 0f)
+                AddVisible(View.Value);
+
             // опускание — всё построенное, что выше нужного
             foreach (var kv in built)
             {
@@ -171,6 +207,35 @@ namespace ColorsAction.Level
             }
 
             pending.Sort((a, b) => a.score.CompareTo(b.score));
+        }
+
+        /// <summary>На сколько выше считается камера для уже построенного куска, м: запас от прыжков и ступенек.</summary>
+        private const float HoldHeight = 4f;
+
+        /// <summary>Поднять кольца кусков, которые видит камера (с высоты видно дальше обычных радиусов).</summary>
+        private void AddVisible(StreamView view)
+        {
+            var full = Math.Max(Config.ViewFullRadius, Config.FullRadius);
+            var hold = view.Raised(HoldHeight);
+            foreach (var kv in heights)
+            {
+                var key = kv.Key;
+                var have = Built(key);
+                if (Target(key) == ChunkRing.Full)
+                    continue;
+                var d = Distance(key, view.X, view.Z);
+                var slack = have != ChunkRing.None ? Config.Hysteresis : 0f;
+                if (d > Config.ViewRadius + slack)
+                    continue;
+                // дальний угол куска — не дальше диагонали от ближней клетки
+                var far = Math.Min(d + WorldChunks.Size * 1.42f, Config.ViewRadius + slack);
+                if (!view.Sees(d, far, kv.Value.min, kv.Value.max)
+                    && (have == ChunkRing.None || !hold.Sees(Math.Max(0f, d - slack), far, kv.Value.min, kv.Value.max)))
+                    continue;
+                var ring = d <= full + (have == ChunkRing.Full ? Config.Hysteresis : 0f) ? ChunkRing.Full : ChunkRing.Middle;
+                if (ring > Target(key))
+                    target[key] = ring;
+            }
         }
 
         /// <summary>

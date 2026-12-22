@@ -131,6 +131,7 @@ namespace ColorsAction.Unity.Voxel
             if (streamer == null)
                 return;
             UpdateFoci();
+            UpdateView();
             var budget = LoadingBudgetMs ?? streamer.Config.BudgetMs;
             watch.Restart();
             while (watch.Elapsed.TotalMilliseconds < budget)
@@ -264,6 +265,27 @@ namespace ColorsAction.Unity.Voxel
                 "\nзелёный — полное кольцо, жёлтый — среднее, синий — ждёт; F8 — скрыть");
         }
 #endif
+
+        private CameraRig rig;
+
+        /// <summary>
+        /// Что видит камера с этой высоты — для колец стримера. Крупный план сцены (подбор, бэкстаб) не в счёт: остаётся
+        /// вид обычной камеры, иначе из-за пары секунд сцены грузился бы весь мир.
+        /// </summary>
+        private void UpdateView()
+        {
+            if (rig == null)
+                rig = FindFirstObjectByType<CameraRig>();
+            var cam = Camera.main;
+            if (rig == null || cam == null || (rig.ShotActive && !rig.ShotCentersWorld))
+                return;
+            var center = CurvedWorld.Center;
+            var at = cam.transform.position;
+            var back = new Vector2(at.x - center.x, at.z - center.z).magnitude;
+            var pitch = Mathf.DeltaAngle(0f, cam.transform.eulerAngles.x);
+            streamer.View = new StreamView(center.x, center.z, at.y, back, pitch, cam.fieldOfView, cam.aspect,
+                CurvedWorld.Curvature, CurvedWorld.FlatRadius, streamer.GroundY);
+        }
 
         private void UpdateFoci()
         {

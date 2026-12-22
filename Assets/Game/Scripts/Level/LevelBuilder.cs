@@ -379,10 +379,23 @@ namespace ColorsAction.Unity
             // иначе стример их не поднимет — реквизит не появится, враги там не проснутся
             foreach (var o in voxel.Objects)
                 keys.Add(ChunkKey.Of(o.Cell));
+            // высоты кусков: стример строит дальние куски, которые видно с высоты (StreamView)
+            var heights = new Dictionary<ChunkKey, (float min, float max)>();
+            void Extend(ChunkKey key, float min, float max) =>
+                heights[key] = heights.TryGetValue(key, out var h) ? (Mathf.Min(h.min, min), Mathf.Max(h.max, max)) : (min, max);
+            foreach (var cell in voxel.Blocks.Keys)
+                Extend(ChunkKey.Of(cell), cell.Y, cell.Y + 1f);
             foreach (var box in PropBoxes.Build(voxel, props))
-                keys.Add(ChunkKey.Of(Mathf.FloorToInt(box.CenterX), Mathf.FloorToInt(box.CenterZ)));
+            {
+                var key = ChunkKey.Of(Mathf.FloorToInt(box.CenterX), Mathf.FloorToInt(box.CenterZ));
+                keys.Add(key);
+                Extend(key, box.Base, box.Top);
+            }
+
             var stream = view.gameObject.AddComponent<WorldStreamView>();
-            stream.Init(new WorldStreamer(keys, streaming), new VoxelStreamLayer(view));
+            var streamer = new WorldStreamer(keys, streaming);
+            streamer.SetHeights(heights);
+            stream.Init(streamer, new VoxelStreamLayer(view));
             if (artLayer != null)
                 stream.AddLayer(artLayer);
             if (propBlockLayer != null)

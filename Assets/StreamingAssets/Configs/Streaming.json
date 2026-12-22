@@ -1,6 +1,8 @@
 {
   "fullRadius": 48,
   "middleRadius": 64,
+  "viewFullRadius": 72,
+  "viewRadius": 128,
   "hysteresis": 8,
   "forwardBias": 24,
   "budgetMs": 2.5
